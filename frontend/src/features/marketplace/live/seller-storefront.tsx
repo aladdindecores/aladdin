@@ -8,6 +8,7 @@ import type { Locale } from "../marketplace-types";
 import { fmtNum, liveCopy } from "./live-copy";
 import { deliveryCopy } from "./live-delivery-copy";
 import { OfficialBadge, ProductCard } from "./product-card";
+import { Shelf } from "./product-shelf";
 import { PUBLIC_PAGE_SIZE, type PublicPage, type PublicSeller } from "./public-contract";
 import { Stars } from "./rating";
 import styles from "../marketplace-v2.module.css";
@@ -15,8 +16,8 @@ import store from "../marketplace-store.module.css";
 import base from "../marketplace.module.css";
 
 const copy = {
-  ar: { share: "مشاركة", copied: "تم نسخ الرابط", rating: "تقييم البائع", ratingsTitle: "تقييمات البائع", basedOn: (n: string) => `بناءً على ${n} تقييم`, none: "لا توجد تقييمات بعد", since: "بائع منذ", all: "كل منتجات هذا البائع", ratings: (n: string) => `${n} تقييم` },
-  en: { share: "Share", copied: "Link copied", rating: "Seller rating", ratingsTitle: "Seller ratings & reviews", basedOn: (n: string) => `Based on ${n} ratings`, none: "No ratings yet", since: "Seller since", all: "All products by this seller", ratings: (n: string) => `${n} ratings` },
+  ar: { share: "مشاركة", copied: "تم نسخ الرابط", rating: "تقييم البائع", ratingsTitle: "تقييمات البائع", basedOn: (n: string) => `بناءً على ${n} تقييم`, none: "لا توجد تقييمات بعد", since: "بائع منذ", all: "كل منتجات هذا البائع", viewAll: "عرض الكل", ratings: (n: string) => `${n} تقييم` },
+  en: { share: "Share", copied: "Link copied", rating: "Seller rating", ratingsTitle: "Seller ratings & reviews", basedOn: (n: string) => `Based on ${n} ratings`, none: "No ratings yet", since: "Seller since", all: "All products by this seller", viewAll: "View all", ratings: (n: string) => `${n} ratings` },
 } as const;
 
 /** "March, 2025" in the reader's language; UTC so the server and the browser agree on the month. */
@@ -53,13 +54,15 @@ function ShareButton({ label, done }: { label: string; done: string }) {
  * the showroom's products (the Marketplace has no separate seller rating); nothing here invents a figure. Browse-only: there
  * is deliberately NO contact element (how a buyer reaches a showroom is not decided yet).
  */
-export function SellerStorefront({ locale, seller, page, pageNo, logo = null }: { locale: Locale; seller: PublicSeller; page: PublicPage | null; pageNo: number; logo?: string | null }) {
+export function SellerStorefront({ locale, seller, page, pageNo, logo = null, all = false }: { locale: Locale; seller: PublicSeller; page: PublicPage | null; pageNo: number; logo?: string | null; all?: boolean }) {
   const t = liveCopy[locale];
   const d = deliveryCopy[locale];
   const c = copy[locale];
   const total = page ? Number(page.total) : 0;
   const pages = Math.max(1, Math.ceil(total / PUBLIC_PAGE_SIZE));
-  const href = (n: number) => (n > 1 ? `/market/${seller.slug}?page=${n}` : `/market/${seller.slug}`);
+  const href = (n: number) => `/market/${seller.slug}?all=1${n > 1 ? `&page=${n}` : ""}`;
+  // the first view is a shelf (Noon); VIEW ALL opens the paged grid
+  const showAll = all || pageNo > 1;
   const count = Number(seller.rating_count ?? 0);
   const avg = seller.rating_avg ?? null;
   const hist = (seller.rating_hist ?? [0, 0, 0, 0, 0]).map(Number);
@@ -128,25 +131,36 @@ export function SellerStorefront({ locale, seller, page, pageNo, logo = null }: 
         </section>
       </div>
 
-      <div className={styles.spAllHead}>
-        <h2 data-plain>{c.all}</h2>
-      </div>
-
       {!page || page.items.length === 0 ? (
         <div className={base.empty}>
           <h2>{t.noMatchTitle}</h2>
         </div>
+      ) : showAll ? (
+        <>
+          <div className={styles.spAllHead}>
+            <h2 data-plain>{c.all}</h2>
+          </div>
+          <ul className={styles.grid}>
+            {page.items.map((item) => (
+              <li key={item.slug}>
+                <ProductCard item={item} locale={locale} />
+              </li>
+            ))}
+          </ul>
+        </>
       ) : (
-        <ul className={styles.grid}>
-          {page.items.map((item) => (
-            <li key={item.slug}>
-              <ProductCard item={item} locale={locale} />
-            </li>
-          ))}
-        </ul>
+        <Shelf
+          id="sp-products"
+          title={c.all}
+          locale={locale}
+          dir={locale === "ar" ? "rtl" : "ltr"}
+          six
+          more={{ href: href(1), label: c.viewAll, button: true }}
+          items={page.items.slice(0, 12).map((item) => ({ key: item.slug, node: <ProductCard item={item} locale={locale} /> }))}
+        />
       )}
 
-      {pages > 1 ? (
+      {showAll && pages > 1 ? (
         <nav aria-label={t.page(fmtNum(pageNo, locale), fmtNum(pages, locale))}>
           <ul className={store.pager}>
             <li>{pageNo > 1 ? <Link className={store.pageBtn} href={href(pageNo - 1)}>{t.prev}</Link> : <span className={store.pageBtn}>{t.prev}</span>}</li>

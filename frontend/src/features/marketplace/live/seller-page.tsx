@@ -37,7 +37,7 @@ export async function renderSellerStorefront({ params, searchParams }: { params:
   const images = await marketplacePublicImageUrls(await getServerSupabase(), (page?.items ?? []).flatMap((item) => [item.image_id, ...(item.image_ids ?? [])]));
   return frame(
     <MarketplaceImagesProvider images={images}>
-      <SellerStorefront locale={locale} seller={seller} page={page} pageNo={pageNo} logo={logo} />
+      <SellerStorefront locale={locale} seller={seller} page={page} pageNo={pageNo} logo={logo} all={sp.all === "1"} />
     </MarketplaceImagesProvider>,
   );
 }

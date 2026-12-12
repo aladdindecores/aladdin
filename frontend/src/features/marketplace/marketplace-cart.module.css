@@ -194,3 +194,5 @@
 @container (max-width: 900px) { .rail[data-six] .track > li { flex-basis: calc((100% - 36px) / 4); } .rail[data-six] > button { inset-block-start: calc(100cqw / 8 - 18px); } }
 @container (max-width: 660px) { .rail[data-six] .track > li { flex-basis: calc((100% - 24px) / 3); } }
 @container (max-width: 480px) { .rail[data-six] .track > li { flex-basis: calc((100% - 12px) / 2); } }
+.alsoHead a.moreBtn { display: inline-flex; align-items: center; min-height: 40px; padding-inline: 18px; border: 1px solid var(--shell-deep); border-radius: 8px; background: transparent; color: var(--shell-deep); font-size: .9375rem; font-weight: 700; text-transform: uppercase; text-decoration: none; }
+.alsoHead a.moreBtn:hover { background: var(--shell-deep); color: var(--quartz-raised); }
