@@ -9246,3 +9246,8 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 ## 2026-12-12 - Production video setup prepared (code only)
 
 - Media Worker production config, transcode `env.production`, manual workflow `cloudflare-video-production.yml`, ticket key script `--production`, guide `docs/guides/video-production-setup.md`. Nothing deployed, no secret set, no app flag changed.
+
+## 2026-12-12 - Seller page after Noon, seller profile fields
+
+- Owner request: `/market/<seller>` looks like Noon's seller page: a cover band with Share, the logo and name, a seller-rating card and "Seller since", the rating bars beside them, then "All products by this seller" (the existing paged grid).
+- Migration `20261212110001_marketplace_seller_profile.sql`: `marketplace_public_seller` (same signature and grants) gains `since` (approval date), `rating_avg`, `rating_count`, `rating_hist` computed from the published product ratings of the showroom's products (the Marketplace has no separate seller rating or seller reviews list). pgTAP `482`. NOT applied anywhere and not run locally; until applied the page shows "No ratings yet" and no "Seller since". Not copied, no data: Customers count, Product-as-described bar, seller review list, cover image.

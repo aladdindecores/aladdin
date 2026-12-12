@@ -1,3 +1,4 @@
+import { publicSellerLogoSrc } from "@/server/media/seller-logo";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { MarketplaceImagesProvider } from "@/features/marketplace/live/image-urls";
 import { marketplacePublicImageUrls } from "@/server/media/marketplace-public-images";
@@ -32,10 +33,11 @@ export async function renderSellerStorefront({ params, searchParams }: { params:
   const sp = await searchParams;
   const pageNo = Math.min(10000, Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1));
   const page = await loadPublicCatalogPage({ sort: "newest", page: pageNo, seller: slug });
+  const logo = await publicSellerLogoSrc(slug);
   const images = await marketplacePublicImageUrls(await getServerSupabase(), (page?.items ?? []).flatMap((item) => [item.image_id, ...(item.image_ids ?? [])]));
   return frame(
     <MarketplaceImagesProvider images={images}>
-      <SellerStorefront locale={locale} seller={seller} page={page} pageNo={pageNo} />
+      <SellerStorefront locale={locale} seller={seller} page={page} pageNo={pageNo} logo={logo} />
     </MarketplaceImagesProvider>,
   );
 }

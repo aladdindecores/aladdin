@@ -81,7 +81,18 @@ export type DeliveryTerms = {
   product_free: boolean;
 };
 
-export type PublicSeller = { slug: string; name: string; official: boolean; product_count: number };
+export type PublicSeller = {
+  slug: string;
+  name: string;
+  official: boolean;
+  product_count: number;
+  /** the day the showroom was approved to sell; absent in answers from before the seller profile */
+  since?: string | null;
+  /** published product ratings across the showroom's products: the average (one decimal), how many, and [5-star, 4, 3, 2, 1] counts */
+  rating_avg?: number | null;
+  rating_count?: number;
+  rating_hist?: number[];
+};
 
 /** The buyer's place: governorate key and optional area key (both from the platform's place list). */
 export type BuyerPlace = { gov: string; area: string };

@@ -120,3 +120,30 @@ a.official:hover { text-decoration: underline; }
 
 .card .quick { width: 38px; height: 38px; }
 .card .morph[data-face="plus"], .card .morph[data-face="mark"] { width: 40px; height: 40px; }
+
+/* seller page, as Noon draws it: cover band, logo and name, rating cards, rating bars, then the products */
+.spCover { position: relative; min-height: 150px; border-radius: 16px; background: linear-gradient(120deg, var(--landing-navy), color-mix(in srgb, var(--landing-navy) 55%, var(--landing-accent-text))); }
+.spShare { position: absolute; inset-block-start: 14px; inset-inline-end: 14px; display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding-inline: 14px; border: 1px solid var(--landing-sand); border-radius: 10px; background: var(--landing-raised); color: var(--landing-navy); font: inherit; font-weight: 700; cursor: pointer; }
+.spShare:hover { box-shadow: 0 3px 10px color-mix(in srgb, var(--landing-navy) 18%, transparent); }
+.spBody { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 32px; padding: 0 clamp(8px, 2vw, 24px); margin-block-end: 28px; }
+.spSide { position: relative; z-index: 1; display: grid; align-content: start; gap: 10px; margin-block-start: -56px; }
+.spLogo { display: grid; place-items: center; width: 112px; height: 112px; overflow: hidden; border: 4px solid var(--landing-raised); border-radius: 50%; background: var(--landing-raised); color: var(--landing-navy); box-shadow: 0 2px 10px color-mix(in srgb, var(--landing-navy) 18%, transparent); }
+.spLogo img { width: 100%; height: 100%; object-fit: cover; }
+.spName { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 1.5rem; color: var(--shell-deep); }
+.spCards { display: grid; gap: 12px; margin-block-start: 6px; }
+.spCard { padding: 14px 16px; border: 1px solid var(--quartz-line); border-radius: 12px; background: var(--quartz-raised); }
+.spCard h2 { margin: 0 0 6px; font-size: 1rem; font-weight: 700; color: var(--stone); }
+.spBig { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.75rem; font-weight: 700; color: var(--landing-navy); }
+.spStrong { margin: 0; font-size: 1.125rem; font-weight: 700; color: var(--landing-navy); }
+.spMuted { margin: 0; color: var(--stone); font-size: .9375rem; }
+.spRatings { display: grid; align-content: start; gap: 14px; padding-block: 20px; }
+.spRatings h2 { margin: 0; font-size: 1.25rem; color: var(--shell-deep); }
+.spSummary { display: flex; flex-wrap: wrap; align-items: center; gap: 32px; }
+.spHuge { margin: 0; font-size: 2.5rem; font-weight: 700; line-height: 1.1; color: var(--landing-navy); }
+.spBars { display: grid; gap: 6px; flex: 1; min-width: 220px; max-width: 420px; margin: 0; padding: 0; list-style: none; }
+.spBars li { display: grid; grid-template-columns: 14px minmax(0, 1fr) 40px; align-items: center; gap: 10px; font-size: .875rem; color: var(--landing-navy); }
+.spBar { display: block; height: 8px; border-radius: 4px; background: var(--quartz-line); overflow: hidden; }
+.spBar > span { display: block; height: 100%; background: var(--landing-accent-text); }
+.spAllHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0 14px; }
+.spAllHead h2 { margin: 0; font-size: 1.375rem; color: var(--shell-deep); }
+@media (max-width: 800px) { .spBody { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
