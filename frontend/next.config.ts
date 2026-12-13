@@ -1,6 +1,6 @@
 import path from "node:path";
 import type { NextConfig } from "next";
-import { SECURITY_HEADERS } from "./src/lib/security/response-headers";
+import { SECURITY_HEADERS, VIEW_AS_HEADERS } from "./src/lib/security/response-headers";
 import { IMAGE_DIRECTORIES } from "./src/lib/site-content/image-directories";
 
 // Set by open-next.config.ts `buildCommand` for the Cloudflare Workers build only.
@@ -11,6 +11,9 @@ const IMAGE_RUNTIME = /[\\/]server[\\/]storage[\\/]image-processing[\\/]runtime\
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Dev server only: the Admin View-As address (VIEW_AS_ORIGIN, e.g. http://127.0.0.1:3100) is a second host for the same server,
+  // and Next blocks its /_next dev resources (so the page never hydrates) unless the host is listed. No effect on builds.
+  allowedDevOrigins: ["127.0.0.1"],
   // Revocable media must never enter the optimizer cache, even through a crafted URL. Uploaded pictures (/site-media) are
   // served by a Worker route, not a static asset: they render with `unoptimized` (isSiteMediaSrc), so they are not allowed here.
   images: { qualities: [65, 75], localPatterns: IMAGE_DIRECTORIES
@@ -34,7 +37,12 @@ const nextConfig: NextConfig = {
 
   // Baseline security headers on every response (security audit 2026-10-22).
   async headers() {
-    return [{ source: "/:path*", headers: [...SECURITY_HEADERS] }];
+    return [
+      { source: "/:path*", headers: [...SECURITY_HEADERS] },
+      // Admin View-As: private account data, never cached, indexed or referred (docs/admin/ADMIN_VIEW_AS_ARCHITECTURE.md §9).
+      { source: "/admin/users/:id/view/:path*", headers: [...VIEW_AS_HEADERS] },
+      { source: "/admin/users/:id/view", headers: [...VIEW_AS_HEADERS] },
+    ];
   },
 
   // Compatibility for links to routes that moved: permanent (308) redirects to the promoted routes.

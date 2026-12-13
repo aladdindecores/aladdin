@@ -6,6 +6,7 @@ import {
   isAuthRequiredPath,
   isPrefetchRequest,
   isProductSurfacePath,
+  isSignInReturnPath,
   isSignedOutEntryPath,
   needsNetworkValidatedSession,
 } from "@/server/auth/request-gate";
@@ -17,6 +18,9 @@ import {
   isUuid,
   sessionIdFromAccessToken,
 } from "@/lib/auth/known-device";
+import { isViewAsHost, readViewAsOrigin, readViewAsTicketKey } from "@/lib/env/view-as";
+import { VIEW_AS_SESSION_COOKIE_NAMES, isSupabaseAuthCookieName, openViewSession, readViewSessionValue, syntheticSupabaseCookie } from "@/lib/admin/view-as/session-cookie";
+import { VIEW_AS_CLOSED_PATH, VIEW_AS_LANDING_COOKIE, viewAsDecision, viewAsRedirectTarget } from "@/lib/admin/view-as/impersonation";
 
 /**
  * Refreshes the Supabase session cookie on every navigation and guards the B2B
@@ -30,6 +34,26 @@ export async function middleware(request: NextRequest) {
   const contentLength = request.headers.get("content-length");
   if (authEntryRoute && request.method === "POST" && contentLength && Number(contentLength) > 65536) {
     return new NextResponse("Request too large", { status: 413 });
+  }
+  // Admin View-As (ADR-0039): the viewed account lives on a SEPARATE web address. There the app shows only the pages the view
+  // allows and refuses every write before anything renders (the database independently keeps that session read-only).
+  const viewHost = isViewAsHost(request.headers.get("host"));
+  if (viewHost) {
+    const decision = viewAsDecision(request.method, request.nextUrl.pathname);
+    if (decision === "blocked") return new NextResponse("Read-only view", { status: 403, headers: { "Cache-Control": "private, no-store" } });
+    // An unfinished account is sent to a sign-up step by the app itself: show a message instead of looping back to the profile.
+    if (decision === "redirect" && /^\/(onboarding|auth)(\/|$)/.test(request.nextUrl.pathname)) {      return NextResponse.redirect(new URL(`${VIEW_AS_CLOSED_PATH}?r=incomplete`, readViewAsOrigin() ?? request.nextUrl.origin));
+    }
+    if (decision === "redirect") return NextResponse.redirect(new URL(viewAsRedirectTarget(request.cookies.get(VIEW_AS_LANDING_COOKIE)?.value), readViewAsOrigin() ?? request.nextUrl.origin));
+    if (decision === "control") return NextResponse.next();
+    // The viewed account's token stays on the server (ADR-0039 addendum): the browser holds only the sealed, HttpOnly
+    // `view_as_session` cookie. Open it here and give the app a Supabase session cookie on THIS request only; never on a response.
+    await translateViewSessionCookie(request);
+    // Media reads (excluded from the matcher unless this cookie is present) only need the translated session: the database
+    // authorizes each read itself, and a live-view lookup per picture would add a round trip to every image.
+    if (isMediaPath(request.nextUrl.pathname)) return withViewHeaders(NextResponse.next({ request }));
+  } else if (isMediaPath(request.nextUrl.pathname)) {
+    return NextResponse.next();
   }
   // A random id per browser for the "known devices" list; created once, kept ~13 months.
   const existingDevice = request.cookies.get(DEVICE_COOKIE)?.value;
@@ -52,6 +76,8 @@ export async function middleware(request: NextRequest) {
             request.cookies.set(name, value);
           }
           response = NextResponse.next({ request });
+          // The view address never writes a Supabase cookie to the browser (the session is server-held there).
+          if (viewHost) return;
           for (const { name, value, options } of cookiesToSet) {
             response.cookies.set(name, value, options);
           }
@@ -101,7 +127,31 @@ export async function middleware(request: NextRequest) {
   // set here as a mutation by the Server Action being served, and re-renders the page under a flow in progress.
   const pageLoad = request.method === "GET";
   let seenMarker: string | null = null;
-  if (userId && !prefetch && pageLoad) {
+  // On the view address a session that is not a live audited view has nothing to show: the view ended, lapsed, or was never
+  // opened here. The database says so (the session is refused, or no longer a live view).
+  if (viewHost) {
+    let live = false;
+    if (userId) {
+      const { data: viewContext, error: viewError } = await supabase.rpc("view_as_context");
+      live = !viewError && (viewContext as { active?: boolean } | null)?.active === true;
+    }
+    if (!live) {
+      const url = request.nextUrl.clone();
+      const viewOrigin = readViewAsOrigin();
+      if (viewOrigin) {
+        url.protocol = viewOrigin.protocol;
+        url.host = viewOrigin.host;
+      }
+      url.pathname = VIEW_AS_CLOSED_PATH;
+      url.search = "";
+      const ended = redirectWithSession(url);
+      for (const { name } of request.cookies.getAll()) if (isSupabaseAuthCookieName(name)) ended.cookies.delete(name);
+      for (const name of VIEW_AS_SESSION_COOKIE_NAMES) ended.cookies.delete(name);
+      return ended;
+    }
+  }
+  // A view never records a device or a sign-in for the viewed person.
+  if (userId && !prefetch && pageLoad && !viewHost) {
     const { data: sessionData } = await supabase.auth.getSession();
     const sessionId = sessionIdFromAccessToken(sessionData.session?.access_token);
     if (sessionId) {
@@ -126,7 +176,7 @@ export async function middleware(request: NextRequest) {
   // Authenticated-only surfaces: the workspace, the admin console, the consumer
   // home, and the post-registration handoff. Authorization within each (platform
   // staff, org membership, capabilities) is still enforced by RLS + route guards.
-  const authRequired = isAuthRequiredPath(path);
+  const authRequired = isAuthRequiredPath(path) || isSignInReturnPath(path);
   if (authRequired && !userId) {
     const url = request.nextUrl.clone();
     url.pathname = "/auth/sign-in";
@@ -142,7 +192,9 @@ export async function middleware(request: NextRequest) {
   // segments are never served from a prefetch) runs this check before the page
   // renders. Every Server Action is a POST and is always checked.
   const productSurface = isProductSurfacePath(path);
-  if (userId && !prefetch && (productSurface || path === "/auth/suspended")) {
+  // (Skipped on the view address: the live-view check above already went through the same database gate, which refuses a
+  // revoked or suspended session, so asking again would only add a round trip to every page.)
+  if (userId && !prefetch && !viewHost && (productSurface || path === "/auth/suspended")) {
     const { data: account } = await supabase.rpc("my_account_status");
     const status = account as { suspended?: boolean; session_active?: boolean } | null;
     // A session signed out elsewhere, revoked, banned or deleted: the database
@@ -181,7 +233,33 @@ export async function middleware(request: NextRequest) {
     return redirectWithSession(url);
   }
 
+  if (viewHost) return withViewHeaders(response);
   return withDeviceCookies(response);
+}
+
+const MEDIA_PATH = /^\/(api\/media|p\/media)\//;
+const isMediaPath = (path: string): boolean => MEDIA_PATH.test(path);
+
+function withViewHeaders(response: NextResponse): NextResponse {
+  response.headers.set("Cache-Control", "private, no-store, max-age=0");
+  response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  response.headers.set("Referrer-Policy", "same-origin");
+  return response;
+}
+
+/**
+ * View address only. Drops every Supabase cookie the browser sent (the browser holds none that counts), then, if the sealed
+ * view cookie is valid and unexpired, adds the synthetic session built from its access token. No cookie, or a bad one, leaves the
+ * request signed out, which the live-view check below turns into the "view ended" page.
+ */
+async function translateViewSessionCookie(request: NextRequest): Promise<void> {
+  for (const { name } of request.cookies.getAll()) if (isSupabaseAuthCookieName(name)) request.cookies.delete(name);
+  const key = readViewAsTicketKey();
+  if (!key) return;
+  const view = await openViewSession(readViewSessionValue((name) => request.cookies.get(name)?.value), key);
+  if (!view) return;
+  const synthetic = syntheticSupabaseCookie(readPublicEnv().NEXT_PUBLIC_SUPABASE_URL, view.accessToken);
+  if (synthetic) request.cookies.set(synthetic.name, synthetic.value);
 }
 
 // The plain `next build` (CI, local) runs this middleware on Node, and it has no
@@ -199,7 +277,11 @@ export const config = {
   // themselves through the caller's own client (RLS) and refresh the session
   // cookie in their own response when needed, so a page with N images no longer
   // runs this middleware N extra times.
+  // The second entry brings the media routes back ONLY for a request that carries the sealed view cookie: on the view address
+  // those routes read the session from a cookie the middleware builds (ADR-0039 addendum). The name is a literal because the
+  // matcher must be statically analyzable; it equals `VIEW_AS_SESSION_COOKIE` (a test keeps them in step).
   matcher: [
     "/((?!_next/static|_next/image|favicon.ico|api/health|api/media/|p/media/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|woff2?|ttf|otf|css|js|map|txt|xml|webmanifest)$).*)",
+    { source: "/(api/media|p/media)/:path*", has: [{ type: "cookie", key: "view_as_session" }] },
   ],
 };

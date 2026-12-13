@@ -1,9 +1,11 @@
+import { ImpersonationBannerGate } from "@/features/admin-view-as/impersonation-banner-gate";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { cookies } from "next/headers";
 import { JetBrains_Mono } from "next/font/google";
 import { LOCALE_COOKIE, resolveLocale, directionFor } from "@/lib/i18n/config";
 import { THEME_COOKIE, THEME_BOOTSTRAP, resolveThemePreference } from "@/lib/theme/config";
+import { EdgeMediaFallback } from "@/components/media/edge-media-fallback";
 import { ThemeSync } from "@/components/layout/theme-sync";
 import { Toaster } from "@/components/ui/toast";
 import { createTranslator } from "@/lib/i18n/translate";
@@ -11,6 +13,7 @@ import { GA_MEASUREMENT_ID, gtmBootstrap } from "@/lib/analytics/gtm";
 import { readGtmContainerId } from "@/lib/env";
 import { AnalyticsConsentBanner } from "@/features/analytics-consent/analytics-consent-banner";
 import { bukra, hurme } from "@/features/landing/brand/landing-brand-fonts";
+import { ResumeAfterSignUp } from "@/features/marketplace/live/return-to-place";
 import "./globals.css";
 import "@/styles/engineer-palette.css";
 
@@ -73,7 +76,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       </head>
       <body className="min-h-dvh bg-canvas text-fg" suppressHydrationWarning>
         <ThemeSync />
+        <EdgeMediaFallback />
         {children}
+        <ResumeAfterSignUp />
+        <ImpersonationBannerGate />
         {/* The one toast region (transient confirmations that outlive the dialog or control that raised them). */}
         <Toaster dismissLabel={createTranslator(locale)("common.close")} />
         {gtmScript ? (

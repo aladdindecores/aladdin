@@ -6,11 +6,11 @@ import { isSiteMediaSrc } from "@/lib/site-content/image-directories";
 import Link from "next/link";
 import { Fragment, useState, type ComponentType } from "react";
 import { fmtNum } from "../live/live-copy";
-import { ProductCard } from "../live/product-card";
 import type { PublicCard } from "../live/public-contract";
 import type { Locale } from "../marketplace-types";
 import { BlockFrame } from "./block-frame";
 import { blocksOf, type CatalogBlockId, type HomeBlock } from "./blocks";
+import { ProductCard } from "../live/product-card";
 import { HomeProductCard } from "./home-card";
 import { label, type HomeCard, type MarketplaceHomeData } from "./home-types";
 import { HourglassSparkIcon, PrizeWheelIcon } from "./market-icons";
@@ -23,8 +23,8 @@ import styles from "./marketplace-home.module.css";
 export type MarketplaceHomeProps = MarketplaceHomeData & { locale: Locale; /** builder preview only: the picked block */ selected?: string | null };
 
 const copy = {
-  ar: { prev: "السابق", next: "التالي", recent: "شاهدتها مؤخرًا", categories: "تسوق حسب القسم", newest: "وصل حديثًا", showrooms: "معارض موثّقة", all: "عرض الكل", ends: "ينتهي خلال", d: "يوم", h: "ساعة", m: "دقيقة", ended: "انتهى العرض", shortcuts: "اختصارات", title: "الماركت", email: "اكتب بريدك الإلكتروني", subscribe: "اشترك", demo: "ده محتوى تجريبي: الاشتراك لسه مش متاح.", empty: "القسم ده فاضي دلوقتي" },
-  en: { prev: "Previous", next: "Next", recent: "Recently viewed", categories: "Shop by category", newest: "New arrivals", showrooms: "Verified showrooms", all: "See all", ends: "Ends in", d: "d", h: "h", m: "m", ended: "Offer ended", shortcuts: "Shortcuts", title: "Marketplace", email: "Enter your email", subscribe: "Subscribe", demo: "Sample content: subscribing is not available yet.", empty: "Nothing to show in this section yet" },
+  ar: { prev: "السابق", next: "التالي", recent: "شاهدتها مؤخرًا", categories: "تسوق حسب القسم", newest: "وصل حديثًا", showrooms: "معارض موثّقة", ends: "ينتهي خلال", d: "يوم", h: "ساعة", m: "دقيقة", ended: "انتهى العرض", shortcuts: "اختصارات", title: "الماركت", email: "اكتب بريدك الإلكتروني", subscribe: "اشترك", demo: "ده محتوى تجريبي: الاشتراك لسه مش متاح.", empty: "القسم ده فاضي دلوقتي" },
+  en: { prev: "Previous", next: "Next", recent: "Recently viewed", categories: "Shop by category", newest: "New arrivals", showrooms: "Verified showrooms", ends: "Ends in", d: "d", h: "h", m: "m", ended: "Offer ended", shortcuts: "Shortcuts", title: "Marketplace", email: "Enter your email", subscribe: "Subscribe", demo: "Sample content: subscribing is not available yet.", empty: "Nothing to show in this section yet" },
 } as const;
 
 const SHORTCUT_ICONS: Record<ShortcutIcon, ComponentType<{ size?: number; weight?: "duotone"; "aria-hidden"?: "true" }>> = {
@@ -120,22 +120,22 @@ export function MarketplaceHome({ locale, content, categories, recentSample, new
   const firstPercent = blocks.find((b) => b.type === "percent_banner" && live(b.data))?.id;
   const dir = locale === "ar" ? "rtl" : "ltr";
   const recent: HomeCard[] = viewed.length > 0
-    ? viewed.map((i) => ({ key: i.slug, href: `/market/products/${i.slug}`, title: { ar: i.name, en: i.name }, imageId: i.imageId, priceEgp: i.priceEgp ?? null }))
+    ? viewed.map((i) => ({ key: i.slug, href: `/market/${i.slug}/p`, title: { ar: i.name, en: i.name }, imageId: i.imageId, priceEgp: i.priceEgp ?? null }))
     : recentSample;
   const rail = (cards: HomeCard[], name: string) => (
     <Rail label={name} prev={t.prev} next={t.next} dir={dir}>
       {cards.map((card) => <li key={card.key}><HomeProductCard card={card} locale={locale} wishlist={demo} /></li>)}
     </Rail>
   );
+  // the live catalog rails use the catalog card
   const catalogRail = (items: PublicCard[], name: string) => (
     <Rail label={name} prev={t.prev} next={t.next} dir={dir}>
       {items.map((item) => <li key={item.slug}><ProductCard item={item} locale={locale} /></li>)}
     </Rail>
   );
-  const head = (id: string, title: string, href?: string) => (
+  const head = (id: string, title: string) => (
     <div className={styles.head}>
       <h2 id={id}>{title}</h2>
-      {href ? <Link href={href} className={styles.seeAll}>{t.all}<Arrow size={16} /></Link> : null}
     </div>
   );
 
@@ -178,7 +178,7 @@ export function MarketplaceHome({ locale, content, categories, recentSample, new
           const name = (locale === "ar" ? row.category.name_ar : row.category.name_en) || row.category.name_ar || row.category.name_en;
           return (
             <section key={row.category.key} className={styles.block} aria-labelledby={`mh-row-${row.category.key}`} data-surface="">
-              {head(`mh-row-${row.category.key}`, name, `/market?category=${row.category.key}`)}
+              {head(`mh-row-${row.category.key}`, name)}
               {catalogRail(row.items, name)}
             </section>
           );
@@ -187,7 +187,7 @@ export function MarketplaceHome({ locale, content, categories, recentSample, new
         return showrooms.length > 0 ? (
           <section className={styles.block} aria-labelledby="mh-showrooms" data-surface="">
             {head("mh-showrooms", t.showrooms)}
-            <ul className={styles.chips}>{showrooms.map((s) => <li key={s.slug}><Link href={`/market/sellers/${s.slug}`}>{s.name}</Link></li>)}</ul>
+            <ul className={styles.chips}>{showrooms.map((s) => <li key={s.slug}><Link href={`/market/${s.slug}`}>{s.name}</Link></li>)}</ul>
           </section>
         ) : null;
     }

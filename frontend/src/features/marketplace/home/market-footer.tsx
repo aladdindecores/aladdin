@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { isMarketplaceOrderingEnabled } from "@/lib/env";
 import { SOCIAL_LINKS } from "../../landing/brand/landing-brand-links";
+import { useAuthGateLinks } from "../live/auth-gate-links";
 import { useCartViewer } from "../live/viewer-context";
 import type { Locale } from "../marketplace-types";
 import { label, type HomeCategory } from "./home-types";
@@ -23,9 +24,10 @@ const SOCIAL = [
 ];
 
 /** The Marketplace storefront footer. Every link is a page that exists. */
-export function MarketFooter({ locale, categories }: { locale: Locale; categories: HomeCategory[] }) {
+export function MarketFooter({ locale, categories, logoHref = "/market" }: { locale: Locale; categories: HomeCategory[]; logoHref?: string }) {
   const t = copy[locale];
   const { signedIn } = useCartViewer();
+  const auth = useAuthGateLinks(locale);
   const account: [string, string][] = signedIn ? [[t.myAccount, "/home"]] : [[t.signIn, "/auth/sign-in"], [t.register, "/auth/sign-up"]];
   if (isMarketplaceOrderingEnabled()) account.push([t.orders, "/market/orders"], [t.cart, "/market/cart"], [t.returns, "/market/returns"]);
   const columns: { title: string; links: [string, string][] }[] = [
@@ -36,9 +38,10 @@ export function MarketFooter({ locale, categories }: { locale: Locale; categorie
   ];
   return (
     <footer className={styles.footer}>
+      {auth.gate}
       <div className={styles.footerPanel}>
         <div className={styles.footerBrand}>
-          <p className={styles.logo}><Image src="/landing-brand/mark-cream.png" alt="" width={56} height={56} /><span>ALADDIN</span></p>
+          <Link href={logoHref} className={styles.logo} style={{ justifySelf: "start" }}><Image src="/landing-brand/mark-cream.png" alt="" width={56} height={56} /><span>ALADDIN</span></Link>
           <p>{t.about}</p>
           <div className={styles.social}>
             {SOCIAL.map(({ name, href, Glyph }) => <a key={name} href={href} target="_blank" rel="noopener noreferrer" aria-label={name}><Glyph size={26} weight="fill" aria-hidden="true" /></a>)}
@@ -48,7 +51,7 @@ export function MarketFooter({ locale, categories }: { locale: Locale; categorie
           <nav key={column.title} aria-label={column.title}>
             <h2 data-plain="">{column.title}</h2>
             <ul>
-              {column.links.map(([text, href]) => <li key={text}><Link href={href}>{text}</Link></li>)}
+              {column.links.map(([text, href]) => <li key={text}><Link href={href} onClick={(e) => auth.open(href, e)}>{text}</Link></li>)}
             </ul>
           </nav>
         ))}

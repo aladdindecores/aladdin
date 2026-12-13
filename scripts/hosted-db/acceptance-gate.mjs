@@ -1238,6 +1238,124 @@ PLANS["prod-engineer-site-media"] = { target: "production", fixes: [...PLANS["en
   pending: [...ENGINEER_PENDING, ...SITE_CONTENT_PENDING, ...SITE_MEDIA_PENDING], preContract: BACKUP_CONSOLE_PENDING[0], postContract: SITE_MEDIA_PENDING[0],
   changed: [...new Set([...PLANS["engineer-account"].changed, ...PROD_SITE_CONTENT_MEDIA_CHANGED])].sort() };
 
+// prod-unified-product: PRODUCTION, 282 -> 312 in ONE plain push (docs/operations/UNIFIED_PRODUCT_PRODUCTION_PLAN_20261210.md): gallery, PDF, video, product code,
+// warranty, units, reviews, View-As (with pg_cron), the unified product (ADR-0042), the seller logo and the brand pages. There is NO forward-fix: recovery is a
+// restore of a restore-verified snapshot taken at 282 (none is pinned yet, so the recovery gate refuses until the owner takes one).
+export const UNIFIED_PRODUCT_PENDING = [
+  "20261207100001", "20261208100001", "20261208120001", "20261208140001", "20261208150001", "20261208160001",
+  "20261208160002", "20261209100001", "20261209110001", "20261209120001", "20261209130001", "20261209140001",
+  "20261209150001", "20261209160001", "20261209170001", "20261209180001", "20261209190001", "20261209200001",
+  "20261209210001", "20261209220001", "20261210090001", "20261210100001", "20261210110001", "20261210120001",
+  "20261210130001", "20261210140001", "20261210150001", "20261210160001", "20261212090001", "20261212100001",
+];
+// "changed" is MEASURED by unified-product-scratch-proof.mjs on a throwaway CI database (workflow unified-product-apply-proof) and pinned here.
+const UNIFIED_PRODUCT_CHANGED = [
+    "app.api_pre_request", "app.marketplace_assert_catalog_writer", "app.marketplace_b2b_image_visible", "app.marketplace_brand_slug",
+    "app.marketplace_catalog_org_ok", "app.marketplace_checkout_quote", "app.marketplace_delivery_terms_for_type", "app.marketplace_gallery_name",
+    "app.marketplace_image_reject_siblings", "app.marketplace_image_shared_release", "app.marketplace_key_held", "app.marketplace_media_can_delete",
+    "app.marketplace_media_can_read", "app.marketplace_media_can_upload", "app.marketplace_media_cleanup_rows", "app.marketplace_media_metadata",
+    "app.marketplace_media_retire", "app.marketplace_media_slots_guard", "app.marketplace_new_product_code", "app.marketplace_product_b2b_visible",
+    "app.marketplace_product_b2b_visible_to_viewer", "app.marketplace_product_card_images", "app.marketplace_product_code_guard", "app.marketplace_product_guard",
+    "app.marketplace_product_is_public", "app.marketplace_product_rfq_unit", "app.marketplace_stock_notify", "app.marketplace_type_delivers",
+    "app.marketplace_variant_available", "app.marketplace_variant_price_guard", "app.marketplace_video_free_slot", "app.marketplace_video_link",
+    "app.marketplace_video_new", "app.marketplace_viewer_audiences", "app.marketplace_viewer_is_b2b_buyer", "app.offer_hidden_unified_items",
+    "app.offer_is_live", "app.offer_public_json", "app.offer_validate_package", "app.require_view_as",
+    "app.view_as_active", "app.view_as_admin_authorised", "app.view_as_block_auth_change", "app.view_as_block_session_delete",
+    "app.view_as_kind_matches", "app.view_as_protected_rank", "app.view_as_revoke_ended_sessions", "app.view_as_session_state",
+    "app.view_as_state_for_policy", "app.view_as_subject_is_live", "app.view_as_subject_ok", "app.view_as_sweep_expired",
+    "app.view_as_view_is_open", "public.add_rfq_item", "public.admin_marketplace_pending_videos", "public.admin_marketplace_product_review_approve",
+    "public.admin_marketplace_product_review_reject", "public.admin_marketplace_product_videos", "public.admin_marketplace_review_set_hidden", "public.admin_marketplace_video_queue",
+    "public.admin_marketplace_video_review", "public.admin_media_limit_set", "public.admin_upload_gallery_limit_set", "public.admin_upload_limits_get",
+    "public.admin_view_as_attach_session", "public.admin_view_as_begin", "public.admin_view_as_current", "public.admin_view_as_end",
+    "public.admin_view_as_end_all", "public.admin_view_craftsman_dashboard", "public.admin_view_craftsman_points", "public.admin_view_craftsman_portfolio",
+    "public.admin_view_craftsman_profile", "public.admin_view_craftsman_reviews", "public.admin_view_craftsman_work", "public.admin_view_sessions",
+    "public.admin_view_sessions.account_kind", "public.admin_view_sessions.admin_user_id", "public.admin_view_sessions.admin_view_sessions_admin_user_id_fkey", "public.admin_view_sessions.admin_view_sessions_pkey",
+    "public.admin_view_sessions.admin_view_sessions_subject_user_id_fkey", "public.admin_view_sessions.auth_session_id", "public.admin_view_sessions.ck_admin_view_sessions_kind", "public.admin_view_sessions.ck_admin_view_sessions_not_self",
+    "public.admin_view_sessions.ck_admin_view_sessions_window", "public.admin_view_sessions.ended_at", "public.admin_view_sessions.expires_at", "public.admin_view_sessions.id",
+    "public.admin_view_sessions.started_at", "public.admin_view_sessions.subject_auth_session_id", "public.admin_view_sessions.subject_user_id", "public.admin_view_sessions_pkey",
+    "public.audit_log.ck_audit_action_known", "public.b2b_catalog_page", "public.b2b_catalog_product_get", "public.b2b_catalog_products",
+    "public.b2b_product_images", "public.engineer_collection_change", "public.ix_admin_view_sessions_subject", "public.ix_marketplace_gallery_files_org",
+    "public.ix_marketplace_product_audiences_audience", "public.ix_marketplace_product_images_object_key", "public.ix_marketplace_product_pdfs_file", "public.ix_marketplace_product_videos_created_by",
+    "public.ix_marketplace_product_videos_org", "public.ix_marketplace_product_videos_video", "public.ix_marketplace_products_review", "public.ix_marketplace_saved_products_org_created",
+    "public.ix_marketplace_saved_products_saved_by", "public.ix_mp_delivery_type_areas_type", "public.ix_mp_reviews_product", "public.ix_offer_items_unified_product",
+    "public.ix_rfq_items_marketplace_product", "public.marketplace_checkout_confirm", "public.marketplace_checkout_place", "public.marketplace_delivery_type_areas",
+    "public.marketplace_delivery_type_areas.area_key", "public.marketplace_delivery_type_areas.area_key.authenticated.SELECT", "public.marketplace_delivery_type_areas.area_key.service_role.SELECT", "public.marketplace_delivery_type_areas.ck_mp_delivery_type_areas_area",
+    "public.marketplace_delivery_type_areas.ck_mp_delivery_type_areas_gov", "public.marketplace_delivery_type_areas.created_at", "public.marketplace_delivery_type_areas.created_at.authenticated.SELECT", "public.marketplace_delivery_type_areas.created_at.service_role.SELECT",
+    "public.marketplace_delivery_type_areas.governorate_key", "public.marketplace_delivery_type_areas.governorate_key.authenticated.SELECT", "public.marketplace_delivery_type_areas.governorate_key.service_role.SELECT", "public.marketplace_delivery_type_areas.id",
+    "public.marketplace_delivery_type_areas.id.authenticated.SELECT", "public.marketplace_delivery_type_areas.id.service_role.SELECT", "public.marketplace_delivery_type_areas.marketplace_delivery_type_areas_pkey", "public.marketplace_delivery_type_areas.marketplace_delivery_type_areas_product_type_id_fkey",
+    "public.marketplace_delivery_type_areas.marketplace_delivery_type_areas_seller_organization_id_fkey", "public.marketplace_delivery_type_areas.mp_delivery_type_areas_select_owner", "public.marketplace_delivery_type_areas.mp_delivery_type_areas_select_staff", "public.marketplace_delivery_type_areas.product_type_id",
+    "public.marketplace_delivery_type_areas.product_type_id.authenticated.SELECT", "public.marketplace_delivery_type_areas.product_type_id.service_role.SELECT", "public.marketplace_delivery_type_areas.seller_organization_id", "public.marketplace_delivery_type_areas.seller_organization_id.authenticated.SELECT",
+    "public.marketplace_delivery_type_areas.seller_organization_id.service_role.SELECT", "public.marketplace_delivery_type_areas_pkey", "public.marketplace_gallery_file_confirm_upload", "public.marketplace_gallery_file_key",
+    "public.marketplace_gallery_file_remove", "public.marketplace_gallery_file_remove_finalize", "public.marketplace_gallery_file_request_upload", "public.marketplace_gallery_file_set_name",
+    "public.marketplace_gallery_files", "public.marketplace_gallery_files.byte_size", "public.marketplace_gallery_files.checksum_sha256", "public.marketplace_gallery_files.ck_marketplace_gallery_checksum",
+    "public.marketplace_gallery_files.ck_marketplace_gallery_kind", "public.marketplace_gallery_files.ck_marketplace_gallery_mime", "public.marketplace_gallery_files.ck_marketplace_gallery_name", "public.marketplace_gallery_files.ck_marketplace_gallery_object_key",
+    "public.marketplace_gallery_files.ck_marketplace_gallery_size", "public.marketplace_gallery_files.ck_marketplace_gallery_state", "public.marketplace_gallery_files.created_at", "public.marketplace_gallery_files.created_by",
+    "public.marketplace_gallery_files.display_name", "public.marketplace_gallery_files.id", "public.marketplace_gallery_files.kind", "public.marketplace_gallery_files.marketplace_gallery_files_organization_id_fkey",
+    "public.marketplace_gallery_files.marketplace_gallery_files_pkey", "public.marketplace_gallery_files.mime_type", "public.marketplace_gallery_files.object_key", "public.marketplace_gallery_files.organization_id",
+    "public.marketplace_gallery_files.set_marketplace_gallery_files_updated_at", "public.marketplace_gallery_files.updated_at", "public.marketplace_gallery_files.upload_state", "public.marketplace_gallery_files_pkey",
+    "public.marketplace_gallery_video_begin", "public.marketplace_gallery_video_list", "public.marketplace_product_audiences", "public.marketplace_product_audiences.audience",
+    "public.marketplace_product_audiences.audience.authenticated.SELECT", "public.marketplace_product_audiences.created_at", "public.marketplace_product_audiences.created_at.authenticated.SELECT", "public.marketplace_product_audiences.marketplace_product_audiences_audience_fkey",
+    "public.marketplace_product_audiences.marketplace_product_audiences_pkey", "public.marketplace_product_audiences.marketplace_product_audiences_product_id_fkey", "public.marketplace_product_audiences.marketplace_product_audiences_select_own", "public.marketplace_product_audiences.product_id",
+    "public.marketplace_product_audiences.product_id.authenticated.SELECT", "public.marketplace_product_audiences_pkey", "public.marketplace_product_images.ck_marketplace_images_display_name", "public.marketplace_product_images.display_name",
+    "public.marketplace_product_images.display_name.authenticated.SELECT", "public.marketplace_product_images.display_name.service_role.SELECT", "public.marketplace_product_images.marketplace_image_reject_siblings", "public.marketplace_product_images.marketplace_image_shared_release",
+    "public.marketplace_product_images.trg_marketplace_product_images_slots", "public.marketplace_product_pdfs", "public.marketplace_product_pdfs.created_at", "public.marketplace_product_pdfs.file_id",
+    "public.marketplace_product_pdfs.marketplace_product_pdfs_file_id_fkey", "public.marketplace_product_pdfs.marketplace_product_pdfs_pkey", "public.marketplace_product_pdfs.marketplace_product_pdfs_product_id_fkey", "public.marketplace_product_pdfs.product_id",
+    "public.marketplace_product_pdfs_pkey", "public.marketplace_product_reviews", "public.marketplace_product_reviews.body", "public.marketplace_product_reviews.body.authenticated.SELECT",
+    "public.marketplace_product_reviews.buyer_user_id", "public.marketplace_product_reviews.buyer_user_id.authenticated.SELECT", "public.marketplace_product_reviews.ck_mp_reviews_body", "public.marketplace_product_reviews.ck_mp_reviews_rating",
+    "public.marketplace_product_reviews.ck_mp_reviews_status", "public.marketplace_product_reviews.ck_mp_reviews_title", "public.marketplace_product_reviews.created_at", "public.marketplace_product_reviews.created_at.authenticated.SELECT",
+    "public.marketplace_product_reviews.hidden_at", "public.marketplace_product_reviews.hidden_at.authenticated.SELECT", "public.marketplace_product_reviews.hidden_by", "public.marketplace_product_reviews.hidden_by.authenticated.SELECT",
+    "public.marketplace_product_reviews.hidden_reason", "public.marketplace_product_reviews.hidden_reason.authenticated.SELECT", "public.marketplace_product_reviews.id", "public.marketplace_product_reviews.id.authenticated.SELECT",
+    "public.marketplace_product_reviews.marketplace_product_reviews_buyer_user_id_fkey", "public.marketplace_product_reviews.marketplace_product_reviews_hidden_by_fkey", "public.marketplace_product_reviews.marketplace_product_reviews_order_id_fkey", "public.marketplace_product_reviews.marketplace_product_reviews_pkey",
+    "public.marketplace_product_reviews.marketplace_product_reviews_product_id_fkey", "public.marketplace_product_reviews.mp_reviews_select_owner", "public.marketplace_product_reviews.order_id", "public.marketplace_product_reviews.order_id.authenticated.SELECT",
+    "public.marketplace_product_reviews.product_id", "public.marketplace_product_reviews.product_id.authenticated.SELECT", "public.marketplace_product_reviews.rating", "public.marketplace_product_reviews.rating.authenticated.SELECT",
+    "public.marketplace_product_reviews.status", "public.marketplace_product_reviews.status.authenticated.SELECT", "public.marketplace_product_reviews.title", "public.marketplace_product_reviews.title.authenticated.SELECT",
+    "public.marketplace_product_reviews.updated_at", "public.marketplace_product_reviews.updated_at.authenticated.SELECT", "public.marketplace_product_reviews.uq_mp_reviews_buyer_product", "public.marketplace_product_reviews_pkey",
+    "public.marketplace_product_units", "public.marketplace_product_units.ck_marketplace_product_units_object", "public.marketplace_product_units.marketplace_product_units_pkey", "public.marketplace_product_units.marketplace_product_units_product_id_fkey",
+    "public.marketplace_product_units.product_id", "public.marketplace_product_units.units", "public.marketplace_product_units.updated_at", "public.marketplace_product_units.updated_by",
+    "public.marketplace_product_units_pkey", "public.marketplace_product_variants.ck_marketplace_variants_price", "public.marketplace_product_variants.price_egp", "public.marketplace_product_variants.trg_marketplace_variant_price_guard",
+    "public.marketplace_product_video_clear", "public.marketplace_product_video_list", "public.marketplace_product_video_set", "public.marketplace_product_videos",
+    "public.marketplace_product_videos.created_at", "public.marketplace_product_videos.created_by", "public.marketplace_product_videos.marketplace_product_videos_created_by_fkey", "public.marketplace_product_videos.marketplace_product_videos_pkey",
+    "public.marketplace_product_videos.marketplace_product_videos_product_id_fkey", "public.marketplace_product_videos.marketplace_product_videos_seller_organization_id_fkey", "public.marketplace_product_videos.marketplace_product_videos_video_id_fkey", "public.marketplace_product_videos.product_id",
+    "public.marketplace_product_videos.seller_organization_id", "public.marketplace_product_videos.trg_marketplace_product_videos_slots", "public.marketplace_product_videos.video_id", "public.marketplace_product_videos_pkey",
+    "public.marketplace_product_warranties", "public.marketplace_product_warranties.ck_marketplace_product_warranty_months", "public.marketplace_product_warranties.marketplace_product_warranties_pkey", "public.marketplace_product_warranties.marketplace_product_warranties_product_id_fkey",
+    "public.marketplace_product_warranties.months", "public.marketplace_product_warranties.product_id", "public.marketplace_product_warranties.updated_at", "public.marketplace_product_warranties.updated_by",
+    "public.marketplace_product_warranties_pkey", "public.marketplace_products.b2b_visible", "public.marketplace_products.b2b_visible.authenticated.SELECT", "public.marketplace_products.b2b_visible.service_role.SELECT",
+    "public.marketplace_products.ck_marketplace_products_public_code", "public.marketplace_products.ck_marketplace_products_review_status", "public.marketplace_products.public_code", "public.marketplace_products.public_code.authenticated.SELECT",
+    "public.marketplace_products.public_code.service_role.SELECT", "public.marketplace_products.review_status", "public.marketplace_products.review_status.authenticated.SELECT", "public.marketplace_products.review_status.service_role.SELECT",
+    "public.marketplace_products.reviewed_at", "public.marketplace_products.reviewed_at.authenticated.SELECT", "public.marketplace_products.reviewed_at.service_role.SELECT", "public.marketplace_products.reviewed_by",
+    "public.marketplace_products.reviewed_by.authenticated.SELECT", "public.marketplace_products.reviewed_by.service_role.SELECT", "public.marketplace_products.trg_marketplace_products_public_code", "public.marketplace_public_browse",
+    "public.marketplace_public_cart", "public.marketplace_public_delivery", "public.marketplace_public_facets", "public.marketplace_public_pdf_ref",
+    "public.marketplace_public_product_by_code", "public.marketplace_public_reviews", "public.marketplace_public_seller_logo_ref", "public.marketplace_public_units",
+    "public.marketplace_public_video", "public.marketplace_public_warranty", "public.marketplace_rejected_images_purge", "public.marketplace_review_pending",
+    "public.marketplace_review_submit", "public.marketplace_saved_products", "public.marketplace_saved_products.ck_marketplace_saved_products_note_len", "public.marketplace_saved_products.created_at",
+    "public.marketplace_saved_products.created_at.authenticated.SELECT", "public.marketplace_saved_products.marketplace_product_id", "public.marketplace_saved_products.marketplace_product_id.authenticated.SELECT", "public.marketplace_saved_products.marketplace_saved_products_marketplace_product_id_fkey",
+    "public.marketplace_saved_products.marketplace_saved_products_organization_id_fkey", "public.marketplace_saved_products.marketplace_saved_products_pkey", "public.marketplace_saved_products.marketplace_saved_products_saved_by_fkey", "public.marketplace_saved_products.marketplace_saved_products_select_own_org",
+    "public.marketplace_saved_products.note", "public.marketplace_saved_products.note.authenticated.SELECT", "public.marketplace_saved_products.organization_id", "public.marketplace_saved_products.organization_id.authenticated.SELECT",
+    "public.marketplace_saved_products.saved_by", "public.marketplace_saved_products.saved_by.authenticated.SELECT", "public.marketplace_saved_products_pkey", "public.marketplace_seller_b2b_visibility_set",
+    "public.marketplace_seller_catalog_page", "public.marketplace_seller_default_location", "public.marketplace_seller_delivery_type_areas_get", "public.marketplace_seller_delivery_type_areas_save",
+    "public.marketplace_seller_gallery_list", "public.marketplace_seller_image_attach", "public.marketplace_seller_image_confirm_upload", "public.marketplace_seller_image_remove",
+    "public.marketplace_seller_image_remove_finalize", "public.marketplace_seller_image_replace_request_upload", "public.marketplace_seller_image_request_upload", "public.marketplace_seller_image_set_name",
+    "public.marketplace_seller_images_update", "public.marketplace_seller_location_save", "public.marketplace_seller_locations_list", "public.marketplace_seller_pdf_clear",
+    "public.marketplace_seller_pdf_get", "public.marketplace_seller_pdf_set", "public.marketplace_seller_product_archive_set", "public.marketplace_seller_product_audiences_set",
+    "public.marketplace_seller_product_link", "public.marketplace_seller_product_save", "public.marketplace_seller_stock_adjust", "public.marketplace_seller_units_get",
+    "public.marketplace_seller_units_set", "public.marketplace_seller_warranty_get", "public.marketplace_seller_warranty_set", "public.marketplace_stock_locations.channel_use",
+    "public.marketplace_stock_locations.channel_use.authenticated.SELECT", "public.marketplace_stock_locations.channel_use.service_role.SELECT", "public.marketplace_stock_locations.ck_marketplace_stock_locations_channel_use", "public.marketplace_video_events.ck_marketplace_video_events_action",
+    "public.marketplace_video_events.product_id", "public.media_edge_video", "public.media_limits.media_limits_ceiling_ck", "public.media_limits.media_limits_place_ck",
+    "public.media_limits_get", "public.media_storage_attest", "public.media_upload_abandon", "public.media_videos.ck_media_videos_scope",
+    "public.offers_feed_page", "public.own_offer_save", "public.own_offer_set_status", "public.own_product_offer_links",
+    "public.own_product_offers", "public.product_offer_items.ck_offer_items_one_product", "public.product_offer_items.id", "public.product_offer_items.id.authenticated.SELECT",
+    "public.product_offer_items.marketplace_product_id", "public.product_offer_items.marketplace_product_id.authenticated.SELECT", "public.product_offer_items.product_id", "public.product_offer_items.product_offer_items_pkey",
+    "public.product_offer_items_pkey", "public.rfq_items.ck_rfq_items_one_product", "public.rfq_items.marketplace_product_id", "public.rfq_items.marketplace_product_id.authenticated.SELECT",
+    "public.rfq_items.marketplace_product_id.service_role.SELECT", "public.save_marketplace_product", "public.saved_marketplace_products_for", "public.showroom_home_metrics",
+    "public.unsave_marketplace_product", "public.upload_limit_events.upload_limit_events_action_check", "public.upload_limit_events.upload_limit_events_action_ck", "public.upload_limit_settings.gallery_max_files",
+    "public.upload_limit_settings.upload_limit_settings_gallery_max_files_check", "public.uq_admin_view_sessions_live", "public.uq_admin_view_sessions_subject_auth", "public.uq_mp_reviews_buyer_product",
+    "public.uq_offer_items_legacy_product", "public.uq_offer_items_unified_product", "public.ux_marketplace_gallery_files_object_key", "public.ux_marketplace_product_images_object_key",
+    "public.ux_marketplace_product_images_product_object", "public.ux_marketplace_products_public_code", "public.ux_mp_delivery_type_areas_place", "public.video_delete",
+    "public.video_update", "public.video_upload_begin", "public.view_as_context", "public.view_as_end_self",
+];
+PLANS["prod-unified-product"] = { target: "production", fixes: [], recovery: "snapshot-restore", freshBackup: true, applied: 282, latest: SITE_MEDIA_PENDING[0],
+  pending: UNIFIED_PRODUCT_PENDING, preContract: SITE_MEDIA_PENDING[0], postContract: UNIFIED_PRODUCT_PENDING.at(-1), changed: UNIFIED_PRODUCT_CHANGED };
+
 /**
  * Recovery evidence (re-pinned 2026-11-11). Every plan's migrations replace or add functions only: CREATE OR REPLACE FUNCTION /
  * CREATE FUNCTION plus REVOKE/GRANT, no table DDL and no top-level DML. Applying them rewrites no stored row (proven for the media
@@ -1277,6 +1395,10 @@ export const PRODUCTION_RESTORE_VERIFIED_SNAPSHOTS = {
   // schema fingerprint exact, 234 tables / 34671 rows exact, R2 media inventory exact: 1380 files, 21 of 21 sampled restored, site bucket 0 objects) with Production at 272 migrations (latest 20261205090001). The snapshot the prod-engineer-site-media plan needs.
   // A restore loses everything written after 01:14Z on 2026-12-07.
   "aladdin-production-20261207T011500Z": { backupRun: "47727688772", restoreRun: "47810245070", tables: 234, rows: 34671, migrations: 272 },
+  // 2026-12-12: taken (manual backup run 48985686403 in aladdin-backups, 14:30Z, sha256 c3a40c5a6d4ac687916193c7620af9e4381f05065d4b7d36d01fd79cf6006793) and restore-tested (restore run 48988515959:
+  // RESULT PASS, 243 tables / 35280 rows exact, R2 media inventory exact: 1385 files, 21 of 21 sampled restored, site bucket 0 objects) with Production at 282 migrations (latest 20261206120001).
+  // The snapshot the prod-unified-product plan needs. A restore loses everything written after 14:30Z on 2026-12-12.
+  "aladdin-production-20261212T143007Z": { backupRun: "48985686403", restoreRun: "48988515959", tables: 243, rows: 35280, migrations: 282 },
   // 2026-12-05: taken (daily backup run 47471592621) and restore-tested (restore run 47527345113: RESULT PASS, sha256 6fdc6e5723ea770280dd937e23ede8dc1ea2aca494df81f751437315559310b6,
   // schema fingerprint exact, 234 tables / 34346 rows exact, R2 media inventory exact: 1380 files, 21 of 21 sampled restored) with Production at 271 migrations (latest 20261130090001). The snapshot the prod-admin-users-location plan needs.
   "aladdin-production-20261205T030940Z": { backupRun: "47471592621", restoreRun: "47527345113", tables: 234, rows: 34346, migrations: 271 },
@@ -1297,7 +1419,34 @@ export const PRODUCTION_RESTORE_VERIFIED_SNAPSHOTS = {
   // schema fingerprint exact, 234 tables / 34065 rows exact, R2 media inventory exact: 1364 files, 21 of 21 sampled restored) with Production at 269 migrations (latest 20261129130001). The snapshot the prod-return-notes plan needs.
   "aladdin-production-20261130T155446Z": { backupRun: "46455578128", restoreRun: "46457408419", tables: 234, rows: 34065, migrations: 269 },
 };
+// pdf-ceiling: ONE migration (the product PDF ceiling, 25 -> 60 MiB, ADR-0044). 2 functions replaced (same signatures and grants) and 1 re-created CHECK constraint; no row is rewritten, so no
+// fresh backup is required. Recovery: the pinned "pdf-ceiling" forward-fix. "changed" is proved by scripts/hosted-db/pdf-ceiling-scratch-proof.mjs (workflow pdf-ceiling-apply-proof).
+// Acceptance already holds the two LATER personal migrations (20261213100001/2, applied from PR #428 before it merged), so here it is a reviewed out-of-order push: 314 -> 315, --include-all.
+export const PDF_CEILING_PENDING = ["20261213090001"];
+const PDF_CEILING_CHANGED = [
+  "public.admin_media_limit_set",
+  "public.media_limits.media_limits_ceiling_ck",
+  "public.media_limits_get",
+];
+PLANS["pdf-ceiling"] = { fixes: ["pdf-ceiling"], recovery: "forward-fix", outOfOrder: true, applied: 314, latest: "20261213100002", pending: PDF_CEILING_PENDING,
+  preContract: "20261213100001", postContract: "20261213100001", changed: PDF_CEILING_CHANGED };
+// prod-pdf-ceiling: Production is at 312, and main holds three later migrations, released together: the PDF ceiling and the two personal ones (PR #428; the second
+// OPENS Personal Account registration). They add one empty table, two RPCs and replace one function: no existing row is rewritten. Recovery: both forward-fixes.
+export const PERSONAL_PENDING = ["20261213100001", "20261213100002"];
+PLANS["prod-pdf-ceiling"] = { target: "production", fixes: ["pdf-ceiling", "personal-open"], recovery: "forward-fix", applied: 312, latest: UNIFIED_PRODUCT_PENDING.at(-1),
+  pending: [...PDF_CEILING_PENDING, ...PERSONAL_PENDING], preContract: UNIFIED_PRODUCT_PENDING.at(-1), postContract: PERSONAL_PENDING[0], changed: [
+    ...PDF_CEILING_CHANGED,
+    "app.coming_soon_account_types",
+    "public.personal_project_delete",
+    "public.personal_project_save",
+    "public.personal_projects*",
+  ] };
+
 export const FORWARD_FIX = {
+  // personal-open: closes Personal registration again, drops the two project RPCs and the projects table only while empty. Refuses after a later migration.
+  "personal-open": { file: "forward-fix/personal-open-restore-previous.sql", sha256: "a959b216c0427039de8e069ea765494fbeb71f1c60aabd50a0c7061734c204e9" },
+  // pdf-ceiling: puts the product PDF ceiling back to 25 MiB (two functions and one CHECK). Refuses (RAISE, nothing changed) after a later migration or while a stored PDF limit is above 25 MiB.
+  "pdf-ceiling": { file: "forward-fix/pdf-ceiling-restore-previous.sql", sha256: "770edbcae47bcfe8a93ce02e033c6e67911aa4e030b5ecd2ee3c9430427cfe6b" },
   // site-media: puts app.site_content_check back to its 20261206090001 body, drops the 6 functions, the trigger function and public.site_media. Refuses (RAISE, nothing changed) after a later migration, while
   // public.site_media holds any row, while a page names an uploaded picture or once another function uses one of them. Bytes in the bucket are not touched. Rehearsed by site-media-scratch-proof.mjs.
   "site-media": { file: "forward-fix/site-media-remove.sql", sha256: "928595718e66a9346a46c77da6a215e0aa2a59a2bbb70dde2a3b2f791895f62e" },

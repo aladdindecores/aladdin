@@ -19,3 +19,9 @@ describe("/market: coming soon while the release flag is closed", () => {
     expect(screen.getByRole("link", { name: "العودة للرئيسية" })).toHaveAttribute("href", "/");
   });
 });
+
+describe("/market: the old query addresses are gone", () => {
+  it.each(["q", "type", "brand", "category"])("answers 404 for ?%s=, it does not move anywhere", async (key) => {
+    await expect(MarketplacePage({ searchParams: Promise.resolve({ [key]: "x" }) })).rejects.toThrow();
+  });
+});

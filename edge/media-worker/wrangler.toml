@@ -1,12 +1,13 @@
-# TEMPLATE ONLY. Placeholders in <angle brackets> are filled by the owner during
-# the approved hosted setup (README.md). No account id, secret or connection
-# string belongs in this file; TICKET_KEYS is a Worker secret (wrangler secret put).
+# The top level is PRODUCTION (docs/guides/video-production-setup.md); the preview environment below is Acceptance. The Hyperdrive id is the config
+# `aladdin-media-edge` (caching disabled, not a secret). No secret or connection string belongs in this file;
+# TICKET_KEYS is a Worker secret.
 name = "aladdin-media-edge"
 main = "src/index.ts"
 compatibility_date = "2026-09-01"
 # postgres.js uses Node-compatible APIs over Cloudflare sockets.
 compatibility_flags = ["nodejs_compat"]
 workers_dev = false
+preview_urls = false
 
 # A Workers Custom Domain on the aladdindecore.com Cloudflare zone (DNS moved there
 # on 2026-10-27). The pages/ template (DNS at an external provider) is obsolete.
@@ -15,24 +16,52 @@ routes = [{ pattern = "media.aladdindecore.com", custom_domain = true }]
 [vars]
 # "on" enables a route family; any other value disables it (fails closed).
 PRIVATE_ROUTES = "on"
-PUBLIC_ROUTES = "on"
+# Conditional public images stay with the app (/p/media), as on Acceptance, until approved separately.
+PUBLIC_ROUTES = "off"
 # Keep verified bytes in the local edge cache (content-addressed by sha256).
 # Authorization still runs on every request. "off" reads R2 every time.
 EDGE_CACHE = "on"
-# Video playlists, segments and posters (/v). Off until video is approved.
-VIDEO_ROUTES = "off"
+# Video playlists, segments and posters (/v). On for the release with video (owner, 2026-12-10).
+VIDEO_ROUTES = "on"
 # App origins allowed to fetch playlists and segments with hls.js (CORS).
 VIDEO_ALLOWED_ORIGINS = "https://aladdindecore.com,https://www.aladdindecore.com"
 
 # PRIVATE bucket. Never enable public access or r2.dev on it.
 [[r2_buckets]]
 binding = "MEDIA_BUCKET"
-bucket_name = "<private-media-bucket>"
+bucket_name = "aladdin-media-private"
 
 # Created with query caching DISABLED (see README): authorization results must never be cached.
 [[hyperdrive]]
 binding = "HYPERDRIVE"
-id = "<hyperdrive-config-id>"
+id = "3a85d1f27da34b91a32bfe7688b3786b"
 
 [observability]
 enabled = true
+
+# Acceptance preview ONLY (Supabase nxossqhdfltcqdwvbewi, the acceptance private bucket), on workers.dev next to
+# aladdin-frontend-preview. Deployed by hand with .github/workflows/cloudflare-media-preview.yml. The Hyperdrive config
+# `aladdin-media-edge-preview` already exists (caching disabled, role media_edge_worker). The Cache API is a no-op on
+# workers.dev, so every request reads R2 after the database check.
+[env.preview]
+name = "aladdin-media-edge-preview"
+workers_dev = true
+preview_urls = false
+# `routes` is inherited by environments: the preview must never claim the production custom domain.
+routes = []
+
+[env.preview.vars]
+PRIVATE_ROUTES = "on"
+# Conditional public images stay with the app (/p/media) until approved separately.
+PUBLIC_ROUTES = "off"
+EDGE_CACHE = "on"
+VIDEO_ROUTES = "on"
+VIDEO_ALLOWED_ORIGINS = "https://aladdin-frontend-preview.bstalent9.workers.dev"
+
+[[env.preview.r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "aladdin-r2-acceptance-20261011-private"
+
+[[env.preview.hyperdrive]]
+binding = "HYPERDRIVE"
+id = "163eb6ad3a4c4b89840b28983999b995"

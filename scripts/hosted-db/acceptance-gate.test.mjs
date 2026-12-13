@@ -80,7 +80,9 @@ for (const n of Object.keys(PLANS)) {
     }
   });
   test(`recovery: ${n} accepts only the pinned snapshot label as an optional reference`, () => {
-    assert.deepEqual(checkRecovery({ plan: n, label: SNAP, forwardFixSha256: allShas() }), []);
+    // a Production plan reads the Production snapshot registry
+    const label = PLANS[n].target === "production" ? "aladdin-production-20261212T143007Z" : SNAP;
+    assert.deepEqual(checkRecovery({ plan: n, label, forwardFixSha256: allShas() }), []);
     has(checkRecovery({ plan: n, label: "aladdin-acceptance-20260101T000000Z", forwardFixSha256: allShas() }), /not a pinned restore-verified/);
   });
 }
@@ -89,7 +91,7 @@ test("recovery: the pinned snapshot records the audited coverage", () => {
   assert.deepEqual(RESTORE_VERIFIED_SNAPSHOTS[SNAP], { backupRun: "42468447400", restoreRun: "42469078723", tables: 167, rows: 2584, migrations: 203 });
 });
 test("recovery: every plan declares forward-fix recovery with pinned fixes", () => {
-  for (const n of Object.keys(PLANS)) { assert.equal(plan(n).recovery, "forward-fix"); for (const fx of plan(n).fixes) assert.ok(FORWARD_FIX[fx], fx); }
+  for (const n of Object.keys(PLANS)) { if (n === "prod-unified-product") { assert.deepEqual([plan(n).recovery, plan(n).fixes, plan(n).freshBackup], ["snapshot-restore", [], true], "no forward-fix: snapshot only"); continue; } assert.equal(plan(n).recovery, "forward-fix"); for (const fx of plan(n).fixes) assert.ok(FORWARD_FIX[fx], fx); }
 });
 // The media forward-fix is also included byte for byte in the pgTAP helper, and its guard block is embedded verbatim in the test.
 test("media forward-fix: the pgTAP helper copy is byte-identical", () => {
@@ -384,7 +386,7 @@ test("prod-catchup: a push of only part of the pending list or one with an extra
 });
 test("prod-catchup: needs a restore-verified PRODUCTION snapshot; only the pinned one counts (fail closed) and an Acceptance snapshot never counts", () => {
   assert.equal(PC().freshBackup, true);
-  assert.deepEqual(PRODUCTION_RESTORE_VERIFIED_SNAPSHOTS, { "aladdin-production-20261123T142725Z": { backupRun: "45194259216", restoreRun: "45199513364", tables: 172, rows: 32355, migrations: 210 }, "aladdin-production-20261124T133628Z": { backupRun: "45405013111", restoreRun: "45406400001", tables: 207, rows: 33001, migrations: 237 }, "aladdin-production-20261129T075658Z": { backupRun: "46240248949", restoreRun: "46241334449", tables: 213, rows: 33617, migrations: 246 }, "aladdin-production-20261129T105528Z": { backupRun: "46254615776", restoreRun: "46255281480", tables: 234, rows: 33738, migrations: 267 }, "aladdin-production-20261130T155446Z": { backupRun: "46455578128", restoreRun: "46457408419", tables: 234, rows: 34065, migrations: 269 }, "aladdin-production-20261205T030940Z": { backupRun: "47471592621", restoreRun: "47527345113", tables: 234, rows: 34346, migrations: 271 }, "aladdin-production-20261207T011500Z": { backupRun: "47727688772", restoreRun: "47810245070", tables: 234, rows: 34671, migrations: 272 } });
+  assert.deepEqual(PRODUCTION_RESTORE_VERIFIED_SNAPSHOTS, { "aladdin-production-20261123T142725Z": { backupRun: "45194259216", restoreRun: "45199513364", tables: 172, rows: 32355, migrations: 210 }, "aladdin-production-20261124T133628Z": { backupRun: "45405013111", restoreRun: "45406400001", tables: 207, rows: 33001, migrations: 237 }, "aladdin-production-20261129T075658Z": { backupRun: "46240248949", restoreRun: "46241334449", tables: 213, rows: 33617, migrations: 246 }, "aladdin-production-20261129T105528Z": { backupRun: "46254615776", restoreRun: "46255281480", tables: 234, rows: 33738, migrations: 267 }, "aladdin-production-20261130T155446Z": { backupRun: "46455578128", restoreRun: "46457408419", tables: 234, rows: 34065, migrations: 269 }, "aladdin-production-20261205T030940Z": { backupRun: "47471592621", restoreRun: "47527345113", tables: 234, rows: 34346, migrations: 271 }, "aladdin-production-20261207T011500Z": { backupRun: "47727688772", restoreRun: "47810245070", tables: 234, rows: 34671, migrations: 272 }, "aladdin-production-20261212T143007Z": { backupRun: "48985686403", restoreRun: "48988515959", tables: 243, rows: 35280, migrations: 282 } });
   assert.ok(Object.keys(PRODUCTION_RESTORE_VERIFIED_SNAPSHOTS).every((k) => k.startsWith("aladdin-production-")));
   assert.deepEqual(checkRecovery({ plan: "prod-catchup", label: "aladdin-production-20261123T142725Z", forwardFixSha256: allShas() }), []);
   const shas = allShas();

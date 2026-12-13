@@ -86,11 +86,11 @@ describe("registration and labels follow the canonical taxonomy", () => {
     expect(REGISTRATION_CHOICE_ORDER).toEqual([
       "showroom_dealer", "supplier", "manufacturer", "importer",
       "engineer", "installer_technician", "salesperson",
-      "contractor", "end_consumer",
+      "end_consumer", "contractor",
     ]);
     const choicesByKey = new Map(ACCOUNT_TYPE_CHOICES.map((choice) => [choice.key, choice]));
     const firstComingSoon = REGISTRATION_CHOICE_ORDER.findIndex((key) => choicesByKey.get(key)?.comingSoon);
-    expect(firstComingSoon).toBe(7);
+    expect(firstComingSoon).toBe(8);
     expect(REGISTRATION_CHOICE_ORDER.slice(0, firstComingSoon).every((key) => !choicesByKey.get(key)?.comingSoon)).toBe(true);
     expect(REGISTRATION_CHOICE_ORDER.slice(firstComingSoon).every((key) => choicesByKey.get(key)?.comingSoon)).toBe(true);
   });

@@ -216,7 +216,7 @@ media_findings() {
     rm -f "$tmp"; echo "P no readable $kind record for $name in $prefix (its $kind step did not finish)"; return 0
   fi
   len="$(s3 s3api head-object --bucket "$BACKUP_BUCKET" --key "$prefix/$name.$kind.tsv.age" --query ContentLength --output text 2>/dev/null || true)"
-  case "$len" in ''|*[!0-9]*) echo "P no $kind inventory for $name in $prefix";; 0) { [ "$kind" = r2media ] || [ "$kind" = sitemedia ]; } || echo "P no $kind inventory for $name in $prefix";; esac
+  case "$len" in ''|*[!0-9]*) echo "P no $kind inventory for $name in $prefix";; 0) { [ "$kind" = r2media ] || [ "$kind" = sitemedia ] || [ "$kind" = videomedia ]; } || echo "P no $kind inventory for $name in $prefix";; esac
   if out="$(python3 "$LIB_DIR/media-record.py" "$tmp" "$BACKUP_LABEL" "$name" "$BACKUP_LABEL" $expected)"; then
     [ -z "$out" ] || echo "$out"
   else
@@ -245,6 +245,19 @@ media_coverage() {
     case "$kind" in
       legacy) rk=media; on="${CHECK_MEDIA:-${LEGACY_MEDIA_BACKUP:-0}}"; desc="Supabase Storage files"; sw=LEGACY_MEDIA_BACKUP;;
       r2) rk=r2media; on="${CHECK_R2_MEDIA:-${R2_MEDIA_BACKUP:-0}}"; desc="R2 originals"; sw=R2_MEDIA_BACKUP;;
+      video)
+        # Only a snapshot that holds videos needs the record, so older snapshots stay valid.
+        if [ "$n" -eq 0 ]; then continue; fi
+        if [ "${CHECK_R2_MEDIA:-${R2_MEDIA_BACKUP:-0}}" != 0 ]; then
+          media_findings "$prefix" "$name" videomedia
+          if s3 s3api get-object --bucket "$BACKUP_BUCKET" --key "$prefix/$name.videomedia.json" "$tmp" >/dev/null 2>&1 \
+              && ! grep -q "\"videos\":$n," "$tmp"; then echo "P the video record of $name in $prefix does not cover the $n videos the snapshot requires"; fi
+          rm -f "$tmp"
+        else
+          level=W; [ "$BACKUP_LABEL" != production ] || level=A
+          echo "$level the snapshot requires $n videos and no independent copy of them is being made (R2_MEDIA_BACKUP is off)"
+        fi
+        continue;;
       *) echo "P unexpected coverage line: $kind"; continue;;
     esac
     if [ "$on" != 0 ]; then
@@ -288,9 +301,10 @@ require_media_not_needed() {
   # shellcheck disable=SC1091
   . "$BACKUP_STATE_DIR/db.env"
   [ "${SKIPPED:-0}" != 1 ] || return 0
-  case "$kind" in legacy) f=objects.tsv;; r2) f=r2-objects.tsv;; esac
+  case "$kind" in legacy) f=objects.tsv;; r2) f=r2-objects.tsv;; video) f=videos.tsv;; esac
   [ -f "$BACKUP_STATE_DIR/$f" ] || die "the snapshot's $kind media list is missing, so its media coverage is unknown"
-  n="$(wc -l < "$BACKUP_STATE_DIR/$f" | tr -d ' ')"
+  if [ "$kind" = video ]; then n="$(awk -F'\t' '$2 == "ready" || $2 == "processing"' "$BACKUP_STATE_DIR/$f" | wc -l | tr -d ' ')"
+  else n="$(wc -l < "$BACKUP_STATE_DIR/$f" | tr -d ' ')"; fi
   [ "$n" -eq 0 ] || die "the Production snapshot requires $n $kind media files and $sw is off: a database-only backup is not a complete backup. Switch it on (owner decision) and the next run takes a new snapshot"
 }
 

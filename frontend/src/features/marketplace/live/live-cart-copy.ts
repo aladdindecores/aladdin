@@ -27,12 +27,18 @@ type LiveCartCopy = {
   pickupDesc: string;
   chooseGovernorate: string;
   chooseArea: string;
+  chooseGovernorateFirst: string;
   cartFull: string;
   addToCart: string;
   chooseOptions: string;
   inCart: string;
+  inYourCart: string;
   addedToCart: string;
   viewCart: string;
+  /** the quick-add stepper on a product card */
+  increaseQty: string;
+  decreaseQty: string;
+  removeFromCart: string;
   /** PR 11: continue to checkout, sign-in modal, blocking lines, merge notice */
   continueToCheckout: string;
   blockedLines: string;
@@ -69,12 +75,17 @@ export const liveCartCopy = {
     pickupDesc: "استلم طلبك بنفسك من المعرض دون رسوم توصيل",
     chooseGovernorate: "اختر المحافظة",
     chooseArea: "اختر المنطقة",
+    chooseGovernorateFirst: "اختر المحافظة أولًا",
     cartFull: "السلة وصلت للحد الأقصى من المنتجات.",
     addToCart: "أضف إلى السلة",
     chooseOptions: "اختر المواصفات",
     inCart: "في السلة",
+    inYourCart: "في سلتك",
     addedToCart: "تمت الإضافة إلى السلة",
     viewCart: "عرض السلة",
+    increaseQty: "زيادة الكمية",
+    decreaseQty: "تقليل الكمية",
+    removeFromCart: "حذف من السلة",
     continueToCheckout: "متابعة إلى إتمام الطلب",
     blockedLines: "أزل المنتجات المعلّمة (غير المتوفرة) لتتمكن من المتابعة.",
     signInTitle: "سجّل الدخول لمتابعة طلبك",
@@ -111,12 +122,17 @@ export const liveCartCopy = {
     pickupDesc: "Collect your order yourself, with no delivery fee",
     chooseGovernorate: "Choose governorate",
     chooseArea: "Choose area",
+    chooseGovernorateFirst: "Choose governorate first",
     cartFull: "The cart has reached its maximum number of products.",
     addToCart: "Add to cart",
     chooseOptions: "Choose options",
     inCart: "In cart",
+    inYourCart: "In Your Cart",
     addedToCart: "Added to cart",
     viewCart: "View cart",
+    increaseQty: "Increase quantity",
+    decreaseQty: "Decrease quantity",
+    removeFromCart: "Remove from cart",
     continueToCheckout: "Continue to checkout",
     blockedLines: "Remove the marked (unavailable) items to continue.",
     signInTitle: "Sign in to continue your order",

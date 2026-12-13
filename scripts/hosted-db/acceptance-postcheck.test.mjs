@@ -37,3 +37,8 @@ test("pick handles array, rows and string-json shapes and rejects bad input", ()
   assert.deepEqual(pick(JSON.stringify({ rows: [{ counts: JSON.stringify(preC) }] }), "counts"), preC);
   assert.throws(() => pick("[]", "facts")); assert.throws(() => pick("nope", "facts"));
 });
+test("an out-of-order plan keeps the newer latest migration after the push", () => {
+  const before = { ...preS, latest_migration: "20261213100002", applied_migrations: 314 };
+  assert.deepEqual(postcheck({ plan: "pdf-ceiling", preS: before, preC, postS: { ...before, applied_migrations: 315 }, postC: preC }).fail, []);
+  has(postcheck({ plan: "pdf-ceiling", preS: before, preC, postS: { ...before, latest_migration: "20261213090001", applied_migrations: 315 }, postC: preC }).fail, /latest migration/);
+});

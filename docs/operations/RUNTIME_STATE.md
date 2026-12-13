@@ -1,3 +1,72 @@
+## Personal projects applied to Acceptance (Personal Account registration open) from `feat/personal-home-redesign`, NOT on `main` or Production - 2026-12-13
+
+- Applied by SQL with its history row, on the owner's request, not through `acceptance-apply.sh`. The files are now `20261213100001`/`100002` (`main` took `20261213090001` for the PDF ceiling), and the Acceptance history rows were renamed to match (owner approved). Details in `AGENT_WORK_LOG.md`.
+## Unified product released to Production with media edge delivery and video (history 312, latest `20261212100001`) - 2026-12-13
+
+This entry supersedes the "NOT applied" and "Production untouched" lines of the unified product, gallery, PDF, video and View-As entries below.
+
+- Database (`kkpkgjrweysgvhvkhzun`): 30 migrations applied, 282 -> 312, after snapshot `aladdin-production-20261212T143007Z` (backup restore-tested).
+- Workers: frontend version `e5077f27` (main `304ad6d0`) at 100%, rollback `1b5968e8` (video off); `aladdin-media-edge` at `media.aladdindecore.com` and `aladdin-video-transcode-production` deployed, secrets set by the owner; Hyperdrive connections 10.
+- Flags: `MEDIA_EDGE_DELIVERY_ENABLED="true"`, `VIDEO_ENABLED="true"`.
+- Checked on the live site: private images load from the media Worker; an image with an expired ticket loads through `/api/media`; one test video was uploaded, ready in about 3.5 minutes, approved, played by the seller and on the public product page, then deleted (manifest answers 404).
+- Not checked: the storage purge of the deleted video, whether the backup covers video files, an expired attachment link on the live site.
+- Sellers must re-enter the old organization products (no copy migration).
+- The PDF ceiling migration `20261213090001` is applied to Acceptance (history 315), not to Production. Production releases it with the two personal migrations (plan `prod-pdf-ceiling`).
+
+## One market product card everywhere: committed on `style/market-task1210`, NOT pushed or deployed - 2026-12-10
+
+- Repository state: frontend only; no migration, no hosted change. Details in `AGENT_WORK_LOG.md`.
+
+## Market cart page and product card changes: committed on `style/market-task1210`, NOT pushed or deployed - 2026-12-10
+
+- Repository state: frontend only; no migration, no hosted change. Details in `AGENT_WORK_LOG.md`.
+
+## Unified product on Acceptance (history 309, latest `20261210150001`); Production untouched at `20261206120001` - 2026-12-10
+
+This entry supersedes the "NOT applied to any hosted database" lines of the unified product, gallery, PDF, video, link and delivery entries below, for **Acceptance only**.
+
+- Acceptance (`nxossqhdfltcqdwvbewi`): the history of the hand-applied View-As migrations was repaired to the four repository versions (function bodies, triggers, policies and table objects compared first; grants and admin permission rows not compared), then all 22 pending migrations and later `20261210150001` were applied with `supabase db push`. The hosted gate scripts were not used.
+- Checked in a browser as a showroom: My products, product edit, offer product picker, B2B catalog and detail; saved, offers and offer management open (empty). Not checked: saving, a quote request, a new product through admin approval, the engineer request, the buyer's PDF.
+- Production (`kkpkgjrweysgvhvkhzun`): read only. Nothing applied or deployed; latest `20261206120001`, View-As objects absent.
+- Owner decisions: the Production release waits for PR #389; sellers re-enter the old organization products (31 on Production, 23 published; no copy migration). The Production plan is in PR #395.
+
+## Unified product, step 4 (catalog writes, optional price, audience): implemented in the repository, NOT applied to any hosted database - 2026-12-09
+
+- Repository state (`feat/unified-product-form`, on top of the step 3 branch): migration `20261210090001_unified_product_catalog_writes.sql`, its contract, pgTAP 474 (and audience rows added to 472/473, seller RPC count 62 in 125), ADR-0042 step 4. Steps 1 and 2 are in `main`; none applied to Acceptance or Production.
+- Hosted deployment: none. pgTAP only in CI. The form itself is not built yet (next PR).
+
+## Unified product, step 3 (B2B image door): implemented in the repository, NOT applied to any hosted database - 2026-12-09
+
+- Repository state (`feat/unified-product-b2b-images`): migration `20261209180001_unified_product_b2b_images.sql` (private read door for B2B-visible product images, `b2b_product_images`), its contract, pgTAP 473, ADR-0042 step 3. Steps 1 and 2 are in `main`; none applied to Acceptance or Production.
+- Hosted deployment: none. Verification: pgTAP only in CI; the frontend does not call the new list yet; the public image door is unchanged.
+
+## Unified product, step 2 (B2B readers and references): implemented in the repository, NOT applied to any hosted database - 2026-12-09
+
+- Repository state (`feat/unified-product-b2b-references`): migration `20261209170001_unified_product_b2b_references.sql` (B2B catalog reader, RFQ items naming a unified product, shortlist), its contract, pgTAP 472, ADR-0042 step 2. Step 1 (#379) is in `main`; none of it is applied to Acceptance or Production.
+- Hosted deployment: none. Verification: pgTAP only in CI; no screen uses the new functions yet; images of B2B-only products are not served to buyers yet.
+
+## Unified product, step 1 (warehouse channels, admin review, B2B visibility): implemented in the repository, NOT applied to any hosted database - 2026-12-09
+
+- Repository state (`feat/unified-product-foundation`): migrations `20261209150001_unified_product_stock_channels.sql` and `20261209160001_unified_product_review_b2b_visibility.sql`, their permission contracts, ADR-0042. Earlier gallery, PDF, video, link, delivery, pickup, warranty and units migrations are in `main` and still not applied to Acceptance or Production.
+- Hosted deployment: none. Verification: pgTAP 471 and the guarded checkout patches only in CI; no browser check; contracts derived from the previous one; the hosted gate plan is deferred by the owner. No screen uses the new functions yet.
+
+## Delivery areas per product type: implemented in the repository, NOT applied to any hosted database - 2026-12-09
+
+- Repository state (`feat/delivery-areas-per-product-type`): migration `20261209110001_marketplace_delivery_type_areas.sql`, its permission contract, ADR-0040 and the per-type section of the Delivery areas screen. Earlier gallery, PDF, video, gallery-size and product-link migrations are in `main` and still not applied to Acceptance or Production.
+- Hosted deployment: none. Verification: Vitest and tsc locally; pgTAP 469 and the guarded patches only in CI; no browser check; contract hand-derived; the hosted gate plan is deferred by the owner.
+
+## Marketplace video in the gallery: implemented in the repository, NOT applied to any hosted database - 2026-12-09
+
+- Repository state (`feat/showroom-gallery-video-library`): migration `20261209100001_marketplace_video_gallery.sql` (gallery-owned videos, `marketplace_product_videos` link, reviewer queue, buyer rule through the link), its permission contract, ADR-0039, the Video tab, the product video section and the reviewer page by video. Migrations `20261208150001` (product code) and the earlier gallery, PDF, video and gallery-size ones are merged in `main` and are still not applied to Acceptance or Production.
+- Hosted deployment: none. Verification: Vitest and tsc locally; pgTAP 191 and the guarded function patches only in CI; no browser check; contract hand-derived; the hosted gate plan is deferred by the owner and does not cover this migration yet.
+
+## Marketplace gallery, PDF, video, gallery size and product link: implemented in the repository, NOT applied to any hosted database - 2026-12-08
+
+- Repository state (`feat/admin-gallery-file-limit`, on top of `main` with PRs #366 gallery, #367 PDF and #369 video slice 3a merged): migration `20261208140001_admin_gallery_file_limit.sql` adds `upload_limit_settings.gallery_max_files` (default 2000, 10..20000), the `gallery_limit_changed` event action, `admin_upload_gallery_limit_set(integer,text)`, the extended `admin_upload_limits_get()`, and makes `marketplace_gallery_file_request_upload` read the limit from the setting instead of the fixed 2000. Admin UI, server action, i18n, types, `permissions/20261208140001.json`, pgTAP `410` F1-F8 and ADR-0037 are in the branch. PR #371 (`feat/product-link-code`, migration `20261208150001`, product code and link) is a separate open branch and is not part of this state.
+- Hosted deployment: none of the migrations `20261208100001` (PDF), `20261208120001` (one video in five slots + buyer video), `20261208140001` (gallery size) or `20261208150001` (product code, PR #371), nor the earlier gallery migration, has been applied to Acceptance or Production. Acceptance and Production remain as recorded in the entries below. The owner decided to apply all of them together in one go at the end.
+- Verification level: unit and component tests ran locally; the pgTAP suites (including `410` F1-F8 and the patched request function) run only in the CI `supabase-rls` job (no local Docker stack). The permission contracts were derived by hand from the previous contract and the CI gate is the authority. No browser verification was possible because Acceptance lacks these migrations.
+- Open before the hosted apply: the hosted gate plan (CI-measured plan, snapshot, forward-fix, sha256) is deferred by the owner and the gate-plan test on `main` is known to fail since the gallery merge; it must be redone for the combined apply. After the apply, the UI and the real product link must be verified on the real domain.
+
 ## Production frontend promoted (2026-12-07); site media upload switched ON in `wrangler.jsonc` (needs its own release)
 
 - Frontend version `bf9ddfcd-030f-4c6e-b07f-385aa5e28ce5` (workflow run 47824585051, `main` `5b2691fb`, `match-live`, flags verified) was uploaded, added at 0% by the owner and then promoted to 100% by the owner. Previous live version `667c183a-bed8-48ab-ac73-860fbdc255e5` (rollback: `wrangler versions deploy 667c183a-bed8-48ab-ac73-860fbdc255e5@100% --env production --yes`). The 0% header test was NOT done: an uploaded-only version is outside the deployment, so the override is ignored (found by comparing build ids). After the promotion a read-only smoke of the live domain answered 200 on `/`, `/market`, `/for/*`, `/auth/sign-in|sign-up`, `/api/health`, 403 on `/showroom/sign-in`, 404 on an unknown `/site-media/` id. Admin sign-in on Production was not tested.

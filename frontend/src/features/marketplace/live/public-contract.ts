@@ -33,6 +33,11 @@ export type PublicCard = {
   /** the SKU of the only active variant (one-click add to cart from a card); null when there are several */
   cart_sku?: string | null;
   image_id: string | null;
+  /** up to 5 photo ids with the cover first, for the card's hover flip; absent in answers from before it (the card then shows `image_id` alone) */
+  image_ids?: string[];
+  /** average of the published star ratings (one decimal) and how many there are; absent in older answers, null / 0 when nobody rated it */
+  rating_avg?: number | null;
+  rating_count?: number;
   /** distinct swatch colours of the active variants */
   colors: string[];
 };
@@ -69,6 +74,8 @@ export type DeliveryTerms = {
   next_day: { fee_egp: number; arrival: string } | null;
   pickup_available: boolean;
   pickup_instructions: string | null;
+  /** the showroom's street address while it offers pickup; absent from a database without 20261209120001 */
+  pickup_address?: string | null;
   free_shipping: boolean;
   free_reason: "product" | "free_delivery" | "threshold" | null;
   product_free: boolean;
@@ -83,7 +90,8 @@ export type FacetType = { key: string; name_ar: string; name_en: string; count: 
 export type FacetCategory = FacetType & { types: FacetType[] };
 export type FacetOption = { key: string; name_ar: string; name_en: string; swatch_hex: string | null; count: number };
 export type FacetFilter = { key: string; name_ar: string; name_en: string; options: FacetOption[] };
-export type Facets = { categories: FacetCategory[]; price: { min: number | null; max: number | null }; filters: FacetFilter[] };
+export type FacetBrand = { key: string; name: string; count: number };
+export type Facets = { categories: FacetCategory[]; brands: FacetBrand[]; price: { min: number | null; max: number | null }; filters: FacetFilter[] };
 
 export type AttrValue =
   | { key: string; name_ar: string; name_en: string; swatch_hex: string | null }
@@ -101,6 +109,8 @@ export type PublicAttribute = {
   unit_ar: string | null;
   unit_en: string | null;
   value: AttrValue;
+  /** the unit the showroom chose for this measurement (ADR-0040) */
+  display_unit?: string;
 };
 
 export type PublicVariant = {
@@ -195,3 +205,10 @@ export type CartSeller = {
  * cart) so the browser loads each straight from the media Worker instead of asking the app route per image.
  */
 export type CartQuote = { lines: CartQuoteLine[]; sellers: CartSeller[]; images?: MarketplaceImageMap };
+
+/** A published review: the reviewer is shown by first name only, and every review comes from a delivered order. */
+export type PublicReview = { id: string; rating: number; title: string | null; body: string | null; created_at: string; buyer: string; verified: boolean };
+/** `marketplace_public_reviews`: the summary of a product's ratings and one page of reviews (newest first). */
+export type PublicReviews = { average: number | null; count: number; distribution: Record<"1" | "2" | "3" | "4" | "5", number>; items: PublicReview[] };
+/** A delivered product the buyer has not rated yet (`marketplace_review_pending`). */
+export type PendingReview = { order_id: string; order_number: string; slug: string; name_ar: string; name_en: string; image_id: string | null };

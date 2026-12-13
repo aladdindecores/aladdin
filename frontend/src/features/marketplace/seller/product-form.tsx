@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition, type ReactNode } from "react";
+import { useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n/context";
@@ -12,7 +12,12 @@ import {
   ensureDefaultLocationAction,
   publishProductAction,
   saveSellerProductAction,
+  setProductPdfAction,
+  setProductWarrantyAction,
+  setProductUnitsAction,
+  setProductAudiencesAction,
   type GalleryItem,
+  type ProductPdf,
 } from "@/server/actions/marketplace-seller";
 import type { SellerProductDetail } from "@/server/queries/marketplace-seller-catalog";
 import { AttributeInput } from "./attribute-input";
@@ -20,6 +25,10 @@ import { ImagesPanel } from "./images-panel";
 import { QueuedImages } from "./queued-images";
 import { MAX_IMAGES_PER_BATCH, MAX_MEDIA_SLOTS, uploadProductImages } from "./image-upload";
 import { GalleryPicker } from "./gallery-picker";
+import { ProductPdfSection } from "./product-pdf-section";
+import { ProductAudiencePicker } from "@/features/showroom-shell/products/product-audience-picker";
+import type { ProductAudienceCode } from "@/features/showroom-shell/products/product-audiences";
+import { ProductWarrantySection } from "./product-warranty-section";
 import { AddStockAtMain, QuantityStepper } from "./stock-editor";
 import { errorKey } from "./errors";
 import { RED_FIELD } from "./red-field";
@@ -32,21 +41,26 @@ import {
   fieldsAt,
   requiredIssues,
   toSavePayload,
+  unitFor,
+  unitsPayload,
   type AttrValue,
   type ProductDraft,
   type ProductTypeSchema,
   type StoreSetup,
   type VariantDraft,
 } from "./form-model";
+import type { UnitMap } from "../units";
 
-const LIST = "/showroom/marketplace/products";
+const MARKETPLACE_LIST = "/showroom/marketplace/products";
+/** The unified form lives under "My products": the same product, entered once, shown to B2B first. */
+const UNIFIED_LIST = "/showroom/my-products";
 const PAYMENTS = "/showroom/marketplace/payments";
 const DELIVERY = "/showroom/marketplace/delivery";
 
-function draftFrom(detail: SellerProductDetail, schema: ProductTypeSchema | undefined): ProductDraft {
+function draftFrom(detail: SellerProductDetail, schema: ProductTypeSchema | undefined, units: UnitMap): ProductDraft {
   const byKey = new Map((schema?.fields ?? []).map((f) => [f.key, f]));
   const toValues = (raw: Record<string, unknown>) =>
-    Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, fromStoredValue(byKey.get(k), v)])) as Record<string, AttrValue>;
+    Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, fromStoredValue(byKey.get(k), v, units)])) as Record<string, AttrValue>;
   return {
     id: detail.id,
     organizationId: detail.organizationId,
@@ -59,13 +73,14 @@ function draftFrom(detail: SellerProductDetail, schema: ProductTypeSchema | unde
     externalRef: detail.externalRef ?? "",
     slug: detail.slug,
     lowStockThreshold: String(detail.publication?.lowStockThreshold ?? 5),
+    units,
     attributes: toValues(detail.attributes),
     variants: detail.variants.map((v) => ({
       uid: v.id,
       id: v.id,
       sku: v.sku,
       sellingUnit: (SELLING_UNITS as readonly string[]).includes(v.selling_unit) ? (v.selling_unit as VariantDraft["sellingUnit"]) : "",
-      price: String(v.price_egp),
+      price: v.price_egp == null ? "" : String(v.price_egp),
       status: v.status,
       attributes: toValues(v.attributes),
       initialQty: "",
@@ -106,28 +121,40 @@ export function ProductForm({
   organizationId,
   schemas,
   product,
+  units: storedUnits,
   storeSetup,
   notice,
   beforeActions,
+  unified = false,
+  audiences: storedAudiences,
 }: {
   organizationId: string;
   schemas: ProductTypeSchema[];
   product?: SellerProductDetail;
+  /** The units stored for this product's measurement fields. */
+  units?: UnitMap;
   /** Payment / delivery facts for a product that does not exist yet (a saved product carries its own). */
   storeSetup?: StoreSetup;
   notice?: string;
   /** Settings of the saved product that save on their own; shown with the other sections, above the action bar. */
   beforeActions?: ReactNode;
+  /** The unified "My products" form: no price/stock/image required, no store setup or publish (listing is a separate step), plus the B2B audience. */
+  unified?: boolean;
+  /** The B2B audiences stored for this product (unified form). */
+  audiences?: readonly string[];
 }) {
   const { t, locale } = useI18n();
   const ar = locale === "ar";
   const router = useRouter();
   const editing = Boolean(product);
+  const LIST = unified ? UNIFIED_LIST : MARKETPLACE_LIST;
+  const [audiences, setAudiences] = useState<readonly ProductAudienceCode[]>((storedAudiences ?? []) as readonly ProductAudienceCode[]);
+  const savedAudiences = useRef(JSON.stringify([...(storedAudiences ?? [])].sort()));
 
   const initialSchema = schemas.find((s) => s.key === product?.productTypeKey);
   const [draft, setDraft] = useState<ProductDraft>(() =>
     product
-      ? draftFrom(product, initialSchema)
+      ? draftFrom(product, initialSchema, storedUnits ?? {})
       : {
           organizationId,
           typeKey: "",
@@ -156,6 +183,13 @@ export function ProductForm({
   const [pickingFromGallery, setPickingFromGallery] = useState(false);
   /** New product only: gallery files chosen before the first save, shown in the product right after it. */
   const [queuedGallery, setQueuedGallery] = useState<GalleryItem[]>([]);
+  /** New product only: the PDF chosen before the first save, attached right after it. */
+  const [queuedPdf, setQueuedPdf] = useState<ProductPdf | null>(null);
+  const [queuedWarranty, setQueuedWarranty] = useState<number | null>(null);
+
+  /** The units the database holds, so a save writes them only when they changed. */
+  const savedUnits = useRef(JSON.stringify(storedUnits ?? {}));
+  const setUnit = (key: string, code: string) => setDraft((d) => ({ ...d, units: { ...d.units, [key]: code } }));
 
   const set = <K extends keyof ProductDraft>(key: K, value: ProductDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const setVariant = (uid: string, patch: Partial<VariantDraft>) =>
@@ -175,8 +209,13 @@ export function ProductForm({
   const galleryRoom = editing ? MAX_MEDIA_SLOTS - confirmedImages.length : MAX_IMAGES_PER_BATCH - queued.length - queuedGallery.length;
   const hasImage = editing ? confirmedImages.some((i) => i.isPrimary && !i.variantId) : queued.length > 0 || queuedGallery.length > 0;
   const issues = useMemo(
-    () => requiredIssues(draft, schema, { storedStock, hasImage }),
-    [draft, schema, storedStock, hasImage],
+    () => {
+      const found = requiredIssues(draft, schema, { storedStock, hasImage, unified });
+      // Who may see the product in B2B is a classification B2B buyers use: at least one audience.
+      if (unified && audiences.length === 0) found.add("audiences");
+      return found;
+    },
+    [draft, schema, storedStock, hasImage, unified, audiences],
   );
   const show = editing || attempted;
   const bad = (id: string) => show && issues.has(id);
@@ -222,6 +261,12 @@ export function ProductForm({
         setAction(null);
         return;
       }
+      let audiencesFailed = false;
+      if (unified && JSON.stringify([...audiences].sort()) !== savedAudiences.current) {
+        const a = await setProductAudiencesAction(r.id, [...audiences]);
+        if (a.ok) savedAudiences.current = JSON.stringify([...audiences].sort());
+        else audiencesFailed = true;
+      }
       // First quantities for NEW variants, at the main location, through the ledger.
       // Keyed by product + variant, so a retried save never enters them twice.
       const wanted = draft.variants
@@ -263,15 +308,33 @@ export function ProductForm({
           if (!a.ok) imageFailures += 1;
         }
       }
-      if (mode === "draft" && !imageFailures) {
+      if (!editing && queuedPdf) {
+        const a = await setProductPdfAction(r.id, queuedPdf.fileId);
+        if (!a.ok) imageFailures += 1;
+      }
+      if (!editing && queuedWarranty !== null) {
+        const w = await setProductWarrantyAction(r.id, queuedWarranty);
+        if (!w.ok) imageFailures += 1;
+      }
+      // The units the measurement numbers were typed in. The numbers are already saved in the standard unit.
+      const units = unitsPayload(draft, schema);
+      let unitsFailed = false;
+      if (JSON.stringify(units) !== savedUnits.current && (editing || Object.keys(units).length)) {
+        const u = await setProductUnitsAction(r.id, units);
+        if (u.ok) savedUnits.current = JSON.stringify(units);
+        else unitsFailed = true;
+      }
+      if (mode === "draft" && !imageFailures && !unitsFailed && !audiencesFailed) {
         router.push(LIST);
         return;
       }
       if (!editing) {
-        router.replace(`${LIST}/${r.id}/edit?created=1${imageFailures ? `&imagesFailed=${imageFailures}` : ""}`);
+        router.replace(`${LIST}/${r.id}/edit?created=1${imageFailures ? `&imagesFailed=${imageFailures}` : ""}${unitsFailed ? "&unitsFailed=1" : ""}${audiencesFailed ? "&audiencesFailed=1" : ""}`);
         return;
       }
-      setOk(t("marketplaceSeller.saved"));
+      if (audiencesFailed) setError(t("showroomProducts.audience.saveFailed"));
+      else if (unitsFailed) setError(t("marketplaceSeller.form.unitsFailed"));
+      else setOk(t("marketplaceSeller.saved"));
       setAction(null);
       router.refresh();
     });
@@ -377,6 +440,8 @@ export function ProductForm({
                 idPrefix="mp-attr"
                 invalid={bad(`attr:${f.key}`)}
                 value={draft.attributes[f.key]}
+                unit={unitFor(f, draft.units)}
+                onUnitChange={(code) => setUnit(f.key, code)}
                 onChange={(v) => set("attributes", { ...draft.attributes, [f.key]: v })}
               />
             ))}
@@ -434,7 +499,7 @@ export function ProductForm({
                     </LabeledField>
                   </Req>
                   <Req invalid={bad(`v:${v.uid}:price`)}>
-                    <LabeledField label={t("marketplaceSeller.form.price")} htmlFor={`mp-price-${v.uid}`}>
+                    <LabeledField label={t("marketplaceSeller.form.price")} htmlFor={`mp-price-${v.uid}`} hint={unified ? t("marketplaceSeller.form.priceOptionalHint") : undefined}>
                       <Input
                         id={`mp-price-${v.uid}`}
                         dir="ltr"
@@ -462,6 +527,8 @@ export function ProductForm({
                       idPrefix={`mp-vattr-${v.uid}`}
                       invalid={bad(`v:${v.uid}:${f.key}`)}
                       value={v.attributes[f.key]}
+                      unit={unitFor(f, draft.units)}
+                      onUnitChange={(code) => setUnit(f.key, code)}
                       onChange={(val) => setVariant(v.uid, { attributes: { ...v.attributes, [f.key]: val } })}
                     />
                   ))}
@@ -542,6 +609,21 @@ export function ProductForm({
         </div>
       </Section>
 
+      {/* ---------------- B2B audience (unified form): who may see the product in B2B ---------------- */}
+      {unified ? (
+        <Section title={t("showroomProducts.audience.title")} hint={t("showroomProducts.audience.hint")}>
+          <Req invalid={bad("audiences")}>
+            <ProductAudiencePicker
+              titledByParent
+              initial={audiences}
+              disabled={pending}
+              onChange={setAudiences}
+              error={bad("audiences") ? t("showroomProducts.audience.required") : undefined}
+            />
+          </Req>
+        </Section>
+      ) : null}
+
       {/* ---------------- Media: up to 5 slots, one is the main image ---------------- */}
       <Section title={t("marketplaceSeller.image.title")}>
         <Req invalid={bad("images")}>
@@ -598,8 +680,18 @@ export function ProductForm({
         </Req>
       </Section>
 
+      {/* ---------------- The optional PDF: its own section, apart from the images ---------------- */}
+      <Section title={t("marketplaceSeller.pdf.title")} hint={t("marketplaceSeller.pdf.hint")}>
+        <ProductPdfSection organizationId={organizationId} productId={product?.id} value={queuedPdf} onChange={setQueuedPdf} disabled={pending} />
+      </Section>
+
+      {/* ---------------- The warranty buyers see on the product page ---------------- */}
+      <Section title={t("marketplaceSeller.warranty.title")} hint={t("marketplaceSeller.warranty.hint")}>
+        <ProductWarrantySection productId={product?.id} value={queuedWarranty} onChange={setQueuedWarranty} disabled={pending} />
+      </Section>
+
       {/* ---------------- Store setup: payment + delivery (set once for the whole store) ---------------- */}
-      {setupMissing && status !== "published" ? (
+      {!unified && setupMissing && status !== "published" ? (
         <Section title={t("marketplaceSeller.form.storeSetup")} hint={t("marketplaceSeller.form.storeSetupHint")}>
           <ul className="flex flex-col gap-sm">
             {!setup.paymentReady ? (
@@ -628,7 +720,7 @@ export function ProductForm({
       ) : null}
 
       {/* ---------------- Review record + Publish (opens by itself once approved) ---------------- */}
-      {publication && (status === "draft" || status === "unpublished") ? (
+      {!unified && publication && (status === "draft" || status === "unpublished") ? (
         <div role="status" className={cn("flex flex-wrap items-center justify-between gap-sm rounded-md border p-md", offerPublish ? "border-success/50 bg-success/10" : "bg-surface-2/40")}>
           <p className="text-body text-fg">
             <span className="font-medium">{t("marketplaceSeller.form.reviewTitle")}: </span>
@@ -661,7 +753,7 @@ export function ProductForm({
         </div>
         <div className="flex flex-wrap items-center gap-sm">
           {product && product.status === "published" ? (
-            <ButtonLink href={`/market/products/${product.slug}`} variant="ghost">
+            <ButtonLink href={`/market/${product.slug}/p`} variant="ghost">
               {t("marketplaceSeller.form.preview")}
             </ButtonLink>
           ) : (
@@ -669,7 +761,7 @@ export function ProductForm({
               {t("marketplaceSeller.form.preview")}
             </Button>
           )}
-          {status !== "published" ? (
+          {!unified && status !== "published" ? (
             <Button variant="outline" onClick={() => submit("draft")} disabled={pending}>
               {action === "draft" ? t("marketplaceSeller.form.saving") : t("marketplaceSeller.form.saveDraft")}
             </Button>

@@ -54,6 +54,9 @@ describe("R2 immutable promotion", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(new Uint8Array([1,2,3]))));
     await expect(provider.commitVerifiedObject("image.png", new Uint8Array([1,2,3]), "image/png")).resolves.toBeUndefined();
     await expect(provider.commitVerifiedObject("image.png", new Uint8Array([3,2,1]), "image/png")).rejects.toThrow("conflict");
+    // a stored object that is only a prefix of the bytes, or longer than them, is a conflict too
+    await expect(provider.commitVerifiedObject("image.png", new Uint8Array([1,2,3,4]), "image/png")).rejects.toThrow("conflict");
+    await expect(provider.commitVerifiedObject("image.png", new Uint8Array([1,2]), "image/png")).rejects.toThrow("conflict");
   });
   it("does not suppress R2 service failures", async () => {
     send.mockRejectedValue(new Error("service unavailable"));

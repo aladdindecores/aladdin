@@ -8,7 +8,7 @@ import { isMarketplaceImageKey } from "@/lib/storage/marketplace-images";
 import type { UploadGrant } from "@/lib/storage/provider-types";
 import { authorizeMediaUpload, removeMedia, resolveMedia, verifyPendingMedia } from "@/server/storage/media";
 import type { Json } from "@/types/database.types";
-import { imageMaxBytes } from "@/server/media/limits";
+import { imageMaxBytes, uploadMaxBytes } from "@/server/media/limits";
 import { marketplacePrivateImageUrls } from "@/server/media/marketplace-public-images";
 
 /**
@@ -285,6 +285,7 @@ export async function listGalleryAction(
   organizationId: string,
   query: string,
   offset: number,
+  kind: "image" | "pdf" = "image",
 ): Promise<SellerResult<{ total: number; items: GalleryItem[] }>> {
   const supabase = await getServerSupabase();
   const { data, error } = await supabase.rpc("marketplace_seller_gallery_list", {
@@ -292,6 +293,7 @@ export async function listGalleryAction(
     p_query: query.trim().slice(0, 100) || undefined,
     p_limit: 48,
     p_offset: Math.max(0, Math.floor(offset)),
+    p_kind: kind,
   });
   if (error || !data) return { ok: false, ...fail(error) };
   const r = data as {
@@ -304,7 +306,8 @@ export async function listGalleryAction(
       uses: { image_id: string; product_id: string; name_ar: string; name_en: string }[];
     }[];
   };
-  const cards = await marketplacePrivateImageUrls(supabase, r.items.map((i) => i.object_key), "card");
+  // a PDF has no thumbnail: it opens through the PDF route instead
+  const cards = kind === "pdf" ? new Map<string, string>() : await marketplacePrivateImageUrls(supabase, r.items.map((i) => i.object_key), "card");
   return {
     ok: true,
     total: r.total,
@@ -382,7 +385,7 @@ export async function requestGalleryUploadAction(
   contentType: string,
   expectedBytes: number,
 ): Promise<SellerResult<{ fileId: string; objectKey: string; grant: UploadGrant }>> {
-  if (!Number.isSafeInteger(expectedBytes) || expectedBytes <= 0 || expectedBytes > (await imageMaxBytes("marketplace"))) {
+  if (!Number.isSafeInteger(expectedBytes) || expectedBytes <= 0 || expectedBytes > (await uploadMaxBytes("marketplace", contentType))) {
     return { ok: false, code: "file_too_large" };
   }
   const supabase = await getServerSupabase();
@@ -420,6 +423,97 @@ export async function confirmGalleryUploadAction(fileId: string, name: string): 
   await supabase.rpc("marketplace_gallery_file_set_name", { p_file_id: fileId, p_name: name });
   revalidatePath(GALLERY_PATH);
   return { ok: true, fileId };
+}
+
+/* ---------- the warranty a showroom states (ADR-0041) ---------- */
+
+export async function getProductWarrantyAction(productId: string): Promise<SellerResult<{ months: number | null }>> {
+  const supabase = await getServerSupabase();
+  const { data, error } = await supabase.rpc("marketplace_seller_warranty_get", { p_product_id: productId });
+  if (error) return { ok: false, ...fail(error) };
+  return { ok: true, months: data ?? null };
+}
+
+/** `null` removes the statement; 0 states "no warranty". */
+export async function setProductWarrantyAction(productId: string, months: number | null): Promise<SellerResult<Record<never, never>>> {
+  const supabase = await getServerSupabase();
+  // the generated type has no nullable arguments; the function takes null to remove the statement
+  const { error } = await supabase.rpc("marketplace_seller_warranty_set", { p_product_id: productId, p_months: months as number });
+  if (error) return { ok: false, ...fail(error) };
+  revalidatePath(PRODUCTS_PATH);
+  return { ok: true };
+}
+
+/** The unit chosen for each measurement field (ADR-0040); an empty map removes the choice. */
+export async function setProductAudiencesAction(productId: string, audiences: string[]): Promise<SellerResult<Record<never, never>>> {
+  const supabase = await getServerSupabase();
+  const { error } = await supabase.rpc("marketplace_seller_product_audiences_set", { p_product_id: productId, p_audiences: audiences });
+  if (error) return { ok: false, ...fail(error) };
+  revalidatePath(PRODUCTS_PATH);
+  return { ok: true };
+}
+
+export async function setProductUnitsAction(productId: string, units: Record<string, string>): Promise<SellerResult<Record<never, never>>> {
+  const supabase = await getServerSupabase();
+  const { error } = await supabase.rpc("marketplace_seller_units_set", { p_product_id: productId, p_units: units });
+  if (error) return { ok: false, ...fail(error) };
+  revalidatePath(PRODUCTS_PATH);
+  return { ok: true };
+}
+
+/* ---------- the optional PDF of a product (ADR-0035) ---------- */
+
+export type ProductPdf = { fileId: string; name: string | null };
+
+export async function getProductPdfAction(productId: string): Promise<SellerResult<{ pdf: ProductPdf | null }>> {
+  const supabase = await getServerSupabase();
+  const { data, error } = await supabase.rpc("marketplace_seller_pdf_get", { p_product_id: productId });
+  if (error) return { ok: false, ...fail(error) };
+  const r = data as { file_id: string; display_name: string | null } | null;
+  return { ok: true, pdf: r ? { fileId: r.file_id, name: r.display_name } : null };
+}
+
+/** Makes a gallery PDF the product's PDF (replacing the one it had). */
+export async function setProductPdfAction(productId: string, fileId: string): Promise<SellerResult<{ pdf: ProductPdf }>> {
+  const supabase = await getServerSupabase();
+  const { data, error } = await supabase.rpc("marketplace_seller_pdf_set", { p_product_id: productId, p_file_id: fileId });
+  if (error || !data) return { ok: false, ...fail(error) };
+  const r = data as { file_id: string; display_name: string | null };
+  revalidatePath(PRODUCTS_PATH);
+  revalidatePath(GALLERY_PATH);
+  return { ok: true, pdf: { fileId: r.file_id, name: r.display_name } };
+}
+
+/** Takes the PDF off the product; the file stays in the gallery. */
+export async function clearProductPdfAction(productId: string): Promise<SellerResult<Record<never, never>>> {
+  const supabase = await getServerSupabase();
+  const { error } = await supabase.rpc("marketplace_seller_pdf_clear", { p_product_id: productId });
+  if (error) return { ok: false, ...fail(error) };
+  revalidatePath(PRODUCTS_PATH);
+  revalidatePath(GALLERY_PATH);
+  return { ok: true };
+}
+
+/* ---------- the optional video of a product (ADR-0039): the gallery owns it, the product uses it ---------- */
+
+/** Makes a gallery video the product's video (replacing the one it had). */
+export async function setProductVideoAction(productId: string, videoId: string): Promise<SellerResult<Record<never, never>>> {
+  const supabase = await getServerSupabase();
+  const { error } = await supabase.rpc("marketplace_product_video_set", { p_product_id: productId, p_video_id: videoId });
+  if (error) return { ok: false, ...fail(error) };
+  revalidatePath(PRODUCTS_PATH);
+  revalidatePath(GALLERY_PATH);
+  return { ok: true };
+}
+
+/** Takes the video off the product; it stays in the gallery. */
+export async function clearProductVideoAction(productId: string): Promise<SellerResult<Record<never, never>>> {
+  const supabase = await getServerSupabase();
+  const { error } = await supabase.rpc("marketplace_product_video_clear", { p_product_id: productId });
+  if (error) return { ok: false, ...fail(error) };
+  revalidatePath(PRODUCTS_PATH);
+  revalidatePath(GALLERY_PATH);
+  return { ok: true };
 }
 
 /**
@@ -467,6 +561,27 @@ export async function saveSellerAreasAction(
   revalidatePath(AREAS_PATH);
   revalidatePath(DELIVERY_PATH);
   return { ok: true, saved: Number((data as { saved?: number }).saved ?? places.length) };
+}
+
+/**
+ * Sets where ONE product type is delivered (an exception inside the showroom's places). A non-empty list narrows the
+ * type to those places; null clears the exception, so the type inherits the showroom places again.
+ */
+export async function saveSellerTypeAreasAction(
+  organizationId: string,
+  typeKey: string,
+  places: DeliveryPlace[] | null,
+): Promise<SellerResult<{ saved: number }>> {
+  const supabase = await getServerSupabase();
+  const { data, error } = await supabase.rpc("marketplace_seller_delivery_type_areas_save", {
+    p_organization_id: organizationId,
+    p_type_key: typeKey,
+    p_places: (places && places.length > 0 ? places : null) as unknown as Json,
+  });
+  if (error || !data) return { ok: false, ...fail(error) };
+  revalidatePath(AREAS_PATH);
+  revalidatePath("/market");
+  return { ok: true, saved: Number((data as { saved?: number }).saved ?? 0) };
 }
 
 /** Sets WHAT the showroom charges for places it already covers (null clears a price). */

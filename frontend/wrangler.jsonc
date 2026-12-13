@@ -53,6 +53,12 @@
         // Admin picture upload for the page builder (ADR-0033): the Acceptance site bucket only.
         "R2_SITE_BUCKET": "aladdin-acceptance-site-media",
         "SITE_MEDIA_UPLOAD_ENABLED": "true",
+        // Private images through the acceptance media Worker (ADR-0018). MEDIA_EDGE_TICKET_KID / _SECRET are Worker secrets
+        // (scripts/hosted-db/media-edge-ticket-key.mjs). Rollback: remove these two lines and deploy the preview.
+        "MEDIA_EDGE_ORIGIN": "https://aladdin-media-edge-preview.bstalent9.workers.dev",
+        "MEDIA_EDGE_DELIVERY_ENABLED": "true",
+        // Product video (ADR-0020): needs the two lines above and the transcode preview Worker. Rollback: remove it and deploy.
+        "VIDEO_ENABLED": "true",
         // Siteverify must report this hostname, or the CAPTCHA check fails closed.
         // Includes the feat/page-builder branch preview alias (Workers Builds serves it on its own hostname).
         "TURNSTILE_ALLOWED_HOSTNAMES": "aladdin-frontend-preview.bstalent9.workers.dev,feat-page-builder-aladdin-frontend-preview.bstalent9.workers.dev",
@@ -115,6 +121,13 @@
         // 2026-12-07 read the bucket) and the Production S3 credential passed the least-privilege probe (allowed bucket only).
         // Rolling this back is `"false"` and a frontend release: pictures already uploaded keep being served.
         "SITE_MEDIA_UPLOAD_ENABLED": "true",
+        // Private images through the media Worker (ADR-0018). The ticket key is a Worker secret on both sides
+        // (scripts/hosted-db/media-edge-ticket-key.mjs). Rolling back: remove these two lines and VIDEO_ENABLED, then release.
+        "MEDIA_EDGE_ORIGIN": "https://media.aladdindecore.com",
+        "MEDIA_EDGE_DELIVERY_ENABLED": "true",
+        // Product video (ADR-0020): needs the two lines above and aladdin-video-transcode-production (it picks up uploads
+        // on its cron). Images were checked on the live site on 2026-12-13. Rolling back: remove this line and release.
+        "VIDEO_ENABLED": "true",
         // Anonymous Landing page (`/`, no cookies, no query) is reused from the data-centre cache for this many seconds
         // (src/lib/cloudflare/landing-cache.ts). One URL only; not a zone Cache Rule. Set to "0" or remove to switch it
         // off. Takes effect only when a Worker version carrying this line is promoted by hand.
@@ -125,7 +138,7 @@
       },
       // Checked by `wrangler deploy`: the deploy fails if one is not set. The owner
       // sets them with `wrangler secret put <NAME> --env production` (never in this file).
-      "secrets": { "required": ["SUPABASE_SERVICE_ROLE_KEY", "TURNSTILE_SECRET_KEY", "AUTH_PASSWORD_PREVIEW_GRANT_SECRET", "REDIS_REST_TOKEN"] }
+      "secrets": { "required": ["SUPABASE_SERVICE_ROLE_KEY", "TURNSTILE_SECRET_KEY", "AUTH_PASSWORD_PREVIEW_GRANT_SECRET", "REDIS_REST_TOKEN", "MEDIA_EDGE_TICKET_SECRET", "MEDIA_EDGE_TICKET_KID"] }
     }
   }
 }

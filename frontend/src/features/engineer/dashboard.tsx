@@ -16,12 +16,12 @@ import {
   HeartIcon,
   UserIcon,
   ArrowUpRightIcon,
-  ShieldIcon,
 } from "@/components/ui/icons";
 import { VerificationBadge } from "@/features/home/parts";
 import { createTranslator } from "@/lib/i18n/translate";
 import type { Locale } from "@/lib/i18n/locales";
 import type { EngineerDashboardData } from "@/server/queries/engineer";
+import { CompletionBanner } from "@/features/profile/completion-banner";
 import type { ProfileCompletion } from "@/server/queries/profile-identity";
 import {
   EngineerSection,
@@ -73,57 +73,14 @@ export function EngineerDashboard({
   ];
   return (
     <div className="engineer-home flex flex-col gap-lg">
-      {progress && progress.percent < 100 && (
-        <section
-          aria-labelledby="complete-profile-heading"
-          className="engineer-completion flex flex-wrap items-center gap-md rounded-md border border-strong bg-surface p-md"
-        >
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-sm bg-accent-solid text-on-accent">
-            <ShieldIcon size={24} />
-          </span>
-          <div className="min-w-0 flex-1 basis-64">
-            <h2
-              id="complete-profile-heading"
-              className="text-body font-semibold"
-            >
-              {ar
-                ? "أكمل ملفك ليتعرف العملاء على خبراتك"
-                : "Complete your profile so clients can get to know you"}
-            </h2>
-            <p className="mt-1 text-label text-fg-secondary">
-              {ar
-                ? "أضف خدماتك وأعمالك السابقة لتقديم صورة أوضح عنك."
-                : "Add your services and previous work to tell your professional story."}
-            </p>
-            <div
-              role="progressbar"
-              aria-label={ar ? "اكتمال الملف" : "Profile completeness"}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={progress.percent}
-              className="mt-3 flex max-w-lg gap-1"
-            >
-              {Array.from({ length: 10 }, (_, index) => (
-                <span
-                  key={index}
-                  className={`h-1 flex-1 rounded-pill ${index < Math.floor(progress.percent / 10) ? "bg-accent-solid" : "bg-surface-2"}`}
-                />
-              ))}
-            </div>
-          </div>
-          <div className="flex shrink-0 flex-col items-end gap-2">
-            <span className="text-label tabular-nums text-fg-secondary">
-              <bdi dir="ltr">
-                {progress.percent}%
-              </bdi>{" "}
-              {ar ? "مكتمل" : "complete"}
-            </span>
-            <ButtonLink href="/home/profile/complete" variant="accent">
-              {ar ? "أكمل ملفك الشخصي الآن" : "Complete your profile now"}
-              <ArrowUpRightIcon size={16} />
-            </ButtonLink>
-          </div>
-        </section>
+      {progress && (
+        <CompletionBanner
+          percent={progress.percent}
+          ar={ar}
+          title={ar ? "أكمل ملفك ليتعرف العملاء على خبراتك" : "Complete your profile so clients can get to know you"}
+          body={ar ? "أضف خدماتك وأعمالك السابقة لتقديم صورة أوضح عنك." : "Add your services and previous work to tell your professional story."}
+          href="/home/profile/complete"
+        />
       )}
       <section className="engineer-hero relative isolate overflow-hidden rounded-lg">
         <Image

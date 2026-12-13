@@ -24,7 +24,10 @@ import { TablePagination } from "@/features/admin/preview/table-pagination";
 import { EyeIcon, SettingsIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { requireAdminRoute } from "@/server/authorization/admin";
 import { loadStaffRanks } from "@/server/queries/admin-rbac";
-import { canSuspendUser, staffRankOf } from "@/features/admin/rbac/eligibility";
+import { canSuspendUser, canViewAsUser, staffRankOf } from "@/features/admin/rbac/eligibility";
+import { ViewAsEye } from "@/features/admin-view-as/view-as-eye";
+import { viewKindForAccountType } from "@/lib/admin/view-as/registry";
+import { isViewAsEnabled } from "@/lib/env/view-as";
 import { SuspensionAction } from "@/features/admin/ops/suspension";
 
 export const dynamic = "force-dynamic";
@@ -63,13 +66,16 @@ export default async function PreviewUsersPage({
   const supabase = await getServerSupabase();
   // Row-level Suspend / Restore follows the server rule (see `canSuspendUser`): never your own row, never Admin
   // Staff at or above your rank. The RPC remains the judge; this only avoids drawing an action that can never work.
-  const caller = await getCurrentUser();
-  const staffRanks = await loadStaffRanks(supabase, access);
-  const store = await cookies();
+  // Independent reads run together: each is a round trip to the (remote) database.
+  const params = parseUsersDirectoryParams(await searchParams);
+  const [caller, staffRanks, store, result] = await Promise.all([
+    getCurrentUser(),
+    loadStaffRanks(supabase, access),
+    cookies(),
+    loadUsersDirectory(supabase, params),
+  ]);
   const locale = resolveLocale(store.get(LOCALE_COOKIE)?.value);
   const m = getMessages(locale);
-  const params = parseUsersDirectoryParams(await searchParams);
-  const result = await loadUsersDirectory(supabase, params);
   // Verify / Reject are drawn only for a holder of `users.verify` (the RPCs re-check it) and act on the person's
   // OPEN verification request — one bounded read for this page's rows, never one per row.
   const canVerify = can(access, "users.verify");
@@ -307,7 +313,9 @@ export default async function PreviewUsersPage({
 
         return (
           <span className="flex items-center justify-end gap-0.5">
-            {u.profileId && u.publicProfileAvailable ? (
+            {isViewAsEnabled() && canViewAsUser(access, caller?.id ?? "", { userId: u.id, staffRank: staffRankOf(staffRanks, u.id), accountKind: viewKindForAccountType(u.accountType) }) ? (
+              <ViewAsEye userId={u.id} kind={viewKindForAccountType(u.accountType)!} />
+            ) : u.profileId && u.publicProfileAvailable ? (
               <RowIconLink href={`/p/${u.profileId}`} label={platform.viewOnPlatform} Icon={EyeIcon} external />
             ) : (
               <RowIconDisabled label={platform.viewOnPlatform} reason={platform.notListed} Icon={EyeIcon} />
