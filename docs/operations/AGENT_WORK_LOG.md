@@ -9306,4 +9306,4 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 ## 2026-12-13 — Production uploads failing, and one upload screen
 
 - Cause (live Worker logs): `media.verify_failed`, stage `commit`, `TimeoutError` from the S3 client's 5 s `connectionTimeout`. On Workers the `node:http` socket never reports `connect`, so any write slower than that was cancelled (reproduced in local `workerd`). Removed the option; `requestTimeout` stays. Not yet verified on a deployed Worker.
-- New `components/ui/file-upload.tsx` (drop zone, one progress card per file, errors stay on the card), used by the Showroom gallery (images, PDF) and business verification. Other upload places are unchanged.
+- New `components/ui/file-upload.tsx` (a button opening an upload window: drop zone, one progress card per file with thumbnail, errors stay on the card; icons from `lucide-react`), used by the Showroom gallery (images, PDF) and business verification. Other upload places are unchanged.

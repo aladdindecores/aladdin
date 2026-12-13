@@ -48,7 +48,11 @@ export function BvOwnerPanel({
     return res;
   }, { ok: false } as FormState);
 
+  // A file still on the wire is not part of the request yet, so sending waits for it.
+  const [uploading, setUploading] = useState(false);
+
   const send: FileSender = async (file, onPercent) => {
+    setUploading(true);
     setError(null);
     setNotice(null);
     const valid = validateBvFile(file);
@@ -92,23 +96,28 @@ export function BvOwnerPanel({
     <div className="flex flex-col gap-lg" data-testid="bv-owner-panel">
       {canUpload ? (
         <div className="flex flex-col gap-md">
-          <div className="grid gap-md tablet:max-w-64">
-            <LabeledField label={t("businessVerification.owner.docType")} htmlFor="bv-doc-type">
-              <Select id="bv-doc-type" value={docType} onChange={(e) => setDocType(e.target.value as BvDocType)} disabled={busy}>
-                {BV_DOC_TYPES.map((d) => <option key={d} value={d}>{t(`businessVerification.docType.${d}`)}</option>)}
-              </Select>
-            </LabeledField>
+          <div>
+            <FileUpload
+              trigger={t("businessVerification.owner.addDocument")}
+              title={t("businessVerification.owner.addDocument")}
+              subtitle={t("fileUpload.subtitle")}
+              label={t("businessVerification.owner.addDocument")}
+              inputId="bv-file"
+              testId="bv-file-input"
+              zoneTestId="bv-add-document"
+              hint={t("fileUpload.documents")}
+              accept={BV_ALLOWED_TYPES.join(",")}
+              disabled={busy || full}
+              send={send}
+              onDone={() => setUploading(false)}
+            >
+              <LabeledField label={t("businessVerification.owner.docType")} htmlFor="bv-doc-type">
+                <Select id="bv-doc-type" value={docType} onChange={(e) => setDocType(e.target.value as BvDocType)} disabled={busy}>
+                  {BV_DOC_TYPES.map((d) => <option key={d} value={d}>{t(`businessVerification.docType.${d}`)}</option>)}
+                </Select>
+              </LabeledField>
+            </FileUpload>
           </div>
-          <FileUpload
-            inputId="bv-file"
-            testId="bv-file-input"
-            zoneTestId="bv-add-document"
-            label={t("businessVerification.owner.addDocument")}
-            hint={t("fileUpload.documents")}
-            accept={BV_ALLOWED_TYPES.join(",")}
-            disabled={busy || full}
-            send={send}
-          />
           <p className="text-label text-fg-muted">{t("businessVerification.owner.fileHint", { max: BV_MAX_DRAFTS })}</p>
           {drafts.length > 0 ? (
             <div className="flex flex-col gap-sm">
@@ -152,7 +161,7 @@ export function BvOwnerPanel({
           {state.code && !state.ok ? <InlineError>{t(state.code)}</InlineError> : null}
           {state.ok && state.code ? <InlineSuccess>{t(state.code)}</InlineSuccess> : null}
           <div>
-            <SubmitButton variant="accent" disabled={noteOver || busy} pendingLabel={t("businessVerification.owner.sending")} data-testid="bv-submit">
+            <SubmitButton variant="accent" disabled={noteOver || busy || uploading} pendingLabel={t("businessVerification.owner.sending")} data-testid="bv-submit">
               {isResubmission ? t("businessVerification.owner.resubmit") : t("businessVerification.owner.submit")}
             </SubmitButton>
           </div>

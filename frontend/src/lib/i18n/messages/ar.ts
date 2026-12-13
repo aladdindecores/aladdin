@@ -7251,8 +7251,10 @@ export const ar: Messages = {
     },
   },
   fileUpload: {
-    browse: "دوس للرفع",
-    drop: "أو اسحب الملف هنا",
+    browse: "أو دوس للاختيار من جهازك",
+    close: "إغلاق",
+    finish: "تم",
+    subtitle: "اسحب الملفات هنا أو اخترها من جهازك.",
     waiting: "في الانتظار",
     uploading: "جارٍ الرفع…",
     checking: "جارٍ فحص الملف…",

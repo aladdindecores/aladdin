@@ -166,7 +166,7 @@ Both are **first-class, fully-authored** themes (not an inverted filter). `.dark
 When any agent works on Aladdin UI, it **must not**:
 
 - Invent new colors, spacing values, typography roles, shadows, radii, breakpoints, or z-index layers.
-- Invent new components (follow new-component governance above).
+- Invent new components (follow new-component governance above). Ready-made component libraries and UI kits are allowed (owner decision 2026-12-13), themed with the semantic tokens and working in Arabic RTL and both themes.
 - Introduce a second icon library (see [`icons/README.md`](./icons/README.md)).
 - Ship a **one-theme-only** component, or one that differs in function between themes.
 - Ignore RTL, or duplicate a component solely for RTL.

@@ -54,7 +54,7 @@ Rules:
 
 ### Design System authority (UI work)
 
-The Aladdin Design System — **"The Aperture"** — is finalized and semantically versioned (`1.0.0`). Before any UI/token change, read root [`DESIGN.md`](DESIGN.md) and [`design/GOVERNANCE.md`](design/GOVERNANCE.md). Authority order: `PRODUCT_DIRECTION_GUIDE.md` → `DESIGN.md` → [`design/tokens/*.json`](design/tokens/) → [`UI-UX/UI_UX_SYSTEM_GUIDE.md`](UI-UX/UI_UX_SYSTEM_GUIDE.md) → `UI-UX/design.pen` → frontend code. Consume **semantic tokens**; **never invent** a color, spacing, type, shadow, radius, breakpoint, z-index, component, or second icon library — add it through the design-system process instead. The enforceable AI-agent design rules are in [`design/GOVERNANCE.md`](design/GOVERNANCE.md#ai-agent-design-rules-enforceable).
+The Aladdin Design System — **"The Aperture"** — is finalized and semantically versioned (`1.0.0`). Before any UI/token change, read root [`DESIGN.md`](DESIGN.md) and [`design/GOVERNANCE.md`](design/GOVERNANCE.md). Authority order: `PRODUCT_DIRECTION_GUIDE.md` → `DESIGN.md` → [`design/tokens/*.json`](design/tokens/) → [`UI-UX/UI_UX_SYSTEM_GUIDE.md`](UI-UX/UI_UX_SYSTEM_GUIDE.md) → `UI-UX/design.pen` → frontend code. Consume **semantic tokens**; **never invent** a color, spacing, type, shadow, radius, breakpoint, z-index, or second icon library — add it through the design-system process instead. Ready-made component libraries and UI kits are allowed (owner decision 2026-12-13), themed with the semantic tokens and working in Arabic RTL and both themes. The enforceable AI-agent design rules are in [`design/GOVERNANCE.md`](design/GOVERNANCE.md#ai-agent-design-rules-enforceable).
 
 ## The product
 

@@ -7476,8 +7476,10 @@ export const en = {
     },
   },
   fileUpload: {
-    browse: "Click to upload",
-    drop: "or drag and drop",
+    browse: "or, click to browse",
+    close: "Close",
+    finish: "Done",
+    subtitle: "Drag and drop files, or choose them from your device.",
     waiting: "Waiting",
     uploading: "Uploading…",
     checking: "Checking the file…",

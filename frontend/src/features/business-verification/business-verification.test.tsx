@@ -65,6 +65,12 @@ describe("BvOwnerPanel", () => {
     expect(await screen.findByText("تعذّر رفع المستند. حاول مرة أخرى.")).toBeTruthy();
     expect(screen.queryByText(/unexpected response/)).toBeNull();
   });
+  it("holds the send button while a file is still uploading", async () => {
+    vi.mocked(requestBvUploadAction).mockReturnValueOnce(new Promise(() => {}));
+    renderWithI18n(<BvOwnerPanel orgId={ID} drafts={[]} canUpload canSubmit isResubmission={false} />, "en");
+    fireEvent.change(screen.getByTestId("bv-file-input"), { target: { files: [new File(["x"], "r.pdf", { type: "application/pdf" })] } });
+    await waitFor(() => expect((screen.getByTestId("bv-submit") as HTMLButtonElement).disabled).toBe(true));
+  });
   it("hides the send button when the request cannot be sent", () => {
     renderWithI18n(<BvOwnerPanel orgId={ID} drafts={[]} canUpload canSubmit={false} isResubmission={false} />, "en");
     expect(screen.queryByTestId("bv-submit")).toBeNull();

@@ -138,6 +138,17 @@ export function GalleryBrowser({
           aria-label={t("marketplaceSeller.gallery.search")}
           onChange={(e) => setQuery(e.target.value)}
         />
+        <FileUpload
+          trigger={t(kind === "pdf" ? "marketplaceSeller.gallery.uploadPdf" : "marketplaceSeller.gallery.upload")}
+          title={t(kind === "pdf" ? "marketplaceSeller.gallery.uploadPdf" : "marketplaceSeller.gallery.upload")}
+          subtitle={t("fileUpload.subtitle")}
+          label={t(kind === "pdf" ? "marketplaceSeller.gallery.uploadPdf" : "marketplaceSeller.gallery.upload")}
+          hint={maxMb === null ? "" : t(kind === "pdf" ? "fileUpload.pdf" : "fileUpload.images", { mb: maxMb })}
+          accept={kind === "pdf" ? MARKETPLACE_PDF_TYPE : ACCEPTED_IMAGE_TYPES.join(",")}
+          multiple
+          send={send}
+          onDone={() => void load(query, 0)}
+        />
         {items.length > 0 ? (
           <Button variant="outline" size="sm" onClick={toggleAll}>
             {allShown ? t("marketplaceSeller.gallery.clearSelection") : t("marketplaceSeller.gallery.selectAll")}
@@ -152,14 +163,6 @@ export function GalleryBrowser({
           </>
         ) : null}
       </div>
-      <FileUpload
-        label={t(kind === "pdf" ? "marketplaceSeller.gallery.uploadPdf" : "marketplaceSeller.gallery.upload")}
-        hint={maxMb === null ? "" : t(kind === "pdf" ? "fileUpload.pdf" : "fileUpload.images", { mb: maxMb })}
-        accept={kind === "pdf" ? MARKETPLACE_PDF_TYPE : ACCEPTED_IMAGE_TYPES.join(",")}
-        multiple
-        send={send}
-        onDone={() => void load(query, 0)}
-      />
       {error ? (
         <p role="alert" className="text-label text-danger">
           {error}
