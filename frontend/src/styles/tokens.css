@@ -152,6 +152,7 @@
   /* Marketplace storefront column (design/tokens/spacing.json -> storefront): header, footer and page body share it. */
   --market-container: 1920px; --market-gutter: clamp(12px, 2.4vw, 48px);
   /* Shape (§16): radii 8 / 12 / 20 / 32 and the arch-top motif (used sparingly). */
+  --brand-whatsapp: #25D366; /* only for a button that opens WhatsApp */
   --brand-radius-sm: 8px; --brand-radius-md: 12px; --brand-radius-lg: 20px; --brand-radius-xl: 32px; --brand-radius-arch: 999px 999px 12px 12px;
   /* Type scale (§16), size / line-height. Arabic body uses line-height 1.9. */
   --brand-text-page: 36px; --brand-leading-page: 44px;

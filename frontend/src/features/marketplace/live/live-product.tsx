@@ -297,7 +297,7 @@ export function LiveProduct({ product, terms = null, warrantyMonths = null, from
           </div>
           {contact ? (
             <button type="button" className={styles.waIcon} onClick={openWhatsApp} aria-label={p.contactSeller} title={p.contactSeller}>
-              <WhatsAppIcon size={22} aria-hidden="true" />
+              <WhatsAppIcon size={28} aria-hidden="true" />
             </button>
           ) : null}
           {/* above the title, on every product page: the brand the seller typed, leading to its page (/market/<brand>), as Noon does */}

@@ -5,6 +5,7 @@
   "description": "Canonical Aladdin color tokens for the Aladdin Design System 2.0 (Deep Navy, Warm Sand, Muted Terracotta, Soft Cream). Primitives are fixed hex; semantic tokens are theme-aware and reference primitives via {primitives.<name>}. This file is the source of truth; DESIGN.md frontmatter, frontend/src/styles/tokens.css, and the Tailwind theme mirror it.",
   "maintenance": "Manually maintained. On any color change, edit this file first, then propagate to DESIGN.md frontmatter and frontend/src/styles/tokens.css (see tokens/README.md).",
   "primitives": {
+    "whatsapp": { "value": "#25D366", "description": "WhatsApp's own brand green, only for a button that opens WhatsApp." },
     "navy-text": { "value": "#F2E9D8", "description": "Legacy name; carries a design system 2.0 colour by role." },
     "navy-text-secondary": { "value": "#D8C7A6", "description": "Legacy name; carries a design system 2.0 colour by role." },
     "navy-text-muted": { "value": "#C4BBA8", "description": "Legacy name; carries a design system 2.0 colour by role." },
