@@ -9253,3 +9253,14 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 - This change: `MEDIA_EDGE_DELIVERY_ENABLED="true"` with `MEDIA_EDGE_ORIGIN="https://media.aladdindecore.com"`; the release check allows it only with that origin and the two ticket secrets declared. `VIDEO_ENABLED` stays refused.
 - Review fix: an edge ticket lives 60-120 s, so lazy images and file links used later were refused. `EdgeMediaFallback` (root layout) retries them through `/api/media`, which authorizes the session again.
 - Next: release, check that images load on the live site, then video in its own change. Rollback: revert and release.
+
+## 2026-12-13 - Personal account home redesign, phase 1 (branch `feat/personal-home-redesign`, uncommitted)
+
+- Owner-supplied mockup: sidebar plus icon rail, hero, five category cards, projects / favorites / suggestions panels (empty "coming soon" states), existing consumer sections kept below. One completion percentage, from `my_profile_completion()`, with the Engineer's banner (now shared).
+- `/home/discover/[section]`: showrooms, engineers and technicians are live; ideas, products, projects, favorites, messages say "coming soon".
+- Images: Higgsfield Nano Banana Unlimited (`frontend/public/assets/personal/PROVENANCE.md`).
+- Acceptance data: `acc6-consumer@example.test` completed as `end_consumer` by SQL (registration stays closed).
+- Unfinished: build the "coming soon" sections (favorites, projects and suggestions need schema work). Dark mode and mobile widths not checked.
+- Later the same day: rail-driven collapsible sidebar (hover opens a collapsed sidebar on the hovered section); Products and Home "For you" use the public Marketplace card, Favorites is the Marketplace wishlist, Ideas reads `public_portfolio_items`. Still "coming soon": projects, messages (chat is organization-to-organization only, so a person has no conversations) and payments; both need schema work, not started. This replaces the "coming soon" list above.
+- Personal projects ("مشاريعي"): migration `20261213090001_personal_projects.sql` APPLIED to Acceptance by SQL with its history row (owner asked; not through `acceptance-apply.sh`), from this unmerged branch, so Acceptance history is ahead of `main` until it merges. Not on Production. pgTAP `482_personal_projects_test.sql` and the permission contract are written but not run here (no Docker); the same checks passed on Acceptance inside a rolled-back block. Test project "تشطيب شقتي" left on `acc6-consumer@example.test`.
+- Owner asked to remove the old consumer-home sections (welcome, start here, project brief, account); `features/home/consumer-home.tsx` deleted.

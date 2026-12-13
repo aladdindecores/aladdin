@@ -5901,6 +5901,12 @@ export type Database = {
         }
         Relationships: []
       }
+      personal_projects: {
+        Row: { created_at: string; id: string; location: string | null; owner_id: string; space_type: string; stage: string; title: string; updated_at: string }
+        Insert: { created_at?: string; id?: string; location?: string | null; owner_id: string; space_type: string; stage?: string; title: string; updated_at?: string }
+        Update: { created_at?: string; id?: string; location?: string | null; owner_id?: string; space_type?: string; stage?: string; title?: string; updated_at?: string }
+        Relationships: []
+      }
       platform_flags: {
         Row: {
           enabled: boolean
@@ -12866,6 +12872,11 @@ export type Database = {
         Returns: boolean
       }
       points_balance: { Args: { p_user_id?: string }; Returns: number }
+      personal_project_delete: { Args: { p_id: string }; Returns: undefined }
+      personal_project_save: {
+        Args: { p_id: string; p_title: string; p_space_type: string; p_location?: string; p_stage?: string }
+        Returns: string
+      }
       portfolio_item_create: {
         Args: { p_content_type: string; p_description: string; p_title: string }
         Returns: {

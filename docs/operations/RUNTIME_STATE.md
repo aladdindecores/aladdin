@@ -1,3 +1,7 @@
+## Personal projects applied to Acceptance (latest `20261213090001`) from `feat/personal-home-redesign`, NOT on `main` or Production - 2026-12-13
+
+- Applied by SQL with its history row, on the owner's request, not through `acceptance-apply.sh`. Acceptance history is ahead of `main` until the branch merges. Details in `AGENT_WORK_LOG.md`.
+
 ## One market product card everywhere: committed on `style/market-task1210`, NOT pushed or deployed - 2026-12-10
 
 - Repository state: frontend only; no migration, no hosted change. Details in `AGENT_WORK_LOG.md`.
