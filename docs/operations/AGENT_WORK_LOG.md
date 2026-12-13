@@ -9270,3 +9270,4 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 - Branch `chore/product-video-production`. Edge delivery is live (version `1b5968e8`): images load from `media.aladdindecore.com`, and an image with an expired ticket loaded through `/api/media`.
 - This change: `VIDEO_ENABLED="true"`; the release check allows it only with edge delivery on.
 - Next: release, then test one video end to end (upload, ready, approve, play as a customer, delete). Rollback: remove the line and release.
+- Owner asked to open Personal Account registration: `end_consumer` is no longer Coming Soon (frontend and migration `20261213090002_open_personal_registration.sql`, pgTAP 62 updated, NOT yet applied to any hosted database, pgTAP not run here). Frontend suite green.
