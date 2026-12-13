@@ -10,6 +10,7 @@ import { PersonalIdeas } from "@/features/personal/ideas";
 import { PersonalProjects } from "@/features/personal/projects";
 import { WishlistPage } from "@/features/marketplace/live/wishlist-page";
 import MarketplaceProviders from "@/app/market/layout";
+import styles from "@/features/marketplace/marketplace-v2.module.css";
 import { isMarketplacePreviewEnabled } from "@/lib/env";
 import { loadPublicCatalogPage } from "@/server/queries/marketplace-public";
 import { LOCALE_COOKIE, resolveLocale } from "@/lib/i18n/config";
@@ -59,7 +60,7 @@ export default async function PersonalDiscoverPage({ params, searchParams }: {
     );
   }
 
-  if (section === "products") {
+  if (section === "products" && isMarketplacePreviewEnabled()) {
     const catalog = await loadPublicCatalogPage({ query: q, sort: "newest", page: 1 });
     return (
       <div className="flex flex-col gap-lg">
@@ -90,7 +91,8 @@ export default async function PersonalDiscoverPage({ params, searchParams }: {
   // The Marketplace wishlist is the Personal account's favorites: the same saved products.
   if (section === "favorites" && isMarketplacePreviewEnabled()) {
     return (
-      <div className="flex flex-col gap-lg">
+      // The wishlist is drawn for a light page, so it keeps a light surface in dark mode.
+      <div className={`${styles.embedded} flex flex-col gap-lg rounded-lg bg-surface p-md`}>
         <MarketplaceProviders>
           <WishlistPage locale={locale} />
         </MarketplaceProviders>

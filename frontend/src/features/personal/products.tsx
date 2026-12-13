@@ -13,7 +13,7 @@ export async function PersonalProductGrid({ items, locale }: { items: PublicCard
   return (
     <MarketplaceProviders>
       <MarketplaceImagesProvider images={images}>
-        <ul className={styles.grid}>
+        <ul className={`${styles.grid} ${styles.embedded}`}>
           {items.map((item) => (
             <li key={item.slug}><ProductCard item={item} locale={locale} /></li>
           ))}

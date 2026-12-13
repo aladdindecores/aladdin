@@ -8,6 +8,7 @@ import { PersonalProductGrid } from "./products";
 import { ProjectProgress } from "./projects";
 import { loadPersonalProjects } from "@/server/queries/personal-projects";
 import { loadPublicCatalogPage } from "@/server/queries/marketplace-public";
+import { isMarketplacePreviewEnabled } from "@/lib/env";
 import type { ProfileCompletion } from "@/server/queries/profile-identity";
 import type { Locale } from "@/lib/i18n/locales";
 
@@ -26,7 +27,9 @@ export async function PersonalMarketHome({ locale, completion }: {
 }) {
   const ar = locale === "ar";
   const projects = await loadPersonalProjects();
-  const latest = (await loadPublicCatalogPage({ sort: "newest", page: 1, limit: 5 }))?.items ?? [];
+  // Same release gate as the Marketplace: nothing of the catalog is read while it is closed.
+  const open = isMarketplacePreviewEnabled();
+  const latest = open ? (await loadPublicCatalogPage({ sort: "newest", page: 1, limit: 5 }))?.items ?? [] : [];
   return (
     <div className="flex flex-col gap-lg">
       {completion && (
@@ -100,7 +103,10 @@ export async function PersonalMarketHome({ locale, completion }: {
           {latest.length ? (
             <PersonalProductGrid items={latest} locale={locale} />
           ) : (
-            <StatePanel title={ar ? "لا توجد منتجات بعد" : "No products yet"} body={ar ? "أحدث المنتجات ستظهر هنا." : "The newest products will appear here."} />
+            <StatePanel
+              title={open ? (ar ? "لا توجد منتجات بعد" : "No products yet") : ar ? "قريبًا" : "Coming soon"}
+              body={ar ? "أحدث المنتجات ستظهر هنا." : "The newest products will appear here."}
+            />
           )}
         </Panel>
       </div>
