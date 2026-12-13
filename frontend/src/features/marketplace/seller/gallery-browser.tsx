@@ -6,6 +6,8 @@ import { Button, Input } from "@/components/ui/controls";
 import { cn } from "@/lib/ui/cn";
 import { deleteGalleryFilesAction, listGalleryAction, setGalleryFileNameAction, type GalleryItem } from "@/server/actions/marketplace-seller";
 import { ACCEPTED_IMAGE_TYPES, uploadGalleryImages, uploadGalleryPdf } from "./image-upload";
+import { FileUpload, type FileSender } from "@/components/ui/file-upload";
+import { imageHintBytes, loadMediaLimitHints, pdfHintBytes } from "@/lib/media/limits-client";
 import { MARKETPLACE_PDF_TYPE } from "@/lib/storage/marketplace-images";
 import { errorKey } from "./errors";
 
@@ -46,25 +48,19 @@ export function GalleryBrowser({
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const request = useRef(0);
-  const [uploadingName, setUploadingName] = useState<string | null>(null);
+  const [maxMb, setMaxMb] = useState<number | null>(null);
 
-  const upload = async (list: FileList | null) => {
-    const files = list ? [...list] : [];
-    if (files.length === 0) return;
-    setError(null);
-    const failures: { name: string; code: string }[] = [];
+  useEffect(() => {
+    void loadMediaLimitHints().then(() => setMaxMb(Math.round((kind === "pdf" ? pdfHintBytes("marketplace") : imageHintBytes("marketplace")) / 1048576)));
+  }, [kind]);
+
+  const send: FileSender = async (file, onPercent) => {
     if (kind === "pdf") {
-      for (const file of files) {
-        setUploadingName(file.name);
-        const r = await uploadGalleryPdf(organizationId, file);
-        if ("code" in r) failures.push({ name: file.name, code: r.code });
-      }
-      setUploadingName(null);
-    } else {
-      failures.push(...(await uploadGalleryImages(organizationId, files, setUploadingName)));
+      const r = await uploadGalleryPdf(organizationId, file, onPercent);
+      return "code" in r ? t(errorKey(r.code)) : null;
     }
-    if (failures.length > 0) setError(failures.map((f) => `${f.name}: ${t(errorKey(f.code))}`).join(" · "));
-    await load(query, 0);
+    const [failure] = await uploadGalleryImages(organizationId, [file], undefined, onPercent);
+    return failure ? t(errorKey(failure.code)) : null;
   };
 
   const load = useCallback(
@@ -142,22 +138,17 @@ export function GalleryBrowser({
           aria-label={t("marketplaceSeller.gallery.search")}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <label className={cn("inline-flex cursor-pointer items-center rounded-md border px-3 py-1.5 text-label text-fg", uploadingName !== null && "pointer-events-none opacity-60")}>
-          {uploadingName !== null ? t("marketplaceSeller.gallery.uploading", { name: uploadingName }) : t(kind === "pdf" ? "marketplaceSeller.gallery.uploadPdf" : "marketplaceSeller.gallery.upload")}
-          <input
-            type="file"
-            multiple
-            accept={kind === "pdf" ? MARKETPLACE_PDF_TYPE : ACCEPTED_IMAGE_TYPES.join(",")}
-            className="sr-only"
-            disabled={uploadingName !== null}
-            onChange={(e) => {
-              const input = e.target;
-              void upload(input.files).finally(() => {
-                input.value = "";
-              });
-            }}
-          />
-        </label>
+        <FileUpload
+          trigger={t(kind === "pdf" ? "marketplaceSeller.gallery.uploadPdf" : "marketplaceSeller.gallery.upload")}
+          title={t(kind === "pdf" ? "marketplaceSeller.gallery.uploadPdf" : "marketplaceSeller.gallery.upload")}
+          subtitle={t("fileUpload.subtitle")}
+          label={t(kind === "pdf" ? "marketplaceSeller.gallery.uploadPdf" : "marketplaceSeller.gallery.upload")}
+          hint={maxMb === null ? "" : t(kind === "pdf" ? "fileUpload.pdf" : "fileUpload.images", { mb: maxMb })}
+          accept={kind === "pdf" ? MARKETPLACE_PDF_TYPE : ACCEPTED_IMAGE_TYPES.join(",")}
+          multiple
+          send={send}
+          onDone={() => void load(query, 0)}
+        />
         {items.length > 0 ? (
           <Button variant="outline" size="sm" onClick={toggleAll}>
             {allShown ? t("marketplaceSeller.gallery.clearSelection") : t("marketplaceSeller.gallery.selectAll")}

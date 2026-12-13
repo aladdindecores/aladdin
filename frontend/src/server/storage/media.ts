@@ -146,6 +146,9 @@ export async function verifyPendingMedia(client: SupabaseClient, namespace: Medi
   try {
     return await runVerification(client, namespace, key, (next) => { stage = next; });
   } catch (error) {
+    // The same confirmation can arrive twice. The copy that loses must not report failure: callers delete on failure.
+    const now = await resolveMedia(client, namespace, key, "read").catch(() => null);
+    if (now?.state === "ready") return null;
     // Callers answer the user with one generic message, so this line is the only record of why a verification failed.
     logVerificationFailure(namespace, stage, error);
     throw error;
