@@ -158,6 +158,12 @@ export const LayersIcon = (p: IconProps) => (
   </Svg>
 );
 
+export const MinusIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M5 12h14" />
+  </Svg>
+);
+
 export const PlusIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M12 5v14M5 12h14" />
@@ -358,6 +364,16 @@ export const UserIcon = (p: IconProps) => (
 );
 
 // --- Sprint 14: showroom buyer surfaces -------------------------------------
+
+/** a cart with a tick in it: the mark for an item that is already in the cart */
+export const CartCheckIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M2.5 3.5h2.2l2.2 11h10.4l2-8H6" />
+    <circle cx="9" cy="19.5" r="1.2" />
+    <circle cx="16.5" cy="19.5" r="1.2" />
+    <path d="m9.6 9.8 2 2 3.6-3.8" />
+  </Svg>
+);
 
 export const ShoppingBagIcon = (p: IconProps) => (
   <Svg {...p}>
@@ -804,5 +820,39 @@ export const WhatsAppIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M4 20.5 5.2 16A8 8 0 1 1 8.4 19.3z" />
     <path d="M9 9.6c0-.6.5-1.1 1-1.1h.5c.4 0 .7.2.8.6l.5 1.4c.1.3 0 .6-.2.8l-.6.6a5.6 5.6 0 0 0 2.6 2.6l.6-.6c.2-.2.5-.3.8-.2l1.4.5c.4.1.6.4.6.8v.5c0 .5-.5 1-1.1 1-3.3 0-6.9-3.6-6.9-6.9Z" />
+  </Svg>
+);
+
+export const UndoIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M9 14 4 9l5-5" />
+    <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+  </Svg>
+);
+
+export const RedoIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="m15 14 5-5-5-5" />
+    <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+  </Svg>
+);
+
+export const GripIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01" strokeWidth={3} />
+  </Svg>
+);
+
+export const TabletIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="5" y="3" width="14" height="18" rx="2" />
+    <path d="M12 17.5h.01" />
+  </Svg>
+);
+
+export const SmartphoneIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="7" y="2.5" width="10" height="19" rx="2" />
+    <path d="M12 18h.01" />
   </Svg>
 );

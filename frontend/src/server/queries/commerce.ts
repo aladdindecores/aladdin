@@ -592,6 +592,36 @@ export async function listRfqItems(supabase: DB, rfqId: string): Promise<RfqItem
   return data ?? [];
 }
 
+/**
+ * A line stores the product name in the requester's language. Show it in the viewer's language, but only while the stored
+ * name is still one of the product's two names: a renamed product keeps what was asked for. Read through the catalogue
+ * reader (buyers cannot select `marketplace_products`); a product it does not return keeps its stored name.
+ */
+export async function localizeRfqItemNames(
+  supabase: DB,
+  orgId: string,
+  items: RfqItemRow[],
+  locale: "ar" | "en",
+): Promise<RfqItemRow[]> {
+  // The column exists since 20261209170001; the generated types do not list it for `rfq_items` yet.
+  const productOf = (i: RfqItemRow) => (i as RfqItemRow & { marketplace_product_id?: string | null }).marketplace_product_id ?? null;
+  const ids = [...new Set(items.flatMap((i) => productOf(i) ?? []))];
+  const names = new Map(
+    await Promise.all(
+      ids.map(async (id) => {
+        const { data } = await supabase.rpc("b2b_catalog_product_get", { p_org_id: orgId, p_product_id: id });
+        return [id, data as { name_ar: string; name_en: string } | null] as const;
+      }),
+    ),
+  );
+  return items.map((item) => {
+    const p = names.get(productOf(item) ?? "");
+    // `add_rfq_item` stores the first 160 characters (Postgres `left`, so code points).
+    if (!p || ![p.name_ar, p.name_en].some((n) => Array.from(n ?? "").slice(0, 160).join("") === item.product_name)) return item;
+    return { ...item, product_name: (locale === "ar" ? p.name_ar : p.name_en) || item.product_name };
+  });
+}
+
 /** The live (non-rejected) quotation for an RFQ, if any. */
 export async function getLiveQuotationForRfq(
   supabase: DB,

@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { UnitMap } from "@/features/marketplace/units";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { PUBLIC_PAGE_SIZE, type BuyerPlace, type DeliveryTerms, type Facets, type PublicPage, type PublicProduct, type PublicSeller, type PublicSort } from "@/features/marketplace/live/public-contract";
 
@@ -30,6 +31,8 @@ export async function loadPublicCatalogPage(params: {
   place?: BuyerPlace | null;
   /** public slug of one showroom (its storefront) */
   seller?: string | null;
+  /** brand slugs: a product matches when its brand is any of them */
+  brands?: string[];
   limit?: number;
 }): Promise<PublicPage | null> {
   const supabase = await getServerSupabase();
@@ -49,6 +52,7 @@ export async function loadPublicCatalogPage(params: {
     p_governorate: params.place?.gov || undefined,
     p_area: params.place?.area || undefined,
     p_seller: params.seller || undefined,
+    p_brands: params.brands?.length ? params.brands : undefined,
   });
   if (error || !data) return null;
   return data as unknown as PublicPage;
@@ -60,6 +64,20 @@ export async function loadPublicOpen(): Promise<boolean> {
   const { data, error } = await supabase.rpc("marketplace_public_status");
   if (error || !data) return true;
   return (data as { open?: boolean }).open !== false;
+}
+
+/** The warranty the showroom states, in months (0 = none); null when it says nothing. */
+export async function loadPublicWarranty(slug: string): Promise<number | null> {
+  const supabase = await getServerSupabase();
+  const { data, error } = await supabase.rpc("marketplace_public_warranty", { p_slug: slug });
+  return error || typeof data !== "number" ? null : data;
+}
+
+/** The unit the showroom chose for each measurement field; empty when it chose none. */
+export async function loadPublicUnits(slug: string): Promise<UnitMap> {
+  const supabase = await getServerSupabase();
+  const { data, error } = await supabase.rpc("marketplace_public_units", { p_slug: slug });
+  return !error && data && typeof data === "object" ? (data as UnitMap) : {};
 }
 
 export async function loadPublicSeller(slug: string): Promise<PublicSeller | null> {
@@ -112,7 +130,7 @@ export async function loadPublicFacets(type?: string | null): Promise<Facets> {
 async function readPublicFacets(type?: string | null): Promise<Facets> {
   const supabase = await getServerSupabase();
   const { data, error } = await supabase.rpc("marketplace_public_facets", { p_type: type || undefined });
-  const empty: Facets = { categories: [], price: { min: null, max: null }, filters: [] };
+  const empty: Facets = { categories: [], brands: [], price: { min: null, max: null }, filters: [] };
   if (error || !data) return empty;
   const raw = data as unknown as Facets;
   return {
@@ -121,6 +139,7 @@ async function readPublicFacets(type?: string | null): Promise<Facets> {
       count: Number(c.count),
       types: (c.types ?? []).map((t) => ({ ...t, count: Number(t.count) })),
     })),
+    brands: (raw.brands ?? []).map((b) => ({ ...b, count: Number(b.count) })),
     price: {
       min: raw.price?.min === null || raw.price?.min === undefined ? null : Number(raw.price.min),
       max: raw.price?.max === null || raw.price?.max === undefined ? null : Number(raw.price.max),

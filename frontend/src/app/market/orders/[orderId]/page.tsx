@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
+import { loadMarketFrame } from "@/features/marketplace/home/market-frame";
 import { MarketplaceShell } from "@/features/marketplace/marketplace-shell";
-import { BuyerOrderDetail } from "@/features/marketplace-orders/buyer-order-detail";
+import { BuyerOrderDetail } from "@/features/marketplace/orders/buyer-order-detail";
 import { isMarketplaceOrderingEnabled, isMarketplacePreviewEnabled } from "@/lib/env";
 import { LOCALE_COOKIE, directionFor, resolveLocale } from "@/lib/i18n/config";
 import { I18nProvider } from "@/lib/i18n/provider";
 import { requireUser } from "@/server/auth/session";
 import { loadBuyerOrder } from "@/server/queries/marketplace-orders-v2";
+import { loadPendingReviews } from "@/server/queries/marketplace-reviews";
+import { ReviewPrompt } from "@/features/marketplace/orders/review-prompt";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Order | Aladdin Marketplace", robots: { index: false, follow: false } };
@@ -22,10 +25,17 @@ export default async function MarketplaceOrderRoute({ params }: { params: Promis
   await requireUser(`/market/orders/${orderId}`);
   const order = await loadBuyerOrder(orderId);
   if (!order) notFound();
+  const pending = order.status === "delivered" ? await loadPendingReviews(orderId) : [];
   const locale = resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value);
+  const frame = await loadMarketFrame(locale);
   return (
     <I18nProvider locale={locale} dir={directionFor(locale)}>
-      <MarketplaceShell showTitle={false}>
+      <MarketplaceShell {...frame}>
+        {pending.length > 0 ? (
+          <div className="mx-auto w-full max-w-[1200px] px-md pt-md">
+            <ReviewPrompt orderId={order.id} items={pending} />
+          </div>
+        ) : null}
         <BuyerOrderDetail initial={order} />
       </MarketplaceShell>
     </I18nProvider>

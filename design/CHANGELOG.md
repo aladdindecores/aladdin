@@ -9,6 +9,55 @@ Each entry uses: Added · Changed · Fixed · Deprecated · Removed · Migration
 
 ---
 
+## Unreleased — 2026-10-25 — Engineer RFQ page composition
+
+Changed: owner-reference compact architectural hero, four task benefits,
+numbered product/location/notes/images sections, live summary (right in Arabic,
+mirrored in English; stacked on mobile) and real showroom selection.
+
+Added: explicitly labelled local four-requirement example behind the existing
+local-environment and loopback-database gate. Production retains real product,
+saved draft or empty input.
+
+Migration notes: existing engineer palette, save-draft → review → explicit-publish
+flow and private saved-item images are preserved. JPEG/PNG/WebP only, two images
+per item, 5 MB each; PDF and pre-save uploading remain unsupported. No token,
+shared-shell, schema or deployment change belongs to this entry. TypeScript, focused lint and six composer tests pass; this is not a release-readiness claim.
+
+---
+
+## 2.0.0 — 2026-12-05 — Aladdin Design System palette, type and shape across the app
+
+### Changed
+- Light and dark values follow the "Aladdin Design System" artifact: Deep Navy, Warm Sand, Muted Terracotta, Soft Cream and its derived surface, text, status, chart and shadow tones. Legacy token names carry them by role.
+- Primary action is navy (light) / sand (dark). `accent-solid` is deep terracotta with cream text in both themes, as the artifact's accent button. Open: as a non-text indicator on navy it is under 3:1.
+- The whole app uses Hurme Geometric Sans + 29LT Bukra (was Readex Pro, Archivo, Reem Kufi). Radii: sm 8, lg 20, new `hero` 32.
+
+### Migration notes
+- Not adopted in this change: component rebuild on React Aria, Phosphor everywhere, Chart.js, new logo files.
+- `frontend/src/styles/installer-theme.css` still scopes the earlier four-colour mapping to installer screens.
+
+---
+
+## 1.3.0 — 2026-11-28 — Engineer account theme (authored 2026-10-19)
+
+Added: owner-approved engineer palette in `tokens/engineer.json` and its scoped semantic CSS mapping. The colors are sand `#D8C7A6`, terracotta `#B96F52`, cream `#F2E9D8`, and navy `#071A2D`.
+
+Changed: engineer home/profile/navigation, quotation composer, discovery and personal collections compose the canonical shell, cards and controls. The existing Aladdin showroom architectural artwork supplies decorative hero imagery; real records never receive fabricated photos, ratings or reviews.
+
+Fixed: explicit hero text contrast and complete shell/canvas token mapping. Both theme variants retain the same four brand primitives.
+
+Migration notes: the theme applies only within `.engineer-surface`; other account surfaces keep their existing token values. New business response screens reuse the business theme. Browser responsive and theme checks must pass before the feature is marked ready.
+
+---
+
+## 1.2.1 — 2026-12-01 — Storefront icon exception
+
+### Changed
+- Recorded the owner-approved exception to the single-icon-library rule: `@phosphor-icons/react` for the `/market` storefront only ([`icons/README.md`](./icons/README.md#approved-exceptions)). Lucide stays the default everywhere else.
+
+---
+
 ## 1.2.0 — 2026-11-15 — Brand-landing palette registered
 
 ### Added
@@ -58,3 +107,7 @@ First approved, hardened Design System foundation. No product components impleme
 
 ### Changed
 - `UI_UX_SYSTEM_GUIDE.md` and `PRODUCT.md` reconciled from "brand not approved" to the approved identity + artifact-authority chain.
+
+## 2026-10-24 — Public portfolio reference correction
+
+Rebuilt public portfolio composition around supplied references, added generated service imagery and explicitly guarded local sample content. Replaced section anchors with isolated accessible tabs. Preserved the four-color palette and public-data restrictions.

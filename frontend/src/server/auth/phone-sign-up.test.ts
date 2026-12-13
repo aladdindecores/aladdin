@@ -47,7 +47,7 @@ vi.mock("@/lib/supabase/admin-server", () => ({
 }));
 
 import { requestPhoneSignUp, resendPhoneSignUpCode, verifyPhoneSignUp } from "./phone-sign-up";
-import { parsePhone } from "@/features/installer-phone-auth/validation";
+import { parsePhone } from "@/features/installer/phone-auth/validation";
 
 const PHONE = (parsePhone("01012345678") as { ok: true; value: Parameters<typeof requestPhoneSignUp>[1] }).value;
 const GOOD_PASSWORD = "a-long-and-unusual-passphrase";
@@ -156,7 +156,7 @@ describe("requestPhoneSignUp", () => {
 
   it.each([
     [{ displayName: "" }, "authPasswordPreview.error.fullNameRequired"],
-    [{ accountType: "end_consumer" }, "authPasswordPreview.error.accountTypeRequired"],
+    [{ accountType: "contractor" }, "authPasswordPreview.error.accountTypeRequired"],
     [{ password: "short" }, "authPasswordPreview.error.passwordTooShort"],
     [{ consent_pilot: "" }, "authPasswordPreview.error.consentRequired"],
   ])("refuses %o before any challenge is opened", async (patch, code) => {

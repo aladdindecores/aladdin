@@ -25,7 +25,8 @@ import { menuSurfaceClass } from "./menu";
  * page at a time.
  *
  * WHAT IT DOES.
- *   - renders into ONE overlay root on <body> (a portal), so no ancestor can clip it;
+ *   - renders into ONE overlay root on <body> (a portal), so no ancestor can clip it (into the enclosing native
+ *     <dialog> when there is one);
  *   - positions it with Floating UI: `position: fixed`, flipped above/below when there is no room, shifted
  *     back inside the viewport (12px gutter), height-capped to the room left and scrolling inside, never
  *     narrower than the trigger when asked to match it, re-computed on scroll of ANY ancestor and on resize;
@@ -110,7 +111,7 @@ export function FloatingMenu({
 }) {
   const typed = useRef<{ text: string; at: number }>({ text: "", at: 0 });
   const [mounted, setMounted] = useState(false);
-  const [scope, setScope] = useState<{ installer: boolean; theme?: string; dir: "ltr" | "rtl" }>({ installer: false, dir: "ltr" });
+  const [scope, setScope] = useState<{ installer: boolean; engineer?: boolean; engineerCompletion?: boolean; theme?: string; dir: "ltr" | "rtl" }>({ installer: false, dir: "ltr" });
   const floatingEl = useRef<HTMLDivElement | null>(null);
 
   const { refs, floatingStyles, update, placement: resolvedPlacement } = useFloating({
@@ -147,6 +148,8 @@ export function FloatingMenu({
     const surface = anchor?.closest<HTMLElement>(".installer-surface") ?? null;
     setScope({
       installer: Boolean(surface),
+      engineer: Boolean(anchor?.closest(".engineer-surface")),
+      engineerCompletion: Boolean(anchor?.closest(".engineer-completion-workspace")),
       theme: surface?.dataset.installerTheme,
       // The nearest explicit `dir` (the document, or an installer wrapper) wins; the computed direction is the fallback.
       dir: (anchor?.closest("[dir]")?.getAttribute("dir") ?? (anchor ? getComputedStyle(anchor).direction : "ltr")) === "rtl" ? "rtl" : "ltr",
@@ -182,6 +185,8 @@ export function FloatingMenu({
       if (event.key !== "Escape") return;
       // Only when focus is on the trigger or inside the menu (or nowhere): a menu inside a dialog must not close the dialog's own handler.
       event.stopPropagation();
+      // inside a native dialog, Escape would otherwise close the dialog along with the menu
+      event.preventDefault();
       close(true);
     };
     document.addEventListener("mousedown", onPointer);
@@ -240,7 +245,7 @@ export function FloatingMenu({
   };
 
   return createPortal(
-    <div className={cn("contents", scope.installer && "installer-surface")} data-installer-theme={scope.theme} dir={scope.dir}>
+    <div className={cn("contents", scope.installer && "installer-surface", scope.engineer && "engineer-surface", scope.engineerCompletion && "engineer-completion-overlay")} data-installer-theme={scope.theme} dir={scope.dir}>
       <div
         ref={setFloating}
         id={id}
@@ -257,6 +262,7 @@ export function FloatingMenu({
         {children}
       </div>
     </div>,
-    overlayRoot(),
+    // A modal <dialog> sits above everything on <body> and makes it inert, so a menu opened from one mounts inside it.
+    anchorRef.current?.closest("dialog") ?? overlayRoot(),
   );
 }

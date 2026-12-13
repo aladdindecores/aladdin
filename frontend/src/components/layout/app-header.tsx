@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ShowroomTopbar } from "@/features/showroom-shell/topbar";
 import { cn } from "@/lib/ui/cn";
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -6,8 +7,11 @@ import { getMessages } from "@/lib/i18n/translate";
 import { resolveLocale, LOCALE_COOKIE } from "@/lib/i18n/config";
 import { Brand } from "@/components/layout/brand";
 import { GlobalSearch } from "@/components/layout/global-search";
+import { EngineerSearch } from "@/features/engineer/navigation";
+import { PersonalSearch } from "@/features/personal/navigation";
 import { ProfileMenu } from "@/components/layout/profile-menu";
-import { ThemeSwitch } from "@/components/layout/switchers";
+import { LanguageSwitch, ThemeSwitch } from "@/components/layout/switchers";
+import { ThemeMenu } from "@/components/layout/theme-menu";
 import { loadAccountIdentity, initialsOf } from "@/server/queries/identity";
 import { canSearchAdmin } from "@/server/actions/search";
 import { THEME_COOKIE, resolveTheme, resolveThemePreference } from "@/lib/theme/config";
@@ -101,7 +105,9 @@ export async function AppHeader({
   workspaceLabel,
   preferencesHref,
   orgId,
+  location,
   variant = "bar",
+  headerPreferences = false,
 }: {
   appName: string;
   /**
@@ -123,7 +129,7 @@ export async function AppHeader({
    * data is identical in both — this switch must never become a place where one
    * surface quietly gets a feature another does not.
    */
-  variant?: "bar" | "card";
+  variant?: "bar" | "card" | "engineer" | "personal";
   /** Workspace/branch switchers, an Admin badge — whatever names the context. */
   context?: ReactNode;
   /**
@@ -144,6 +150,8 @@ export async function AppHeader({
   /** Localized name of the active work context, shown in the profile menu. */
   workspaceLabel?: string | null;
   preferencesHref?: string;
+  /** The reader's service area, shown beside the workspace switcher (engineer variant). */
+  location?: string | null;
   /**
    * The active organization, for scoping the notification list to the work
    * context the reader is actually in. UX ONLY — `notifications` is governed by
@@ -151,6 +159,8 @@ export async function AppHeader({
    * widen it. A personal surface passes nothing and gets the whole inbox.
    */
   orgId?: string | null;
+  /** Puts language and appearance in the top bar from `tablet` up; phones keep them in the account menu. */
+  headerPreferences?: boolean;
 }) {
   const supabase = await getServerSupabase();
   const [identity, canAdmin, store, notificationRows, unreadCount, conversationRows, chatUnread] =
@@ -194,6 +204,22 @@ export async function AppHeader({
     orgId,
   );
 
+  if (variant === "engineer" || variant === "personal") {
+    return (
+      <ShowroomTopbar
+        theme={resolveTheme(themePreference)}
+        displayName={identity?.displayName ?? undefined}
+        capabilities={capabilities}
+        workspaceSwitch={context}
+        profileHref={variant === "personal" ? "/settings/profile" : "/home/profile"}
+        settingsHref="/home/settings"
+        location={location}
+        search={variant === "personal" ? <PersonalSearch /> : <EngineerSearch />}
+        notifications={<NotificationsMenu items={notifications} unreadCount={unreadCount} orgId={orgId} />}
+        chat={<ChatMenu items={conversations} unreadCount={chatUnread} activeOrgId={orgId} activeOrgName={workspaceLabel} currentUserId={identity?.userId ?? null} />}
+      />
+    );
+  }
   const card = variant === "card";
 
   /* Declared once and placed twice. In the bar it follows the brand, on the
@@ -370,9 +396,22 @@ export async function AppHeader({
             <HelpIcon size={16} />
           </Link>
 
+          {headerPreferences ? <LanguageSwitch compact /> : null}
+
           {/* One icon, one press. See `ThemeSwitch` — this is the product's
               existing binary switch, not a new species of control. */}
-          <ThemeSwitch current={resolveTheme(themePreference)} compact />
+          {headerPreferences ? (
+            <>
+              <span className="hidden tablet:inline-flex">
+                <ThemeMenu current={themePreference} />
+              </span>
+              <span className="inline-flex tablet:hidden">
+                <ThemeSwitch current={resolveTheme(themePreference)} compact />
+              </span>
+            </>
+          ) : (
+            <ThemeSwitch current={resolveTheme(themePreference)} compact />
+          )}
 
           <ProfileMenu
             displayName={identity?.displayName ?? null}
@@ -382,6 +421,7 @@ export async function AppHeader({
             profileHref="/onboarding/profile"
             preferencesHref={preferencesHref}
             themePreference={themePreference}
+            preferencesInHeader={headerPreferences}
           />
         </div>
       </div>

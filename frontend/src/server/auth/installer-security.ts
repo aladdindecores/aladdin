@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { isCraftsmanLoginAlias } from "@/lib/auth/craftsman-login-alias";
 import { toCanonicalPhone, splitE164 } from "@/lib/contact/phone";
 import type { CountryCode } from "libphonenumber-js";
-import { checkNewPassword, toAsciiDigits } from "@/features/installer-phone-auth/validation";
+import { checkNewPassword, toAsciiDigits } from "@/features/installer/phone-auth/validation";
 import { getInstallerSecurityAdminClient } from "@/lib/supabase/admin-server";
 import type { Database } from "@/types/database.types";
 
@@ -84,7 +84,7 @@ export type ConfirmOutcome =
   | { ok: false; reason: "wrong_password" | "locked" | "no_password" | "unavailable"; retryAfterSeconds?: number };
 
 /** The operations this module confirms (the database accepts exactly these targets for them). */
-export type ConfirmOperation = "primary_phone.change" | "password.change";
+export type ConfirmOperation = "primary_phone.change" | "password.change" | "email.change";
 
 export type SecurityDeps = {
   /** Service-role client for the M3/M4 RPCs. */

@@ -21,6 +21,7 @@ export const LIVE_SUPABASE_URL = "https://kkpkgjrweysgvhvkhzun.supabase.co";
 export const LIVE_HOSTNAMES = ["aladdindecore.com", "www.aladdindecore.com"];
 /** Production media flags in the committed config: R2 takes every new upload, Supabase Storage takes none. */
 export const R2_ONLY_FLAGS = { R2_STORAGE_ENABLED: "true", R2_PRODUCTION_WRITES_APPROVED: "true", MEDIA_LEGACY_STORAGE_WRITES: "false" };
+export const MEDIA_EDGE_LIVE_ORIGIN = "https://media.aladdindecore.com";
 const ACCEPTANCE_MARKERS = ["nxossqhdfltcqdwvbewi", "acceptance", "cf-preview", "-preview", "workers.dev"];
 
 /** Strips `//` and `/* *\/` comments outside strings, then trailing commas. */
@@ -85,8 +86,19 @@ export function checkFrontend(config) {
   for (const [flag, want] of Object.entries(R2_ONLY_FLAGS)) {
     if (vars[flag] !== want) problems.push(`${label}: ${flag} must be "${want}" (R2-only media; Supabase Storage writes stay closed)`);
   }
-  for (const flag of ["VIDEO_ENABLED", "MEDIA_EDGE_DELIVERY_ENABLED"]) {
-    if (flag in vars && vars[flag] !== "false") problems.push(`${label}: ${flag} must stay "false" until its own approval`);
+  // Video (ADR-0020) is played through the media Worker, so it cannot be on without edge delivery.
+  if (vars.VIDEO_ENABLED === "true") {
+    if (vars.MEDIA_EDGE_DELIVERY_ENABLED !== "true") problems.push(`${label}: VIDEO_ENABLED needs MEDIA_EDGE_DELIVERY_ENABLED "true"`);
+  } else if ("VIDEO_ENABLED" in vars && vars.VIDEO_ENABLED !== "false") {
+    problems.push(`${label}: VIDEO_ENABLED must be "true" or "false"`);
+  }
+  // Edge delivery of private images (ADR-0018): only through the live media host, and only with the ticket key declared,
+  // so a deploy without it is refused instead of breaking every private image.
+  if (vars.MEDIA_EDGE_DELIVERY_ENABLED === "true") {
+    if (vars.MEDIA_EDGE_ORIGIN !== MEDIA_EDGE_LIVE_ORIGIN) problems.push(`${label}: MEDIA_EDGE_ORIGIN must be ${MEDIA_EDGE_LIVE_ORIGIN} when edge delivery is on`);
+    requiredSecrets(env, ["MEDIA_EDGE_TICKET_SECRET", "MEDIA_EDGE_TICKET_KID"], label, problems);
+  } else if ("MEDIA_EDGE_DELIVERY_ENABLED" in vars && vars.MEDIA_EDGE_DELIVERY_ENABLED !== "false") {
+    problems.push(`${label}: MEDIA_EDGE_DELIVERY_ENABLED must be "true" or "false"`);
   }
   // Redis (owner-approved 2026-11-15, ADR-0019): explicit either way. When on it must use the REST transport (TCP does not
   // work on Workers), the `production` key prefix (so it never touches the preview's entries) and a token that is a

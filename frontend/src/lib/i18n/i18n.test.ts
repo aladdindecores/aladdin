@@ -56,6 +56,8 @@ const LATIN_IN_ARABIC_WHITELIST = new Set<string>([
   "entryAuth.oauthConsentPrefix",
   "entryAuth.emailPlaceholder",
   "entryAuth.error.oauth",
+  // The analytics consent banner names the product it asks about (Google Analytics) as Google writes it.
+  "analyticsConsent.message",
   // Video: file-format names (MP4, MOV, WebM) are what the file picker shows.
   "video.fileHint",
   "video.error.type",
@@ -99,7 +101,25 @@ const LATIN_IN_ARABIC_WHITELIST = new Set<string>([
   "certificates.fileType.pdf",
   // Same reasoning, for the avatar upload's accepted image formats.
   "profileIdentity.avatar.errorType",
+  "profileIdentity.cover.errorType",
+  // Software product names, written in Latin in Arabic usage.
+  "onboarding.professional.serviceItems.tool_autocad",
+  "onboarding.professional.serviceItems.tool_3ds_max",
   "showroomSettings.image.errorType",
+  // PDF is a file format name, written PDF in Arabic (the product PDF and the PDF limit).
+  "mediaLimits.pdfTitle",
+  "mediaLimits.place.pdf.marketplace",
+  "marketplaceSeller.gallery.tabPdf",
+  "marketplaceSeller.gallery.emptyPdf",
+  "marketplaceSeller.gallery.uploadPdf",
+  "marketplaceSeller.gallery.pickerPdfTitle",
+  "marketplaceSeller.pdf.title",
+  "marketplaceSeller.pdf.hint",
+  "marketplaceSeller.pdf.none",
+  "marketplaceSeller.pdf.upload",
+  "marketplaceSeller.pdf.fromGallery",
+  "marketplaceSeller.error.pdf_type_invalid",
+  "mediaLimits.allowances.galleryHint",
   // HDF is a board-material name, written HDF in Arabic trade usage.
   "onboarding.professional.specializations.hdf_flooring_installation",
 ]);
@@ -232,6 +252,7 @@ describe("Sprint 7.4 individual onboarding copy", () => {
 
   it("every persona Arabic value is present, non-empty, and real Arabic", () => {
     const bad = all
+      .filter(([key]) => !LATIN_IN_ARABIC_WHITELIST.has(key))
       .map(([key]) => [key, arMap.get(key)] as const)
       .filter(([, v]) => !v || v.trim().length === 0 || !ARABIC.test(v))
       .map(([key]) => key);

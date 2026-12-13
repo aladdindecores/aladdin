@@ -5,7 +5,6 @@ import type { Database } from "@/types/database.types";
 import { listVerifications, listAudit as listAuditBase, type VerificationRow, type AuditEntry } from "@/server/queries/admin";
 import { listAdminReferrals, type AdminReferralRow } from "@/server/queries/affiliation";
 import { listAdminNetworkReferrals, type AdminNetworkReferralRow } from "@/server/queries/network-referrals";
-import { previewCompletenessFor } from "@/features/admin-preview/fixtures";
 
 /**
  * Phase 0 — Admin Frontend Blueprint / Preview. Read-only query layer.
@@ -28,7 +27,7 @@ import { previewCompletenessFor } from "@/features/admin-preview/fixtures";
  *      through existing safe query paths whenever possible").
  *
  * Nothing in this file performs a mutation. Nothing in this file is a
- * fixture — see `features/admin-preview/fixtures.ts` for the (clearly
+ * fixture — see `features/admin/preview/fixtures.ts` for the (clearly
  * labelled) preview-only fixture data, used only where no backend exists
  * at all yet (Admin Notes).
  */
@@ -60,23 +59,38 @@ export type PointsLedgerEntry = {
   createdAt: string;
 };
 
+/**
+ * One user's whole ledger and balance. The page adds up these rows (earned, spent, count, running balance), so it reads every
+ * page. Each page continues AFTER the last row read, not from an offset: an award landing meanwhile can not shift the pages.
+ * The balance is the sum of the same rows (`points_balance` is defined as exactly that sum), so the figures always agree.
+ */
 export async function previewUserPointsLedger(
   supabase: Client,
   userId: string,
 ): Promise<{ entries: PointsLedgerEntry[]; balance: number }> {
-  const [{ data: rows, error }, { data: balanceData, error: balanceError }] = await Promise.all([
-    supabase
+  const PAGE = 1000; // PostgREST never returns more in one response
+  const page = async (after?: { created_at: string; id: string }) => {
+    const query = supabase
       .from("points_ledger")
       .select("id, event_type, points_delta, source_type, source_id, reason_code, awarded_by_user_id, reverses_entry_id, created_at")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
-      .limit(50),
-    supabase.rpc("points_balance", { p_user_id: userId }),
-  ]);
-  if (error) throw error;
-  if (balanceError) throw balanceError;
+      .order("id", { ascending: false })
+      .limit(PAGE);
+    const { data, error } = await (after
+      ? query.or(`created_at.lt."${after.created_at}",and(created_at.eq."${after.created_at}",id.lt."${after.id}")`)
+      : query);
+    if (error) throw error;
+    return data ?? [];
+  };
+  let batch = await page();
+  const rows = [...batch];
+  while (batch.length === PAGE) {
+    batch = await page(batch[batch.length - 1]);
+    rows.push(...batch);
+  }
   return {
-    entries: (rows ?? []).map((r) => ({
+    entries: rows.map((r) => ({
       id: r.id,
       eventType: r.event_type,
       pointsDelta: r.points_delta,
@@ -87,7 +101,7 @@ export async function previewUserPointsLedger(
       reversesEntryId: r.reverses_entry_id,
       createdAt: r.created_at,
     })),
-    balance: Number(balanceData ?? 0),
+    balance: rows.reduce((sum, r) => sum + r.points_delta, 0),
   };
 }
 
@@ -240,47 +254,26 @@ export function flagDuplicateOrgNames<T extends { id: string; name: string; orgT
 /* query stays untouched, per Phase 0's "existing Admin remains unaffected"  */
 /* rule — this is an ADDITIONAL read, not a change to a shared one.         */
 /* Referral counts reuse the same admin RPCs the Review Center already      */
-/* calls with `pendingOnly: true`. Incomplete-profile counts are the one    */
-/* fixture in this function (see `previewCompletenessFor`'s own doc comment */
-/* for why no real completeness read path exists yet for another user's or  */
-/* organization's onboarding answers).                                      */
+/* calls with `pendingOnly: true`. Every number here is a real count; the   */
+/* old placeholder "incomplete profile" figures were removed.               */
 /* ---------------------------------------------------------------------- */
 
 export type DashboardExtras = {
   newRegistrationsThisWeek: number;
   pendingReferralsTotal: number;
-  duplicateOrgCandidateCount: number;
-  incompleteUserProfileCount: number;
-  incompleteOrgProfileCount: number;
 };
 
 export async function previewDashboardExtras(supabase: Client): Promise<DashboardExtras> {
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
-  const [
-    { count: newRegistrationsThisWeek },
-    salesReferrals,
-    networkReferrals,
-    { data: orgRows },
-    { data: userRows },
-  ] = await Promise.all([
+  const [{ count: newRegistrationsThisWeek }, salesReferrals, networkReferrals] = await Promise.all([
     supabase.from("users").select("id", { count: "exact", head: true }).gte("created_at", sevenDaysAgo),
     listAdminReferrals(supabase, true),
     listAdminNetworkReferrals(supabase, true),
-    supabase.from("organizations").select("id, name, org_type").is("deleted_at", null),
-    supabase.from("users").select("id"),
   ]);
-
-  const orgs = (orgRows ?? []).map((o) => ({ id: o.id, name: o.name, orgType: o.org_type }));
-  const duplicateOrgCandidateCount = flagDuplicateOrgNames(orgs).size;
-  const incompleteOrgProfileCount = orgs.filter((o) => previewCompletenessFor(o.id) < 70).length;
-  const incompleteUserProfileCount = (userRows ?? []).filter((u) => previewCompletenessFor(u.id) < 70).length;
 
   return {
     newRegistrationsThisWeek: newRegistrationsThisWeek ?? 0,
     pendingReferralsTotal: salesReferrals.length + networkReferrals.length,
-    duplicateOrgCandidateCount,
-    incompleteUserProfileCount,
-    incompleteOrgProfileCount,
   };
 }

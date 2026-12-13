@@ -1,6 +1,6 @@
 "use server";
 import { authFormWithinLimit } from "@/lib/auth/form-limits";
-import { loginPasswordSchema } from "@/features/auth-password-preview/password-policy";
+import { loginPasswordSchema } from "@/features/auth/password-preview/password-policy";
 
 
 import { redirect } from "next/navigation";
@@ -18,7 +18,7 @@ import {
   RECOVERY_GRANT_TTL_SECONDS,
 } from "@/lib/supabase/recovery-grant";
 import { LOCALE_COOKIE, resolveLocale } from "@/lib/i18n/config";
-import { sanitizeNext, postAuthDestination } from "@/server/auth/next";
+import { sanitizeNext, postAuthDestination, isMarketplaceReturn } from "@/server/auth/next";
 import { captchaTokenFrom, isCaptchaFailure } from "@/server/auth/captcha";
 import { type GoTrueError, isAccountExistsError, isRateLimitError, padToRegistrationFloor } from "@/server/auth/signup-guards";
 import { resolveActiveLanding } from "@/server/queries/landing";
@@ -32,7 +32,7 @@ import {
   registrationIssueCode,
   registrationSchema,
   passwordWithContextSchema,
-} from "@/features/auth-password-preview/password-policy";
+} from "@/features/auth/password-preview/password-policy";
 
 /**
  * Server actions for password-based registration/sign-in/recovery
@@ -40,7 +40,7 @@ import {
  * now PROMOTED to the canonical `/auth/*` routes (sign-up, sign-in,
  * forgot-password/*, finish-registration). The module keeps its historical
  * name; the old `/preview/auth-password/*` URLs are server-side redirects to
- * the canonical ones. The legacy passwordless actions in
+ * the canonical ones. The one-time-code actions in
  * `server/actions/auth.ts` still serve `/auth/verify` and `/auth/recovery`,
  * plus the shared `signOut` (see docs/frontend/auth-password-preview.md
  * §Legacy code audit). It deliberately reuses the
@@ -93,7 +93,7 @@ import {
  * `setSession({access_token, refresh_token})` from the grant (never the
  * cookie-backed client), then ends every session for that user on that same
  * hydrated client (global sign-out) and deletes the grant.
- * `features/auth-password-preview/recovery-session.ts`'s `amr` decoder
+ * `features/auth/password-preview/recovery-session.ts`'s `amr` decoder
  * remains a documented negative result (GoTrue's `amr` does not distinguish
  * a recovery OTP from a normal one — empirically verified) — it was never a
  * viable gate, which is *why* isolation had to be architectural rather than
@@ -563,11 +563,11 @@ export async function verifyPasswordSignUp(
     if (accountTypeError) redirect(FINISH_REGISTRATION_PATH);
   }
 
-  // A new user who arrived from an employee invitation returns to it; every
-  // other `next` is ignored here (only the invitation entry is honored, and
-  // `sanitizeNext` has already confined it to a same-origin path).
+  // A new user who arrived from an employee invitation returns to it, and one who registered from the Marketplace
+  // dialog returns to the page they were on; every other `next` is ignored here (`sanitizeNext` has already confined
+  // it to a same-origin path). The registration gate still applies to the Marketplace return.
   const requestedNext = sanitizeNext(formData.get("next"));
-  return postSessionRedirect(supabase, requestedNext.startsWith("/auth/invite/") ? requestedNext : "/onboarding");
+  return postSessionRedirect(supabase, requestedNext.startsWith("/auth/invite/") || isMarketplaceReturn(requestedNext) ? requestedNext : "/onboarding");
 }
 
 /**

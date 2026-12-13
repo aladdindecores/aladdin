@@ -1,43 +1,30 @@
+import { ImpersonationBannerGate } from "@/features/admin-view-as/impersonation-banner-gate";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { cookies } from "next/headers";
-import { Archivo, JetBrains_Mono, Readex_Pro, Reem_Kufi } from "next/font/google";
+import { JetBrains_Mono } from "next/font/google";
 import { LOCALE_COOKIE, resolveLocale, directionFor } from "@/lib/i18n/config";
 import { THEME_COOKIE, THEME_BOOTSTRAP, resolveThemePreference } from "@/lib/theme/config";
+import { EdgeMediaFallback } from "@/components/media/edge-media-fallback";
 import { ThemeSync } from "@/components/layout/theme-sync";
 import { Toaster } from "@/components/ui/toast";
 import { createTranslator } from "@/lib/i18n/translate";
+import { GA_MEASUREMENT_ID, gtmBootstrap } from "@/lib/analytics/gtm";
+import { readGtmContainerId } from "@/lib/env";
+import { AnalyticsConsentBanner } from "@/features/analytics-consent/analytics-consent-banner";
+import { bukra, hurme } from "@/features/landing/brand/landing-brand-fonts";
+import { ResumeAfterSignUp } from "@/features/marketplace/live/return-to-place";
 import "./globals.css";
+import "@/styles/engineer-palette.css";
 
-// PRELOADING. `subsets` only decides which files next/font PRELOADS: the
-// generated CSS still declares every subset's @font-face (each with its own
-// `unicode-range`), and the browser fetches a face the moment text that needs
-// it is laid out. The preload list is the same for every request (it is fixed
-// at build time, not per locale), so it holds only what BOTH locales need early:
-// the Latin faces of the body font (Arabic pages also show Latin text and
-// digits), of Archivo (English display) and of Reem Kufi (`font-display-ar`,
-// which English headings such as Sign In's also use). Everything else loads on
-// use instead of competing with the Landing hero image (the mobile LCP element)
-// on every English page: the Arabic faces of Readex and Reem Kufi, and JetBrains
-// Mono (codes and OTP boxes). An Arabic page starts its two Arabic faces early
-// through `arabicFontWarmup` instead (see there).
-//
-// Bilingual (AR + EN) product-UI workhorse — the default body font.
-const readex = Readex_Pro({ subsets: ["latin"], variable: "--font-readex", display: "swap" });
-const archivo = Archivo({ subsets: ["latin"], variable: "--font-archivo", display: "swap" });
-const reemKufi = Reem_Kufi({ subsets: ["latin"], variable: "--font-reem-kufi", display: "swap" });
+// Design system 2.0: Hurme Geometric Sans (Latin) and 29LT Bukra (Arabic), self-hosted, for the whole app; the stacks
+// are declared in src/styles/tokens.css. Bukra is preloaded, Hurme swaps in (see landing-brand-fonts).
+// JetBrains Mono stays for codes and OTP boxes and loads only when used.
 const jetbrainsMono = JetBrains_Mono({ preload: false, variable: "--font-jetbrains-mono", display: "swap" });
 
 /**
- * Arabic pages only: ask the browser for the Arabic faces of the body and
- * display fonts as soon as the stylesheets that declare them are parsed, so
- * they arrive before first paint instead of swapping in after it (a measured
- * 0.004 layout shift on the Landing page). This stands in for a per-locale
- * `<link rel="preload">`: next/font fixes its preload list at build time and
- * does not expose the hashed file URLs, but `document.fonts.load` resolves the
- * right file from the @font-face rules by `unicode-range`. English pages do not
- * run it: they fetch an Arabic face only if they render Arabic text (the "ع"
- * of the language switch), and then late, after the first layout.
+ * Arabic pages only: ask for the Arabic face as soon as its stylesheet is parsed, so it arrives before first paint
+ * instead of swapping in after it. `document.fonts.load` resolves the hashed file from the @font-face rules.
  */
 function arabicFontWarmup(families: string[]): string {
   return `try{${JSON.stringify(families)}.forEach(function(f){document.fonts.load("1em "+f,"\u0639")})}catch(e){}`;
@@ -58,10 +45,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // rendered onto <html> for the pre-paint script below to act on.
   const themePref = resolveThemePreference(store.get(THEME_COOKIE)?.value);
 
+  const gtmScript = gtmBootstrap(readGtmContainerId(), GA_MEASUREMENT_ID);
+
   const fontVariables = [
-    readex.variable,
-    archivo.variable,
-    reemKufi.variable,
+    hurme.variable,
+    bukra.variable,
     jetbrainsMono.variable,
   ].join(" ");
 
@@ -80,16 +68,31 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         {locale === "ar" ? (
           <script
             dangerouslySetInnerHTML={{
-              __html: arabicFontWarmup([readex.style.fontFamily, reemKufi.style.fontFamily]),
+              __html: arabicFontWarmup([bukra.style.fontFamily]),
             }}
           />
         ) : null}
+        {gtmScript ? <script dangerouslySetInnerHTML={{ __html: gtmScript }} /> : null}
       </head>
-      <body className="min-h-dvh bg-canvas text-fg">
+      <body className="min-h-dvh bg-canvas text-fg" suppressHydrationWarning>
         <ThemeSync />
+        <EdgeMediaFallback />
         {children}
+        <ResumeAfterSignUp />
+        <ImpersonationBannerGate />
         {/* The one toast region (transient confirmations that outlive the dialog or control that raised them). */}
         <Toaster dismissLabel={createTranslator(locale)("common.close")} />
+        {gtmScript ? (
+          <AnalyticsConsentBanner
+            labels={{
+              regionLabel: createTranslator(locale)("analyticsConsent.regionLabel"),
+              message: createTranslator(locale)("analyticsConsent.message"),
+              accept: createTranslator(locale)("analyticsConsent.accept"),
+              reject: createTranslator(locale)("analyticsConsent.reject"),
+              policy: createTranslator(locale)("analyticsConsent.policy"),
+            }}
+          />
+        ) : null}
       </body>
     </html>
   );

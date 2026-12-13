@@ -5,7 +5,7 @@
 create extension if not exists pgtap;
 
 begin;
-select plan(36);
+select plan(35);
 
 -- Fixtures:
 --   …01 F  fresh registrant
@@ -13,6 +13,7 @@ select plan(36);
 --   …03 E  legacy Admin-applied canonical ENGINEER
 --   …04 C  legacy registrant who selected CONTRACTOR before it closed
 --   …05 P  legacy canonical end_consumer (Personal Account)
+--   …06 N  fresh Personal Account registrant
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data,
                         email_confirmed_at, created_at, updated_at)
 select id::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', email,
@@ -21,7 +22,8 @@ from (values ('62000000-0000-4000-8000-000000000001', 'p62-f@example.test'),
              ('62000000-0000-4000-8000-000000000002', 'p62-g@example.test'),
              ('62000000-0000-4000-8000-000000000003', 'p62-e@example.test'),
              ('62000000-0000-4000-8000-000000000004', 'p62-c@example.test'),
-             ('62000000-0000-4000-8000-000000000005', 'p62-p@example.test')) v(id, email);
+             ('62000000-0000-4000-8000-000000000005', 'p62-p@example.test'),
+             ('62000000-0000-4000-8000-000000000006', 'p62-n@example.test')) v(id, email);
 update public.users set primary_account_type = 'engineer' where id = '62000000-0000-4000-8000-000000000003';
 update public.users set primary_account_type = 'end_consumer' where id = '62000000-0000-4000-8000-000000000005';
 insert into public.onboarding_progress (user_id, selected_track, selected_persona, account_type_completed_at)
@@ -34,22 +36,16 @@ values ('62000000-0000-4000-8000-000000000004', 'contractor');
 --    (frontend/src/lib/onboarding/coming-soon-parity.test.ts)
 -- ===========================================================================
 select is((select array_agg(k order by k) from unnest(app.coming_soon_account_types()) k),
-  array['contractor', 'end_consumer', 'engineer']::text[],
-  'Coming Soon = Contractor, Personal Account (end_consumer), Engineer');
+  array['contractor']::text[],
+  'Coming Soon = Contractor only; Personal Account is open since 20261213100002');
 
 -- ===========================================================================
 -- 2. Fresh selection of every Coming Soon type is refused, atomically
 -- ===========================================================================
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"62000000-0000-4000-8000-000000000001","role":"authenticated"}';
-select throws_ok($$ select public.onboarding_select_account_type('professional', 'engineer') $$,
-  '22023', 'this account type is not available yet', 'fresh ENGINEER is refused');
 select throws_ok($$ select public.onboarding_select_account_type('professional', 'contractor') $$,
   '22023', 'this account type is not available yet', 'fresh CONTRACTOR is refused');
-select throws_ok($$ select public.onboarding_select_account_type('consumer', null) $$,
-  '22023', 'this account type is not available yet', 'fresh PERSONAL ACCOUNT (consumer track) is refused');
-select throws_ok($$ select public.onboarding_select_account_type('consumer', 'end_consumer') $$,
-  '22023', 'this account type is not available yet', 'fresh PERSONAL ACCOUNT by explicit key is refused');
 select is(public.my_registration_state(), 'consent_pending', 'F''s registration state is unchanged by the refusals');
 reset role;
 select is((select count(*)::int from public.onboarding_progress where user_id = '62000000-0000-4000-8000-000000000001'),
@@ -64,14 +60,17 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"62000000-0000-4000-8000-000000000001","role":"authenticated"}';
 select lives_ok($$ select public.onboarding_select_account_type('professional', 'installer_technician') $$,
   'Tradespeople succeeds');
-select throws_ok($$ select public.onboarding_select_account_type('professional', 'engineer') $$,
-  '22023', 'this account type is not available yet', 'and does not open a path to switch into ENGINEER afterwards');
+select throws_ok($$ select public.onboarding_select_account_type('professional', 'contractor') $$,
+  '22023', 'this account type is not available yet', 'and does not open a path to switch into CONTRACTOR afterwards');
 set local request.jwt.claims = '{"sub":"62000000-0000-4000-8000-000000000002","role":"authenticated"}';
+select lives_ok($$ select public.onboarding_select_account_type('professional', 'engineer') $$, 'a fresh ENGINEER registration succeeds');
 select lives_ok($$ select public.onboarding_select_account_type('professional', 'sales') $$, 'Sales Team succeeds');
 select lives_ok($$ select public.onboarding_select_account_type('business', 'showroom_dealer') $$, 'Showroom succeeds');
 select lives_ok($$ select public.onboarding_select_account_type('business', 'supplier') $$, 'Supplier succeeds');
 select lives_ok($$ select public.onboarding_select_account_type('business', 'manufacturer') $$, 'Manufacturer succeeds');
 select lives_ok($$ select public.onboarding_select_account_type('business', 'importer') $$, 'Importer succeeds');
+set local request.jwt.claims = '{"sub":"62000000-0000-4000-8000-000000000006","role":"authenticated"}';
+select lives_ok($$ select public.onboarding_select_account_type('consumer', null) $$, 'a fresh PERSONAL ACCOUNT registration succeeds');
 reset role;
 select is((select prof_concrete_type::text from public.individual_onboarding where user_id = '62000000-0000-4000-8000-000000000001'),
   'installer_technician', 'F''s persona stayed Tradespeople after the refused switch');
@@ -117,7 +116,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"62000000-0000-4000-8000-000000000005","role":"authenticated"}';
 select lives_ok($$ select public.onboarding_select_account_type('consumer', null) $$,
   'a legacy Personal Account holder may resume the consumer track');
-select throws_ok($$ select public.onboarding_select_account_type('professional', 'engineer') $$,
+select throws_ok($$ select public.onboarding_select_account_type('professional', 'contractor') $$,
   '22023', 'this account type is not available yet', 'but cannot pick a Coming Soon professional type');
 select lives_ok($$ select public.onboarding_select_account_type('professional', 'installer_technician') $$,
   'and can still choose an ACTIVE type');

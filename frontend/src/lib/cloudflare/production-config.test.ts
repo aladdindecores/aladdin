@@ -68,6 +68,15 @@ describe("Cloudflare production config (committed Wrangler files)", () => {
     expect(workflow("cloudflare-production.yml")).toContain('      NEXT_PUBLIC_MARKETPLACE_ORDERING: "true"');
   });
 
+  it("turns the Marketplace sample content on for the preview only, never for Production", () => {
+    const { env } = frontendConfig() as unknown as { env: Record<"preview" | "production", { vars: Record<string, string> }> };
+    expect(env.preview.vars.NEXT_PUBLIC_MARKETPLACE_DEMO).toBe("true");
+    expect(env.production.vars.NEXT_PUBLIC_MARKETPLACE_DEMO).toBeUndefined();
+    const workflow = (name: string) => readFileSync(join(FRONTEND, "..", ".github", "workflows", name), "utf8");
+    expect(workflow("cloudflare-frontend-preview.yml")).toContain('      NEXT_PUBLIC_MARKETPLACE_DEMO: "true"');
+    expect(workflow("cloudflare-production.yml")).not.toContain("NEXT_PUBLIC_MARKETPLACE_DEMO");
+  });
+
   it("refuses a frontend with no BACKEND binding", () => {
     const config = frontendConfig();
     config.env.production.services = config.env.production.services.filter((s) => s.binding !== "BACKEND");
@@ -216,6 +225,23 @@ function cloudflareStandIn() {
     });
   return { state, start, stop: () => new Promise<void>((resolve) => server.close(() => resolve())) };
 }
+
+describe("Production edge delivery of private images", () => {
+  it("is on only through the live media host and with the ticket key declared; video needs it", () => {
+    expect(frontendConfig().env.production.vars.MEDIA_EDGE_DELIVERY_ENABLED).toBe("true");
+    const elsewhere = frontendConfig();
+    elsewhere.env.production.vars.MEDIA_EDGE_ORIGIN = "https://media.example.com";
+    expect(checkFrontend(elsewhere).join()).toMatch(/MEDIA_EDGE_ORIGIN must be https:\/\/media\.aladdindecore\.com/);
+    const unkeyed = frontendConfig();
+    const secrets = unkeyed.env.production.secrets as { required: string[] };
+    secrets.required = secrets.required.filter((name) => !name.startsWith("MEDIA_EDGE_"));
+    expect(checkFrontend(unkeyed).join()).toMatch(/secrets\.required must list MEDIA_EDGE_TICKET_SECRET/);
+    const video = frontendConfig();
+    expect(video.env.production.vars.VIDEO_ENABLED).toBe("true");
+    video.env.production.vars.MEDIA_EDGE_DELIVERY_ENABLED = "false";
+    expect(checkFrontend(video).join()).toMatch(/VIDEO_ENABLED needs MEDIA_EDGE_DELIVERY_ENABLED/);
+  });
+});
 
 describe("Production release media modes (match-live is fail-closed and never reopens Supabase Storage writes)", () => {
   const workflow = () => readFileSync(join(FRONTEND, "..", ".github", "workflows", "cloudflare-production.yml"), "utf8");

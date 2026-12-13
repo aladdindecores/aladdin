@@ -34,6 +34,8 @@ export const RATE_LIMITS = {
   // Public Marketplace, counted per CLIENT (hashed IP; visitors have no account). The image route is only the
   // fallback for photos the page did not already hand over as Worker URLs; the quote is one read RPC per call.
   "market-media": { limit: 600, windowSeconds: 60 },
+  /** the search box asks for suggestions as the visitor types (the box waits a moment between keystrokes) */
+  "market-suggest": { limit: 120, windowSeconds: 60 },
   "market-quote": { limit: 40, windowSeconds: 60 },
 } as const;
 

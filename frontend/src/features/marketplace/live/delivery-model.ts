@@ -39,7 +39,7 @@ export function estimateText(d: Pick<CardDelivery, "min_days" | "max_days" | "st
 export function dateText(day: string, locale: Locale): string {
   const d = new Date(`${day}T12:00:00Z`);
   if (Number.isNaN(d.getTime())) return day;
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(d);
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(d);
 }
 
 /** "Sun 24 Nov" or "Sun 24 Nov – Mon 25 Nov". */
@@ -67,4 +67,10 @@ export function freeReasonText(terms: DeliveryTerms, locale: Locale): string | n
   }
   if (terms.free_reason === "threshold" && terms.free_min_egp !== null) return t.freeOver(fmtEgp(Number(terms.free_min_egp), locale));
   return t.freeShipping;
+}
+
+/** Terms as the buyer sees them for the chosen variant: a unit that reaches the free-shipping threshold ships free. */
+export function termsForPrice(terms: DeliveryTerms, unitPrice: number | null): DeliveryTerms {
+  if (terms.free_shipping || terms.free_min_egp === null || unitPrice === null || unitPrice < Number(terms.free_min_egp)) return terms;
+  return { ...terms, free_shipping: true, free_reason: "threshold" };
 }

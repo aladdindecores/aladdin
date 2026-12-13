@@ -1,14 +1,18 @@
 "use client";
 
+import { catalogPath } from "@/lib/marketplace/product-link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
+import { Select } from "@/components/ui/controls";
 import { FilterIcon, PackageIcon } from "@/components/ui/icons";
 import type { BuyerPlace, Facets, PublicPage, PublicSort } from "./public-contract";
 import { PUBLIC_PAGE_SIZE } from "./public-contract";
 import type { Locale } from "../marketplace-types";
 import { fmtNum, liveCopy } from "./live-copy";
-import { ALL_PRODUCTS_TYPES, HERO_TYPES, typeCover } from "./type-covers";
+import { HERO_TYPES, typeCover } from "./type-covers";
+import { CategoryIcon } from "@/features/landing/marketplace/landing-marketplace-icons";
+import { categoryOrder, type CategoryFilter } from "@/features/landing/marketplace/landing-marketplace-content";
 import { deliveryCopy } from "./live-delivery-copy";
 import { PlacePicker } from "./place-picker";
 import { ProductCard } from "./product-card";
@@ -32,6 +36,8 @@ export type CatalogParams = {
   place: BuyerPlace | null;
   /** attribute key → option keys */
   attrs: Record<string, string[]>;
+  /** brand slugs (alphabetical); they are part of the address, `/market/<type>/<brand>/<brand>` */
+  brands: string[];
 };
 
 export function catalogHref(p: CatalogParams, patch: Partial<CatalogParams> = {}) {
@@ -39,6 +45,7 @@ export function catalogHref(p: CatalogParams, patch: Partial<CatalogParams> = {}
   const sp = new URLSearchParams();
   if (n.category) sp.set("category", n.category);
   if (n.type) sp.set("type", n.type);
+  if (n.brands.length) sp.set("brand", n.brands.join(","));
   if (n.q) sp.set("q", n.q);
   if (n.sort !== "newest") sp.set("sort", n.sort);
   if (n.priceMin !== null) sp.set("pmin", String(n.priceMin));
@@ -51,8 +58,7 @@ export function catalogHref(p: CatalogParams, patch: Partial<CatalogParams> = {}
   }
   for (const [k, v] of Object.entries(n.attrs)) if (v.length) sp.set(`f.${k}`, v.join(","));
   if (n.page > 1) sp.set("page", String(n.page));
-  const s = sp.toString();
-  return s ? `/market?${s}` : "/market";
+  return catalogPath(sp);
 }
 
 const name = (o: { name_ar: string; name_en: string }, locale: Locale) => (locale === "ar" ? o.name_ar : o.name_en) || o.name_ar || o.name_en;
@@ -69,6 +75,27 @@ function Section({ title, open, count, children }: { title: string; open: boolea
   );
 }
 
+/** The brand filter: a checkbox per brand with its product count, and a small search box once the list is long (Noon's brand filter). */
+function BrandList({ brands, selected, onToggle, label, searchLabel, count }: { brands: { key: string; name: string; count: number }[]; selected: string[]; onToggle: (key: string) => void; label: string; searchLabel: string; count: (n: number) => string }) {
+  const [term, setTerm] = useState("");
+  const shown = brands.filter((b) => b.name.toLowerCase().includes(term.trim().toLowerCase()));
+  return (
+    <div className={store.typeList}>
+      {brands.length > 8 ? <input type="search" className={styles.checkRow} aria-label={searchLabel} placeholder={searchLabel} value={term} onChange={(e) => setTerm(e.target.value)} /> : null}
+      <div role="group" aria-label={label}>
+        {shown.map((b) => (
+          <label key={b.key} className={styles.checkRow}>
+            <input type="checkbox" checked={selected.includes(b.key)} onChange={() => onToggle(b.key)} />
+            <span>
+              {b.name} ({count(b.count)})
+            </span>
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /**
  * The storefront in the approved layout (hero, type strip, side filters,
  * grid/list) driven ONLY by database results: every filter is a URL parameter
@@ -76,7 +103,8 @@ function Section({ title, open, count, children }: { title: string; open: boolea
  * option filters / counts come from `marketplace_public_facets`. Nothing here
  * invents products, offers, ratings or delivery promises.
  */
-export function LiveCatalog({ locale, dir, params, page, facets }: { locale: Locale; dir: "rtl" | "ltr"; params: CatalogParams; page: PublicPage | null; facets: Facets }) {
+/** `bare`: the page frame already has the search box and the category bar, so the hero and the pill bar are left out. */
+export function LiveCatalog({ locale, dir, params, page, facets, bare = false }: { locale: Locale; dir: "rtl" | "ltr"; params: CatalogParams; page: PublicPage | null; facets: Facets; bare?: boolean }) {
   const t = liveCopy[locale];
   const d = deliveryCopy[locale];
   const router = useRouter();
@@ -96,13 +124,18 @@ export function LiveCatalog({ locale, dir, params, page, facets }: { locale: Loc
   }
 
   const go = (patch: Partial<CatalogParams>) => router.push(catalogHref(params, patch), { scroll: false });
+  // A category pill opens that category's products: filter, then bring the results into view.
+  const goCategory = (patch: Partial<CatalogParams>) => {
+    go(patch);
+    document.getElementById("mp-results")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const total = page ? Number(page.total) : 0;
   const pages = Math.max(1, Math.ceil(total / PUBLIC_PAGE_SIZE));
   const types = facets.categories.flatMap((c) => c.types.map((ty) => ({ ...ty, category: c.key })));
   const activeType = types.find((ty) => ty.key === params.type);
   const anyPublished = facets.categories.some((c) => c.count > 0);
   const filtered = Boolean(
-    params.type || params.category || params.q || params.freeShipping || params.maxDays !== null || params.place !== null || params.priceMin !== null || params.priceMax !== null || Object.values(params.attrs).some((v) => v.length),
+    params.type || params.category || params.q || params.brands.length > 0 || params.freeShipping || params.maxDays !== null || params.place !== null || params.priceMin !== null || params.priceMax !== null || Object.values(params.attrs).some((v) => v.length),
   );
   const num = (v: string) => (v.trim() === "" || Number.isNaN(Number(v)) ? null : Math.max(0, Number(v)));
   const applyPrice = () => {
@@ -122,6 +155,9 @@ export function LiveCatalog({ locale, dir, params, page, facets }: { locale: Loc
       });
     }
   }
+  for (const b of params.brands) {
+    chips.push({ id: `brand:${b}`, label: `${t.brand}: ${facets.brands.find((x) => x.key === b)?.name ?? b}`, patch: { brands: params.brands.filter((x) => x !== b) } });
+  }
   if (params.priceMin !== null || params.priceMax !== null) {
     chips.push({ id: "price", label: `${t.price}: ${params.priceMin ?? "…"}–${params.priceMax ?? "…"}`, patch: { priceMin: null, priceMax: null } });
   }
@@ -131,49 +167,40 @@ export function LiveCatalog({ locale, dir, params, page, facets }: { locale: Loc
 
   const heroArt = HERO_TYPES.map(typeCover).filter((x): x is string => Boolean(x));
 
+  const allOn = !params.type && !params.category;
+  const pillKeys = new Set<string>(categoryOrder);
   const stripItems = [
     <button
       key="all"
       type="button"
-      className={`${store.stripItem} ${!params.type && !params.category ? store.stripItemActive : ""}`}
-      aria-pressed={!params.type && !params.category}
-      onClick={() => go({ type: "", category: "", attrs: {} })}
+      className={`${store.pill} ${allOn ? store.pillActive : ""}`}
+      aria-pressed={allOn}
+      onClick={() => goCategory({ type: "", category: "", attrs: {} })}
     >
-      <span className={`${store.stripMedia} ${store.stripMosaic}`}>
-        {ALL_PRODUCTS_TYPES.map((k) => {
-          const src = typeCover(k);
-          return src ? (
-            <span key={k} className={store.mosaicCell}>
-              <Image src={src} alt="" fill unoptimized sizes="60px" />
-            </span>
-          ) : null;
-        })}
-      </span>
+      <CategoryIcon type="all" />
       <span>{t.allProducts}</span>
     </button>,
     ...types.map((ty) => {
-      const src = typeCover(ty.key);
       const on = params.type === ty.key;
       return (
         <button
           key={ty.key}
           type="button"
-          className={`${store.stripItem} ${on ? store.stripItemActive : ""}`}
+          className={`${store.pill} ${on ? store.pillActive : ""}`}
           aria-pressed={on}
-          onClick={() => go({ type: ty.key, category: ty.category, attrs: {} })}
+          onClick={() => goCategory({ type: ty.key, category: ty.category, attrs: {} })}
         >
-          <span className={store.stripMedia}>{src ? <Image src={src} alt="" fill unoptimized sizes="120px" /> : <PackageIcon size={26} aria-hidden="true" />}</span>
-          <span>
-            {name(ty, locale)} <span className="text-[var(--stone)]">({fmtNum(ty.count, locale)})</span>
-          </span>
+          {pillKeys.has(ty.key) ? <CategoryIcon type={ty.key as CategoryFilter} /> : <PackageIcon size={22} aria-hidden="true" />}
+          <span>{name(ty, locale)}</span>
         </button>
       );
     }),
   ];
-  const stripRows = [stripItems.slice(0, Math.ceil(stripItems.length / 2)), stripItems.slice(Math.ceil(stripItems.length / 2))];
 
   return (
     <div className={styles.browser} dir={dir}>
+      {bare ? <h1 className={store.srOnly}>{t.title}</h1> : (
+      <>
       <section className={store.hero} dir={dir} aria-labelledby="mp-hero-title">
         <div className={store.heroText}>
           <h1 id="mp-hero-title" className={store.heroTitle}>{t.title}</h1>
@@ -201,16 +228,15 @@ export function LiveCatalog({ locale, dir, params, page, facets }: { locale: Loc
         </div>
       </section>
 
-      {/* Every type is visible at once: two centred rows (the second is the shorter one), wrapping further on narrow screens — nothing scrolls out of sight. */}
-      <div className={store.stripRows} role="group" aria-label={t.categories}>
-        {stripRows.map((row, i) => (
-          <div key={i} className={store.stripRow}>
-            {row}
-          </div>
-        ))}
+      {/* One pill bar with an icon per type (same look as the landing market section); scrolls sideways on narrow screens. */}
+      <div className={store.pillBar} role="group" aria-label={t.categories}>
+        {stripItems}
       </div>
 
-      <div className={store.body}>
+      </>
+      )}
+
+      <div id="mp-results" className={store.body}>
         <aside className={store.side} aria-label={t.filters}>
           <h2 className={store.sideHead}>
             <FilterIcon size={18} aria-hidden="true" />
@@ -221,7 +247,7 @@ export function LiveCatalog({ locale, dir, params, page, facets }: { locale: Loc
             {chips.length ? ` (${chips.length})` : ""}
           </button>
           <div className={`${store.sideBody} ${panelOpen ? store.sideBodyOpen : ""}`}>
-            <Section title={t.price} open count={params.priceMin !== null || params.priceMax !== null ? 1 : 0}>
+            <Section title={t.price} open={params.priceMin !== null || params.priceMax !== null} count={params.priceMin !== null || params.priceMax !== null ? 1 : 0}>
               <form
                 className={store.priceRow}
                 onSubmit={(e) => {
@@ -253,13 +279,26 @@ export function LiveCatalog({ locale, dir, params, page, facets }: { locale: Loc
               </div>
             </Section>
 
+            {facets.brands.length > 0 || params.brands.length > 0 ? (
+              <Section title={t.brand} open={params.brands.length > 0} count={params.brands.length}>
+                <BrandList
+                  brands={facets.brands}
+                  selected={params.brands}
+                  label={t.brand}
+                  searchLabel={t.searchButton}
+                  onToggle={(key) => go({ brands: params.brands.includes(key) ? params.brands.filter((b) => b !== key) : [...params.brands, key].sort() })}
+                  count={(n) => fmtNum(n, locale)}
+                />
+              </Section>
+            ) : null}
+
             {facets.filters.map((f) => {
               const selected = params.attrs[f.key] ?? [];
               const toggle = (key: string) =>
                 go({ attrs: { ...params.attrs, [f.key]: selected.includes(key) ? selected.filter((x) => x !== key) : [...selected, key] } });
               const isColor = f.options.some((o) => o.swatch_hex);
               return (
-                <Section key={f.key} title={name(f, locale)} open count={selected.length}>
+                <Section key={f.key} title={name(f, locale)} open={selected.length > 0} count={selected.length}>
                   {isColor ? (
                     <ul className={store.colors}>
                       {f.options.map((o) => {
@@ -298,11 +337,11 @@ export function LiveCatalog({ locale, dir, params, page, facets }: { locale: Loc
               );
             })}
 
-            <Section title={d.deliverToFilter} open count={params.place ? 1 : 0}>
+            <Section title={d.deliverToFilter} open={params.place !== null} count={params.place ? 1 : 0}>
               <PlacePicker locale={locale} place={params.place} idPrefix="mp-place" onChange={(place) => go({ place })} />
             </Section>
 
-            <Section title={d.speedTitle} open count={params.maxDays !== null ? 1 : 0}>
+            <Section title={d.speedTitle} open={params.maxDays !== null} count={params.maxDays !== null ? 1 : 0}>
               <div className={store.typeList} role="radiogroup" aria-label={d.speedTitle}>
                 {[null, 2, 3, 5, 7].map((n) => (
                   <label key={n ?? "any"} className={styles.checkRow}>
@@ -333,8 +372,15 @@ export function LiveCatalog({ locale, dir, params, page, facets }: { locale: Loc
 
           <div className={styles.resultsHead}>
             <p role="status" aria-live="polite">
-              {t.results(fmtNum(total, locale))}
+              {params.q ? t.resultsFor(fmtNum(total, locale), params.q) : t.results(fmtNum(total, locale))}
             </p>
+            <div className={styles.sortBy}>
+              <Select aria-label={t.sortBy} value={params.sort} onChange={(e) => go({ sort: e.target.value as PublicSort })}>
+                <option value="newest">{t.sortBy}: {t.sortNewest}</option>
+                <option value="price_asc">{t.sortBy}: {t.sortPriceAsc}</option>
+                <option value="price_desc">{t.sortBy}: {t.sortPriceDesc}</option>
+              </Select>
+            </div>
             {chips.length ? (
               <ul className={styles.chips} aria-label={t.filters}>
                 {chips.map((c) => (

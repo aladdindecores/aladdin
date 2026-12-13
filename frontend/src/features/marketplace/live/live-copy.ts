@@ -10,6 +10,8 @@ export const liveCopy = {
     categories: "الأقسام",
     allProducts: "كل المنتجات",
     results: (n: string) => `${n} منتج`,
+    resultsFor: (n: string, q: string) => `${n} نتيجة لـ «${q}»`,
+    sortBy: "ترتيب حسب", sortNewest: "الأحدث", sortPriceAsc: "السعر: من الأقل", sortPriceDesc: "السعر: من الأعلى",
     from: "يبدأ من",
     inStock: "متوفر",
     outOfStock: "غير متوفر حاليًا",
@@ -34,6 +36,7 @@ export const liveCopy = {
     brand: "العلامة التجارية",
     heroTagline: "اكتشف منتجات التشطيبات والديكور",
     viewProduct: "عرض المنتج",
+    opening: "جارٍ فتح المنتج…",
     filters: "تصفية النتائج",
     price: "السعر (ج.م)",
     min: "من",
@@ -50,6 +53,8 @@ export const liveCopy = {
     categories: "Categories",
     allProducts: "All products",
     results: (n: string) => (n === "1" ? "1 product" : `${n} products`),
+    resultsFor: (n: string, q: string) => `${n} ${n === "1" ? "result" : "results"} for “${q}”`,
+    sortBy: "Sort by", sortNewest: "Newest", sortPriceAsc: "Price: low to high", sortPriceDesc: "Price: high to low",
     from: "From",
     inStock: "In stock",
     outOfStock: "Currently unavailable",
@@ -74,6 +79,7 @@ export const liveCopy = {
     brand: "Brand",
     heroTagline: "Discover finishing and decoration products",
     viewProduct: "View product",
+    opening: "Opening the product…",
     filters: "Filter results",
     price: "Price (EGP)",
     min: "Min",
@@ -84,7 +90,7 @@ export const liveCopy = {
   },
 } satisfies Record<Locale, unknown>;
 
-const numberFormat = { ar: new Intl.NumberFormat("ar-EG"), en: new Intl.NumberFormat("en-EG") };
+const numberFormat = { ar: new Intl.NumberFormat("ar-EG-u-nu-latn"), en: new Intl.NumberFormat("en-EG") };
 export const fmtNum = (n: number, locale: Locale) => numberFormat[locale].format(n);
 export const fmtEgp = (n: number, locale: Locale) =>
   locale === "ar" ? `${numberFormat.ar.format(n)} ج.م` : `EGP ${numberFormat.en.format(n)}`;

@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { useI18n } from "@/lib/i18n/context";
-import { toggleSavedProductAction, type SaveState } from "@/server/actions/saved-products";
+import { toggleSavedProductAction, toggleSavedUnifiedProductAction, type SaveState } from "@/server/actions/saved-products";
 import { BookmarkIcon, BookmarkFilledIcon } from "@/components/ui/icons";
 import { InlineError } from "@/components/ui/primitives";
 import { cn } from "@/lib/ui/cn";
@@ -11,21 +11,29 @@ import { cn } from "@/lib/ui/cn";
 const initial: SaveState = { ok: false };
 
 /**
- * Save / unsave a catalog product for the whole buying team.
- *
- * Deliberately an icon TOGGLE, not an "add to cart": a saved product is a
- * shortlist entry that leads to a quote request. It carries no price, no
- * reservation and no commitment — Aladdin is consultation-first, and a cart
- * affordance here would promise a transaction the product does not offer.
+ * The bookmark button itself: icon, label, pressed state, size. PRESENTATION ONLY, shared by every
+ * audience that saves a product (a business's team list and an engineer's personal collection) so
+ * the control looks and behaves identically; what happens on press is the caller's concern.
+ * Without `onClick` it is a form submit (the business flow); with it, a plain button.
  */
-function Toggle({ saved, compact }: { saved: boolean; compact: boolean }) {
+export function SaveToggleButton({
+  saved,
+  compact,
+  pending,
+  onClick,
+}: {
+  saved: boolean;
+  compact: boolean;
+  pending: boolean;
+  onClick?: () => void;
+}) {
   const { t } = useI18n();
-  const { pending } = useFormStatus();
   const label = saved ? t("saved.remove") : t("saved.add");
   const Icon = saved ? BookmarkFilledIcon : BookmarkIcon;
   return (
     <button
-      type="submit"
+      type={onClick ? "button" : "submit"}
+      onClick={onClick}
       disabled={pending}
       aria-label={label}
       title={label}
@@ -46,16 +54,32 @@ function Toggle({ saved, compact }: { saved: boolean; compact: boolean }) {
   );
 }
 
+function Toggle({ saved, compact }: { saved: boolean; compact: boolean }) {
+  const { pending } = useFormStatus();
+  return <SaveToggleButton saved={saved} compact={compact} pending={pending} />;
+}
+
+/**
+ * Save / unsave a catalog product for the whole buying team.
+ *
+ * Deliberately an icon TOGGLE, not an "add to cart": a saved product is a
+ * shortlist entry that leads to a quote request. It carries no price, no
+ * reservation and no commitment — Aladdin is consultation-first, and a cart
+ * affordance here would promise a transaction the product does not offer.
+ */
 export function SaveProductButton({
   orgId,
   productId,
   saved,
   compact = false,
   onChange,
+  unified = false,
 }: {
   orgId: string;
   productId: string;
   saved: boolean;
+  /** The product is a UNIFIED product (ADR-0042): saved in the marketplace shortlist table. */
+  unified?: boolean;
   /** Icon-only, for dense product cards. */
   compact?: boolean;
   /** Called once the save/unsave really happened, so a list can react (e.g. drop the card). */
@@ -66,7 +90,7 @@ export function SaveProductButton({
   const [current, setCurrent] = useState(saved);
   useEffect(() => setCurrent(saved), [saved]);
   const [state, action] = useActionState(async (prev: SaveState, fd: FormData) => {
-    const result = await toggleSavedProductAction(prev, fd);
+    const result = await (unified ? toggleSavedUnifiedProductAction : toggleSavedProductAction)(prev, fd);
     if (result.ok) {
       const next = fd.get("saved") !== "1";
       setCurrent(next);

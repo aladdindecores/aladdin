@@ -1,14 +1,14 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "@/lib/i18n/provider";
 import { ClosedState } from "./closed-state";
-import { DeliveryBlock, termsForPrice } from "./delivery-block";
+import { termsForPrice } from "./delivery-model";
 import { ProductCard } from "./product-card";
 import { SellerStorefront } from "./seller-storefront";
 import type { DeliveryTerms, PublicCard } from "./public-contract";
 
 const refresh = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh }), usePathname: () => "/market/products/p" }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh }), usePathname: () => "/market/p/p" }));
 
 const card = (patch: Partial<PublicCard> = {}): PublicCard => ({
   slug: "p", name_ar: "ورق حائط", name_en: "Wallpaper", brand: null, product_type_key: "wallpaper", product_type_name_ar: "ورق", product_type_name_en: "Wallpaper type",
@@ -28,13 +28,19 @@ const en = (node: React.ReactNode) => render(<I18nProvider locale="en" dir="ltr"
 const ar = (node: React.ReactNode) => render(<I18nProvider locale="ar" dir="rtl">{node}</I18nProvider>);
 
 describe("ProductCard", () => {
-  it("shows the showroom with the Official Store mark, the estimate, free shipping and 'Only N left'", () => {
+  it("shows the Official Store mark but not the showroom name, plus free shipping and 'Only N left' in place of the estimate", () => {
     en(<ProductCard item={card()} locale="en" />);
-    expect(screen.getByRole("link", { name: "Nile Interiors" })).toHaveAttribute("href", "/market/sellers/nile");
+    expect(screen.queryByText("Nile Interiors")).toBeNull();
     expect(screen.getByText("Official Store")).toBeInTheDocument();
-    expect(screen.getByText("Arrives in 3–7 days")).toBeInTheDocument();
+    expect(screen.queryByText(/Arrives/)).toBeNull();
     expect(screen.getByText("Free shipping")).toBeInTheDocument();
     expect(screen.getByText("Only 2 left in stock – order soon")).toBeInTheDocument();
+  });
+
+  it("shows one status line: the estimate, and not pickup beside it", () => {
+    en(<ProductCard item={card({ stock_left: null })} locale="en" />);
+    expect(screen.getByText("Arrives in 3–7 days")).toBeInTheDocument();
+    expect(screen.queryByText(/pickup/i)).toBeNull();
   });
 
   it("has no in-stock label, no 'sold by' sentence and no contact element", () => {
@@ -53,54 +59,23 @@ describe("ProductCard", () => {
   });
 
   it("says the showroom does not deliver there, and links the product with the chosen place", () => {
-    en(<ProductCard item={card({ delivery: { status: "not_available", configured: true, min_days: null, max_days: null, fee_egp: null, pickup_available: false } })} locale="en" place={{ gov: "cairo", area: "nasr-city" }} />);
+    en(<ProductCard item={card({ stock_left: null, delivery: { status: "not_available", configured: true, min_days: null, max_days: null, fee_egp: null, pickup_available: false } })} locale="en" place={{ gov: "cairo", area: "nasr-city" }} />);
     expect(screen.getByText("This showroom does not deliver to your area")).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "Wallpaper" })[0]).toHaveAttribute("href", "/market/products/p?gov=cairo&area=nasr-city");
+    expect(screen.getAllByRole("link", { name: "Wallpaper" })[0]).toHaveAttribute("href", "/market/wallpaper/p/p?gov=cairo&area=nasr-city");
   });
 
   it("renders in Arabic", () => {
     ar(<ProductCard item={card()} locale="ar" />);
     expect(screen.getByText("المتجر الرسمي")).toBeInTheDocument();
-    expect(screen.getByText("متبقي ٢ فقط في المخزون، اطلب قريبًا")).toBeInTheDocument();
+    expect(screen.getByText("متبقي 2 فقط في المخزون، اطلب قريبًا")).toBeInTheDocument();
     expect(screen.getByText("شحن مجاني")).toBeInTheDocument();
   });
 });
 
-describe("DeliveryBlock", () => {
-  it("shows the arrival dates, the fee, the faster option and pickup", () => {
-    en(<DeliveryBlock locale="en" terms={terms()} place={{ gov: "cairo", area: "" }} unitPrice={450} />);
-    expect(screen.getByText(/Get it Thu 26 Nov – Fri 27 Nov/)).toBeInTheDocument();
-    expect(screen.getByText("Delivery fee:", { exact: false })).toHaveTextContent("EGP 80");
-    expect(screen.queryByText(/Order within/)).not.toBeInTheDocument();
-    expect(screen.getByText("Faster delivery options")).toBeInTheDocument();
-    expect(screen.getByText("Ask for the front desk")).toBeInTheDocument();
-  });
-
-  it("a unit that reaches the free-shipping threshold ships free", () => {
+describe("termsForPrice", () => {
+  it("ships free once one unit reaches the threshold", () => {
     expect(termsForPrice(terms(), 1200).free_shipping).toBe(true);
     expect(termsForPrice(terms(), 450).free_shipping).toBe(false);
-    en(<DeliveryBlock locale="en" terms={terms()} place={{ gov: "cairo", area: "" }} unitPrice={1200} />);
-    expect(screen.getByText("Free", { exact: false, selector: "span" })).toBeInTheDocument();
-  });
-
-  it("without a place it asks for one and shows the range", () => {
-    en(<DeliveryBlock locale="en" terms={terms({ status: "needs_area", fee_egp: null, fee_min_egp: 80, fee_max_egp: 120, next_day: null })} place={null} unitPrice={450} />);
-    expect(screen.getByText("Choose your area to see the arrival date and the fee.")).toBeInTheDocument();
-    expect(screen.getByText("Arrives in 3–4 days depending on your area")).toBeInTheDocument();
-    expect(screen.getByText("EGP 80 to EGP 120")).toBeInTheDocument();
-  });
-
-  it("says so when the showroom does not deliver to the chosen place, and when it has not configured delivery", () => {
-    const { unmount } = en(<DeliveryBlock locale="en" terms={terms({ status: "not_available", fee_egp: null, earliest: null })} place={{ gov: "luxor", area: "" }} unitPrice={450} />);
-    expect(screen.getByText("This showroom does not deliver to your area")).toBeInTheDocument();
-    unmount();
-    en(<DeliveryBlock locale="en" terms={terms({ configured: false, min_days: null, max_days: null, earliest: null, latest: null })} place={{ gov: "cairo", area: "" }} unitPrice={450} />);
-    expect(screen.getByText("The showroom will confirm its delivery details soon.")).toBeInTheDocument();
-  });
-
-  it("renders nothing without terms", () => {
-    const { container } = en(<DeliveryBlock locale="en" terms={null} place={null} unitPrice={1} />);
-    expect(container).toBeEmptyDOMElement();
   });
 });
 
@@ -119,5 +94,54 @@ describe("SellerStorefront and ClosedState", () => {
     unmount();
     en(<ClosedState locale="en" kind="seller_missing" />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("This showroom is not available");
+  });
+});
+
+describe("ProductCard photo flip", () => {
+  const A = "11111111-1111-4111-8111-111111111111";
+  const B = "22222222-2222-4222-8222-222222222222";
+  const C = "33333333-3333-4333-8333-333333333333";
+  const on = (container: HTMLElement) => [...container.querySelectorAll("img")].map((img) => img.className.includes("flipOn"));
+  afterEach(() => vi.useRealTimers());
+
+  it("has no arrows and loads one photo when the product has a single photo", () => {
+    const { container } = en(<ProductCard item={card({ image_id: A, image_ids: [A] })} locale="en" />);
+    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+    expect(container.querySelectorAll("img")).toHaveLength(1);
+  });
+
+  it("flips by the arrows and loads the other photos only after the first interaction", () => {
+    const { container } = en(<ProductCard item={card({ image_id: A, image_ids: [A, B, C] })} locale="en" />);
+    expect(container.querySelectorAll("img")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(container.querySelectorAll("img")).toHaveLength(3);
+    expect(on(container)).toEqual([false, true, false]);
+    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    expect(on(container)).toEqual([false, false, true]);
+  });
+
+  it("flips by itself while a mouse is over the card and shows the cover again when it leaves", () => {
+    vi.useFakeTimers();
+    window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() })) as unknown as typeof window.matchMedia;
+    const { container } = en(<ProductCard item={card({ image_id: A, image_ids: [A, B] })} locale="en" />);
+    const stage = container.querySelector("img")!.closest("a")!.parentElement!;
+    fireEvent.pointerEnter(stage, { pointerType: "mouse" });
+    act(() => { vi.advanceTimersByTime(1300); });
+    expect(on(container)).toEqual([false, true]);
+    act(() => { vi.advanceTimersByTime(1200); });
+    expect(on(container)).toEqual([true, false]);
+    act(() => { vi.advanceTimersByTime(1200); });
+    fireEvent.pointerLeave(stage, { pointerType: "mouse" });
+    expect(on(container)).toEqual([true, false]);
+  });
+
+  it("does not flip by itself for a touch pointer", () => {
+    vi.useFakeTimers();
+    const { container } = en(<ProductCard item={card({ image_id: A, image_ids: [A, B] })} locale="en" />);
+    const stage = container.querySelector("img")!.closest("a")!.parentElement!;
+    fireEvent.pointerEnter(stage, { pointerType: "touch" });
+    act(() => { vi.advanceTimersByTime(5000); });
+    expect(on(container)).toEqual([true]);
   });
 });

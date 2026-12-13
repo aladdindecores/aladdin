@@ -5,7 +5,8 @@ R2 media records), so they are independent of the live storage location and of w
 
   python3 media-coverage.py <manifest.json>
 
-Prints two lines, "legacy <n>" (Supabase Storage files) and "r2 <n>" (R2 originals that must be copied), and exits
+Prints three lines, "legacy <n>" (Supabase Storage files), "r2 <n>" (R2 originals that must be copied) and
+"video <n>" (videos whose files must be copied), and exits
 0. A legitimately empty inventory prints 0. Exits non-zero (printing nothing) when the manifest is missing,
 unreadable, not a JSON object, has a repeated key, or lacks a usable count: coverage is then UNKNOWN, which the
 callers treat as a problem, never as "nothing to back up".
@@ -45,11 +46,14 @@ def main(argv):
             raise ValueError("not a JSON object")
         legacy = count(record, "storage_objects")
         r2 = count(record, "r2_required_originals") if "r2_required_originals" in record else count(record, "r2_media_records")
+        # Absent in a manifest of a kit that did not cover videos: no video record exists to demand.
+        video = count(record, "r2_required_videos") if "r2_required_videos" in record else 0
     except (OSError, ValueError) as e:
         print(f"media-coverage: {e}", file=sys.stderr)
         sys.exit(1)
     print(f"legacy {legacy}")
     print(f"r2 {r2}")
+    print(f"video {video}")
 
 
 if __name__ == "__main__":

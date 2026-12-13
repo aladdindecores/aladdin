@@ -1,3 +1,126 @@
+## Personal projects applied to Acceptance (Personal Account registration open) from `feat/personal-home-redesign`, NOT on `main` or Production - 2026-12-13
+
+- Applied by SQL with its history row, on the owner's request, not through `acceptance-apply.sh`. The files are now `20261213100001`/`100002` (`main` took `20261213090001` for the PDF ceiling), and the Acceptance history rows were renamed to match (owner approved). Details in `AGENT_WORK_LOG.md`.
+## Unified product released to Production with media edge delivery and video (history 312, latest `20261212100001`) - 2026-12-13
+
+This entry supersedes the "NOT applied" and "Production untouched" lines of the unified product, gallery, PDF, video and View-As entries below.
+
+- Database (`kkpkgjrweysgvhvkhzun`): 30 migrations applied, 282 -> 312, after snapshot `aladdin-production-20261212T143007Z` (backup restore-tested).
+- Workers: frontend version `e5077f27` (main `304ad6d0`) at 100%, rollback `1b5968e8` (video off); `aladdin-media-edge` at `media.aladdindecore.com` and `aladdin-video-transcode-production` deployed, secrets set by the owner; Hyperdrive connections 10.
+- Flags: `MEDIA_EDGE_DELIVERY_ENABLED="true"`, `VIDEO_ENABLED="true"`.
+- Checked on the live site: private images load from the media Worker; an image with an expired ticket loads through `/api/media`; one test video was uploaded, ready in about 3.5 minutes, approved, played by the seller and on the public product page, then deleted (manifest answers 404).
+- Not checked: the storage purge of the deleted video, whether the backup covers video files, an expired attachment link on the live site.
+- Sellers must re-enter the old organization products (no copy migration).
+- The PDF ceiling migration `20261213090001` is applied to Acceptance (history 315), not to Production. Production releases it with the two personal migrations (plan `prod-pdf-ceiling`).
+
+## One market product card everywhere: committed on `style/market-task1210`, NOT pushed or deployed - 2026-12-10
+
+- Repository state: frontend only; no migration, no hosted change. Details in `AGENT_WORK_LOG.md`.
+
+## Market cart page and product card changes: committed on `style/market-task1210`, NOT pushed or deployed - 2026-12-10
+
+- Repository state: frontend only; no migration, no hosted change. Details in `AGENT_WORK_LOG.md`.
+
+## Unified product on Acceptance (history 309, latest `20261210150001`); Production untouched at `20261206120001` - 2026-12-10
+
+This entry supersedes the "NOT applied to any hosted database" lines of the unified product, gallery, PDF, video, link and delivery entries below, for **Acceptance only**.
+
+- Acceptance (`nxossqhdfltcqdwvbewi`): the history of the hand-applied View-As migrations was repaired to the four repository versions (function bodies, triggers, policies and table objects compared first; grants and admin permission rows not compared), then all 22 pending migrations and later `20261210150001` were applied with `supabase db push`. The hosted gate scripts were not used.
+- Checked in a browser as a showroom: My products, product edit, offer product picker, B2B catalog and detail; saved, offers and offer management open (empty). Not checked: saving, a quote request, a new product through admin approval, the engineer request, the buyer's PDF.
+- Production (`kkpkgjrweysgvhvkhzun`): read only. Nothing applied or deployed; latest `20261206120001`, View-As objects absent.
+- Owner decisions: the Production release waits for PR #389; sellers re-enter the old organization products (31 on Production, 23 published; no copy migration). The Production plan is in PR #395.
+
+## Unified product, step 4 (catalog writes, optional price, audience): implemented in the repository, NOT applied to any hosted database - 2026-12-09
+
+- Repository state (`feat/unified-product-form`, on top of the step 3 branch): migration `20261210090001_unified_product_catalog_writes.sql`, its contract, pgTAP 474 (and audience rows added to 472/473, seller RPC count 62 in 125), ADR-0042 step 4. Steps 1 and 2 are in `main`; none applied to Acceptance or Production.
+- Hosted deployment: none. pgTAP only in CI. The form itself is not built yet (next PR).
+
+## Unified product, step 3 (B2B image door): implemented in the repository, NOT applied to any hosted database - 2026-12-09
+
+- Repository state (`feat/unified-product-b2b-images`): migration `20261209180001_unified_product_b2b_images.sql` (private read door for B2B-visible product images, `b2b_product_images`), its contract, pgTAP 473, ADR-0042 step 3. Steps 1 and 2 are in `main`; none applied to Acceptance or Production.
+- Hosted deployment: none. Verification: pgTAP only in CI; the frontend does not call the new list yet; the public image door is unchanged.
+
+## Unified product, step 2 (B2B readers and references): implemented in the repository, NOT applied to any hosted database - 2026-12-09
+
+- Repository state (`feat/unified-product-b2b-references`): migration `20261209170001_unified_product_b2b_references.sql` (B2B catalog reader, RFQ items naming a unified product, shortlist), its contract, pgTAP 472, ADR-0042 step 2. Step 1 (#379) is in `main`; none of it is applied to Acceptance or Production.
+- Hosted deployment: none. Verification: pgTAP only in CI; no screen uses the new functions yet; images of B2B-only products are not served to buyers yet.
+
+## Unified product, step 1 (warehouse channels, admin review, B2B visibility): implemented in the repository, NOT applied to any hosted database - 2026-12-09
+
+- Repository state (`feat/unified-product-foundation`): migrations `20261209150001_unified_product_stock_channels.sql` and `20261209160001_unified_product_review_b2b_visibility.sql`, their permission contracts, ADR-0042. Earlier gallery, PDF, video, link, delivery, pickup, warranty and units migrations are in `main` and still not applied to Acceptance or Production.
+- Hosted deployment: none. Verification: pgTAP 471 and the guarded checkout patches only in CI; no browser check; contracts derived from the previous one; the hosted gate plan is deferred by the owner. No screen uses the new functions yet.
+
+## Delivery areas per product type: implemented in the repository, NOT applied to any hosted database - 2026-12-09
+
+- Repository state (`feat/delivery-areas-per-product-type`): migration `20261209110001_marketplace_delivery_type_areas.sql`, its permission contract, ADR-0040 and the per-type section of the Delivery areas screen. Earlier gallery, PDF, video, gallery-size and product-link migrations are in `main` and still not applied to Acceptance or Production.
+- Hosted deployment: none. Verification: Vitest and tsc locally; pgTAP 469 and the guarded patches only in CI; no browser check; contract hand-derived; the hosted gate plan is deferred by the owner.
+
+## Marketplace video in the gallery: implemented in the repository, NOT applied to any hosted database - 2026-12-09
+
+- Repository state (`feat/showroom-gallery-video-library`): migration `20261209100001_marketplace_video_gallery.sql` (gallery-owned videos, `marketplace_product_videos` link, reviewer queue, buyer rule through the link), its permission contract, ADR-0039, the Video tab, the product video section and the reviewer page by video. Migrations `20261208150001` (product code) and the earlier gallery, PDF, video and gallery-size ones are merged in `main` and are still not applied to Acceptance or Production.
+- Hosted deployment: none. Verification: Vitest and tsc locally; pgTAP 191 and the guarded function patches only in CI; no browser check; contract hand-derived; the hosted gate plan is deferred by the owner and does not cover this migration yet.
+
+## Marketplace gallery, PDF, video, gallery size and product link: implemented in the repository, NOT applied to any hosted database - 2026-12-08
+
+- Repository state (`feat/admin-gallery-file-limit`, on top of `main` with PRs #366 gallery, #367 PDF and #369 video slice 3a merged): migration `20261208140001_admin_gallery_file_limit.sql` adds `upload_limit_settings.gallery_max_files` (default 2000, 10..20000), the `gallery_limit_changed` event action, `admin_upload_gallery_limit_set(integer,text)`, the extended `admin_upload_limits_get()`, and makes `marketplace_gallery_file_request_upload` read the limit from the setting instead of the fixed 2000. Admin UI, server action, i18n, types, `permissions/20261208140001.json`, pgTAP `410` F1-F8 and ADR-0037 are in the branch. PR #371 (`feat/product-link-code`, migration `20261208150001`, product code and link) is a separate open branch and is not part of this state.
+- Hosted deployment: none of the migrations `20261208100001` (PDF), `20261208120001` (one video in five slots + buyer video), `20261208140001` (gallery size) or `20261208150001` (product code, PR #371), nor the earlier gallery migration, has been applied to Acceptance or Production. Acceptance and Production remain as recorded in the entries below. The owner decided to apply all of them together in one go at the end.
+- Verification level: unit and component tests ran locally; the pgTAP suites (including `410` F1-F8 and the patched request function) run only in the CI `supabase-rls` job (no local Docker stack). The permission contracts were derived by hand from the previous contract and the CI gate is the authority. No browser verification was possible because Acceptance lacks these migrations.
+- Open before the hosted apply: the hosted gate plan (CI-measured plan, snapshot, forward-fix, sha256) is deferred by the owner and the gate-plan test on `main` is known to fail since the gallery merge; it must be redone for the combined apply. After the apply, the UI and the real product link must be verified on the real domain.
+
+## Production frontend promoted (2026-12-07); site media upload switched ON in `wrangler.jsonc` (needs its own release)
+
+- Frontend version `bf9ddfcd-030f-4c6e-b07f-385aa5e28ce5` (workflow run 47824585051, `main` `5b2691fb`, `match-live`, flags verified) was uploaded, added at 0% by the owner and then promoted to 100% by the owner. Previous live version `667c183a-bed8-48ab-ac73-860fbdc255e5` (rollback: `wrangler versions deploy 667c183a-bed8-48ab-ac73-860fbdc255e5@100% --env production --yes`). The 0% header test was NOT done: an uploaded-only version is outside the deployment, so the override is ignored (found by comparing build ids). After the promotion a read-only smoke of the live domain answered 200 on `/`, `/market`, `/for/*`, `/auth/sign-in|sign-up`, `/api/health`, 403 on `/showroom/sign-in`, 404 on an unknown `/site-media/` id. Admin sign-in on Production was not tested.
+- R2 least-privilege probes run by the owner (2026-12-07): PASS reported for the Acceptance and the Production app credentials (only one result line was pasted; both were stated as passed). The Production probe wrote and deleted one throwaway object in `aladdin-site-media`.
+- On the owner's approval this branch sets `SITE_MEDIA_UPLOAD_ENABLED="true"` for Production (`wrangler.jsonc`); it takes effect only after a new frontend version carrying it is uploaded and promoted by hand. The backup covers `aladdin-site-media` (restore run 47810245070 read the bucket, 0 objects).
+- Preview, tested 2026-12-07 (Acceptance data): editing, saving and publishing the `individuals` audience page and the landing page from Admin works and the public page shows it; both were reverted to the shipped design. `check-r2-credential-scope.mjs` now also runs directly on Windows.
+
+## Production plan `prod-engineer-site-media` (272 -> 282) APPLIED by the owner - 2026-12-07
+
+- **Applied 2026-12-07 by the owner** with `production-apply.sh --plan prod-engineer-site-media --backup-label aladdin-production-20261207T011500Z`: the script reported `engineer-account-smoke` post OK and PASS (history 282, permissions match `20261206120001`, catalog diff limited to the plan's functions, media/storage counts verified). Read-only check afterwards (Supabase): 282 applied, latest `20261206120001`, 9 new tables with RLS, `site_media` 0 rows, `site_pages` 7 rows (seeded by the migration). **The matching frontend is NOT deployed yet** (owner: `cloudflare-production.yml`, `frontend-upload`, check at 0%, promote by hand); `SITE_MEDIA_UPLOAD_ENABLED` stays `"false"` on Production. Read before the apply: 272, latest `20261205090001`, no new tables, default ACL gives `service_role` nothing. One plain push of ten migrations (eight Engineer, site content, site media); document `docs/operations/ENGINEER_SITE_MEDIA_PRODUCTION_PLAN_20261207.md`. **Not applied.** Production snapshot `aladdin-production-20261207T011500Z` (272, backup run 47727688772, restore run 47810245070, restore PASS) is pinned (PR #360), so the gate accepts it; a restore loses Production writes after 01:14Z 2026-12-07, so take a fresher one if activity is heavy. Preflight and apply remain owner-run with an explicit GO.
+
+## Acceptance at 282 with site media applied; Production untouched - 2026-12-07
+
+- Acceptance: the owner ran `acceptance-apply.sh --plan engineer-site-media` (273 -> 282, latest `20261206120001`). The push succeeded: 1133 functions match the contract, six new tables with 0 rows (`engineer_collection_entries`, `engineer_collections`, `engineer_request_context`, `known_devices`, `profile_unavailable_periods`, `site_media`), post smoke read-only OK.
+- The script then FAILED at `post: catalog diff`: the plan expected 88 `service_role` grants that Acceptance never has (hosted default ACL gives `service_role` nothing on tables `postgres` creates; CI measured them). Zero unexpected changes. The final PASS line was never printed. Fix: PR #356 (`hostedExpected`), not merged yet.
+- Fixed by PR #356 (merged). The stable preview was redeployed from `main` `1bd33fef` and the real upload test passed on 2026-12-07 (PNG/JPG/WebP accepted; fake `.png`, GIF and over 5 MB refused; a view-only admin refused by the server; test pictures deleted, library back to 66).
+- Still open: the pinned snapshot is the 273 one (stale after the push); `check-r2-credential-scope.mjs` and the read-only post checks are owner-run and not done; refusing to delete a used picture and the signed-out view were not tested. Production: not applied, default ACL not checked, needs its own plan and a snapshot at 280 or later. Upload code is off in Production (`SITE_MEDIA_UPLOAD_ENABLED="false"`). Plan: `docs/operations/SITE_MEDIA_ACCEPTANCE_PRODUCTION_PLAN_20261206.md`.
+
+## Acceptance migration `20261206090001` (site content) - 2026-12-05
+
+- With the owner's approval, after the checks of PR #345 passed: `20261206090001_site_content` applied to Acceptance through the Supabase connector in one guarded transaction (history 272 -> 273), not through `acceptance-apply.sh`. The stored statement is identical to the migration file. Not applied to Production.
+- Read back: 7 pages, no draft, no published version, no event; the three tables have RLS and no client grant; the 13 functions have the reviewed grants; the public read returns null, so every page still shows the built-in design.
+
+## Production plan `prod-admin-users-location` (271 -> 272) prepared, not applied - 2026-12-05
+
+- [Plan and runbook](ADMIN_USERS_LOCATION_PRODUCTION_PLAN_20261205.md) for `20261205090001`. Nothing was applied or deployed. Restore-tested snapshot pinned: `aladdin-production-20261205T030940Z` (271).
+- Read-only on 2026-12-05: Production 271, Acceptance 272; the other functions of `public` and `app` are equal apart from whitespace, with equal grants.
+
+## Production read - 2026-12-05 (after 13:34Z)
+
+- Read only: `aladdin-frontend-production` version `bc0b381b-d438-44bc-8341-36948ede50bf` (uploaded 13:10Z) is at 100%, promoted 13:34Z. Production database: 271 migrations, latest `20261130090001`; one Marketplace product, unpublished.
+
+## Acceptance migration `20261205090001` and preview deploy - 2026-12-05
+
+- `20261205090001_admin_users_directory_org_location` applied to Acceptance through the Supabase connector in one guarded transaction (history 271 -> 272), not through `acceptance-apply.sh`. Not applied to Production.
+- Stable preview deployed from `main` `767b7b9a` (version `bd04fbd0-7c77-42ce-9126-389315efb3f1`), smoke passed.
+
+## Preview backup dispatch off, preview slots removed - 2026-12-05
+
+- `aladdin-frontend-preview` no longer has `BACKUP_GITHUB_TOKEN` (live version `1daf4f70`, current `main` code), so Acceptance Admin backup dispatch refuses as not configured. The Production Worker's secret was not changed.
+- Per-PR previews come from Workers Builds; the preview-slot workflows are removed.
+
+## Cloudflare Workers Builds connected - 2026-12-05
+
+- `aladdin-frontend-preview` (all branches) and `aladdin-frontend-production` (`main`) are connected to this repository and only upload versions. No traffic moved; production release stays manual. [Settings](../guides/cloudflare-frontend.md#workers-builds-cloudflares-git-connection).
+
+## Preview Worker build variable for Marketplace sample content - 2026-12-05
+
+- `NEXT_PUBLIC_MARKETPLACE_DEMO=true` was added to the build variables of `aladdin-frontend-preview` on the owner's request. It has an effect only on code that honours it for `staging` builds (branch `feat/preview-marketplace-demo` until merged). Production was not changed.
+
+## Local development against Acceptance (one machine) - 2026-12-05
+
+- The Acceptance Turnstile widget now also allows `localhost`. One developer machine runs the web app against Acceptance without Docker, so Acceptance data can change from local use. No deploy, migration or Production change.
+
 ## PR #317 merged (`7e03a318`) - 2026-11-30 16:47Z
 
 - Owner approval; all 7 checks passed on `645dd5e6`, which contained the latest `main`. Plan `prod-return-notes` is on `main`; **not applied**, nothing deployed.
@@ -204,6 +327,26 @@ Supersedes, for Production, the "not applied" and "not deployed" lines in the en
 - Includes `20261128150001` (PR #298), applied to Acceptance with its frontend and retest (PR #299).
 - Blocking the apply: no restore-tested Production snapshot taken at 246 is pinned. Owner decisions: ordering is on from the first day (D1); the timers Worker is approved for Production and configured, not deployed (D4); complaint and return review is as on Acceptance: Super Admin holds it and can assign it to someone at any time (D6); the Marketplace switch stays open (D2). Release rule (owner, 2026-11-28): Production gets what Acceptance has today; later problems are fixed on Acceptance first. Open: D5 (phone check) and D9, in the runbook.
 
+## Email change: a code from each address (PR #296; nothing hosted changed) - 2026-11-29
+
+- Supersedes the one-code flow of 2026-11-28 (owner, 2026-11-29). The app asks for the account password (`account_password_confirm`, operation `email.change`, added by migration `20261205150008` + permission contract), then Supabase Auth mails a code to the current address and one to the new address; the email changes only after both. `config.toml` has `double_confirm_changes = true`.
+- **No database trigger on Auth's email-change write** (owner, 2026-11-29: removed from `20261205150008` before it was applied anywhere). The password step is the app's own; completing a change still needs the code from the current address.
+- **Hosted secure email change is ON on both projects and stays ON.**
+- Local real-Auth check: `scripts/verify-email-change-two-codes.mjs` (loopback only). No hosted email change has been tried.
+- Before merge (owner, 2026-11-29): [rollback plan](ENGINEER_RELEASE_ROLLBACK_PLAN_20261129.md) is written; its two restore files are not.
+- Hosted history read on 2026-11-30 (read-only): Acceptance and Production each at 269, latest `20261129130001`; no Engineer migration on either, under the current or an earlier version number.
+- **Release order (each step needs the owner's approval):** (1) confirm secure email change and "Confirm email" are on for the target project; (2) compare the hosted "Change email address" template with `supabase/templates/email_change.html` (reworded 2026-11-29; the hosted body was not re-read since) and make sure both recipients get `{{ .Token }}`; (3) the owner decides the email sending limit for this flow; the change is not released before that; (4) give the Engineer migrations a reviewed hosted apply plan; (5) merge on the owner's instruction, apply, then promote the app; (6) owner test on Acceptance: new-address code first, then again current-address code first, then one code only (sign-in must still use the old email).
+- Limits: both mailboxes are needed, so a person who lost the current one goes through support.
+
+## Hosted Auth email-change template switched to codes (Acceptance and Production) - 2026-11-28
+
+- **Changed in the Supabase dashboard on the owner's GO, on Acceptance (`nxossqhdfltcqdwvbewi`) and Production (`kkpkgjrweysgvhvkhzun`):** the "Change email address" subject and body now match `subject` in `supabase/config.toml` and `supabase/templates/email_change.html` on PR #296 (`{{ .Token }}`, no link). After a reload, each stored body matched the repository file by SHA-256 and the subject matched.
+- Before the change both projects had Supabase's default link-only template (subject "Confirm your new email address"); "Reset template" is the dashboard's way back to the default (not exercised). No email-change call was found on `main` or in its history (searched `frontend/src` and `supabase/functions`).
+- Read on both, unchanged: secure email change **on**, email code length 6, expiry 3600 s.
+- **"Email address changed" notification, turned on later the same day on both (owner request):** subject and body now match `[auth.email.notification.email_changed]` in `supabase/config.toml` and `supabase/templates/email_changed.html`; after a reload the toggle was on, the body matched by SHA-256 and the subject matched. Before: off, with Supabase's default content (subject "Your email address was changed"). To undo, turn the toggle off. This is a notice after an email change, whichever client made it; it does not confirm or block the change.
+- **No test email was sent.** The code screen is not deployed anywhere; delivery is unverified until PR #296 is released.
+
+
 ## Acceptance at 267: marketplace-retest applied, frontend 827fea7b - 2026-11-28
 
 Supersedes, for Acceptance only, the migration count and frontend version in the entries below.
@@ -242,6 +385,13 @@ Supersedes the frontend version and the migration status of the entry below.
 - **Acceptance frontend** is now `aladdin-frontend-preview` version `3fa20123-a84f-4e8c-836f-b49d4ca70412` (workflow run 46131423561, `main` `89b147f6`); rollback target `75fd1b92-2915-4a60-9b46-11018f39dfa1`. Ordering is on.
 - Migration `20261128090001` is in a branch only: **not merged, not applied** to Acceptance or Production, and has no apply plan yet. The frontend of that branch also runs against the current Acceptance database (new fields are optional).
 - The timers Worker is still not deployed, so no reminder, escalation or automatic cancellation runs.
+
+## Engineer account port and registration opening (PR #296 open; not merged or deployed) - 2026-11-28
+
+- Branch `feat/engineer-account-port-20261128`: the Engineer account ported onto `main` `98f60d52` (through #294); migrations `20261205150001`-`20261205150008`; permission contracts `20261205150001`-`20261205150006` and `20261205150008`. `main` through #341 is merged in; the Engineer migrations run after `20261205090001`.
+- **No hosted change.** Acceptance and Production still refuse a fresh Engineer registration.
+- Acceptance apply tooling (plan `engineer-account`, 273 -> 281, flagged `outOfOrder`: Acceptance holds `20261206090001` `site_content` from open PR #345, which sorts after the Engineer versions on `main`) is written and statically tested only; see [the draft plan](ENGINEER_ACCEPTANCE_PLAN_20261205.md). Restore-tested snapshot `aladdin-acceptance-20261206T015522Z` (273 migrations, restore run 47630420021: PASS) is pinned in the gate. PR #345 is merged (`0f3ee655`); the plan's pre/post permission contracts are fixed. Next: preflight and apply, each on the owner's GO. Nothing applied; Acceptance read at 273 / `20261206090001` on 2026-12-06.
+- When released: apply the migrations, then promote the app immediately (see the review marker in `20261205150005`).
 
 ## Acceptance: UI fixes deployed; ordering switched on in the repository - 2026-11-28
 

@@ -11,10 +11,12 @@ import { IMAGE_MAX_BYTES } from "@/lib/media/upload-limits";
 export const MARKETPLACE_IMAGE_BUCKET = "marketplace";
 export const MARKETPLACE_IMAGE_MAX_BYTES = IMAGE_MAX_BYTES;
 export const MARKETPLACE_IMAGE_ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+/** A product's optional PDF (ADR-0035): stored as a gallery file of the same namespace, with its own admin size limit. */
+export const MARKETPLACE_PDF_TYPE = "application/pdf";
 
 /** `<organization>/<product>/<image>.<ext>`, all three UUIDs — what the request-upload RPC mints. */
 const KEY_SHAPE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/;
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp|pdf)$/;
 
 export function isMarketplaceImageKey(value: unknown): value is string {
   return typeof value === "string" && KEY_SHAPE.test(value);
@@ -49,8 +51,9 @@ export type MarketplaceImageUrls = { src: string; thumb?: string; card?: string;
 export type MarketplaceImageMap = Readonly<Record<string, MarketplaceImageUrls>>;
 
 /** The best URL for `size`: that size when recorded, else the original; the app route when the map has no entry. */
-export function marketplaceImageSrc(map: MarketplaceImageMap | undefined, imageId: string, size: "thumb" | "card" | "full"): string {
+export function marketplaceImageSrc(map: MarketplaceImageMap | undefined, imageId: string, size: "thumb" | "card" | "full" | "original"): string {
   const urls = map?.[imageId];
+  if (size === "original") return urls?.src ?? `/market/media/${imageId}`;
   return urls ? urls[size] ?? urls.src : `/market/media/${imageId}?v=${size}`;
 }
 

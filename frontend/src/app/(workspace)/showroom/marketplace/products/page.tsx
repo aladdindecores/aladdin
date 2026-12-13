@@ -3,14 +3,14 @@ import { notFound } from "next/navigation";
 import { getPageContext } from "@/server/queries/page-context";
 import { getMessages } from "@/lib/i18n/translate";
 import { loadMarketplaceSellerStanding } from "@/server/queries/marketplace-seller";
-import { SellerStandingPanel } from "@/features/marketplace-seller/standing-panel";
+import { SellerStandingPanel } from "@/features/marketplace/seller/standing-panel";
 import { PageHeader } from "@/components/ui/workspace-layout";
 import { StatePanel } from "@/components/ui/primitives";
 import { StatTiles } from "@/components/ui/stat-tiles";
 import { FilterBar } from "@/components/ui/filter-bar";
 import { ButtonLink } from "@/components/ui/controls";
-import { RowPublishToggle } from "@/features/marketplace-seller/row-publish";
-import { QuantityStepper } from "@/features/marketplace-seller/stock-editor";
+import { RowPublishToggle } from "@/features/marketplace/seller/row-publish";
+import { QuantityStepper } from "@/features/marketplace/seller/stock-editor";
 import { marketplacePrivateImageUrls } from "@/server/media/marketplace-public-images";
 import {
   StorefrontIcon,
@@ -27,9 +27,10 @@ import {
   ChevronRightIcon,
 } from "@/components/ui/icons";
 import { formatCount } from "@/lib/ui/format";
+import { productPagePath } from "@/lib/marketplace/product-link";
 import { fmtEgp } from "@/features/marketplace/live/live-copy";
 import { cn } from "@/lib/ui/cn";
-import { sellerPageAccess } from "@/features/marketplace-seller/access";
+import { sellerPageAccess } from "@/features/marketplace/seller/access";
 import {
   PRODUCT_STATUSES,
   SELLER_PRODUCTS_PAGE_SIZE,
@@ -41,7 +42,7 @@ import {
   type DisplayState,
   type PagedProducts,
   type ReviewState,
-} from "@/features/marketplace-seller/products-model";
+} from "@/features/marketplace/seller/products-model";
 
 export const dynamic = "force-dynamic";
 
@@ -369,7 +370,7 @@ export default async function MarketplaceProductsPage({
                             </Link>
                             {published ? (
                               <Link
-                                href={`/market/products/${p.slug}`}
+                                href={productPagePath(p.slug, p.typeKey)}
                                 aria-label={t.action.preview}
                                 title={t.action.preview}
                                 className="grid h-9 w-9 place-items-center rounded-sm border text-fg-secondary transition-colors hover:bg-surface-2 hover:text-fg"

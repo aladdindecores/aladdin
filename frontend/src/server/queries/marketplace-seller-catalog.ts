@@ -1,9 +1,10 @@
 import "server-only";
 
+import type { UnitMap } from "@/features/marketplace/units";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
 import { marketplacePrivateImageUrls } from "@/server/media/marketplace-public-images";
-import { DELIVERY_MISSING_CODES, type AttributeDataType, type ProductTypeSchema, type StoreSetup } from "@/features/marketplace-seller/form-model";
+import { DELIVERY_MISSING_CODES, type AttributeDataType, type ProductTypeSchema, type StoreSetup } from "@/features/marketplace/seller/form-model";
 
 type Client = SupabaseClient<Database>;
 
@@ -23,7 +24,7 @@ export async function loadProductTypeSchemas(supabase: Client): Promise<ProductT
       .from("marketplace_product_type_attributes")
       .select(
         "product_type_id, level, is_required, sort_order, name_ar_override, name_en_override, " +
-          "marketplace_attribute_definitions!inner(key, name_ar, name_en, data_type, display_unit_ar, display_unit_en, is_active, " +
+          "marketplace_attribute_definitions!inner(key, name_ar, name_en, data_type, unit_kind, display_unit_ar, display_unit_en, is_active, " +
           "marketplace_attribute_options(key, name_ar, name_en, swatch_hex, is_active, sort_order))",
       )
       .eq("is_active", true)
@@ -41,6 +42,7 @@ export async function loadProductTypeSchemas(supabase: Client): Promise<ProductT
       name_ar: string;
       name_en: string;
       data_type: string;
+      unit_kind: string | null;
       display_unit_ar: string | null;
       display_unit_en: string | null;
       is_active: boolean;
@@ -69,6 +71,7 @@ export async function loadProductTypeSchemas(supabase: Client): Promise<ProductT
               nameAr: m.name_ar_override ?? d.name_ar,
               nameEn: m.name_en_override ?? d.name_en,
               dataType: d.data_type as AttributeDataType,
+              unitKind: d.unit_kind,
               unitAr: d.display_unit_ar,
               unitEn: d.display_unit_en,
               level: m.level,
@@ -123,7 +126,7 @@ export type SellerProductDetail = {
     id: string;
     sku: string;
     selling_unit: string;
-    price_egp: number;
+    price_egp: number | null;
     status: "active" | "inactive";
     attributes: Record<string, unknown>;
     stock: { location_id: string; location_name_ar: string; location_name_en: string; location_active: boolean; on_hand: number; reserved: number; available: number }[];
@@ -137,6 +140,16 @@ export type SellerProductDetail = {
   /** Images the seller removed whose bytes are not confirmed deleted yet (retryable). */
   pendingRemovals: { imageId: string; variantId: string | null }[];
 };
+
+export type SellerProductLink = { code: string; path: string[] };
+
+/** The parts of the product's public link (its automatic code and its type path); null when the RPC refuses. */
+export async function loadSellerProductLink(supabase: Client, productId: string): Promise<SellerProductLink | null> {
+  const { data, error } = await supabase.rpc("marketplace_seller_product_link", { p_product_id: productId });
+  const r = data as { code?: unknown; path?: unknown } | null;
+  if (error || !r || typeof r.code !== "string" || !Array.isArray(r.path)) return null;
+  return { code: r.code, path: r.path.map(String) };
+}
 
 /** The seller''s own product for editing (the RPC enforces membership), with short-lived image URLs. */
 export async function loadSellerProduct(supabase: Client, productId: string): Promise<SellerProductDetail | null> {
@@ -227,4 +240,16 @@ export async function loadStoreSetup(supabase: Client, organizationId: string): 
     deliveryReady: Boolean(r.delivery_complete),
     deliveryMissing: DELIVERY_MISSING_CODES.filter((code) => missing.includes(code)),
   };
+}
+
+/** The units the showroom chose for this product's measurement fields; empty when none (or unreadable). */
+export async function loadSellerProductUnits(supabase: Client, productId: string): Promise<UnitMap> {
+  const { data, error } = await supabase.rpc("marketplace_seller_units_get", { p_product_id: productId });
+  return !error && data && typeof data === "object" ? (data as UnitMap) : {};
+}
+
+/** The B2B audiences of a unified product (who may see it in B2B); readable by the owning organization's members. */
+export async function loadProductAudiences(supabase: Client, productId: string): Promise<string[]> {
+  const { data } = await supabase.from("marketplace_product_audiences").select("audience").eq("product_id", productId).order("audience");
+  return (data ?? []).map((r) => r.audience);
 }

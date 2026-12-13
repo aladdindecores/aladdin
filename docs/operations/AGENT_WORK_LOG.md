@@ -1,3 +1,319 @@
+## 2026-12-12 - Marketplace wishlist for account holders
+
+- Branch `feat/market-wishlist`. Owner request: a wishlist in the market; a visitor without an account cannot save and is asked (Noon-style dialog) to sign in or create one.
+- Heart on every product card and on the product page, header link with count, `/market/wishlist`. A guest gets an in-page dialog: sign in with the password or with a 6-digit email code (`requestEmailOtp` / `verifyEmailOtp`; owner request, PRODUCT_DIRECTION_GUIDE updated), or create an account with the `/auth/sign-up` form itself inside the dialog. Same server actions and CAPTCHA as the auth pages. The product they wanted is added once they are signed in (this tab).
+- After sign-in or sign-up from the dialog the buyer returns to the same market page (with its filters) and scroll position (`live/return-to-place.tsx`). `sanitizeNext` now keeps the market's browsing pages; `verifyPasswordSignUp` honours a market `next`. A mandatory onboarding step (first business) now comes before any return, including the cart and orders; a registrant with such extra steps is brought back once they reach their workspace (`ResumeAfterSignUp`, root layout, this tab, 30 minutes, not if the dialog was closed).
+- The "Sign in" / "Create account" links of the market header and footer open the same dialog (they stay real links for a new-tab click). The cart's own sign-in modal still leads to the `/auth` pages.
+- The dropdowns of the sign-up form opened behind the modal dialog: `FloatingMenu` now mounts inside an enclosing `<dialog>`.
+- The list is stored in the browser, one per account. It does NOT follow the account to another device: that needs a database table and a migration (not done). No migration, no database change.
+- Checks: `tsc --noEmit` clean apart from the untracked local `flip-demo` page; Vitest features/marketplace, features/auth, app (95 files) passed; dialog steps opened as a guest in a browser (Arabic). Not checked: a real sign-in, code or sign-up round trip, English, phones.
+
+## 2026-12-12 - Sharper pictures and video
+
+- Branch `feat/media-quality`. Owner request: picture and video quality on the site looked weak.
+- Live at once: product cards ask for the 768 px size (the `sizes` hint made many screens stretch the 320 px one); the enlarged product viewer shows the stored original (up to 2560 px) instead of the 1600 px size; videos start at a high rendition (hls.js assumed 500 kbps and opened on 360p).
+- New uploads only: WebP sizes encode at quality 88 (was 80); video transcodes use CRF 20 (was 22), after the backend is deployed. Existing files are not re-encoded.
+- Not changed: the built-in artwork under `public/` is 900 px and heavily compressed; it needs higher-resolution originals.
+
+## 2026-12-10 - One product card and one arrow behaviour across the market
+
+- Branch `style/market-task1210`. Owner request: apply the cart's "Recommended for you" card to every place like it. `ProductCard` now has one look (the `compact` and `shelf` props are gone) on the home rails, search and category grid, showroom page, cart shelf and product page. The product page's two related rows use the cart's `Shelf` (`live/product-shelf.tsx`) with "View all"; `related-column.tsx` is removed. Home rails and the shelf share `live/use-row-ends.ts`: arrows off at the first and last card, hidden when everything fits, one full row per press.
+- Behaviour changes to review: colour dots no longer show on cards (the owner had asked to keep them on the home rails on 2026-12-09); one status line per card (low stock, then not delivered, then ETA, then pickup); the quick "+" replaces the full-width add button on search and showroom pages; the home rails' price is no longer red. The offers and recently viewed cards keep their design and gain the small currency and the opening spinner.
+- Checks: `tsc` clean, ESLint 0 errors (6 warnings, unchanged), Vitest `src/features/marketplace` + `src/app/market` 432 passed; browser run in Arabic on desktop (home, category, product, showroom). NOT checked: English LTR, phones. One product's main photo answers 404 locally.
+
+## 2026-12-10 - Cart page like Noon, recommendation shelf, clickable product cards
+
+- Branch `style/market-task1210` (from `main`). Owner requests with Noon references. Removed the "Offers" link from the market category bar. Cart page: empty state with a brand-palette illustration (`public/landing-brand/empty-cart.webp`) and "Recently viewed"; new filled layout with delivery choice and details; "Recommended for you" shelf (4 per view, arrows disabled at the ends, up to 44 products so at most 10 presses). Selected text is visible again in the inner market frame.
+- Product cards: a click anywhere on a card opens the product, with a spinner inside the card (`live/card-opening.tsx`, `useLinkStatus`); this applies to every `ProductCard`, not only the cart. On the shelf, free delivery sits on the photo and each card shows one status line (low stock, then not delivered, then ETA, then pickup) so the cards stay equal.
+- Checks: `tsc` clean, ESLint 0 errors (6 warnings, unchanged), Vitest `src/features/marketplace` + `src/app/market` 431 passed; browser run in Arabic on desktop. NOT checked: English LTR, phones, arrow hover.
+- Open: the product page logs a React `key` warning from `MarketplaceShell` (not investigated).
+## 2026-12-10 - Shorter Marketplace addresses
+
+- Branch `feat/product-url-by-type`. Owner request: the product page is `/market/<type>/<slug>`, a product type is `/market/<type>` (no `?type=`), and categories have no page of their own (the category crumb is removed from the product page; category row headings on the market home are no longer links).
+- Old addresses redirect: `/market/products/<slug>` to the new product address, `/market?type=x` to `/market/x` (middleware), `?category=` and `/market/<category>` to `/market`. The seller share link `/market/products/<type>/<code>` is unchanged. The analytics page allowlist covers the new addresses.
+- Checks: `tsc --noEmit` clean; Vitest marketplace, landing, app/market, home page, lib/marketplace, analytics, middleware and server queries (114 files) passed; redirects checked on the dev server.
+
+## 2026-12-10 - Come back to the same page after sign-in
+
+- Branch `fix/return-after-sign-in`. Signed-out visits to `/showroom/*`, `/settings/*` and `/business/*` now redirect from the middleware with `next=` (the retired `/showroom/sign-in|sign-up` stay 404). `sanitizeNext` / `postAuthDestination` now keep the Marketplace returns pages, account pages (any landing surface) and Showroom pages (business callers).
+- Checks: `tsc --noEmit` clean; Vitest `src/server`, middleware, `src/features/showroom-shell`, `src/app` passed (three ImageManager tests timed out in the full run under low memory and passed alone); redirects verified signed out on the dev server. Not checked: the return itself with a real sign-in.
+
+## 2026-12-10 - Logo links
+
+- Branch `fix/logo-links`. Owner request: on the market home (`/market`, unfiltered) the logo goes to the landing page; on every other market page (category, search, product, cart, orders) it goes to `/market`; outside the market it goes to `/`.
+- Market header and footer take a `logoHref` (default `/market`); the footer logo is now a link. The previously unlinked logos in the business and onboarding headers, the no-organization notice and the two sidebars now link to `/`.
+- Checks: `tsc --noEmit` clean, Vitest `src/features/marketplace` + `src/app/market` 424 passed; the header link verified on the dev server on `/market`, a category page and a product page.
+
+## 2026-12-10 - pgTAP tests for product reviews
+
+- Branch `test/marketplace-reviews-pgtap` (from `origin/main`). Added `supabase/tests/479_marketplace_product_reviews_test.sql`: privileges and RLS, pending list, delivered-buyer-only submit and validation, one editable review per buyer and product, public summary and card rating (first name only), admin hide/show. No migration or app code changed.
+- NOT run yet: no local database stack; the tests run in the `supabase-rls` check once a pull request is open.
+
+## 2026-12-09 - Product ratings and reviews, and the feedback prompt after delivery
+
+- Branch `feat/market-product-reviews`, stacked on `style/market-cards-consistent` (merge that first). Owner request (Noon reference): ratings on the cards and on the product page, and after an order is delivered the buyer is invited to give feedback, which they can skip. Owner decisions: only a buyer whose order of the product was DELIVERED can rate; a review is published at once and an admin can hide it; stars plus an optional comment.
+- Database: migration `20261209210001_marketplace_product_reviews.sql` (additive) and contract `supabase/permissions/20261209210001.json`. New table `marketplace_product_reviews` (one per buyer and product, RLS owner-select, no client write grant), RPCs `marketplace_public_reviews` (anon), `marketplace_review_pending`, `marketplace_review_submit` (authenticated, delivered buyers only, editable), `admin_marketplace_review_set_hidden` (permission `marketplace_media.moderate`), internal `app.marketplace_product_is_public`; `marketplace_public_browse` gains `rating_avg` / `rating_count` per card. NOT run against any database (no local stack): pgTAP tests are NOT written yet, and the admin screen to hide a review is NOT built (the RPC exists).
+- Frontend: `live/rating.tsx` (stars, card chip), `live/reviews-section.tsx` (average, 1-5 bars, newest reviews, verified mark, first name only), summary line under the product name linking to the reviews, `orders/review-prompt.tsx` on the delivered order page (Skip is remembered per order on the device and stores nothing on the server), `server/actions/marketplace-reviews.ts`, `server/queries/marketplace-reviews.ts`. Reviews only render once the migration is applied; before that the new fields are absent and nothing shows.
+- Checks: `tsc` clean, Vitest `src/features/marketplace` + `src/app/market` 421 passed (7 new), migration-policy and permission-contract validation clean, browser preview of the card chip, the prompt and the reviews section (Arabic RTL). Not checked: English LTR, phones, the real submit against a database.
+
+## 2026-12-09 - Market cards: no showroom name, type as a badge, same rows on every card
+
+- Branch `style/market-cards-consistent` (from `main` after #386). Owner request: remove the showroom name ("ffff") from the cards, make the card design consistent, and put the product type in a badge.
+- `live/product-card.tsx`: the seller line is gone from every card (market home rails, search, showroom page); the Official Store mark of a verified showroom now sits on the photo's top corner (`officialTag`) so it no longer adds a text row. The type name (`meta`) is a sand pill. Every card now keeps the same rows (two-line title space, type badge, colour-dot row) so prices line up across a row of cards. Dead `.sellerLine` CSS removed.
+- Checks: `tsc --noEmit` clean, Vitest `src/features/marketplace` + `src/app/market` 414 passed (the card test now asserts the showroom name is NOT shown); browser run on `/market` at 1912px: no card contains the showroom name and prices share one offset within a rail (266/282/337px; 2px drift on one row from font fallback). Not checked: English LTR, phones.
+
+## 2026-12-09 - Market cards flip through their photos on hover
+
+- Branch `feat/market-card-image-flip`, stacked on `feat/market-sticky-header` (PR #386: merge that one first). Owner request (Noon reference): hovering a product card flips through its photos automatically, or by arrows.
+- Database: new migration `20261209190001_marketplace_card_image_ids.sql` (additive). `marketplace_public_browse` keeps its signature, grants and old keys and gains `image_ids` (up to 5 photo ids, cover first, same gates as the cover) through the internal helper `app.marketplace_product_card_images`. NOT applied to any remote database and no pgTAP test written (no local Docker/psql here): the migration was generated from the v2 function plus the one new key, so run the supabase test suite before merging. Until it is applied the cards keep working with the single `image_id` (the key is optional in `PublicCard`).
+- Frontend: `CardMedia` in `live/product-card.tsx`. With 2+ photos: a mouse pointer over the card flips every 1.2s with a fade (not for touch, not under reduced motion), leaving shows the cover again; grey (#dbdbdb) arrow tabs and dots (grey arrows reuse the product page look); an arrow click stops the automatic flip for that hover. The other photos load on the first hover only; a photo that fails to load is dropped. `/market` and the showroom page also resolve the URLs of `image_ids`.
+- Checks: `tsc --noEmit` clean, ESLint clean on the touched files, Vitest `src/features/marketplace` + `src/app/market` 414 passed (4 new). Not checked in a browser: no product in the connected data has several photos in the cards payload until the migration is applied.
+
+## 2026-12-09 - Pinned market header, folding category row, redesigned deals strip
+
+- Branch `feat/market-sticky-header`, stacked on `style/market-larger-type` (PR #378, same files: merge that one first). Owner request: pin the market header at the top and, when scrolling down, hide the category row with a transition. Read as: the deals strip scrolls away, the logo/search/account row stays pinned, and the category row folds up (height, opacity, 0.3s) once `scrollY` passes 120px and returns below 40px (two thresholds against flicker). The header is sticky with a negative offset equal to the measured height of the deals strip; heights are measured with a `ResizeObserver` and set as CSS variables; not applied while the page builder previews the header (`selected` set); no transition under reduced motion. The pinned product picture now sticks 96px from the top so it clears the pinned header.
+- Same branch, owner request ("make the strip wider and more professional"): the top deals strip is 88px (60px on phones), aligned to the market column, with a navy gradient, the photo fading into it from the edge instead of the cream-rimmed cut-out, the tag in a soft terracotta circle, and a small arrow circle that fills on hover.
+- Same branch, owner request ("make these cards like the offers cards", then "do not drop the showroom name, colours and the rest"): the catalog rails on the market home (New arrivals, category rows) keep EVERY detail of `ProductCard` (showroom and official badge, type, colour dots, price, free delivery, estimate, low stock, add to cart) but are dressed like the offers cards through a new `compact` prop: framed rounded photo (7:5, cover), bold two-line name, red bold price, soft shadow. Only the home rails pass `compact`; the listing, search and seller pages keep the plain card. The rails show 5 cards per row from 1200px and 6 from 1600px. No heart, discount mark or unit on these cards (the public card carries none of them; no wishlist exists). My first attempt swapped in the offers card and dropped those details; the owner rejected that.
+- Same branch, owner request (Noon reference): on those compact cards the add-to-cart button is a "+" square in the corner of the photo (`CartAddButton quick`, new `QuickAdd`). Tapping it adds the product and turns it into a stepper (trash at one / minus, the count, plus); 2.5s after the last tap, and not while the pointer or focus is on it, it folds into a cart mark with the count that links to `/market/cart`; a product already in the cart starts as that mark. Pointing at the mark opens the stepper again (owner: Noon does this) and it folds back 0.7s after the pointer leaves; on a touch screen a tap still follows the link to the cart. Owner request: the numbers and the disappearing cart mark animate. The three faces ("+", stepper, cart mark) now live in one box (`data-face`): its width (48px / 132px), colour (white / navy) and the faces cross-fade with a transition (about 0.25s), and a changed count rolls in from below (up) or above (down); reduced motion drops all of it. A product with several variants still opens its page; out of stock is a disabled "+". The stepper and the cart mark are the site navy with cream icons (the owner first asked for Noon's blue `#0a7cff`, then for the site colours); the "+" is white. New copy: increase / decrease / remove. Other listings keep the full-width button.
+- Checks: `tsc --noEmit` clean; ESLint clean on `src/features/marketplace/home`; Vitest `src/features/marketplace`, `src/app/market`, `src/app/(workspace)` 414 passed; browser run on home and product page at 1440px (pinned, folds at 184px scroll, returns at the top, no overflow) and the strip at 1920, 1280 and 390px. NOT checked: a phone with real scrolling, English LTR, the page builder preview, anchor links such as `/market#offers` (they may land under the pinned header).
+
+## 2026-12-09 - Larger type in the market
+
+- Branch `style/market-larger-type`, stacked on `feat/market-product-gallery-hover-zoom` (same area: merge that one first). Owner request: bigger fonts across the market so it reads formal and professional. Every literal `font-size` up to 24px / 1.5rem in the eight market CSS modules (`marketplace`, `-v2`, `-store`, `-cart`, `pdp`, `home/marketplace-home`, `home/market-frame`, `home/demo-category-page`) went up one step (+2px, +.125rem), `clamp()` ends included; larger headings were left alone. NOT changed: sizes in container units (`cqw`) in the home banners, and `block-frame` (the builder preview). Seller and workspace screens are untouched.
+- Checks: Vitest `src/features/marketplace` and `src/app/market` pass; browser run (Arabic) on home, product page and cart at 1440 and 390 px: no horizontal overflow, nothing visibly broken (the "easy returns" line on the product page now wraps to two lines in the narrow buy column). NOT checked: English LTR, every market screen (listing, checkout, orders, returns, seller pages), a real phone.
+- Same branch, owner request: side spacing like Noon. `--market-container` 1440px -> 1920px and `--market-gutter` max 40px -> 48px (`tokens.css` and `design/tokens/spacing.json`); the home column no longer stops at 1360px; the product page frame (`contained`) used its own 1520px cap and now follows the same two tokens. At 1920px wide the side margin is about 46px (it was about 250px on the product page, 240px on home); at 1440px about 35px. Measured with Playwright on home, product, cart and seller pages at 1920, 1280 and 390px: no horizontal overflow. NOT checked: ultra-wide screens beyond 1920px (the column stops at 1920px and centres), English LTR.
+
+## 2026-12-09 - Product gallery: hover zoom, no autoplay
+
+- Branch `feat/market-product-gallery-hover-zoom` (from `main` after PR #377). Owner request: the product page gallery works like Noon. The thumbnail strip beside the large image already existed (it shows from two images up). Added: a mouse over the large image scales it to 2.2x around the pointer (CSS variables written straight to the element, no re-render; touch and pen keep the tap-to-enlarge viewer; reduced motion drops the transition). Removed, by owner decision: the automatic slideshow and its pause button; the image changes only from the thumbnails (and the enlarged viewer). Prev/next arrows on the preview were declined first, then added back in the Noon style (owner showed Noon's picture with its translucent edge arrows): light grey (`#dbdbdb`, the owner's exact colour, outside the landing palette) tabs with a navy chevron flush with the picture edges at mid-height; they only change the image on click and show only while the pointer is over the picture (always shown on touch screens, which have no hover, and when focused by keyboard). Flipping now fades and slides: the new image arrives along the thumbnail strip (from below for a later thumbnail, from above for an earlier one) in about half a second; reduced motion drops the movement. The pinned picture is released 96px before the information column ends (owner: it should stop about the "water resistant" specification row, not at the very end); desktop and tablet only, measured at 1880px wide: it rests with its bottom 96px above the end of the column. Files: `product-gallery.tsx`, `pdp.module.css`, two tests in `live-product.test.tsx`.
+- Checks: `tsc --noEmit` clean; ESLint 0 errors (1 existing warning in `live-cart-page.tsx`); Vitest `src/features/marketplace/live` 85 passed; local browser run on `/market/products/wall-panel-warm-oak-test-8c57de40ef` with stub images (zoom works, no auto-advance after 6 s, no pause button). The real images of that product answer 404 locally from `/market/media/<id>` (publication check or storage config), so they were not seen. NOT checked: a real touch device, English LTR.
+
+## 2026-12-08 - Soft sand landing hero in light
+
+- Branch `style/landing-hero-sand-background`, stacked on `feat/landing-sticky-navbar`. Owner request: the light hero and header background is `#E6DAC1`; it uses `--lb-sand-soft`, the same tone as the closing section. Dark unchanged.
+- Checks: Vitest `src/features/landing` and `src/styles` 73 passed; local screenshots at 1440 and 390 px, Arabic. NOT run: tsc and ESLint (CSS only).
+
+## 2026-12-08 - Pinned landing header
+
+- Branch `feat/landing-sticky-navbar`, stacked on `fix/dark-mode-surface-separation` (same files): merge that one first. Owner request: the landing navbar stays at the top. The desktop and mobile headers moved out of the hero into a sticky bar that draws the top of the hero frame; the open mobile and tablet menus now lie over the page, and anchor targets have a scroll margin.
+- Same branch, owner request: the closing call to action is soft sand in light (`--lb-sand-soft`, the asked `#E6DAC1`) with navy text and buttons; dark unchanged.
+- Checks: `tsc --noEmit` clean; ESLint 0 errors (2 existing warnings); Vitest `src/features/landing` and `src/styles` 73 passed; local browser run at 1440, 820 and 390 px, Arabic (header stays on scroll, menu and anchor links). NOT checked: English, the signed-in header, a real phone.
+
+## 2026-12-08 - Landing hero surfaces in light and dark
+
+- Branch `fix/dark-mode-surface-separation` (from `main` after PR #375). Owner report: in dark mode the landing hero, header and open panel melted into the page; in light mode the panels ended flush with the hero frame, and the owner asked for a light frame. The hero frame is now a raised, outlined surface that follows the theme (`--lb-hero*` roles), with room under the accordion; header text, logo and buttons follow it. Dark also raises and outlines the CTA and outlines the mobile cards. Landing palette only.
+- Checks: `tsc --noEmit` clean; ESLint 0 errors (2 existing warnings); Vitest `src/features/landing` and `src/styles` 73 passed; local screenshots at 1440 and 390 px, Arabic, both themes. NOT checked: English, tablet widths, the signed-in header.
+
+## 2026-12-09 - Delivery areas per product type
+
+- Branch `feat/delivery-areas-per-product-type` (from `main` after PR #371). Owner decisions: only the places vary by type (price/duration stay per place), a type with no setting inherits the showroom places, a blocked type blocks that seller's delivery in a mixed cart, set on the existing Delivery areas screen. Migration `20261209110001` (table, coverage rule, get/save RPCs, guarded patches of catalog, product delivery, cart and checkout quote), contract `20261209110001.json`, ADR-0040, `TypeAreasEditor` on the areas page, pgTAP 469.
+- Checks: tsc clean; Vitest on the editor and i18n passed. NOT verified: pgTAP 469 and the four guarded patches (CI only); the checkout quote branch; no browser check; contract hand-derived. The contract is built on `20261208150001`: whichever of this branch and the gallery-video branch merges second must add the other's functions.
+- Unfinished: merging the two product systems; hosted gate plan and one-shot apply of all migrations at the end.
+
+## 2026-12-09 - Marketplace video in the gallery (slice 3b)
+
+- Branch `feat/showroom-gallery-video-library` (from `main` after PR #371). Owner decisions: gallery Video tab, one stored video shared by several products, owned by the gallery until deleted there, admin review kept (once per file). Migration `20261209100001` (link table, guard moved to the link, gallery upload/list/set/clear RPCs, reviewer queue, buyer rule through the link), contract `20261209100001.json`, ADR-0039, frontend (gallery Video tab, product video section, upload with `organizationId`, reviewer page by video), pgTAP 191 adapted (+ section G).
+- Checks: tsc clean; Vitest on video, i18n, seller and actions folders passed. NOT verified: pgTAP 191, the guarded patches of `video_upload_begin` / `media_edge_video` (CI only); no browser check; contract hand-derived; hosted gate plan not updated.
+- Unfinished: per-Product-type delivery areas; merging the two product systems; hosted gate plan and one-shot apply of all migrations (gallery, PDF, video, gallery size, product link, this one) at the end.
+
+## 2026-12-08 - Product page in Noon's order of information
+
+- Branch `feat/market-product-page-noon-layout` (fast-forwarded to `main` after PR #369). Owner request: the product page shows its details in the order of Noon's. Information column: brand or type link, name, price, key-fact chips with the low-stock chip, variants, "explore more in type", description and specifications (owner: keep them at the top; five rows then "show all"). Delivery details open from the delivery row of the buy box (owner, replacing a first placement under the gallery). Restyle (owner: "professional like Noon"): hairlines (a white surface was refused: the site's own colours stay), squarer controls, related products as scrolling shelves, brand mark for images that fail to load (also those failing before hydration). Side: showroom card, then "Know before you buy" with the quantity and buy buttons. Below, stacked: video, PDF, related, "you may also like" (up to 6 each). Only real data: no ratings, warranty, return window or instalments.
+- Checks: Vitest `src/features/marketplace` 382 passed (one unidentified failure on one run, green on the rerun); `tsc --noEmit` clean; ESLint 1 existing warning (`live-cart-store`), 0 errors; local screenshots at 1440 and 390 px (Arabic, light). NOT checked: English, dark, a product with several images, video or PDF. Related thumbnails answer 404 locally (also so before the change).
+- Pickup row (owner, 2026-12-08): "Pickup from the showroom" opens the showroom address. Owner decision: the full address is public to any visitor while pickup is on. Migration `20261209120001_marketplace_public_pickup_address.sql` (adds `pickup_address` to `marketplace_public_delivery`), contract `20261209120001.json` (by hand, same grants), pgTAP 221 L1-L2. Delivery and pickup are one radio choice in one box (owner); it shows details only, checkout still asks. On wide screens the picture is pinned until the specifications end; the buy box is NOT pinned (owner, after trying it pinned): it scrolls with the page and the shelves are full width. Three columns start at 1024px. Buy box redrawn on Noon's (owner): showroom card, then returns / delivery / pickup rows with arrows in one box and one large add button. The radio choice, the quantity stepper and "Buy now" are gone (the cart changes quantities). "Returns within 14 days" rests on the database floor `general_days >= 14`; made-to-order products say they cannot be returned. Then the owner removed delivery from the product page altogether (row, place picker, fee and arrival estimate; `delivery-block.tsx` deleted, checkout still computes them); a "Free delivery" line shows only when it applies. Warranty added on the owner's request (ADR-0041): migration `20261209130001_marketplace_product_warranty.sql` (new table, seller set/get, public read), a "Warranty" section in the showroom product form, a row on the product page (nothing when not stated), contract `20261209130001.json` (by hand), pgTAP 469 and the 125 RPC count (54). pgTAP NOT run; not applied to any database. The pickup migration was renumbered from 160001 after main took that version. NOT run: pgTAP. NOT applied to any database, so no hosted environment shows an address yet.
+
+## 2026-12-08 - Marketplace product link (automatic code)
+
+- Branch `feat/product-link-code` (from `main` after PR #369). Owner decision: link = `/market/products/<type>/<code>` (deeper keys in front of the code later). Migration `20261208150001_marketplace_product_code.sql`: `public_code` (AL-XXXXX, backfill, unique, immutable, insert trigger), `marketplace_seller_product_link`, `marketplace_public_product_by_code`. Frontend: route `market/products/[slug]/[...rest]` (renders the normal page, redirects a wrong path or lower-case code), `lib/marketplace/product-link.ts`, link field with copy button on the product edit page, copy ar/en. Test 125 counts 52 seller RPCs; new 468. ADR-0038, contract `20261208150001.json` (by hand, built on 120001).
+- Checks: `tsc --noEmit` clean; Vitest on the route, link util, link field, i18n passed. NOT verified: pgTAP 468 and the backfill (CI only); no browser check.
+- Unfinished: after PR #370 merges add `admin_upload_gallery_limit_set(integer,text)` to this contract; subcategory keys; video in the gallery (slice 3b); per-type delivery; merge of product systems; hosted apply plan.
+
+## 2026-12-08 - Admin-set gallery size
+
+- Branch `feat/admin-gallery-file-limit` (from `main` after PR #369). The 2000-file bound of the gallery upload request is now `upload_limit_settings.gallery_max_files` (10..20000), changed by a Super Admin through `admin_upload_gallery_limit_set(max, reason)` with a trail entry; `admin_upload_limits_get` returns it; field on `/admin/media-limits`. Migration `20261208140001_admin_gallery_file_limit.sql` (patches the request function body, widens the events action check), contract `20261208140001.json` (by hand), ADR-0037. Not the per-product five slots.
+- Checks: see the PR. NOT verified: pgTAP 410 (new F1-F8) and the patched function (CI only); no browser check.
+- Unfinished: video in the gallery (slice 3b), product link with copy button, per-type delivery, merge of product systems, hosted apply plan (gallery, PDF, video, gallery size).
+
+## 2026-12-08 - Marketplace video: one in five slots, buyer player
+
+- Branch `feat/showroom-gallery-video` (from `main` after PR #367). Owner answers: keep admin review; one video = one of the 5 media slots (5 images, or 4 images + 1 video); video shared through the gallery (that part is slice 3b, not built). Migration `20261208120001_marketplace_video_one_in_five_and_buyer.sql`: free slot = 1, `app.marketplace_media_slots_guard` triggers on images and Marketplace videos (5 live media in all), `media_edge_video` serves an approved video of a published product to anyone, `marketplace_public_video(slug)`. Frontend: `server/media/marketplace-video.ts`, player section on the product page, upload form hidden after one video, copy. Test 191 adapted (one video, second product for the limit checks) plus E5a-E5g. ADR-0036, contract `20261208120001.json` (by hand).
+- Checks: `tsc --noEmit` clean; Vitest on video, marketplace/live, i18n 161 passed. NOT verified: pgTAP 191 and the trigger/edge changes (CI only); no browser check.
+- Unfinished: slice 3b (video in the gallery, shared between products), admin gallery count, product link with copy button, per-type delivery, merge of product systems, hosted apply plan (gallery, PDF, video).
+
+## 2026-12-08 - Showroom product PDF
+
+- Branch `feat/showroom-product-pdf` (from `main` after PR #366). Optional PDF per product, separate from the media slots: gallery kind `pdf`, table `marketplace_product_pdfs` (one per product), admin limit kind `pdf` (10 MB default, 25 MiB ceiling, admin page section), seller RPCs `marketplace_seller_pdf_set/get/clear`, public `marketplace_public_pdf_ref(slug)`, byte route `/market/pdf/[slug]`, seller route `/showroom/marketplace/pdf/[fileId]`, product-form section, gallery Images | PDF tabs, buyer link on the product page. Owner decisions: visible right after verification (no review); one PDF per product. Migration `20261208100001_showroom_product_pdf.sql`, contract `20261208100001.json` (by hand), ADR-0035. Edited suites 125 (51 seller RPCs) and 140 (11 limits).
+- Checks: `tsc --noEmit` clean. NOT verified: pgTAP `467_showroom_product_pdf_test.sql` and the edited 125/140 never run (CI only); no browser check; contract derived by hand.
+- Unfinished: video phase, admin gallery count, product link with copy button, per-type delivery, merge of product systems, hosted apply.
+
+## 2026-12-07 - Showroom gallery (the gallery owns the files)
+
+- Branch `feat/showroom-media-gallery` (from `origin/main`). Removed the read-only "Category" field from the product form. Gallery page `/showroom/marketplace/gallery` (upload straight to the gallery, search, rename, select, delete everywhere with a warning listing the products) and a picker in the product form. Owner decisions: products SHARE one stored file (no copy, no extra storage); the gallery OWNS a file until it is deleted from the gallery (removing from a product removes only that row). Migration `20261207100001_showroom_gallery.sql` (single merged file): table `marketplace_gallery_files` + backfill, per-product unique key, `app.marketplace_key_held`, release and rejection triggers, the central media functions extended with the new upload place, replaced `image_remove` / `image_confirm_upload` / `media_upload_abandon` / `rejected_images_purge` / `media_retire`, nine public gallery functions. ADR-0034, contract `20261207100001.json` (by hand).
+- Checks: `tsc --noEmit` clean; eslint 0 errors on touched folders; Vitest on `src/features/marketplace` and `showroom-shell` 716 passed.
+- NOT verified: pgTAP `466_showroom_gallery_test.sql` (57 checks) and the edited legacy suites 125/126/128/139/163 never run; triggers, backfill and replaced functions never executed; the contract was derived by hand; no browser check of the gallery page or the upload.
+- Unfinished: not committed or pushed; the Acceptance gate plan does not list the migration; PDF and video phases (rule: 5 slots = 5 images or 4 images + 1 video; align the old "3 videos" DB rule), admin gallery limits, per-type delivery, product link with copy button, the other product table and the merge of the two product systems.
+
+## 2026-12-06 - Page builder: picture upload for Admin
+
+- Branch `feat/page-builder-upload` (from `feat/page-builder-landing`). A Super Admin uploads PNG, JPG or WebP (5 MB) from `/admin/site-content/media` or any image field; the picture is verified from its bytes, re-encoded, stored in the site R2 bucket, listed first in the library and used as `/site-media/<uuid>.<ext>` (served by `app/site-media/[file]`). Design and decisions: ADR-0033. New migration `20261206120001_site_media.sql` (table `site_media`, six functions, `app.site_content_check` replaced to refuse a page naming a picture that is not ready), contract `20261206120001.json`, plan `SITE_MEDIA_ACCEPTANCE_PRODUCTION_PLAN_20261206.md`. Upload is behind `SITE_MEDIA_UPLOAD_ENABLED`: on for the Acceptance preview in `wrangler.jsonc`, **committed `"false"` for Production** (the R2 prep rule: no site-media writer before the independent backup covers `aladdin-site-media`).
+- Read-only finding: both site buckets exist (`aladdin-acceptance-site-media` since 2026-11-08, `aladdin-site-media` since 2026-11-11); before this change nothing wrote to either and the Acceptance Worker did not carry `R2_SITE_BUCKET`.
+- Checks: `tsc --noEmit` clean; eslint clean on the touched folders; Vitest 1286 passed in `src/lib src/app` plus the touched features (the one failure, Arabic Latin words, was fixed and re-run green); `node --test scripts/hosted-db/*.test.mjs` 531 passed; migration policy and the permission-contract loader accept the new files. The migration SQL was run on an in-memory PostgreSQL (PGlite) with stubbed auth and the site-content migration: permission refusals, cap, reserve/confirm/abandon, page refusal for an unknown picture, delete refused while a draft or published page names it, hard delete blocked all behaved as designed.
+- NOT verified: real bucket reads and writes (mocks only; unknown whether the Acceptance S3 credential reaches the site bucket); no pgTAP test written or run; the contract was derived by hand (CI gate on a clean replay is the authority); not tried in a browser, including `next/image` through the Worker for `/site-media/...`. Nothing applied to any database, no secret, bucket or Worker changed.
+- Unfinished: gate `PLANS` entries (`site-media`, `prod-site-content-media`) are not written because the Engineer plan work is changing the same file; the Engineer contracts (`20261206150001`+) do not contain these functions, so whichever merges second must add them. Apply this migration to Acceptance before the Engineer ones (`120001` sorts before `150001`).
+
+## 2026-12-05 - Landing page light and dark with a navbar day/night switch
+
+- Branch `feat/landing-theme`. `/` is light by default and turns dark only on an explicit choice. A day/night switch (owner-supplied design, no System option) sits in the desktop and phone navbars; landing surfaces follow `--lb-*` variables. Admin keeps System / Light / Dark.
+- Checks: typecheck passed; lint 0 errors; full Vitest 5698 passed, 54 skipped, 6 failed under load in 4 files, which passed 122/122 when re-run alone. Phone header checked at 320/360/390 px in Arabic and English, light and dark, before the Design System 2.0 commit.
+- Unfinished: `/for/*` audience pages were not covered.
+
+## 2026-12-05 - Aladdin Design System 2.0 applied to light and dark
+
+- Branch `feat/landing-theme` (owner: do not switch). Source: the "Aladdin Design System" artifact. Semantic tokens in `tokens.css`, `design/tokens/colors.json` and `radii.json`, `DESIGN.md`, changelog 2.0.0; whole app now on Hurme + Bukra; radii sm 8, lg 20.
+- Checks: typecheck passed; text contrast >= 4.5:1 on 31 pairs per theme; full Vitest had 3 failures: one theme rule (fixed), two load flakes that passed when re-run. Admin dashboard and Users checked in a browser, light and dark.
+- Unfinished: not pushed. Not adopted: React Aria rebuild, Phosphor everywhere, Chart.js, new logos. `installer-theme.css` still scopes the older mapping. `accent-solid` indicators are under 3:1 on navy in dark.
+
+## 2026-12-05 - One storefront frame on every Marketplace page
+
+- Branch `feat/marketplace-unified-style`. Owner request: the style of `/market` and its category pages on all Marketplace pages. Seller, cart, checkout, confirmation, orders, order detail, invoice, returns, product, closed states and search results now share `loadMarketFrame` (`features/marketplace/home/market-frame.tsx`): the storefront header and footer, and on inner pages the home's surfaces and navy actions. `MarketplaceShell` no longer falls back to the landing header and footer. New branded `app/market/not-found.tsx`.
+- Guest trial on localhost (Chrome, plus 375px in the built-in browser): product, add to cart, cart, governorate, checkout sign-in prompt, seller, search, 404, English. Signed-in checkout, orders, invoice and returns were NOT tried.
+- Open: with sample content on, `?type=` pages hide real products and sample cards never reach a product page. `/settings/addresses` keeps the account frame.
+
+## 2026-12-05 - Landing page in English with a navbar language switch
+
+- Branch `feat/landing-language-switch`. `/` stays Arabic by default; the navbar switch (desktop and mobile) stores the locale cookie and renders the page in English, left to right. English copy: `landing-brand-content.en.ts`, `landing-sections.en.ts` and the string map in `landing-brand-mobile.tsx`. The English wording was written by the agent and needs an owner review.
+- The anonymous edge cache skips requests with cookies, so it only ever holds the Arabic page.
+- Still Arabic only: the `/for/*` audience pages.
+- Checks: typecheck passed; lint 0 errors on the touched files. Full Vitest: 5698 passed, 54 skipped, 5 failed in `own-products-ui.test.tsx`, which passed 56/56 when run alone. Edge run on the local dev server at 1440, 1100, 390 and 360 px: no horizontal overflow, no page errors.
+
+## 2026-12-05 - Landing footer: legal links bar with Data deletion
+
+- Branch `feat/footer-legal-bar`. Privacy, Terms and the new Data deletion link (`/legal/data-deletion`) moved out of the footer columns into a bottom bar beside the rights line (`landing-brand-legal-bar.tsx`), stacked and centred on phones.
+- Checks: typecheck passed; Vitest `src/features/landing src/app/page` 75 passed. Full suite not run; not checked in a browser.
+
+## 2026-12-05 - Marketplace sample content on the preview
+
+- Branch `feat/preview-marketplace-demo`. Owner request: review on the preview the same `/market` design seen locally. `NEXT_PUBLIC_MARKETPLACE_DEMO="true"` is now honoured on builds with `NEXT_PUBLIC_APP_ENV=staging` as well as in development; never in Production. Set in `wrangler.jsonc` (preview), the preview workflow, and as a build variable of the preview Worker.
+- Consequence on the preview: `/market` and `/market?type=...` show sample content instead of the Acceptance catalog; use `/market?view=all` or search for real products.
+- Open: the offers and category-page design has no real data source; Production shows none of it.
+
+## 2026-12-05 - Admin Users: location falls back to the organization
+
+- Branch `fix/admin-users-org-governorate`. Owner request: the Users governorate filter and City column read personal onboarding only, so business owners were missing. Migration `20261205090001` uses the first located branch of the first active membership when the person has no governorate; the filter now offers every governorate.
+- Checks: typecheck passed; lint 0 errors on the touched folders; Vitest `src/app/admin src/features/admin src/lib/admin src/lib/location` and migration policy passed. pgTAP (`82`, new `143`) NOT run locally (no Docker); relies on CI.
+- Unfinished: the migration is not applied to any hosted database. The user detail page still shows the person's own location only.
+
+## 2026-12-05 - Admin dashboard distributions match the directory tabs
+
+- Branch `fix/admin-dashboard-status-counts`. Owner request: the Users / Organizations by status panels on `/admin` showed lifecycle values (for example 32 "Pending verification" against 1 in the Users Pending tab). Both now use the directory tab counts, plus one remainder row (no verification request; draft or archived).
+- Checks: typecheck passed; lint passed on the touched files; Vitest `src/lib/admin src/lib/i18n src/features/admin` 341 passed. Full suite and E2E not run.
+
+## 2026-12-05 - Admin header: language switch and theme menu
+
+- Branch `feat/admin-header-language`. From `tablet` up the Admin header carries a language switch and a System / Light / Dark menu (`components/layout/theme-menu.tsx`), and the account menu drops both groups there. Phones are unchanged (one-press theme button, choices in the account menu). B2B and `/home` are unchanged.
+- Checks: typecheck passed; lint 0 errors on the touched folders; Vitest `src/components src/app/admin src/app/home` 306 passed. The updated `theme-switch-roles` E2E was not run; full suite not run; not checked in a browser.
+
+## 2026-12-05 - Preview slots removed, stale workflow triggers cleaned
+
+- Branch `chore/remove-preview-slots`. Owner request after a workflow review. Removed the never-enabled PR preview slots (two workflows, `scripts/preview-slots.mjs` and its test, `PREVIEW_SLOTS.md`): Workers Builds preview links serve that purpose. The earlier log entry that describes them is history.
+- Push triggers on old branches removed from the Cloudflare backend preview, Cloudflare frontend preview, Hosted acceptance E2E, Auth CAPTCHA E2E and Phone sign-up security workflows (the last also loses its trigger for pull requests into `claude/registration-resume`); one missing spec path removed from Auth CAPTCHA E2E. These remain dispatchable by hand.
+- Earlier the same day: PR #331 merged (`b3a3c4bb`); the first production Workers Build with the narrow token succeeded (upload only). On the owner's approval `BACKUP_GITHUB_TOKEN` was removed from `aladdin-frontend-preview` and deployed (`1daf4f70`, which also moved the preview to current `main` code), and the GitHub token believed to be its value, `aladdin-console-backup`, was deleted. The token mapping is inferred from last-use dates. Backup dispatch from the Acceptance Admin console is off until a new token is set.
+- Open: not verified that Production Admin backup dispatch still works. Hosted acceptance E2E and Phone sign-up security last failed on manual runs and were not investigated.
+- Local `/market` differs from hosted sites because `NEXT_PUBLIC_MARKETPLACE_DEMO` shows sample content in non-production builds only.
+
+## 2026-12-05 - Cloudflare Workers Builds connected
+
+- Branch `docs/local-dev-acceptance`. Owner request: both frontend Workers connected to this repository from the Cloudflare dashboard, upload-only. Settings: [Cloudflare frontend guide](../guides/cloudflare-frontend.md#workers-builds-cloudflares-git-connection).
+- Read-only check: Access requires login on all preview URLs.
+- First preview build (`4a6d954b`) succeeded.
+- Hosted changes: the owner added `bstalent9.workers.dev` to the Acceptance Turnstile widget; on the owner's request, `localhost:3000` and per-version preview callback and password-reset URLs were added to the Acceptance Supabase redirect URLs.
+- Owner request: both Workers' builds now use a new token, `aladdin-workers-builds-narrow` (account Workers Scripts Edit and Account Settings Read, plus user read). The preview build of `3f724a5a` succeeded with it. The earlier token was then deleted with the owner's confirmation.
+- Not checked: Google/Facebook sign-in, password reset and the CAPTCHA on a per-version URL.
+
+## 2026-12-05 - Local development against Acceptance without Docker
+
+- Branch `docs/local-dev-acceptance`. Documentation only: the setup is described in `docs/guides/supabase-setup.md`. The local stack remains the repository default and CI is unchanged.
+- On one developer machine (owner request): local env file pointed at Acceptance; all local Docker data (containers, volumes, images, build cache) deleted and the Docker disk compacted. Docker Desktop stays installed.
+- Hosted change made by the owner: `localhost` added to the hostnames of the Acceptance Turnstile widget.
+- Checked: `/market` showed Acceptance data from the local server; the service key was accepted (HTTP 200); the Turnstile challenge passed on `localhost` sign-in in Chrome. The in-app browser showed error `110200` earlier and was not retried.
+- Not checked: password sign-in, Google/Facebook sign-in, sign-up.
+
+## 2026-12-05 - Landing mobile menu: "المتجر" opened the footer
+
+- Branch `fix/mobile-menu-market-link`. The mobile header sent every link that was not a known section anchor, `/market` included, to `#m-footer`. Only section anchors are mapped now; added a menu test.
+- Checks: typecheck passed; Vitest `src/features/landing src/app/page` 74 passed. Full suite and lint not run; not checked in a browser.
+
+## 2026-12-04 - Group feature folders by domain
+
+- Branch `refactor/group-feature-folders`. 31 folders in `frontend/src/features` moved under `admin/`, `auth/`, `installer/`, `landing/` and `marketplace/`; folder and file names inside are unchanged, so only paths differ. Layout and rules: `frontend/src/features/README.md`.
+- Open branches that touch a moved folder will need their paths updated when they merge or rebase.
+- Not done: renaming the misleading `*-preview` folders; removing the README-only placeholder folders.
+- Older history documents keep the old paths.
+
+## 2026-12-04 - Remove unused frontend code
+
+- Branch `chore/remove-unused-code`. Removed `features/landing-v2` with `public/landing-v2`, and source files that nothing imported (old landing sections, the superseded passwordless sign-up form, old dashboard/installer components, two unused query modules). Updated the image `localPatterns`, its test, and stale comments.
+- Kept on purpose, although no app route reaches them: files that still have tests (for example `purchase-requests`, `lib/site-content`), `lib/storage/media-collection.ts` and `landing-brand-video.tsx`. They need an owner decision.
+- Checks: typecheck, lint (0 errors) and production build passed. Vitest: 5686 passed, 54 skipped, 2 failed in `production-config.test.ts`, which also fail without this change on this Windows machine.
+- Decided with the user: keep pnpm; no folder regrouping in this round. Some older docs still mention `landing-v2`.
+
+## 2026-12-03 - `/market` home categories as a one-row carousel
+
+- Branch `feat/market-category-carousel`. "Shop by category" uses the existing `Rail`; its arrows stay visible, on touch screens too.
+- Checks: typecheck passed; Edge run (Arabic and English desktop, Arabic mobile) showed one row and both arrows scrolling in the reading direction. Full Vitest: 5685 passed, 54 skipped, 5 failed, in `production-config`, `image-processing`, `own-products-ui` and `installer-work-production` tests, which this change does not touch; they were not rerun individually. Lint passed on the changed component.
+
+## 2026-12-03 - Fix the `frontend` CI failure from PR #323
+
+- `app/page.test.tsx` mocked `@/lib/env` without `isMarketplaceDemoEnabled`; added it. PR #323 was checked with a filtered Vitest run that missed this file.
+- Full local Vitest: 5687 passed, 54 skipped, 3 failed in `production-config` and `image-processing` (two timeouts, one empty shell output); neither touches the change.
+- `supabase-rls`: pgTAP 360 failed D47, D48, D60 because `t0` was the fixed date 2026-12-01 while a complaint ruling uses the real `now()`. `t0` is now three days ahead of the clock. Test-only; not run locally (no Docker), CI is the check.
+- Open: Cloudflare Workers Builds also fail on `702594e3`, before #323.
+
+## 2026-12-03 - Product cards on `/` and `/market` open the category filters (local demo)
+
+- Branch `feat/market-home-cards-to-filters`. The `/market` home cards and the landing sample cards now open `/market?type=<key>#cat-products` (the landing keeps `#catalog` outside the demo). Real-product cards still open the product page.
+- Added demo products for sheeboard, cornices and corner trims so their pages have filters (photos and prices of the landing samples).
+- Local `.env.local` only: Marketplace preview and demo flags set to `true`. Production is unchanged.
+- Checks: typecheck passed; Vitest `marketplace landing app/market recently` 560 passed; Edge browser run confirmed the card links and the filter block (English, desktop). Not checked: Arabic, mobile. `RUNTIME_STATE.md` not refreshed.
+
+## 2026-12-01 - PR 320 review fixes
+
+- A non-default sort now opens the catalog instead of the storefront home.
+- The Phosphor exception is recorded in `design/icons/README.md`, `design/CHANGELOG.md`, `frontend/AGENTS.md` and the UI/UX guide, closing the policy conflict noted below.
+
+## 2026-12-01 - /market categories, hover panels and category pages (local demo)
+
+- Footer keeps only the social links in use and drops the four entries without a page. Newsletter band and "See All" pill matched to the owner's pictures.
+- Demo categories are now the owner's 15 product types, each with a hover panel. The "All categories" pill is removed.
+- Category page redesigned after the reference: categories in a menu beside the logo, lead banner with up to 3 products, offer tiles, top picks, flash sales, filtered list.
+- Checked: tsc, marketplace Vitest, Arabic desktop in the browser. Not checked: mobile, English. Only 4 types have sample products. A signed-in viewer can now sign out from the account menu.
+
+## 2026-12-01 - /market sections matched to the owner's close-ups; new hero photo
+- Percentage banner (layered wave), recently-viewed cards, deals strip, campaign hero (arch, hourglass), two-tone icons (`market-icons.tsx`), taller category cards.
+- New `home/hero-lounge.webp` generated on Higgsfield (Seedream 5.0 lite, Unlimited mode, no credits) replaces `hero.webp`.
+- Checks: typecheck passed; market home tests passed before the hero photo change; viewed on desktop in Arabic only. Not committed.
+
+## 2026-12-01 - Flash deals band matched to the owner's close-up
+- Terracotta band (brand colour, not the picture's orange), one-line title, countdown with separators, shorter cards with a framed photo, `--danger` red for the discount mark and price. Styling only plus the countdown separators. Typecheck and market tests passed; viewed at 1460, 1024 and mobile width. Not committed.
+
+## 2026-12-01 - /market brought close to the reference picture, with generated photos
+- 18 sample images generated on Higgsfield (owner's account, Seedream 5.0 lite, Unlimited mode, no credits) and added, resized, under `public/assets/pages/marketplace/home/` (about 1.2 MB). They illustrate the local demo only; they are not real products.
+- Layout: two-tone campaign hero, offer glyphs, filled shortcut tiles, curved percentage panel, two-line cards, account and help menus, text directly on the collection banner, the picture's eight categories.
+- Demo only, with no backend: wishlist hearts (forgotten on reload), FAQs / Shipping / Wishlist / Bulk orders as plain text, social marks without links.
+- Checks: typecheck passed, lint 0 errors. Full suite 5687 passed, 3 failed (returnability toggle and two image quality-step tests); those three files pass when run alone with the market tests (401 passed). Viewed locally in Arabic, English and mobile width. Not committed.
+
+## 2026-12-01 - Owner's Aladdin Design System applied to /market
+- Source: the owner's "Aladdin Design System" artifact (v2.0.0). On `/market` only: Hurme + Bukra (already in the repo), Phosphor icons in the new header and home, brand mark files, radii 8/12/20/32, card shadows, weights up to 700, 2px focus ring, sunk search field.
+- New dependency `@phosphor-icons/react` 2.1.10 (MIT), approved by the owner. It conflicts with `frontend/AGENTS.md` and `design/GOVERNANCE.md` (Lucide only); those documents are not changed yet.
+- Arabic marketplace numbers and delivery dates now use Western digits (also cart and product pages). Orders, returns and checkout dates are unchanged.
+- Not applied: dark mode (the market stays forced light) and React Aria. Open: web licence for the two commercial fonts.
+- Checks: typecheck passed, lint 0 errors, market tests 379 passed. Full suite: 5688 passed, 1 timing failure in `own-products-ui` that passes alone, plus the `/market` page test, fixed afterwards. Viewed locally in Arabic, English and mobile width. Not committed.
+
+## 2026-12-01 - /market home restyled to the owner's reference picture
+- New storefront header, home sections and footer on `/market` (brand palette, owner's choice). The filtered catalog moved to `/market?view=all` and any search or filter. Product, cart and order pages keep the old frame.
+- Sample offers and cards show only with `NEXT_PUBLIC_MARKETPLACE_DEMO="true"` in a non-production build; otherwise empty sections are omitted.
+- Not built (no backend or data): wishlist hearts, newsletter subscription, discounts, vouchers, reward points, FAQ / shipping pages, social links. Not committed.
+
 ## 2026-11-30 - PR #317 merged; open PRs brought up to date
 - Merge commit `7e03a318` on the owner's approval after all checks passed. Nothing applied or deployed. #296 still conflicts.
 
@@ -110,6 +426,222 @@
 - Audit on the owner's request: the timers Worker existed in neither environment; deployed to Acceptance (`f99468fc`) with `SUPABASE_URL`; the owner set the service key on 2026-11-29 and the first tick was read live (`ok`, nothing due). WhatsApp delivery is on in both (read-only); handset delivery not proven.
 - Unfinished: owner decisions D5, D9; frontend flag PR; Acceptance retest (another session).
 
+## 2026-11-28 — Owner-requested full worktree checkpoint
+
+- Owner explicitly requested committing all current work in this worktree, including existing auth/settings, engineer, portfolio, showroom, SQL and test changes.
+- Saved as a work-in-progress checkpoint, not a production-readiness claim. Earlier unfinished profile work and deferred WhatsApp OTP integration still require review. No deployment or push performed.
+- Validation limited to changed-file credential-pattern screening and Git whitespace checks. No full test suite or browser tests run for this checkpoint.
+
+## 2026-11-28 — Remove username from engineer account UI
+
+- User requested removing username throughout the account. Removed the remaining username editor from engineer settings; completion and profile no longer render a username field. Display name stays editable.
+- Retained stored public slugs and route resolution so existing shared portfolio links continue to work. This is a presentation change, not deletion of identity data or onboarding infrastructure.
+- Validation: focused ESLint on settings; no browser tests, per user preference. Other unfinished profile changes remain outside this change.
+
+## 2026-10-29 — Contact WhatsApp verification explicitly deferred
+
+- Owner approved deferring the WhatsApp OTP integration while the shared integration is being prepared.
+- Deployment handoff: [engineer contact WhatsApp handoff](./engineer-contact-whatsapp-handoff.md). Reuse the other accounts' canonical verification flow and enforce disclosure only to signed-in parties after work starts.
+- This documentation change does not implement OTP or contact disclosure. New numbers must not be considered verified merely because they were saved.
+- Existing profile-completion revisions in the working tree remain unfinished, including completion calculation, cover/media and availability changes. They are outside this documentation-only commit.
+- Validation: documentation diff and referenced-path checks only; no browser tests or deployment.
+## 2026-10-29 — Engineer location, coverage and initial-step correction
+
+- Completion initializes its selected step from server searchParams; portaled location/availability fields stay hidden until placed in their correct sections, preventing first-load misplaced fields.
+- Matched installer ProfileSelect and coverage controls from fetched origin/main: full Egypt catalog, custom city entry and additional governorate chips. Removed embedded travel-distance UI while preserving stored travel/remote data. Coverage uses existing owner-scoped service-area action.
+- Professional saves invalidate the home layout. Profile reads real location, named coverage, tools and availability; removed sample fallbacks from editable biography/details.
+- Engineer semantic palette now mirrors installer palette, including portaled menus; completion retains cream sections. Coverage thumb has contrasting primary ink and sand off-track.
+- Checks: typecheck and focused lint passed before the last small portal/thumb changes; 17 focused tests passed; editor's 12 tests passed again after hiding unplaced portals. Local browser save confirmed Cairo/Nasr City and header update; reload retained expertise step. Additional Giza save was initiated, but not subsequently verified after user requested manual-only page testing.
+- User preference: do not perform page-experience/browser tests. Provide concise manual steps and await their report. Keep code checks narrow. No production deployment.
+
+## 2026-10-29 — Engineer profile editor refinement
+
+- Reused installer-style service menus and experience stepper; removed the duplicate activity selector.
+- Base governorate/city render in Basic information; availability renders in Work availability, with “On demand / حسب الطلب”. A coverage switch uses the existing travel-distance field (off = 0, on = configurable distance); remote-consultation data is preserved.
+- Professional sections share one draft/save payload across mounted step slots. Dirty professional and identity edits expose save notices; failure does not clear dirty state. Step selection persists in the URL without a refresh per click.
+- Cream palette also follows portaled menus. The approved navigator structure is preserved. Public portfolio reuses LandingHeader with landing-target links; account settings label shortened.
+- Validation: typecheck and focused ESLint passed; 14 editor/navigation tests passed after updating the status-message assertion for the new experience output. Browser confirmed current step after reload and dirty-save notice. No production deployment or migration.
+
+
+## 2026-10-28 — Engineer profile completion
+
+Reference correction: embedded services, tools and languages now use rectangular
+multi-choice disclosures; availability uses icon cards. Inputs, biography and
+listbox triggers share the cream canvas. The approved progress navigator stays
+unchanged. Focused save-payload test passed (one test, nine skipped), ESLint passed,
+and the live browser confirmed the updated controls and backgrounds.
+
+Follow-up: unified engineer edit links and legacy edit route with the completion
+workspace. Preserved the owner-approved progress navigator; restyled only the
+inner form canvas to the installer reference. Focused ESLint passed; browser
+confirmed the legacy URL redirects and the new layout renders. No broad test run.
+
+- **Request:** reuse the installer's full completion experience for engineers.
+- **Delivered:** guarded `/home/profile/complete`, four sections with existing
+  identity, professional, availability and portfolio editors; saved-data progress,
+  in-place professional save, retained inputs across steps, home/profile entry links.
+- **Boundary:** no schema, hosted data, verification or public-sharing changes.
+  Username still edits in settings; each form has its own save operation.
+- **Owner refinement:** architecture/civil single selection, six multi-select
+  services, and AutoCAD/3ds Max multi-select tools in the existing supplemental
+  skills array. Shared onboarding catalog updated. One targeted save-payload
+  test passed for this refinement; no repeated broad suite.
+- **Validation:** 12 focused component tests pass. Browser checked Arabic and
+  English desktop, selected-only sections, mobile English dark; corrected narrow
+  mobile hero and contrasting text. Typecheck and focused lint run before finish.
+- **Deferred:** full-stack release verification and production deployment remain
+  subject to the existing visual/PR review. Concurrent auth/settings work preserved.
+
+## 2026-10-25 — Engineer RFQ reference redesign
+
+- **Purpose / scope:** document the owner-reference RFQ page only. Compact
+  architectural hero, four benefits, numbered product/location/notes/images
+  sections, live Arabic right-side summary mirrored in English, mobile stacking
+  and real showroom selection reuse the existing composer. Engineer palette
+  unchanged; concurrent shared-shell/auth/settings edits are outside this work.
+- **Behavior / boundaries:** labelled four-requirement examples use the existing
+  local-app plus loopback-Supabase gate; production remains empty unless a real
+  product or draft supplies input. Save draft → review → explicit publish and
+  private saved-item image handling remain intact. JPEG/PNG/WebP only, two per
+  item, 5 MB each; no PDF or upload before the first save.
+- **Evidence:** `.impeccable/review/request-desktop.png`,
+  `.impeccable/review/request-mobile-top.png` and
+  `.impeccable/review/request-mobile-fields.png` are the desktop and corrected
+  mobile viewport captures. Earlier malformed long mobile capture is excluded.
+- **Validation:** TypeScript, focused ESLint and six composer tests pass. Reviewer scored corrected mobile evidence and saved-draft upload guidance resolved. English desktop and dark theme also checked in browser; Arabic/light restored. Summary-to-field focus verified in browser; mobile document width380 within viewport390. Documenter wrote scoped docs before hitting its usage limit; parent reviewed and finished the documentation.
+- **Runtime / release:** local dev session `58754`, port `3350`, as reported by
+  parent. No hosted data/schema, deployment or PR changes; no commit in this pass.
+- **Related files:** `DESIGN.md`, `UI-UX/UI_UX_SYSTEM_GUIDE.md`,
+  `design/COMPONENT_INVENTORY.md`, `design/CHANGELOG.md`,
+  `docs/product/engineer-account.md`; implementation is
+  `frontend/src/features/engineer/request-composer.tsx`, its CSS and
+  `frontend/src/app/home/engineer/requests/new/page.tsx`.
+
+## 2026-10-24 — Public portfolio fidelity, actual tabs and readable links
+
+User rejected the sparse initial result, approved clearly labelled local sample content, then requested isolated tab panels and account-type/username URLs. Rebuilt the public portfolio around the supplied light/dark references, generated service photography, preserved production public projections, and added a four-condition local fixture guard. No real account fields were changed. Contact/sample favorite actions are illustrative; no messages or quotes are sent.
+
+Implemented `/p/{persona}/{username}` for already-published professional personas; UUID links redirect after a publication-guarded lookup, wrong persona and unavailable handles return not found. New additive migration 20261024100000 applied only to dedicated local `supabase_db_aladdin_engineer`; 13 new rollback pgTAP assertions pass plus 40 existing public-profile assertions. No hosted schema/data change, push, merge or deployment.
+
+Validation: TypeScript and focused ESLint pass; 39 component/query/media/fixture tests pass. Browser verified canonical URL, selected-only Projects/Services/Contact panels, local contact dialog naming and no-send wording, Arabic light/dark desktop, mobile rail and compact action row. Reviewer passed the public-portfolio revision and route boundary scope, not the entire application. Desktop screenshots at D:/projects/portfolio-revision-light.png and dark.png; mobile and final action-row proof saved separately. Concurrent auth/settings changes remain untouched.
+
+Remaining: production profile-directed messaging/quote integration, hosted migration rollout and PR review. Profiles without a username retain their legacy link until an owner supplies one; consumers and business-only accounts are not newly made public.
+
+## 2026-10-22 — Profile portrait and verification revision
+
+Engineer settings reference composition added at `/home/settings`, scoped to
+engineers. Reuses identity save actions, availability, language/theme and sign-out.
+Unsupported security/preferences/destructive operations are labelled unavailable.
+Browser checked light/dark and 390px; restored light/default viewport. TypeScript,
+focused lint and 14 existing personal settings tests passed. Static reviewer
+findings on sign-out scope copy and phone recovery links corrected.
+
+Runtime recovery: reproduced the public profile's worker exception in the
+browser, confirmed a reload still failed, and restarted only this project's
+port-3350 Next.js process. Direct load and navigation via "View public profile"
+then both rendered successfully. No code/data changes. Screenshot evidence:
+`D:/projects/engineer-public-profile-recovered.png`. Worker exit root cause was
+not established; recovery verified in the live browser.
+
+Follow-up: replaced profile anchor navigation with accessible tabs that render
+only the selected section. Overview retains about/status/statistics/services;
+projects, showrooms, craftspeople, teams and reviews each have their own panel.
+TypeScript and focused lint pass; added interaction and RTL keyboard tests.
+
+Owner follow-up: English now mirrors Arabic, placing the portrait on the left
+and actions on the right. Scoped LTR CSS overrides preserve Arabic placement.
+
+Moved the profile portrait/identity to the right and actions to the left across
+locales. Verified accounts now show a blue filled check seal beside the name and
+in the verification panel; other account statuses remain unchanged. Owner
+explicitly requested blue as a palette exception. Browser visual check remains
+outstanding due to the previously reported browser access restriction.
+
+## 2026-10-21 — Reference-led engineer profile page
+
+Implemented the supplied profile composition at `/home/profile`: architecture
+cover, overlapping portrait, section navigation and paired about/status,
+projects/services, showrooms/craftspeople, teams/reviews sections. Reuses the
+existing account reads and editor/collection routes. Local-only illustrative
+content fills empty sections; its notice includes fictional profile details and
+portraits. Actual name, verification and quick statistics remain factual.
+
+Validation: TypeScript and focused ESLint pass. Static independent review found
+identity direction, contradictory sample counts and incomplete sample disclosure;
+all three were addressed. Browser access was previously security-blocked; visual
+desktop/mobile matching remains unverified. No hosted data or schema changes.
+Existing unrelated shell edits preserved. Full-stack phase remains paused.
+
+## 2026-10-20 — Apply owner homepage review
+
+**Second visual revision:** Owner explicitly authorized relaxing prior layout
+constraints except palette and requested populated data. Added guarded local
+sample cards (four showrooms, four projects, four professionals), two fictional
+ImageGen contact sheets, left sidebar, sidebar CTA, denser hero/cards and removal
+of stacked bottom paddings across the engineer shell. Samples are not inserted
+into any database and are not displayed with hosted Supabase. Favorite toggles
+on those samples are temporary UI state.
+
+**Independent review:** Confirmed local/loopback guard and correct personal
+header routes. Fixed its two findings: misleading missing-location header and
+unconditional LTR reversal. Original showroom defaults preserved. Full-stack
+integration remains paused; no production deployment or migration application.
+
+**Validation:** Typecheck exited 0 after fixes; lint exited 0 with seven
+pre-existing warnings. Browser confirmed populated Arabic homepage and compact
+page ending, with expanded and collapsed sidebar states. Screenshot saved
+outside the repository as `D:/projects/engineer-home-reference-review.png`.
+Mobile viewport and English/dark screenshots have not been captured; no claim
+of complete cross-device release validation.
+
+**Request:** Match the supplied Aladdin composition, put the profile completion
+strip at the top using the Wellfound reference, remove product and guidance
+sections, and use the showroom search header.
+
+**Implementation:** Reused ShowroomTopbar with optional personal destinations
+and a real personal search slot. Built a compact segmented completion strip,
+account card inside the architectural hero, five shortcuts, and reordered
+discovery sections. Removed the unused dashboard catalog fetch. Generated a
+decorative living-room hero with ImageGen; WebP is 260 KB and provenance is
+stored alongside it. No fabricated people, reviews or showroom photos.
+
+**Scope:** Frontend only; full-stack phase remains paused. Arabic desktop browser
+inspection confirmed the new hierarchy and removed sections. Shared showroom
+defaults remain unchanged. Typecheck/lint results recorded after completion.
+
+## 2026-10-20 — Resume engineer account audit and frontend phase
+
+**Purpose / decision:** Recover work after a session limit. The owner requested
+frontend completion and review before resuming full-stack integration. Preserve
+the existing branch, production paths, and isolated runtime.
+
+**Scope:** Dashboard, profile, quotation composer/list/detail, showroom/product/
+professional discovery, inspiration, private team lists and saved records.
+Four-colour semantic theme follows the supplied Arabic references. Current pass
+adds category/status navigation, contextual empty states, profile team summaries,
+architectural request banner and wrapping/scroll fixes.
+
+**Earlier validation recovered:** Typecheck passed; lint had zero errors and
+seven existing warnings; 45 focused unit/component tests passed; engineer pgTAP
+and the existing 188 shared purchase-request assertions passed locally. Local
+browser saved a draft successfully. No hosted database or deployment change.
+
+**Consequences / unfinished work:** Full-stack work is paused, not complete.
+Responsive/English/dark visual checks, production build, final schema replay and
+end-to-end response flow remain before a production-ready PR. Missing real
+photos/reviews are represented honestly rather than fabricated. This checkpoint
+must not be described as release-ready.
+
+**Related:** [Feature scope](../product/engineer-account.md),
+[runtime](RUNTIME_STATE.md). Subsequent validation is recorded below before commit.
+
+**Resumed validation:** `pnpm --filter @aladdin/frontend typecheck` exited 0;
+`lint` exited 0 with the same seven existing warnings. Five focused Vitest files
+passed (45 tests). Image layout warnings in the DOM-only composer test are not
+visual browser assertions. Browser inspected Arabic dashboard, profile, saved
+product filter and new request composer on port 3350. No mobile viewport or
+English/dark parity claim is made by this checkpoint.
+
 ## 2026-11-26 - Backup console controls, phase 1 of 4: Production switch, schedule save without password, paged history (not applied or deployed)
 
 - Scope: branch `feat/backup-console-controls`. Migration `20261129130001` (expand only; first numbered `20261126130001`, renumbered on 2026-11-29 after `main` gained newer migrations): `admin_backup_runs` (20 per page, kind and status filters), `admin_backup_set_production`, `admin_backup_save_schedule`; the older functions are unchanged, so the deployed console keeps working until the new one ships. Frontend: a Production On/Off switch that asks only when turning off; schedule saving without password, phrase or reason, asking first only when it would stop or pause something; history read one page at a time, no longer reconciling GitHub on page load.
@@ -122,7 +654,6 @@
 - Scope: branch `fix/rls-test-aggregate-order-20261126`. `100_client_role_privileges_test.sql` assertion 3 used `string_agg(..., ',' order by 1)`; inside an aggregate `1` is a constant, so the order followed the catalog scan. It failed once in CI on a branch that changes no SQL, with the two expected grants reversed. It now sorts by schema, table and privilege.
 - Validation: the old clause keeps input order for either input on local Postgres; the fixed file 6/6 inside a rolled-back transaction.
 - Not changed: `tests/a2/phone_identity_a2_local.test.mjs` has the same clause in a local-only script where the list is only printed.
-
 
 ## 2026-11-25 - Marketplace plan PR 15: returns and exchanges (draft PR, not applied anywhere hosted)
 
@@ -7477,6 +8008,24 @@ Per instruction: no full E2E, no pgTAP, no Lighthouse, no persona matrix.
 Standards: CTA contrast and stale shared-module documentation corrected. Spec: quotation accepted transitions now enforce seller eligibility; RFQ remains open on denial and rejection allowed, verified by3newpgTAP assertions. Sequential taskDB119/119; focusedauth114/114. Direct business contact RPC country metadata validation remains missing, confirmed by rolled-back synthetic diagnostic; added as second merge blocker alongside native quota. No hosted writes. Reviewed build/renderedcontrast/screenshots checked before final push.
 
 Final packaging: implementation05c4eec8 and reviewfix4ae03891 pushed; [PR84](https://github.com/hmohamed080/aladdin/pull/84) verified OPEN/DRAFT targeting main. Additional journey rerun aborted due stalled Docker, not counted as pass; final non-mutating contrast/layout2/2passed and typecheckpassed. Preview3341HTTP200, localAPI63321; original14hashesunchanged. External untracked frontend/e2e/auth-captcha.spec.ts appeared and remains excluded/preserved. No merge/deployment/worktree cleanup. Native quota and direct contact metadata remain merge blockers.
+## 2026-10-21 — Harden engineer quotation composer
+
+User invoked Impeccable harden on the new-request route. Added shared-parser
+quantity validation with accessible field help and focus, guarded repeated saves,
+disabled fields during pending operations, protected the final item from removal,
+wrapped long summary content, and focused save errors without clearing input.
+Five focused composer tests pass, including invalid quantity boundaries, Arabic
+decimal input, duplicate submission, failure retention and publication confirmation.
+TypeScript passes. Browser access was refused by URL security policy, so no new
+visual/mobile verification is claimed. Existing uncommitted shell/navigation work
+was preserved. Full-stack work remains paused; no data published or deployed.
+
+
+## 2026-10-22 — Public engineer portfolio reference
+
+Public engineer profiles now use a standalone responsive portfolio with light/dark palette, architectural hero, published-work statistics, projects, specialties, services, reviews and clean-link sharing. Empty public sections are omitted. Identity placement follows language direction. No private owner fixtures, contact details, avatars or fabricated achievements are imported; direct profile chat/quotation controls await a supported destination model.
+
+Validated TypeScript, focused lint, 29 component/query/media tests and 196 rollback-based local pgTAP tests (public professional fields, portfolio/certificates, reviews). Browser verified English/light, Arabic/dark, mobile and copy-link success. Existing public projections, publication checks, media proxy and no-store boundaries retained. No hosted schema/data changes or deployment. Other concurrent settings/auth changes remain untouched.
 
 ### Cloudflare migration, PR #97 — 2026-10-22
 Merged five audit branches (cost, R2/DNS/credentials/cutover, video on Containers, security, Redis) into `claude/cloudflare-workers-2ibvgs`, fixed stale E2E specs and classified the 51 shared Node/Workers failures. Validated: frontend typecheck, lint (0 errors), targeted unit suites, `cf:build` + `wrangler deploy --dry-run`; backend pytest and ruff. Unfinished: everything hosted (preview unreachable on a workers.dev certificate), Sign In CAPTCHA decision, 17 Showroom RC2 spec drifts for product review. See [status report](cloudflare-migration-status-2026-10-22.md).
@@ -8212,12 +8761,50 @@ Stacked on PR #233 (and #232 for the plan document); see [`PRODUCTION_CATCHUP_PL
 - The owner signed in for each role; notification and timer facts were read from the database, read-only.
 - Open: F29 (needs a return that reaches the admin), new F31 (unlabeled tracking number in the shipping notification) and F32 (one-press showroom approval, owner decision), F30.
 
+## 2026-11-28 - Engineer account ported onto main and registration opened (local commit; not pushed or deployed)
+- Owner asked to port the whole account. Branch `feat/engineer-account-port-20261128` merges `main` (through #294, `98f60d52`) into `feature/engineer-account` `da4367de` (the original branch is unchanged). Migrations are `20261128130001`-`20261128130007`: #293 took `20261128090001` and #294 added `20261128120001` while the port was in progress.
+- Owner decisions: no date of birth anywhere (the date picker and birth-date storage were not ported; gender stays); uploads go to R2 only with Admin-controlled size limits (the request composer now uses the shared upload grant path); Engineer registration open (also opens the Engineering Office application).
+- Fixed during the port: direct writes could skip the 50-period cap on unavailable periods; a client could spoof the forwarded IP; `20261128130004` had its own transaction, which the permission gate refuses; the two material-request pages sat outside the `(workspace)` layout; the branch had removed the country flags from the shared phone picker; test 100 compared an unordered list (`order by 1` inside `string_agg`), now ordered.
+- `20261128130005` carries a migration-policy review marker: promote the app immediately after applying it.
+- Checks (local): CI's atomic upgrade permission gate with the pinned CLI, pgTAP, script tests, migration policy, doc links, typecheck, lint (0 errors), full vitest and production build. The first full vitest run had 8 failures (port defects, outdated expectations, one timeout under load); after the fixes the full suite passed. `db lint` has one error, in `marketplace_checkout_place`, which this branch does not change. No browser tests (recorded owner preference); no Playwright or Cloudflare bundle build.
+- Open: push, pull request, hosted migration apply and deploy each need owner approval. Hosted R2 state was not checked.
+
+## 2026-11-28 - Engineer PR #296: three review findings fixed
+- Email change keeps two-address confirmation (`double_confirm_changes = true`, as on `main`): the branch had turned it off, leaving only the app's password check, which does not cover a direct call to Auth. The flow now takes both codes and reports success only once Auth holds the new email. Verified on a throwaway local stack, both code orders; the new address's code alone returns no error and leaves the email unchanged.
+- Settings save bar clears only when a form announces a successful save; the gender choice is no longer reset on submit.
+- Unavailable periods: the UI no longer claims they hide opportunities; job discovery does not read them (filtering is an open owner decision).
+- Open before release: confirm on the hosted project that secure email change is on and that the email-change template carries `{{ .Token }}` (not checked).
+
+## 2026-11-28 - Engineer PR #296: two failed e2e checks
+- Real defect from the port: the middleware set the device cookie on every response. Next treats that as a cookie mutation by the Server Action being served and re-renders the page; in business setup the finished basics step then vanished and the branch step was skipped. Device cookies are now written on page loads only, when something changed.
+- Outdated expectations: the sign-up list (Engineer is open) and the seeded Engineer's home (Engineer dashboard, no "Welcome" heading). Unit tests, typecheck and lint ran locally; the e2e suites run in CI only.
+
+## 2026-11-28 - Hosted email-change template set on Acceptance and Production
+- Owner asked for it. This closes the "confirm on the hosted project" item above: secure email change was already on; both templates were link-only and now carry the code. Details in `RUNTIME_STATE.md`.
+- Later, on the owner's request: the "Email address changed" notification was turned on for both projects with the repository subject and body.
+- Open: send a real two-address email change after the release (also checks the notice reaches the old address). The owner asked for an easier flow (code to the new address only); secure email change stays on, and nothing was built for that.
+
+## 2026-11-28 - Engineer PR #296: main (#298) merged, Engineer migrations renumbered
+- `main` added `20261128150001`, later than the Engineer migrations. They are now `20261128160001`-`20261128160007` (earlier entries use the old `13000N` numbers). Contracts `160001`-`160006` are rebuilt on `main`'s `150001` contract; no function is defined by both sides.
+
+## 2026-11-28 - Engineer PR #296: email change rebuilt (owner-approved flow)
+- Found in an audit: the password re-check used `signInWithPassword` without a CAPTCHA token (reproduced locally with CAPTCHA on: `captcha_failed`). Earlier review passes missed it.
+- Built the owner's flow: `account_password_confirm` (`email.change`), a guard trigger on `auth.users.email_change` (`20261128160008`, pgTAP 434), one code to the new address. Local GoTrue with secure email change off had moved an account with a session token alone before the guard.
+- Open: the release order in `RUNTIME_STATE.md` (hosted template and secure email change); no self-service reversal; Google/Facebook-only accounts cannot change email.
+
 ## 2026-11-29 - Production snapshot pinned for prod-marketplace-orders
 
 - Task: pin the owner's restore-tested Production snapshot `aladdin-production-20261129T075658Z` (backup 46240248949, restore 46241334449 PASS, 246 migrations, 213 tables / 33617 rows).
 - Verified: Production backup ledger and history read-only; both run logs. Gate and plan tests updated.
 - Hosted changes by this session: none.
 - Unfinished: preflight, owner GO, apply; frontend flags PR; Production timers Worker; D5, D9.
+
+## 2026-11-29 - Engineer PR #296: email change takes a code from each address
+
+- Task: owner decided #296 ships with two codes. Server action, screen, page text, `config.toml`, the template, the migration header comment, and a loopback-only real-Auth check (`scripts/verify-email-change-two-codes.mjs`).
+- Verified locally: the check failed with secure email change off and passed with it on (both orders); pgTAP 207 files / 10310 tests PASS after a database reset. The permission gate refuses this local container name, so it is left to CI. No browser test (owner's manual test).
+- Hosted changes by this session for this task: none.
+- Unfinished: send-limit measurement and decision (release gate), hosted template comparison, Engineer hosted apply plan, owner manual test.
 
 ## 2026-11-29 - Production at 267, timers Worker running, Marketplace flags prepared
 
@@ -8234,6 +8821,11 @@ Stacked on PR #233 (and #232 for the plan document); see [`PRODUCTION_CATCHUP_PL
 - Owner also deleted the 4 file-less certificate rows (guarded SQL, owner-run); verified 0 rows.
 - Unfinished: the 3 certificate owners re-upload (first R2 certificate upload on Production still unproven).
 
+## 2026-11-29 - Engineer PR #296: email-change database trigger removed
+
+- Task: owner decision after local measurement. `20261128160008` (renamed `_email_change_receipt`) now only adds the `email.change` password receipt; the trigger on `auth.users.email_change` and its function are gone, and the permission contract lists the same functions as `20261128160006`. pgTAP 434 and the real-Auth check were rewritten and seen failing with the trigger installed first. Supersedes the guard described in the 2026-11-28 entry.
+- Read-only: both hosted projects at 267, `20261128160008` on neither. No hosted change.
+- Unfinished: owner decision on the email sending limit (release gate), hosted template comparison, Engineer hosted apply plan, owner manual test.
 ## 2026-11-29 - Product page names what delivery setup is missing
 
 - Production: a seller with priced areas and pickup saw "Set a priced delivery area, or enable pickup"; the database reported `preparation_days_missing` and `delivery_area_duration_missing`.
@@ -8251,6 +8843,10 @@ Stacked on PR #233 (and #232 for the plan document); see [`PRODUCTION_CATCHUP_PL
 - Fixed in the action and the owner panel. No migration, limit or copy change.
 - Not fixed here: large files failing to confirm (cause not established, see the `media.verify_failed` logging change) and the product questions raised with the owner (progress bar, delete confirmation, HEIC, size limit).
 
+## 2026-11-29 - Engineer PR #296: main (#300) merged, Engineer migrations renumbered again
+- `main` added `20261129090001`, later than the Engineer migrations. They are now `20261129160001`-`20261129160008` (same last six digits; earlier entries use the `20261128` numbers, now listed in `retired-versions.json`). Contracts `160001`-`160006` and `160008` each gain `main`'s one new function; no object is defined by both sides, and the constraint `090001` extends is not touched here.
+- Verified locally: upgrade permission gate (every migration after the baseline applied atomically), gate self-test, fresh reset with 1110 contracts, pgTAP 207 files / 10313 tests, script tests 548 pass 2 skipped.
+- Hosted changes by this session: none. Read-only on 2026-11-29: Acceptance and Production each at 267, no Engineer migration on either.
 ## 2026-11-29 - Production Marketplace released at 100%
 
 - Owner ran the promotion of `09d37006` (0% -> 100%) at 12:26:51Z after the seller and buyer checks on the 0% version; this session verified read-only (pages, anonymous API smoke, logs, database counts) and deployed nothing.
@@ -8264,6 +8860,24 @@ Stacked on PR #233 (and #232 for the plan document); see [`PRODUCTION_CATCHUP_PL
 - Cause: the test waited for the quote to be requested, but the delivery block renders only after the quote resolves. The component is correct; the test now waits for the rendered line.
 - Evidence: with the quote delayed 100 ms the old test fails with the CI error and the fixed one passes; 49 consecutive runs of the file passed locally.
 
+
+## 2026-11-29 - Engineer PR #296: email code confirmation bound to the pending address; rollback plan
+- Task (owner, 2026-11-29): one email-change confirmation fix before release, and a written rollback plan before merge.
+- The confirm step now accepts the form's address only when it is the one Auth reports as pending (`new_email`); anything else returns to the first step without a code check.
+- Added `docs/operations/ENGINEER_RELEASE_ROLLBACK_PLAN_20261129.md`. Its two restore files are not written yet, and nothing in it is rehearsed on a hosted project.
+- Verified: the four new unit cases failed before the change; email-change tests 38/38; typecheck; eslint on the changed files; real local Auth check 36/36, including the pending address before and after the first code. No browser test (owner's manual test). Hosted changes: none.
+- Unfinished before release: restore files, Engineer hosted apply plan, hosted email template comparison, email sending protection (design and local measurement), owner manual test.
+
+## 2026-11-29 - Engineer PR #296: main (#284, #308) merged, contracts extended
+- `main` added `20261129130001` (three Admin backup functions). It is older than the Engineer migrations, so nothing was renumbered; contracts `160001`-`160006` and `160008` each gain those three functions, copied from the reviewed `130001` contract. No object is defined by both sides.
+- Hosted changes by this session: none.
+
+## 2026-11-30 - Engineer PR #296: migrations renumbered after main's #310
+
+- `main` added `20261129170001`, newer than the Engineer migrations, so `migration-policy` failed. They are now `20261130150001`-`20261130150008` (same last digit; earlier entries use the old `16000N` numbers). `retired-versions.json` maps the old numbers; no migration SQL changed.
+- `20261129170001` changes no function permission, so the contracts only moved with their migrations. It patches the exchange-fulfilment function and the notification event list, neither of which an Engineer migration redefines.
+- Read-only on Acceptance and Production before renaming: each at 269, latest `20261129130001`, no Engineer migration. No hosted change.
+
 ## 2026-11-30 - Return decision fixes F30, F32-F34, F41, F42
 
 - Migration `20261130090001`: return notices take `{request_kind}`; admin decision headings name exchanges; six admin ready messages and two preset actions; the showroom is neither offered nor allowed a complaint on its own rejection. No new table, column, function or grant.
@@ -8271,9 +8885,420 @@ Stacked on PR #233 (and #232 for the plan document); see [`PRODUCTION_CATCHUP_PL
 - Local evidence: database suite 203 files / 10306 tests passed on a scratch project; frontend 5642 passed, 54 skipped, one image-variant test timed out in the full run and passed alone; typecheck, lint (0 errors), script tests, migration policy and doc links passed.
 - Not done: browser view of the new panels, Acceptance plan, apply, deploy and retest.
 
+## 2026-11-30 - Engineer PR #296: main (#313, #314) merged
+- `main` added `20261130090001` (return decision notes). It is older than the Engineer migrations, so nothing was renumbered; it adds no function and no grant, so no contract changed. It patches marketplace return and preset functions that no Engineer migration redefines.
+- No hosted change.
+
 ## 2026-11-30 - Acceptance plan marketplace-return-notes (270 -> 271)
 
 - Gate entry, both Acceptance scripts, read-only smoke with tests, scratch proof and pinned forward-fix. Nothing applied.
 - Local evidence: scratch proof OK (7 objects, 4 refusals); hosted-db script tests 498 passed; other script tests 126 passed, 2 skipped.
 - Correction: the PR #314 description says five functions are patched; the migration patches six.
 - Review finding on PR #315 fixed: the forward-fix also refuses when an audit event names the new actions (a message moved to an older action). Scratch proof: the new case failed on the old file and passes now (standalone database container; Docker had no free network for the full local stack).
+
+## 2026-12-01 - Change Proposal: hero, audience pages, marketplace home, content layer
+
+- Added: five-panel accordion hero, five audience cards, `/for/*` audience pages with account-type-preselecting sign-up, marketplace home sections above the catalog, validated site-content schemas + publishing workflow (`lib/site-content`), supporting colour and spacing tokens. Details, blockers and open decisions: `docs/frontend/change-proposal-implementation.md`.
+- Not done: admin page-builder UI, media library, DB tables (need migration + RBAC + generated types); eight-account model (conflicts with the nine-account canon, product decision); best sellers, newsletter, flash-deal discounts (no backend data).
+- Gotcha: run Vitest from PowerShell. Under Git Bash the `*.test.tsx` happy-dom glob stops matching and ~185 files fail with "document is not defined".
+
+## 2026-12-02 - PR preview slots (repository work only, not enabled, nothing deployed)
+
+- Added: `.github/workflows/preview-slot-build.yml` (untrusted, no secrets), `.github/workflows/preview-slot-deploy.yml` (trusted `workflow_run`, Environment approval, off unless `PREVIEW_SLOTS_ENABLED=true`), `scripts/preview-slots.mjs` and `scripts/preview-slots.test.mjs` (24 tests, in the existing `node --test scripts/*.test.mjs` step), `docs/operations/PREVIEW_SLOTS.md`.
+- Decisions: five fixed slots `slot-1..5` on `aladdin-frontend-preview` via preview aliases; manual `preview-slot-N` labels; test data namespaced `p<PR>-`; PRs touching `supabase/**`, `backend/**`, `edge/**` get no slot; no automatic DB cleanup; Production workflow, config and secrets untouched; no Cloudflare Git integration.
+- Not done / unverified: no Worker version was uploaded and no alias moved, so `versions upload --no-bundle --assets --preview-alias` with this app's bundle is UNVERIFIED. The Worker-scoped Cloudflare token (Editor on `aladdin-frontend-preview`) is not created or tested; Access, Turnstile, Supabase redirect URLs and Resend are unchanged. Manual steps are listed in the runbook.
+
+## 2026-12-05 - Engineer PR #296: main (through #328) merged
+- `main` added no migration, so no renumber and no contract change.
+- `main` removed `landing-preview/landing-audience.tsx` and `landing-v2/landing-v2-audience.tsx` as unused; this branch had only flipped Engineer to open in them, so the deletion is kept.
+- No hosted change.
+
+## 2026-12-05 - Removed the unfiltered catalog route `/market?view=all`
+
+- Why: owner request. Removed the `view` catalog parameter and every link to it (footer "All products", home "See all" on recently viewed and new arrivals, the default "All products" shortcut and its icon id). Sample campaign links now go to the offers banner or a category page. The old URL shows the Marketplace home.
+- Consequence: there is no page listing all published products; they are reached by search, category pages and the home rows.
+- Added `docs/frontend/marketplace-demo-data.md`: what on `/market` is sample content.
+- Not removed: the hero and pill-bar branch of `LiveCatalog` (`bare=false`) has no caller; it predates this change.
+
+## 2026-12-05 - Gated Production plan prod-admin-users-location (271 -> 272)
+
+- On the owner's request to bring Production to what Acceptance has, without sample or test data: gate entry, apply and preflight wiring, pinned forward-fix, plan tests and [runbook](ADMIN_USERS_LOCATION_PRODUCTION_PLAN_20261205.md). No migration or application code changed.
+- Local evidence: script tests passed (the three files that need frontend dependencies were run from a checkout that has them); doc links passed.
+- Not done: scratch-database proof, preflight, apply, frontend upload and promotion.
+
+## 2026-12-05 - Test products on Acceptance through the real seller flow
+
+- On the owner's request to see the full picture with real products instead of sample ones: 11 products (`TEST-*` codes) bulk-imported as drafts into one approved Acceptance test seller, one image each uploaded on the preview, images approved in Admin product review, all 11 published.
+- Evidence: database shows the 11 published; on the preview a search lists all 11, one product page opened, and the home row "وصل حديثًا" shows them. Acceptance only; Production untouched.
+- Note: the unfiltered `/market` campaigns and `?type=` pages on the preview still use sample content. Not checked locally in this step (local has no R2 keys, so product images would not load).
+- Observed, not investigated: on the seller product list, the "published" message covers the next row's publish button and a click there did nothing.
+- Branch `feat/market-real-content` (removal of the sample content mode, reverted at the owner's request) is not pushed.
+
+## 2026-12-05 - Admin-managed Marketplace home (site content, first slice)
+
+- Owner approved phases 1 and 2 with the current colours, no code editor and direct publishing.
+- Built: migration `20261206090001` (pages, immutable versions, events, `site_content.view` / `.manage`), pgTAP `460`, the Marketplace home reading the published page, `/admin/site-content` (start from the current design, edit texts, links, image paths and dates, hide sections, draft preview at `/market?draft=1` in desktop and mobile widths, publish, restore, return to the built-in design, export and import a design file). Nothing is published by the migration, so no page changes.
+- Evidence: frontend typecheck passed; full frontend tests passed except four in this change that were then fixed and rerun; localhost `/market` looked as before with the migration not applied.
+- Not verified: pgTAP (CI only, no local database); the Admin screens in a browser (the migration is not applied to Acceptance).
+- Not built: editing the landing and audience pages, media uploads, section reordering, new pages. Marketplace categories, hover menus and sample category pages are still code.
+- Pending: a gated Acceptance apply plan for `20261206090001`.
+
+## 2026-12-05 - Site content applied to Acceptance
+
+- Fixed on PR #345: added the permission contract `20261206090001`; content images are limited to the folders `next/image` serves; "Add item" works on an emptied list. All PR checks passed, including the database tests.
+- Applied `20261206090001` to Acceptance (details in RUNTIME_STATE.md).
+- Evidence: the public read answers through the API with null; localhost `/market` shows the built-in design.
+- Not verified: the Admin editor in a browser (needs the owner's admin sign-in). Nothing is published.
+
+## 2026-12-05 - Site content editor tried on the branch preview
+
+- With the owner's approval, signed in as the Acceptance Super Admin test account on the Workers Builds branch preview of PR #345.
+- Passed: start a draft from the current design, edit the Arabic deals-bar text, save, draft preview at desktop and mobile widths showed the edit, public `/market` did not, the draft survived a reload, discard with a reason.
+- Left on Acceptance: no draft, no published version, one `discard` event.
+- Not tried: publish, restore, unpublish, hiding a section, image fields, export and import.
+
+## 2026-12-05 - Page builder, phase 1 (Marketplace home)
+
+- The owner asked for a WordPress/Shopify-style drag-and-drop builder with detailed control and approved phase 1.
+- Built on `feat/page-builder` (stacked on PR #345): section list with drag and drop and arrows, show, hide, copy, delete, add, undo and redo; live preview at desktop, tablet and mobile widths where a click picks a section; content and design tabs. No migration. Content shape in `docs/database/site-content.md`.
+- Behaviour change inside the unreleased editor: a newly added section is now shown, not hidden; visitors still see it only after publish.
+- Evidence: typecheck clean, lint 0 errors, 5727 tests passed (54 skipped). Tried locally through a temporary page without sign-in (removed): click to select, drag reorder, design changes, copy, mobile width. Localhost `/market` unchanged and `?builder=1` does nothing for a signed-out visitor.
+- Not verified: the builder behind the real Admin sign-in, saving and publishing from it, real pointer drag (drag events were dispatched by script), light/dark Admin theme.
+- Pending: landing and audience pages in the builder; later phases (pages and media, components and templates, global styles, animations, review and publish).
+
+## 2026-12-06 - Page builder, phase 2 (pages list and media library)
+
+- The owner approved phase 2. `/admin/site-content` is now the list of the seven public pages with their status; the Marketplace home editor moved to `/admin/site-content/marketplace-home`. `/admin/site-content/media` is a searchable library of the bundled pictures, also offered by every image field of the builder. No migration.
+- Checked on the branch preview with the Acceptance admin test account (draft only, nothing published): colour change and undo, tablet and mobile widths, the light theme, section move by arrows and by drag events dispatched in the page. A real pointer drag still could not be driven from the browser tool.
+- Not done: picture upload (needs a storage bucket and migration, its own approval), the landing and audience pages in the builder.
+
+## 2026-12-06 - Page builder, phase 3 and the landing and audience pages
+
+- Phase 3 (PR 349): six ready-made sections and four page layouts in the Marketplace builder; no migration.
+- Landing and audience pages (this branch): `/`, `/for/<audience>` read the published or draft page and fall back to the built-in content; `/admin/site-content/landing` and `/admin/site-content/<audience>` edit them as forms. The stored text is Arabic; the English landing keeps its built-in copy. No migration.
+- CI ran by hand (workflow_dispatch) on the pages-and-media branch because stacked PRs do not target `main`.
+- Not done: live frame for these pages, English text per page, saved components, picture upload.
+
+## 2026-12-05 - Engineer PR #296: main (through #341) merged, migrations renumbered
+- `main` added `20261205090001`, so the Engineer migrations are now `20261205150001`-`150008` (never applied anywhere); contracts and retired-versions follow.
+- Followed #329's feature folder grouping in the conflicting and Engineer files.
+- No hosted change.
+
+## 2026-12-05 - Engineer release: restore files written
+- Added the two forward-fix files the rollback plan names, with static checks. Not run against any database; no hosted change.
+- Owner decisions the same day: no email provider plan or hosted email limit change for this release; admin control of email limits (editable when the plan is upgraded) comes after PR #296.
+
+## 2026-12-05 - Engineer Acceptance apply plan drafted
+- [Draft plan](ENGINEER_ACCEPTANCE_PLAN_20261205.md), 272 -> 280. Read only on Acceptance: 272 / `20261205090001`.
+- Blocked on: a place to measure and rehearse without local Docker, the gate entry and smoke, the merge, and a restore-verified snapshot. Nothing applied.
+
+## 2026-12-05 - Engineer measurement and forward-fix rehearsal moved to GitHub
+- Owner decision: no local Docker. Added a temporary workflow and scratch-proof script; locally only syntax-checked, first real run is on the PR.
+
+## 2026-12-05 - Engineer proof result and review of the six changed functions
+- `engineer-apply-proof` passed on `ec389431`. Code reading found no incompatibility with `main`'s callers; recorded in the draft plan. No hosted change.
+
+## 2026-12-05 - Engineer Acceptance apply tooling written
+- Added the `engineer-account` gate plan, read-only smoke (SQL and judge), preflight/apply wiring and a static test. Script tests 710 passed, 3 skipped.
+- Not run against any database. No hosted change. Next: commit/push and merge decisions are the owner's; then a restore-verified snapshot.
+
+## 2026-12-06 - Engineer Acceptance plan flagged out of order; snapshot pinned
+- Acceptance holds `20261206090001` (`site_content`, PR #345). Renumbering the Engineer migrations (PR #348, closed) is refused by `migration-policy`. Added a reviewed `outOfOrder` plan flag (`--include-all` only for `engineer-account`) and `migration-history-guard --allow-out-of-order`. Plan is now 273 -> 281.
+- Pinned the restore-tested snapshot `aladdin-acceptance-20261206T015522Z` (backup run 47595482788, restore run 47630420021: PASS). No hosted change. Blockers: PR #345 merge, then regenerate the permission contract chain.
+
+## 2026-12-06 - PR #345 merged; Engineer plan contracts fixed
+- PR #345 (`site_content`) was merged with `main` (both conflicts resolved, its contract rebuilt on top of the Engineer contract; CI clean replay passed) and merged as `0f3ee655`. The `engineer-account` plan now checks `20261206090001` after the apply and a reviewed pre-state file before it (`verify-permissions-readonly` accepts a contract path). Nothing applied.
+
+## 2026-12-06 - Gate plans for the site-media migration (PR #353)
+- Added `site-media` (Acceptance, 281 -> 282, in order, after `engineer-account`) and `prod-site-content-media` (Production, 280 -> 282, plain push of `20261206090001` + `20261206120001`, after the Engineer migrations) to `acceptance-gate.mjs`, with preflight/apply allowlists, the pinned forward-fix `forward-fix/site-media-remove.sql` and `site-media-plan.test.mjs`. `engineer-account` is unchanged.
+- `changed` was measured by CI (`site-media-apply-proof`, run 47660968570, 36 and 99 objects); the same run rehearsed the forward-fix (refuses with a row, restores the `20261206090001` catalog exactly). Script tests 577 passed.
+- Not applied anywhere; no bucket, secret or Worker touched. Blockers: `engineer-account` on Acceptance, a Production plan for the Engineer migrations, fresh restore-verified snapshots (Acceptance >= 281, Production >= 280; none pinned). Remove the temporary workflow after the release.
+
+## 2026-12-06 - Acceptance order corrected: one plan `engineer-site-media`
+- The owner's real `acceptance-preflight.sh engineer-account` (Acceptance 273 / `20261206090001`) was REFUSED: nine migrations are pending (the eight Engineer ones plus `20261206120001`, which is on `main`), and the plan wants exactly eight, all older than the latest applied. The order "`engineer-account`, then `site-media`" written in PR #353 could never run; its tests only covered the state after `20261206120001` is applied. Nothing was written to Acceptance (the preflight is read-only).
+- Added the plan `engineer-site-media` (273 -> 282, one `--include-all` push; `inOrderTail` lets the gate accept `20261206120001` as the one pending version newer than the latest applied), made the Engineer smoke plan-aware, wired preflight/apply, corrected the plan document. Tests: `engineer-site-media-plan.test.mjs` replays the real preflight state; the whole `scripts/hosted-db` suite passes (593).
+- Not measured as one run: `changed` is the union of the two measured lists (the catalog-diff after the push enforces it). Recovery of the Engineer part is the two forward-fixes and the snapshot; no hosted change.
+- Owner's machine: `bash` from PowerShell is WSL (no node); run the hosted scripts with Git Bash.
+
+## 2026-12-06 - engineer-site-media APPLIED to Acceptance (owner run); hosted catalog diff expected CI-only grants
+- The owner ran `acceptance-apply.sh --plan engineer-site-media` on `8189718f` (PR #355): 9 migrations pushed, history 282 / `20261206120001`, 1133 functions match contract `20261206120001`, six new tables empty. Pre checks, recovery gate and the history guard passed.
+- The script then FAILED at "post: catalog diff": 88 expected changes missing (it printed 20), all `service_role` column grants on the five new Engineer tables. Read-only checks on Acceptance (Supabase MCP): `service_role` has no privilege on any table the migrations create, nor on `site_pages`, `site_page_versions` or `notifications`; the default ACL of `postgres` in `public` gives it none. The lists were measured on CI, where it does. Compared with the printed diff: 0 unexpected changes, 88 missing, all of that kind. The post smoke (not reached by the script) was run read-only the same way and judged by `judgeFacts`: OK.
+- No forward-fix was run and none is indicated. Fix: `changed` stays the measured list (CI proofs compare it exactly); `describe` hands the hosted scripts `hostedExpected(P)` (without those 88) for the two Engineer plans, other plans unchanged. Test `hosted-default-acl.test.mjs`.
+- NOT checked: Production's default ACL (a read there was not permitted in this session) - the first Production plan for the Engineer migrations must check it before the same list is reused. Not checked: whether any code uses `service_role` directly on these tables. Not done: R2 credential scope check, preview redeploy, real upload test. The pinned snapshot is still the 273 one.
+
+## 2026-12-07 - Gated Production plan prod-engineer-site-media (272 -> 282), prepared, not applied
+- Read-only on Production (Supabase connector, `kkpkgjrweysgvhvkhzun`): 272 applied, latest `20261205090001`, none of the new tables, default ACL of `postgres` in `public` gives `postgres` only (no `service_role`), as on Acceptance.
+- All ten pending migrations (eight Engineer, site content, site media) sort after Production's latest, so ONE plain push, no `--include-all`. A plan for the Engineer migrations alone, or `prod-site-content-media` (starts at 280) on top of them, is refused at 272 because the dry run lists ten (the lapse of the first Acceptance order). New plan `prod-engineer-site-media` in `acceptance-gate.mjs`: `changed` = union of the measured Engineer list and `PROD_SITE_CONTENT_MEDIA_CHANGED`, `hostedDefaultAcl: true` (the hosted diff omits the 88 CI-only grants).
+- `production-apply.sh` and `production-preflight.sh` accept the plan; apply runs the read-only Engineer smoke before and after (`judgeFacts` now ends an in-order plan at its last pending migration). New test file `prod-engineer-site-media-plan.test.mjs`; document `ENGINEER_SITE_MEDIA_PRODUCTION_PLAN_20261207.md`. All 618 script tests pass.
+- NOT done: no Production snapshot at 272 or later is pinned (the newest, `aladdin-production-20261205T030940Z`, has 271), so the gate refuses until a backup is taken, restore-tested and pinned; the scripts have not run against Production; `changed` was not measured as one scratch run; the four remaining `service_role` SELECT entries (view, `profiles.gender`) were not checked against Production's privileges; whether the frontend live on Production works with the new database before the new one is promoted was not checked. Applying stays the owner's, with an explicit GO.
+
+## 2026-12-07 - site media upload tested on the stable preview (Acceptance data)
+- The stable preview was redeployed from `main` `1bd33fef` (manual "Cloudflare frontend preview" run 47786048155, success). Signed in as the test Admin `acc6-admin@example.test` (Super Admin) on `/admin/site-content/media`.
+- Accepted and served from `/site-media/<uuid>.<ext>` (200, correct `content-type`, `nosniff`, `public, max-age=31536000, immutable`): PNG, JPG, WebP (a 1x1 test file; format only, not quality).
+- Refused with the right Arabic message: a text file named `.png` ("not a valid picture"), a GIF ("PNG, JPG or WebP only"), a 6 MB file ("larger than 5 MB").
+- View-only role: the test account with the "Administrator" role (`site_content.view` only) sees the upload button, but the upload was refused by the server ("you do not have permission"); the library stayed at 66 pictures. Possible follow-up: hide the upload and delete controls for view-only admins.
+- Deleting a picture needs a reason; after deletion the URL returns 404 (a plain `fetch` showed 200 only from the browser cache; `cache: no-store` showed 404). All three test pictures were deleted: the library is back to 66.
+- NOT tested: the R2 key scope probe (`check-r2-credential-scope.mjs`, owner-run; on Windows its direct-run guard `import.meta.url === file://${argv[1]}` never matches, so the script prints nothing - call `checkScope` directly); refusing to delete a picture used in a page; viewing a picture while signed out; the five audience pages and publishing from the landing/audience editors; pgTAP for the upload functions. The existing draft on the Marketplace home was not touched.
+- Production is untouched: it still needs its own plan for the Engineer migrations, a check of its default ACL, and a snapshot at 280 or later.
+
+## 2026-12-07 - Engineer profile showed a raw translation key for "Ready now"
+- Owner test on Acceptance: the profile page showed `onboarding.professional.availabilities.immediate` (the Engineer migration added the `immediate` readiness, the catalogs had no label; the editor special-cased it, the view did not). Added `immediate` to the ar and en catalogs and a test that every readiness value has a label. Frontend only; nothing hosted changed.
+
+## 2026-12-07 - Production snapshot aladdin-production-20261207T011500Z pinned (272, restore PASS)
+- The owner took a Production backup at 272 (run 47727688772, ledger `app.backup_runs`) and ran the restore test (run 47810245070, succeeded). Log read: `RESULT: PASS`, fingerprint, 234 tables / 34671 rows and R2 inventory exact, 1380 files, 21/21 sampled, site bucket 0 objects.
+- Pinned in `PRODUCTION_RESTORE_VERIFIED_SNAPSHOTS` (`acceptance-gate.mjs`); `prod-engineer-site-media` now passes the recovery check with that label; the 271 snapshot stays refused. Tests updated (618 pass).
+- Production is still untouched. A restore to this snapshot loses writes after 01:14Z 2026-12-07; take a fresher backup if activity is heavy. Preflight and apply remain owner-run with an explicit GO.
+
+## 2026-12-07 - Production apply of prod-engineer-site-media recorded; view-only admins no longer see upload/delete; pgTAP for site media
+- Owner applied `prod-engineer-site-media` to Production (272 -> 282); output: smoke post OK, history 282, permissions match `20261206120001`, catalog diff limited to the plan, media/storage counts verified. I re-read Production read-only: 282 / `20261206120001`, 9 new tables with RLS, `site_media` 0 rows, `site_pages` 7. The frontend is not deployed yet; upload stays off.
+- `MediaLibrary` takes `canManage` (default true, for the picker inside the editor); the media page passes `can(access, "site_content.manage")`, shows the view-only panel, and hides the upload box and the delete buttons for an Administrator. The database refused them before; this removes buttons that could only fail. Vitest: 12 pass.
+- New `supabase/tests/461_site_media_test.sql` (34 assertions, written without a local database; the CI job `supabase-rls` is its first run): closed table, access by role, prepare/finalize/abandon, a page may only use a ready picture, a picture used by a draft is refused with 23503, delete keeps the row with who and why. The "refuse to delete a used picture" case is therefore covered at the database level; it was not clicked through on the preview.
+- NOT tested: audience pages and publishing from the landing/audience editors on the preview; R2 scope probes (owner-run); Production frontend promotion.
+
+## 2026-12-07 - Production frontend promoted; site media upload ON for Production (config)
+- Tested on the preview: publishing the `individuals` audience page and the landing page from Admin (draft, save, publish, public page shows it, revert to the shipped design).
+- Production frontend: uploaded `bf9ddfcd` (run 47824585051), owner added it at 0% then promoted it to 100%. Finding: the 0% header test cannot work on an uploaded-only version (outside the deployment); fixed in the plan doc and the workflow comment. Read-only live smoke passed (see RUNTIME_STATE).
+- R2 probes (owner-run) PASS; `check-r2-credential-scope.mjs` fixed for Windows (direct-run guard).
+- `wrangler.jsonc` Production `SITE_MEDIA_UPLOAD_ENABLED` is now `"true"` (owner approval), pinned by a test in `environment-manifest.test.ts`; ADR-0033 and `site-content.md` updated. Takes effect only after the next frontend release (upload + owner promote). Not done: that release; a first real upload on Production.
+
+## 2026-12-09 - Admin View-As: impersonation without banner; access closes on leave (uncommitted, branch feat/admin-impersonation-20261208)
+- Eye on `/admin/users` opens the real account (profile/settings only, read-only) on `VIEW_AS_ORIGIN` in one named tab; no banner or visible expiry; leaving the page ends the audited view (beacon). ADR-0039, `ADMIN_VIEW_AS_ARCHITECTURE.md` updated.
+- Acceptance DB (`nxossqhdfltcqdwvbewi`) got migration `20261209150001` plus two follow-ups folded into that file: `view_as_kind_matches` follows `app.user_account_type`; `app.api_pre_request` exempts `/rpc/view_as_end_self` from the read-only transaction (it was returning 405, so views never closed). Production untouched.
+- Verified in Chrome on Acceptance: 5 real craftsman accounts open; typed URLs redirect; POST 403; leaving ends the row. NOT verified: isolated Back button, pgTAP 469 (CI only), other account kinds (deferred), expiry sweep, Storage/Auth-endpoint read-only (security review note, see ADR residual risks). Needs a dev-server restart for `allowedDevOrigins: ["127.0.0.1"]`.
+- Nothing committed.
+
+## 2026-12-09 (later) - Admin View-As: engineer and showroom kinds (uncommitted)
+- Registry now has craftsman, engineer, showroom; `view_as_kind_matches` and the `ck_admin_view_sessions_kind` constraint extended (folded into migration `20261209150001`, applied to Acceptance). Eye sends the kind; ticket carries the landing; guard moved to the root layout. Verified in Chrome on Acceptance: engineer (`engineer test`) and showrooms with a business (acc6, test1, Preview Test One) open; a showroom with no business shows the "not ready" page. Not done: supplier, manufacturer, importer, contractor, sales, personal; pgTAP 469 not extended/run.
+- Users list now loads its independent reads together (little measurable gain: Acceptance database latency dominates).
+
+## 2026-12-08 - Units for measurement fields (ADR-0040)
+
+Branch `feat/marketplace-measurement-units`, stacked on `feat/market-product-page-noon-layout`. The showroom product form has a unit list beside length, width, thickness, weight and volume fields; values are still stored as mm / g / ml, and the product page shows the chosen unit. Migration `20261209140001` (new table + 3 functions), contract `20261209140001.json` (by hand), pgTAP 470, 125 RPC count 56. Cart, orders, filters and bulk import unchanged. pgTAP NOT run; the migration is not applied to any database.
+
+Owner change (same day): the unit list no longer offers mm, km, g or tonne; weight gains litre (1 L = 1000 g). Lengths: cm, m, inch, foot; weight: kg, pound, litre; volume unchanged. Defaults: cm, kg, litre (thickness no longer starts in mm). A stored unit that is no longer offered falls back to the default. The SQL check in `marketplace_seller_units_set` matches the new list; pgTAP 470 gained A6-A9 (13 checks), NOT run. Checks: `tsc --noEmit` clean; ESLint clean on the touched files; Vitest `src/features/marketplace` 391 passed (new `units.test.tsx`). Not checked in a browser. Note: products saved earlier with mm, km, g or t keep their stored numbers (stored in mm/g) but show in the default unit until saved again.
+
+## 2026-12-09 - Unified product catalog, step 1 (ADR-0042)
+
+Branch `feat/unified-product-foundation`. Owner decisions: one product entered once in "My products"; an admin approves it and it is then visible to B2B automatically (the seller can hide, show or delete it); the Marketplace listing is picked from the catalog; warehouses per branch with a channel (B2B, B2C or both); the new product types replace the old categories; old product data is test data. Inventory finding: the Marketplace already had stock locations (showroom or warehouse), so they gain `channel_use` instead of a new warehouse system.
+
+Done: migration `20261209150001` (channel on locations, Marketplace stock counts only b2c/both, both checkout paths patched, seller location list/save) and `20261209160001` (review status recorded by the existing product review, `b2b_visible`, seller visibility, one visibility helper), contracts, pgTAP 471, 125 RPC count 61. pgTAP NOT run; nothing applied to any database; no screen yet.
+
+Next steps (not started): B2B readers and RFQ/quotation/offer/saved references on the unified product; the unified My products form (all Marketplace sections) and pick-from-catalog screen; warehouse screen; require approval before a Marketplace listing; then the removal of the legacy tables and screens in its own PR after the owner approves the list.
+
+## 2026-12-09 - Unified product catalog, step 2 (B2B readers and references)
+
+Branch `feat/unified-product-b2b-references`. Owner decisions: independent publishers are deferred and keep their legacy tables; offers will move to the unified product (later step). Done: migration `20261209170001` (`b2b_catalog_products`, `rfq_items.marketplace_product_id` and `add_rfq_item` accepting a unified product, `saved_marketplace_products` with save/unsave/list), contract, pgTAP 472, ADR step 2. pgTAP NOT run locally; nothing applied to any database; no screen yet. Finding: the media read path serves product images only to the seller's members and moderators (the buyer-facing path is the public Marketplace one), so B2B-only products need a buyer image path before their pages can show pictures.
+
+Next: that image path; offers on the unified product; then the frontend (B2B catalog, RFQ and saved pages) and the unified My products form.
+
+## 2026-12-09 - Unified product catalog, step 3 (B2B image door)
+
+Branch `feat/unified-product-b2b-images`. Finding from step 2: product images were readable only by the seller's members and moderators (private) or by anyone once published in the Marketplace (public). Done: migration `20261209180001` adds a third door on the private path for signed-in buyers while the product is B2B-visible and the image verified (`app.marketplace_b2b_image_visible`, patched into `app.marketplace_media_can_read`; the media Worker and the app proxy ask the same rule on every request) and `b2b_product_images`; contract, pgTAP 473, ADR step 3. The public door is untouched. pgTAP NOT run locally; nothing applied to any database; the frontend does not use it yet.
+
+Next: offers on the unified product; then the frontend (B2B catalog, RFQ and saved pages with images through `marketplacePrivateImageUrls`) and the unified My products form.
+
+## 2026-12-09 - Admin View-As session hardening (PR #381)
+
+Branch `claude/view-as-session-hardening-4b2251`. Migration `20261209220001_admin_view_as_session_hardening.sql` (renumbered after main's latest, `20261209210001` product reviews): ending a view deletes its Auth session and refresh tokens; `app.view_as_sweep_expired()` ends views that outlived their expiry or whose admin lost authority; triggers block password, e-mail, phone, MFA and identity changes on a viewed account and deletion of its other sessions (time-bounded); restrictive Storage policies refuse leftover tokens. Applied to Acceptance only (rolled-back SQL checks); pgTAP `474_admin_view_as_session_hardening_test` and the changed assertion in `469` run only in CI. pg_cron is not installed on Acceptance, so the sweep is unscheduled (call `select app.view_as_sweep_expired();` from a trusted job). Contract `20261209220001.json` is main's `20261209210001` plus the seven new functions. Residual risks and the delete-lock exception are in ADR-0043 (supersedes ADR-0039 in part).
+
+## 2026-12-09 - Admin View-As: server-held view session (branch claude/view-as-server-held-tokens-d8ee97, cut from #381)
+- Root fix: the viewed account's tokens no longer reach the browser. HttpOnly sealed `view_as_session` cookie (AES-GCM, purpose-bound), opened by the middleware into a synthetic Supabase cookie on the in-flight request only; refresh token dropped at issue; media routes re-enter the matcher only with that cookie. No migration. ADR: `docs/decisions/ADR-0039-addendum-server-held-view-session.md`.
+- Verified: vitest (new session-cookie, middleware view-as, enter/end route tests), tsc, eslint. NOT verified: browser run on Acceptance; OpenNext behaviour of the cookie-conditioned matcher entry; hosted JWT expiry.
+
+## 2026-12-09 - Unified product catalog, step 4 (database for the unified form)
+
+Branch `feat/unified-product-form` (based on the step 3 branch, #383 not yet merged). Owner decisions: the B2B audience stays in the form (it is a B2B classification); the price is optional and required only to list in the Marketplace. Done: migration `20261209190001` relaxes the catalog writes from `seller_is_enabled` to an active organization (guarded text patches of the existing functions, listed in the migration), makes `price_egp` nullable with a published-product guard, adds `marketplace_product_audiences` + `marketplace_seller_product_audiences_set`, and makes the catalog reader, RFQ item, shortlist and image door honour the audience. Contract, pgTAP 474. pgTAP NOT run locally; nothing applied to any database.
+
+Next: the unified form (`showroom/my-products/new` and edit with the Marketplace sections plus the audience), then `/showroom/catalog` reads the unified product.
+
+## 2026-12-09 - Unified product catalog, step 5 (the unified form, part 1)
+
+Branch `feat/unified-product-form-ui` (on top of #384). `ProductForm` of the Marketplace seller gets a `unified` mode (no price/stock/image required, no store setup or publish, B2B audience section, saves audiences through `marketplace_seller_product_audiences_set`); `showroom/my-products/new` and `[productId]/edit` now render it (gate: catalog.write, not an approved seller). Types: `marketplace_product_audiences`, nullable variant price. Tests: form-model unified cases. NOT done yet: the My products LIST still reads the legacy `products` table and the edit page has no hide/show/delete controls (they come next: list from unified products, `marketplace_seller_b2b_visibility_set`, archive). Until then the list links to the new edit page with legacy ids. Nothing applied to any database.
+
+Update (same day, step 5 part 2): migration `20261210100001` adds `marketplace_seller_catalog_page` (the My products list: search, category, status tabs, sort, whole-shelf counts), `marketplace_seller_product_archive_set` (delete / restore), and relaxes the product guard so ANY live organization can own a unified product (listing in the Marketplace stays showroom-only). The list page, cards, switch and archive now read/write the unified product: active = visible to B2B now, inactive = waiting review / rejected / hidden, archived; category chips = Marketplace categories; the card status vocabulary is unchanged. Offers state is not shown until offers move to the unified product. pgTAP 475, contract, 108 fixture, 125 count 64. NOT run locally; nothing applied to any database.
+
+Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_seller_catalog_page` (the My products list: search, category, status tabs, sort, whole-shelf counts), `marketplace_seller_product_archive_set` (delete / restore), and relaxes the product guard so ANY live organization can own a unified product (listing in the Marketplace stays showroom-only). The list page, cards, switch and archive now read/write the unified product: active = visible to B2B now, inactive = waiting review / rejected / hidden, archived; category chips = Marketplace categories; the card status vocabulary is unchanged. Offers state is not shown until offers move to the unified product. pgTAP 475, contract, 108 fixture, 125 count 64. NOT run locally; nothing applied to any database.
+
+## 2026-12-09 - Unified product, step 6: Browse products (B2B catalog) reads the unified product
+
+- Migration `20261210110001_unified_product_b2b_catalog_page.sql` (additive): `public.b2b_catalog_page` (search, Marketplace category, supplier, total; own products excluded) and `public.b2b_catalog_product_get` (names, supplier, type/category, attributes, active SKUs; no price, no stock), both through `app.marketplace_product_b2b_visible_to_viewer`. Contract `20261209210001.json`, pgTAP 476.
+- Frontend: `/showroom/catalog` and `/showroom/catalog/[productId]` read them; the category filter is the Marketplace categories; the bookmark uses `save_marketplace_product` / `unsave_marketplace_product` (`SaveProductButton unified`).
+- Not changed yet: `/showroom/saved`, home counters, RFQ page product pick, engineer catalog (still legacy `catalog_products`); the legacy `/b2b/catalog`. NOT applied to any hosted database. Stacked on #385 (branch `feat/unified-product-form-ui`).
+- Step 6b (2026-12-09): `/showroom/saved` reads the unified shortlist through `b2b_catalog_page(..., p_saved_only => true)` (newest saved first; membership of the organization now checked inside the function). The orphaned showroom saved components (`saved-results.tsx`, its test, `saved-data.ts`) are removed; the legacy `/b2b/saved` grid is unchanged. Home saved counter still legacy.
+- Step 6c (2026-12-09): the RFQ start page (`/b2b/rfqs/new?product=`) resolves a unified product first (`b2b_catalog_product_get`), legacy second; `add_rfq_item` already accepted both. Migration `20261210120001_unified_product_home_saved_count.sql` patches `showroom_home_metrics` so the Home saved figure counts the unified shortlist too (pgTAP 476 C5). `loadRecommendedProducts` (legacy) has no UI consumer and is untouched. Not applied to any hosted database.
+
+## 2026-12-09 - Unified product, step 7: package offers include unified products
+
+- Migration `20261210130001_unified_product_offers.sql` (additive, NOT applied to any hosted database): `product_offer_items` gets a surrogate key, `marketplace_product_id` (soft reference, test 122 K3) and an exactly-one-product check; callers keep sending `{product_id, quantity}` and the id decides the table. Guarded text patches of `app.offer_validate_package`, `own_offer_save`, `own_offer_set_status`, `app.offer_is_live`, `app.offer_public_json` (unified items: Arabic-first name, cover as `image_key` with `image_kind: marketplace`), `offers_feed_page` (search by unified name/code); views `own_product_offers` / `own_product_offer_links` rebuilt with the same columns. pgTAP 477, contract 20261210130001.
+- Frontend: the offer builder's picker lists unified products first (then any legacy ones), owner offer screens resolve both kinds, offer photos are signed by the right door, and the offer chip is back on the My products cards.
+- Follow-up fixes (same step): the offers feed category filter now lists the Marketplace categories and matches both a Marketplace category key and a legacy canonical code (`offers_feed_page` patch); unified items carry both names and the category label, shown in the viewer's language (`localizeOffers`); the builder picker shows the product's real selling unit. Known: independent publishers keep legacy products and offers; a legacy offer is reachable under "all categories" only now.
+
+## 2026-12-09 - Unified product, step 8: the engineer catalog reads the unified product
+
+- Migration `20261210140001_unified_product_engineer_collections.sql` (additive, NOT applied to any hosted database): `engineer_collection_change` also accepts a unified product visible to the caller's audience (guarded patch). `b2b_catalog_page` (step 6, same PR) now works for a viewer with no organization (personal persona; no membership check, nothing excluded) and takes `p_ids` for title lookups. pgTAP 478.
+- Frontend: `/home/engineer/products` uses `UnifiedCatalogResults` in `engineer` mode (personal collection, "request a quote", no detail page); the Marketplace categories are the filter; collection titles resolve unified products; the engineer request composer is seeded from a unified product (name, code, unit; category falls back to the composer default because the two taxonomies do not map). Still legacy: engineer request line categories (canonical codes).
+
+## 2026-12-09 - Unified product, step 9 follow-up: B2B catalog, detail and saved on the unified product
+
+- `/b2b/catalog`, `/b2b/catalog/[productId]` and `/b2b/saved` read the unified product through `b2b_catalog_page` / `b2b_catalog_product_get` (shared `UnifiedProductDetail`, `UnifiedCatalogResults` with `detailBase`, `b2b-unified-feed` actions). The showroom detail page uses the same component.
+- Engineer request lines: a unified product's type now maps to the canonical request category (`UNIFIED_TYPE_TO_CANONICAL_CATEGORY`), so the composer is seeded with the right category.
+- Still open: independent publishers' offers/products stay on legacy tables; legacy tables removal needs an owner-approved list; admin review UI; warehouse screen; hosted migration apply (NOT applied anywhere).
+
+## 2026-12-09 - Owner decision: independent publishers move to the unified product LATER, as a user-owner
+
+- Decision: independent publishers (no organization) will own unified products through `seller_user_id` beside `seller_organization_id` (exactly one set), NOT a hidden personal organization. Scheduled for a later, separate PR; until then they stay on the legacy tables and offers.
+- That PR starts with an inventory of every function, policy, view and table that assumes an organization owner (seller accounts, RLS, write functions, images, offers, RFQ, B2B catalog, warehouses, My products), shown to the owner before any migration.
+
+## 2026-12-10 - Unified product on Acceptance, and the audience backfill
+
+- Acceptance (`nxossqhdfltcqdwvbewi`): the migration history was repaired for View-As (12 hand-applied versions reverted, the 4 repository versions marked applied after comparing function bodies, triggers, policies and table objects), then 22 pending migrations were applied with `supabase db push --include-all` (308 recorded, equal to the repository). Production was not touched.
+- Found there: 13 B2B-visible products and none with an audience, so no buyer saw them. Owner decision: previously published products get every audience (migration `20261210150001`, data only, not yet applied to any hosted database).
+
+## 2026-12-10 - Audience backfill applied, browser check, and legacy counts on Acceptance
+
+- `20261210150001` was applied to Acceptance: 13 published products now have all 8 audiences. Production was not touched.
+- Checked as a showroom on Acceptance: My products, product edit, offer product picker, B2B catalog and detail. Two display fixes merged (PR #393). Not checked: save, quote request, engineer request.
+- Legacy counts on Acceptance (read-only): 3 organization products (none published, 2 organizations), 2 images, 3 prices, 8 audience rows, 0 saved, 0 offers, 0 RFQ references, 0 independent products. Production not counted yet.
+- `legacy-product-counts.sql` named a table that does not exist (`saved_marketplace_products`); fixed to `marketplace_saved_products`.
+
+## 2026-12-10 — View-As server-held session (PR #389) brought onto main
+
+- Merged `main` (after #380 and #381); the base of #389 is now `main`.
+- Fixed the review finding: a large sealed session is split into several cookies.
+- Not run: browser check on Acceptance of the merged build.
+
+## 2026-12-10 — Organizations eye opens the owner account on that business
+
+- `/admin/organizations`: the eye opens the OWNER account read-only for a showroom or engineering office whose owner registered as that kind.
+- The picked organization travels in the sealed ticket and becomes the active one on the view address (`aladdin-org`, honoured only for the account's own organizations).
+- Checked in the browser against Acceptance with two showrooms of one owner. No migration. Engineering office row not checked in the browser (none on Acceptance).
+
+## 2026-12-10 - Video setup for the Acceptance preview (code only)
+
+- Added the `preview` environments of the media Worker (video routes on) and of the transcode Worker, their manual deploy workflows, the ticket key script from PR #104 (its self-test now runs on Windows too) and `docs/guides/video-acceptance-setup.md`.
+- Nothing deployed, no secret set, no app flag changed. The app flags are a later PR, after the Workers and keys are verified.
+
+## 2026-12-10 — Admin: planned/preview copy removed; points totals read the whole ledger
+
+- Dashboard, review, points and audit pages no longer say they are previews or planned. `/admin/settings` keeps the banner: its save, photo and password controls are still not wired.
+- Points: the ledger was read 50 rows deep while earned/spent/count were summed from it. It is now read in full.
+- Owner decision: the non-working Adjust and Reverse buttons stay as a reminder of the unbuilt feature.
+- Acceptance migrations match `main` (309). View-As expiry sweep still unscheduled (pg_cron not installed).
+
+## 2026-12-10 - Media edge delivery on for the Acceptance preview (config only)
+
+- Done on Acceptance before this change: media and transcode preview Workers deployed from `main`, transcode secrets set by the owner, ticket key installed on both Workers (after a fresh preview deploy: Cloudflare refuses a secret change while the newest version is not the deployed one).
+- `frontend/wrangler.jsonc` preview: `MEDIA_EDGE_ORIGIN` and `MEDIA_EDGE_DELIVERY_ENABLED`. `VIDEO_ENABLED` is a later change, after images are checked. Nothing in Production changes.
+
+## 2026-12-10 - Schedule the View-As session sweep
+
+- Migration `20261210160001`: installs pg_cron, runs `app.view_as_sweep_expired()` every minute and purges run history after 7 days; contract and pgTAP 479. NOT applied to any hosted database. The Production push becomes 28 migrations.
+
+## 2026-12-10 - Video on for the Acceptance preview (config only)
+
+- Checked after the edge delivery deploy: signed-in catalog product images came from the media preview Worker (10 of 10), public marketplace images through the app with none broken.
+- `frontend/wrangler.jsonc` preview: `VIDEO_ENABLED`. Upload, transcode and playback are NOT yet tested. Nothing in Production changes.
+
+## 2026-12-10 - Product video inside the gallery
+
+- Owner request: on the Marketplace product page the video is the last thumbnail of the picture gallery and plays in the same frame; the separate "Product video" section below the page is gone. No schema change.
+- Tests, typecheck and lint ran locally. Visual check on the preview is still to do after deploy.
+
+## 2026-12-12 - Video frame uses the page surface
+
+- Owner request: the area around the video in the product gallery is the same surface as the pictures, not black. CSS only; not yet seen in a browser.
+
+## 2026-12-12 - Product page restyled to match the Noon layout
+
+- Owner request: the whole product page body should look like Noon. Flat page sheet (no framed cards), pill tabs (Product overview / Ratings & reviews) that scroll to their sections, delivery information block, variant photo tiles, one overview section with description and a two-column spec table, reviews as summary plus list side by side, uppercase muted sub-headings, hairline dividers. No schema change.
+- Not copied on purpose: old price / discount badge (no such data exists).
+- Tests (438), typecheck and lint ran locally; Arabic and English seen in a browser at 1440px, mobile not checked.
+
+## 2026-12-12 - Seller row on the product page shows the seller's logo
+
+- Owner decision (this session): a seller's business logo may be shown publicly, in the seller row of the product page. It is the "later, separately approved decision" left open in `20261015090043`.
+- Migration `20261212090001_marketplace_public_seller_logo.sql`: `public.marketplace_public_seller_logo_ref(text)`, SECURITY DEFINER, service role only; answers only while the Marketplace is open, the slug is an enabled public seller and the current image is `ready`. The bucket stays private, no storage policy changed. Permission contract `20261212090001.json` derived by hand; pgTAP `480`. NOT applied to any hosted database; pgTAP not run locally (no Docker), CI `supabase-rls` is the authority. `database.types.ts` not regenerated (the helper calls the RPC untyped).
+- App: `server/media/seller-logo.ts` + route `/market/sellers/<slug>/logo` (bytes proxy, browser cache 5 minutes, same hardening headers as `/market/media`); the product page asks for the logo and falls back to the shop mark when there is none. Route unit test added.
+- Also this session: product page restyled after Noon (flat sheet, pill tabs, delivery information), cart control (Add to cart, three dots, stepper) with an "In Your Cart" tag, seller panel as one linked row.
+
+## 2026-12-12 - Admin Settings saves for real
+
+- Branch `feat/admin-settings-save`. `/admin/settings` was a preview: nothing saved. It now uses the shared actions every account uses: photo (`AvatarField`), name (`profile_set_display_name`), contact phone (`profile_set_phone`; locked when the phone is the sign-in key) and password change (`ChangePasswordForm`; an account with no password gets a link to set one). No database change.
+- Removed: the Admin Preview banner (no admin page shows demo data any more) and the preview password form.
+- Not verified on a hosted page yet: needs an admin sign-in on the preview after merge.
+
+- Seller storefront moved from `/market/sellers/<slug>` to `/market/<slug>` (owner request); `/market/sellers` and `/market/sellers/<slug>` answer 404. The `[type]` route serves a product type first and any other well-formed slug as the storefront. The logo route is now `/market/seller-logo/<slug>`. Known limit: a seller whose slug equals a product type key or a static folder (`cart`, `checkout`, `orders`, `returns`, `pdf`, `media`, `products`, `seller-logo`) cannot be reached at that address.
+
+## 2026-12-12 - Change-password fields reset on every keystroke
+
+- Branch `fix/password-form-focus`. Owner report on `/admin/settings`: typing in the new password field lost focus and wiped the current password. `ChangePasswordForm` declared its frame component inside itself, so every render remounted the form (also affected `/home/settings/password`). The frame is now declared outside; a test covers both modes.
+
+## 2026-12-12 - Brand pages and new product address
+
+- Owner request: Noon-style brand pages, no `brand/` prefix, and no `/market/products/...` at all. Addresses: `/market/<type>`, `/market/<brand>[/<brand>...]`, `/market/<type>/<brand>[/<brand>...]` (brands alphabetical, others redirect or 404), `/market/<seller>`, product `/market/<slug>/p`, shared link `/market/<CODE>/p` (moves to the slug address). `/market/products/...` and `/market/<type>/<slug>` are gone (404). First segment resolves in this order: static page, category (back to /market), type, seller, brand; a brand named like an earlier kind never opens.
+- Migration `20261212100001_marketplace_brand_pages.sql`: `app.marketplace_brand_slug`, `marketplace_public_browse` gains `p_brands text[]` (the 14-argument form is dropped, not overloaded), `marketplace_public_facets` gains `brands`. Permission contract `20261212100001.json` derived by hand; pgTAP `481`. NOT applied to any hosted database and not run locally (no Docker): until it is applied the catalogue brand filter returns nothing and the product pages work as before. CI `supabase-rls` is the authority.
+- Brand slug is ASCII only (mirrored in `lib/marketplace/brand-slug.ts`); an Arabic-only brand shows as text with no page. A shared product link made before this change (`/market/products/<type>/<code>`) stops working. The brand filter in the side filters writes the brands into the address.
+
+- Product page gallery after Noon: wider gallery column (49/30/22), square picture stage, taller thumbnail strip; the wishlist heart sits in the corner of the picture (it was a wide button under the title); the delivery information is a bordered card.
+
+- Search address like Noon: a search is `/market/search?q=words` (old `/market?q=` moves there); choosing a type or brand turns it into `/market/<type>/<brand>?q=words`. The search box lists suggestions from the third letter and, when empty and focused, "Recently searched" chips (picture, words, remove), kept in this browser only. `/market/suggest` and `/market/recent` read the public catalogue (rate limited per visitor).
+
+## 2026-12-12 - Production video setup prepared (code only)
+
+- Media Worker production config, transcode `env.production`, manual workflow `cloudflare-video-production.yml`, ticket key script `--production`, guide `docs/guides/video-production-setup.md`. Nothing deployed, no secret set, no app flag changed.
+
+## 2026-12-13 - Unified product released to Production; private images moved to the media Worker
+
+- Branch `chore/media-edge-delivery-production`. Production on 2026-12-13: 30 migrations applied (282 -> 312, snapshot `aladdin-production-20261212T143007Z`), frontend `237835c1` promoted, media and transcode Workers deployed, ticket key and transcode secrets set by the owner.
+- This change: `MEDIA_EDGE_DELIVERY_ENABLED="true"` with `MEDIA_EDGE_ORIGIN="https://media.aladdindecore.com"`; the release check allows it only with that origin and the two ticket secrets declared. `VIDEO_ENABLED` stays refused.
+- Review fix: an edge ticket lives 60-120 s, so lazy images and file links used later were refused. `EdgeMediaFallback` (root layout) retries them through `/api/media`, which authorizes the session again.
+- Next: release, check that images load on the live site, then video in its own change. Rollback: revert and release.
+
+## 2026-12-13 - Personal account home redesign, phase 1 (branch `feat/personal-home-redesign`, uncommitted)
+
+- Owner-supplied mockup: sidebar plus icon rail, hero, five category cards, projects / favorites / suggestions panels (empty "coming soon" states), existing consumer sections kept below. One completion percentage, from `my_profile_completion()`, with the Engineer's banner (now shared).
+- `/home/discover/[section]`: showrooms, engineers and technicians are live; ideas, products, projects, favorites, messages say "coming soon".
+- Images: Higgsfield Nano Banana Unlimited (`frontend/public/assets/personal/PROVENANCE.md`).
+- Acceptance data: `acc6-consumer@example.test` completed as `end_consumer` by SQL (registration stays closed).
+- Unfinished: build the "coming soon" sections (favorites, projects and suggestions need schema work). Dark mode and mobile widths not checked.
+- Later the same day: rail-driven collapsible sidebar (hover opens a collapsed sidebar on the hovered section); Products and Home "For you" use the public Marketplace card, Favorites is the Marketplace wishlist, Ideas reads `public_portfolio_items`. Still "coming soon": projects, messages (chat is organization-to-organization only, so a person has no conversations) and payments; both need schema work, not started. This replaces the "coming soon" list above.
+- Personal projects ("مشاريعي"): migration `20261213090001_personal_projects.sql` APPLIED to Acceptance by SQL with its history row (owner asked; not through `acceptance-apply.sh`), from this unmerged branch, so Acceptance history is ahead of `main` until it merges. Not on Production. pgTAP `482_personal_projects_test.sql` and the permission contract are written but not run here (no Docker); the same checks passed on Acceptance inside a rolled-back block. Test project "تشطيب شقتي" left on `acc6-consumer@example.test`.
+- Owner asked to remove the old consumer-home sections (welcome, start here, project brief, account); `features/home/consumer-home.tsx` deleted.
+
+## 2026-12-13 - Product video on for Production
+
+- Branch `chore/product-video-production`. Edge delivery is live (version `1b5968e8`): images load from `media.aladdindecore.com`, and an image with an expired ticket loaded through `/api/media`.
+- This change: `VIDEO_ENABLED="true"`; the release check allows it only with edge delivery on.
+- Next: release, then test one video end to end (upload, ready, approve, play as a customer, delete). Rollback: remove the line and release.
+- Owner asked to open Personal Account registration: `end_consumer` is no longer Coming Soon (frontend and migration `20261213090002_open_personal_registration.sql`, pgTAP 62 updated, then applied to Acceptance by SQL with its history row on the owner's request (verified: only `contractor` closed); not on Production; pgTAP not run here). Frontend suite green.
+
+
+## 2026-12-13 - Product videos added to the media backup kit
+
+- Branch `fix/backup-product-videos`. The daily backup read only `media_storage_locations`, so no video was copied although its published files are the only copy.
+- New `video-media-backup.sh` / `video-media-verify.sh` / `video-files.py` / `video-required.sql`; a snapshot with videos requires a `.videomedia.json` record. Same switch, token and 90-day lifecycle as R2 originals. Proof: `video-media-backup-test.sh`.
+- Not done: nothing ran against a hosted project. It takes effect only after the owner rebuilds the private backup repository with `ops/backups/build-repo.sh` and pushes it.
+
+## 2026-12-13 — Product PDF ceiling 60 MiB (PR #427)
+
+- ADR-0044 and migration `20261213090001` raise the ceiling from 25 MiB to 60 MiB. Large stored files are read into one buffer, and the R2 retry compare no longer copies them.
+- Unfinished: applied to no hosted database, and no apply plan exists in `acceptance-gate.mjs` for this migration; a real 60 MiB upload on Acceptance is not tried.
+
+## 2026-12-13 - Product video tested end to end on Production
+
+- Released versions: `1b5968e8` (edge delivery), then `e5077f27` (video). One test video: upload, transcode, seller attach, admin approval, playback by the seller and on the public product page, delete; the manifest then answered 404. Current state: `RUNTIME_STATE.md`.
+- Unfinished: confirm the transcode Worker purges the deleted video's files; check backup coverage for video; tell sellers to re-enter their products.
+
+## 2026-12-13 — Personal projects migrations renumbered
+
+- `main` took version `20261213090001` (PDF ceiling), so this branch's migrations are now `20261213100001_personal_projects.sql` and `20261213100002_open_personal_registration.sql`. The two Acceptance history rows were then renamed to match (owner approved; history table only).
+
+## 2026-12-13 - `pdf-ceiling` plan updated for the Acceptance history after PR #428
+
+- Acceptance is at 314 / `20261213100002`, so the plan is now a reviewed out-of-order push of `20261213090001` (314 -> 315). The forward-fix ignores the two personal migrations and is re-pinned.
+- `prod-pdf-ceiling` is refused by its gate until a plan decides about the two personal migrations. Nothing applied to any hosted database.
+
+## 2026-12-13 - PDF ceiling applied to Acceptance; `prod-pdf-ceiling` now covers three migrations
+
+- Acceptance: `20261213090001` applied outside `acceptance-apply.sh` (history 315). Stored PDF limit still 10 MiB; large upload not tried.
+- Production (312): `prod-pdf-ceiling` releases the PDF ceiling and both personal migrations (opens Personal registration), with the new `personal-open` forward-fix. Nothing applied there.

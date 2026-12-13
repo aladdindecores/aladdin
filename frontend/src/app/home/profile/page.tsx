@@ -1,3 +1,5 @@
+import { EngineerProfile } from "@/features/engineer/profile";
+import { isEngineer } from "@/features/engineer/links";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { getRegistrationState, hasAppAccess } from "@/server/queries/registration";
@@ -16,7 +18,7 @@ import { resolveLocale, LOCALE_COOKIE } from "@/lib/i18n/config";
 import { ProfileHub } from "@/features/profile/profile-hub";
 import { NoProfessionalProfile } from "@/features/profile/no-professional-profile";
 
-import { InstallerProfilePage } from "@/features/installer-account/installer-profile-page";
+import { InstallerProfilePage } from "@/features/installer/account/installer-profile-page";
 import { getIndividualOnboardingData } from "@/server/queries/onboarding";
 import { loadMyPortfolioProjects, PORTFOLIO_MAX_PROJECT_MEDIA, PORTFOLIO_MAX_PROJECTS } from "@/server/queries/portfolio-projects";
 import { videoEnabled } from "@/server/video/playback";
@@ -67,6 +69,7 @@ export default async function ProfileHubPage() {
   const store = await cookies();
   const locale = resolveLocale(store.get(LOCALE_COOKIE)?.value);
   const t = createTranslator(locale);
+  if (isEngineer(data)) return <EngineerProfile locale={locale} />;
 
   if (data.variant !== "professional") return <NoProfessionalProfile />;
 

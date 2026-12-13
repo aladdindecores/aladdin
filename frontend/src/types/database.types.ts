@@ -2049,6 +2049,33 @@ export type Database = {
           },
         ]
       }
+      known_devices: {
+        Row: {
+          device_id: string
+          first_seen_at: string
+          last_seen_at: string
+          last_session_id: string | null
+          user_agent: string
+          user_id: string
+        }
+        Insert: {
+          device_id: string
+          first_seen_at?: string
+          last_seen_at?: string
+          last_session_id?: string | null
+          user_agent?: string
+          user_id: string
+        }
+        Update: {
+          device_id?: string
+          first_seen_at?: string
+          last_seen_at?: string
+          last_session_id?: string | null
+          user_agent?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       leads: {
         Row: {
           assigned_membership_id: string | null
@@ -3203,6 +3230,69 @@ export type Database = {
           },
         ]
       }
+      marketplace_gallery_files: {
+        Row: {
+          byte_size: number | null
+          checksum_sha256: string | null
+          created_at: string
+          created_by: string | null
+          display_name: string | null
+          id: string
+          kind: string
+          mime_type: string | null
+          object_key: string
+          organization_id: string
+          updated_at: string
+          upload_state: string
+        }
+        Insert: {
+          byte_size?: number | null
+          checksum_sha256?: string | null
+          created_at?: string
+          created_by?: string | null
+          display_name?: string | null
+          id?: string
+          kind?: string
+          mime_type?: string | null
+          object_key: string
+          organization_id: string
+          updated_at?: string
+          upload_state?: string
+        }
+        Update: {
+          byte_size?: number | null
+          checksum_sha256?: string | null
+          created_at?: string
+          created_by?: string | null
+          display_name?: string | null
+          id?: string
+          kind?: string
+          mime_type?: string | null
+          object_key?: string
+          organization_id?: string
+          updated_at?: string
+          upload_state?: string
+        }
+        Relationships: []
+      }
+      marketplace_product_audiences: {
+        Row: {
+          audience: string
+          created_at: string
+          product_id: string
+        }
+        Insert: {
+          audience: string
+          created_at?: string
+          product_id: string
+        }
+        Update: {
+          audience?: string
+          created_at?: string
+          product_id?: string
+        }
+        Relationships: []
+      }
       marketplace_product_images: {
         Row: {
           alt_text_ar: string | null
@@ -3214,6 +3304,7 @@ export type Database = {
           content_valid: boolean | null
           created_at: string
           created_by: string | null
+          display_name: string | null
           height_px: number | null
           id: string
           is_primary: boolean
@@ -3241,6 +3332,7 @@ export type Database = {
           content_valid?: boolean | null
           created_at?: string
           created_by?: string | null
+          display_name?: string | null
           height_px?: number | null
           id?: string
           is_primary?: boolean
@@ -3268,6 +3360,7 @@ export type Database = {
           content_valid?: boolean | null
           created_at?: string
           created_by?: string | null
+          display_name?: string | null
           height_px?: number | null
           id?: string
           is_primary?: boolean
@@ -3462,7 +3555,7 @@ export type Database = {
           created_at: string
           id: string
           option_signature: string | null
-          price_egp: number
+          price_egp: number | null
           product_id: string
           seller_organization_id: string
           selling_unit: string
@@ -3474,7 +3567,7 @@ export type Database = {
           created_at?: string
           id?: string
           option_signature?: string | null
-          price_egp: number
+          price_egp: number | null
           product_id: string
           seller_organization_id: string
           selling_unit: string
@@ -3486,7 +3579,7 @@ export type Database = {
           created_at?: string
           id?: string
           option_signature?: string | null
-          price_egp?: number
+          price_egp?: number | null
           product_id?: string
           seller_organization_id?: string
           selling_unit?: string
@@ -5808,6 +5901,12 @@ export type Database = {
         }
         Relationships: []
       }
+      personal_projects: {
+        Row: { created_at: string; id: string; location: string | null; owner_id: string; space_type: string; stage: string; title: string; updated_at: string }
+        Insert: { created_at?: string; id?: string; location?: string | null; owner_id: string; space_type: string; stage?: string; title: string; updated_at?: string }
+        Update: { created_at?: string; id?: string; location?: string | null; owner_id?: string; space_type?: string; stage?: string; title?: string; updated_at?: string }
+        Relationships: []
+      }
       platform_flags: {
         Row: {
           enabled: boolean
@@ -6259,26 +6358,32 @@ export type Database = {
       }
       product_offer_items: {
         Row: {
+          id: string
+          marketplace_product_id: string | null
           offer_id: string
           organization_id: string | null
           position: number
-          product_id: string
+          product_id: string | null
           publisher_id: string
           quantity: number
         }
         Insert: {
+          id?: string
+          marketplace_product_id?: string | null
           offer_id: string
           organization_id?: string | null
           position?: number
-          product_id: string
+          product_id?: string | null
           publisher_id: string
           quantity?: number
         }
         Update: {
+          id?: string
+          marketplace_product_id?: string | null
           offer_id?: string
           organization_id?: string | null
           position?: number
-          product_id?: string
+          product_id?: string | null
           publisher_id?: string
           quantity?: number
         }
@@ -6655,6 +6760,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          gender: string | null
           availability_updated_at: string | null
           available_for_work: boolean
           avatar_media_id: string | null
@@ -6684,6 +6790,7 @@ export type Database = {
           username_normalized: string | null
         }
         Insert: {
+          gender?: string | null
           availability_updated_at?: string | null
           available_for_work?: boolean
           avatar_media_id?: string | null
@@ -6713,6 +6820,7 @@ export type Database = {
           username_normalized?: string | null
         }
         Update: {
+          gender?: string | null
           availability_updated_at?: string | null
           available_for_work?: boolean
           avatar_media_id?: string | null
@@ -7948,6 +8056,93 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      site_page_events: {
+        Row: {
+          action: string
+          actor_id: string
+          at: string
+          id: number
+          page_key: string
+          reason: string
+          version_number: number | null
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          at?: string
+          id?: number
+          page_key: string
+          reason: string
+          version_number?: number | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          at?: string
+          id?: number
+          page_key?: string
+          reason?: string
+          version_number?: number | null
+        }
+        Relationships: []
+      }
+      site_page_versions: {
+        Row: {
+          content: Json
+          id: number
+          number: number
+          page_key: string
+          published_at: string
+          published_by: string
+        }
+        Insert: {
+          content: Json
+          id?: number
+          number: number
+          page_key: string
+          published_at?: string
+          published_by: string
+        }
+        Update: {
+          content?: Json
+          id?: number
+          number?: number
+          page_key?: string
+          published_at?: string
+          published_by?: string
+        }
+        Relationships: []
+      }
+      site_pages: {
+        Row: {
+          draft: Json | null
+          draft_updated_at: string | null
+          draft_updated_by: string | null
+          draft_version: number
+          key: string
+          kind: string
+          published_version_id: number | null
+        }
+        Insert: {
+          draft?: Json | null
+          draft_updated_at?: string | null
+          draft_updated_by?: string | null
+          draft_version?: number
+          key: string
+          kind: string
+          published_version_id?: number | null
+        }
+        Update: {
+          draft?: Json | null
+          draft_updated_at?: string | null
+          draft_updated_by?: string | null
+          draft_version?: number
+          key?: string
+          kind?: string
+          published_version_id?: number | null
+        }
+        Relationships: []
       }
       trade_specialties: {
         Row: {
@@ -9862,6 +10057,51 @@ export type Database = {
       admin_marketplace_payment_complaint_get: { Args: { p_complaint_id: string }; Returns: Json }
       admin_marketplace_payment_complaint_take: { Args: { p_complaint_id: string }; Returns: Json }
       admin_marketplace_payment_complaints: { Args: { p_limit?: number; p_offset?: number; p_state?: string }; Returns: Json }
+      admin_site_page: { Args: { p_key: string }; Returns: Json }
+      admin_site_page_discard_draft: {
+        Args: { p_expected_draft_version: number; p_key: string; p_reason: string }
+        Returns: number
+      }
+      admin_site_page_publish: {
+        Args: { p_expected_draft_version: number; p_key: string; p_reason: string }
+        Returns: number
+      }
+      admin_site_page_restore: {
+        Args: { p_expected_draft_version: number; p_key: string; p_number: number; p_reason: string }
+        Returns: number
+      }
+      admin_site_page_save_draft: {
+        Args: { p_content: Json; p_expected_draft_version: number; p_key: string }
+        Returns: number
+      }
+      admin_site_page_unpublish: { Args: { p_key: string; p_reason: string }; Returns: boolean }
+      admin_site_pages: {
+        Args: never
+        Returns: {
+          draft_updated_at: string
+          draft_version: number
+          has_draft: boolean
+          key: string
+          kind: string
+          published_at: string
+          published_number: number
+        }[]
+      }
+      engineer_collection_change: {
+        Args: { p_action: string; p_collection_id?: string; p_name?: string; p_entity_type?: string; p_entity_id?: string }
+        Returns: string
+      }
+      engineer_collections_read: { Args: Record<PropertyKey, never>; Returns: Json }
+      engineer_request_context_read: { Args: { p_request_id: string }; Returns: Json }
+      engineer_request_location: { Args: { p_request_id: string; p_org_id: string }; Returns: string }
+      engineer_request_save: {
+        Args: { p_request_id: string; p_expected_version: number; p_title: string; p_notes: string; p_needed_by: string; p_items: Json; p_location: string; p_showroom_ids: string[] }
+        Returns: string
+      }
+      forget_known_device: {
+        Args: { p_device_id: string }
+        Returns: boolean
+      }
       marketplace_payment_complaint_file: { Args: { p_note?: string; p_order_id: string; p_reason: string }; Returns: Json }
       admin_marketplace_product_review_summary: { Args: never; Returns: Json }
       admin_marketplace_product_videos: {
@@ -10172,6 +10412,27 @@ export type Database = {
           width: number
         }[]
       }
+      site_published_page: { Args: { p_key: string }; Returns: Json }
+      my_active_sessions: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          user_agent: string | null
+          ip: string | null
+          created_at: string | null
+          last_active_at: string | null
+          is_current: boolean
+        }[]
+      }
+      profile_set_gender: { Args: { p_gender: string }; Returns: undefined }
+      revoke_my_session: {
+        Args: { p_session_id: string }
+        Returns: boolean
+      }
+      touch_known_device: {
+        Args: { p_device_id: string; p_user_agent: string }
+        Returns: undefined
+      }
       whatsapp_otp_notification_record: {
         Args: { p_event_key: string; p_kind: string; p_source_env: string; p_occurred_at: number; p_stats: Json }
         Returns: Json
@@ -10293,6 +10554,7 @@ export type Database = {
       }
       admin_upload_exemption_add: { Args: { p_reason: string; p_subject_id: string; p_subject_type: string }; Returns: Json }
       admin_upload_exemption_remove: { Args: { p_id: string; p_reason: string }; Returns: Json }
+      admin_upload_gallery_limit_set: { Args: { p_max_files: number; p_reason: string }; Returns: Json }
       admin_upload_limits_get: { Args: never; Returns: Json }
       admin_upload_limits_set: {
         Args: { p_hourly_attempts: number; p_hourly_uploads: number; p_reason: string; p_storage_quota_mb: number }
@@ -10341,6 +10603,29 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_view_as_begin: {
+        Args: { p_kind?: string; p_subject: string }
+        Returns: Json
+      }
+      admin_view_as_current: {
+        Args: { p_kind?: string; p_subject: string }
+        Returns: Json
+      }
+      admin_view_as_end: {
+        Args: { p_kind?: string; p_subject: string }
+        Returns: boolean
+      }
+      admin_view_as_attach_session: {
+        Args: { p_kind?: string; p_subject: string; p_subject_auth_session: string }
+        Returns: boolean
+      }
+      admin_view_as_end_all: { Args: never; Returns: number }
+      admin_view_craftsman_dashboard: { Args: { p_subject: string }; Returns: Json }
+      admin_view_craftsman_points: { Args: { p_limit?: number; p_subject: string }; Returns: Json }
+      admin_view_craftsman_portfolio: { Args: { p_subject: string }; Returns: Json }
+      admin_view_craftsman_profile: { Args: { p_subject: string }; Returns: Json }
+      admin_view_craftsman_reviews: { Args: { p_limit?: number; p_subject: string }; Returns: Json }
+      admin_view_craftsman_work: { Args: { p_limit?: number; p_subject: string }; Returns: Json }
       apply_account_upgrade: {
         Args: { p_verification_id: string }
         Returns: undefined
@@ -11484,6 +11769,10 @@ export type Database = {
       }
       marketplace_public_facets: { Args: { p_type?: string }; Returns: Json }
       marketplace_public_seller: { Args: { p_slug: string }; Returns: Json }
+      marketplace_public_reviews: { Args: { p_slug: string; p_limit?: number; p_offset?: number }; Returns: Json }
+      marketplace_review_pending: { Args: { p_order_id?: string }; Returns: Json }
+      marketplace_review_submit: { Args: { p_slug: string; p_rating: number; p_title?: string; p_body?: string }; Returns: Json }
+      admin_marketplace_review_set_hidden: { Args: { p_review_id: string; p_hidden: boolean; p_reason?: string }; Returns: Json }
       marketplace_public_status: { Args: never; Returns: Json }
       marketplace_public_image_ref: {
         Args: { p_image_id: string }
@@ -11514,6 +11803,200 @@ export type Database = {
         Args: { p_organization_id: string; p_prices: Json }
         Returns: Json
       }
+      marketplace_gallery_file_confirm_upload: {
+        Args: { p_file_id: string }
+        Returns: Json
+      }
+      marketplace_gallery_file_key: {
+        Args: { p_file_id: string }
+        Returns: string
+      }
+      marketplace_gallery_file_remove: {
+        Args: { p_file_id: string }
+        Returns: string
+      }
+      marketplace_gallery_file_remove_finalize: {
+        Args: { p_file_id: string }
+        Returns: Json
+      }
+      marketplace_gallery_file_request_upload: {
+        Args: { p_content_type: string; p_organization_id: string }
+        Returns: Json
+      }
+      marketplace_gallery_file_set_name: {
+        Args: { p_file_id: string; p_name: string }
+        Returns: undefined
+      }
+      marketplace_seller_pdf_set: {
+        Args: { p_file_id: string; p_product_id: string }
+        Returns: Json
+      }
+      marketplace_seller_product_link: {
+        Args: { p_product_id: string }
+        Returns: Json
+      }
+      marketplace_public_product_by_code: {
+        Args: { p_code: string }
+        Returns: { slug: string; path: string[] }[]
+      }
+      marketplace_public_warranty: {
+        Args: { p_slug: string }
+        Returns: number
+      }
+      marketplace_public_units: {
+        Args: { p_slug: string }
+        Returns: Json
+      }
+      marketplace_seller_units_get: {
+        Args: { p_product_id: string }
+        Returns: Json
+      }
+      b2b_product_images: {
+        Args: { p_product_ids: string[] }
+        Returns: { image_id: string; is_primary: boolean; object_key: string; product_id: string; sort_order: number; variant_id: string }[]
+      }
+      b2b_catalog_page: {
+        Args: { p_category?: string; p_ids?: string[]; p_limit?: number; p_offset?: number; p_org_id?: string; p_query?: string; p_saved_only?: boolean; p_supplier?: string }
+        Returns: Json
+      }
+      b2b_catalog_product_get: { Args: { p_org_id?: string; p_product_id: string }; Returns: Json }
+      save_marketplace_product: { Args: { p_note?: string; p_organization_id: string; p_product_id: string }; Returns: undefined }
+      unsave_marketplace_product: { Args: { p_organization_id: string; p_product_id: string }; Returns: undefined }
+      saved_marketplace_products_for: {
+        Args: { p_organization_id: string }
+        Returns: { brand: string; id: string; name_ar: string; name_en: string; note: string; organization_id: string; product_type_key: string; saved_at: string; supplier_name: string }[]
+      }
+      marketplace_seller_catalog_page: {
+        Args: {
+          p_organization_id: string
+          p_query?: string | null
+          p_category?: string | null
+          p_tab?: string | null
+          p_sort?: string
+          p_limit?: number
+          p_offset?: number
+        }
+        Returns: Json
+      }
+      marketplace_seller_product_archive_set: {
+        Args: { p_product_id: string; p_archived: boolean }
+        Returns: Json
+      }
+      marketplace_seller_b2b_visibility_set: {
+        Args: { p_product_id: string; p_visible: boolean }
+        Returns: Json
+      }
+      marketplace_seller_product_audiences_set: {
+        Args: { p_product_id: string; p_audiences: string[] }
+        Returns: undefined
+      }
+      marketplace_seller_units_set: {
+        Args: { p_product_id: string; p_units: Json }
+        Returns: Json
+      }
+      marketplace_seller_warranty_get: {
+        Args: { p_product_id: string }
+        Returns: number
+      }
+      marketplace_seller_warranty_set: {
+        Args: { p_product_id: string; p_months: number }
+        Returns: Json
+      }
+      marketplace_seller_pdf_get: {
+        Args: { p_product_id: string }
+        Returns: Json
+      }
+      marketplace_seller_pdf_clear: {
+        Args: { p_product_id: string }
+        Returns: undefined
+      }
+      marketplace_seller_delivery_type_areas_get: {
+        Args: { p_organization_id: string }
+        Returns: Json
+      }
+      marketplace_seller_delivery_type_areas_save: {
+        Args: { p_organization_id: string; p_type_key: string; p_places: Json }
+        Returns: Json
+      }
+      admin_marketplace_video_queue: {
+        Args: { p_limit?: number }
+        Returns: {
+          video_id: string
+          organization_id: string
+          organization_name: string
+          title: string
+          uploaded_at: string
+          duration_seconds: number
+          width: number
+          height: number
+          has_poster: boolean
+          used_by: number
+        }[]
+      }
+      marketplace_gallery_video_begin: {
+        Args: { p_organization_id: string; p_title: string; p_content_type: string; p_bytes: number }
+        Returns: string
+      }
+      marketplace_product_video_set: {
+        Args: { p_product_id: string; p_video_id: string }
+        Returns: undefined
+      }
+      marketplace_product_video_clear: {
+        Args: { p_product_id: string }
+        Returns: undefined
+      }
+      marketplace_gallery_video_list: {
+        Args: { p_organization_id: string }
+        Returns: {
+          id: string
+          title: string
+          state: Database["public"]["Enums"]["media_video_state"]
+          review_status: string
+          review_message_ar: string
+          review_message_en: string
+          duration_seconds: number
+          width: number
+          height: number
+          has_poster: boolean
+          failure_code: string
+          created_at: string
+          product_ids: string[]
+        }[]
+      }
+      marketplace_public_video: {
+        Args: { p_slug: string }
+        Returns: {
+          video_id: string
+          title: string
+          duration_seconds: number
+          width: number
+          height: number
+          has_poster: boolean
+        }[]
+      }
+      marketplace_public_pdf_ref: {
+        Args: { p_slug: string }
+        Returns: {
+          object_key: string
+          mime_type: string
+          checksum_sha256: string
+          display_name: string
+        }[]
+      }
+      marketplace_seller_image_attach: {
+        Args: { p_product_id: string; p_source_file_id: string; p_variant_id?: string }
+        Returns: Json
+      }
+      marketplace_seller_gallery_list: {
+        Args: {
+          p_kind?: string
+          p_limit?: number
+          p_offset?: number
+          p_organization_id: string
+          p_query?: string
+        }
+        Returns: Json
+      }
       marketplace_seller_image_confirm_upload: {
         Args: { p_image_id: string }
         Returns: Json
@@ -11537,6 +12020,10 @@ export type Database = {
           p_variant_id?: string
         }
         Returns: Json
+      }
+      marketplace_seller_image_set_name: {
+        Args: { p_image_id: string; p_name: string }
+        Returns: undefined
       }
       marketplace_seller_images_pending_removal: {
         Args: { p_product_id: string }
@@ -12385,6 +12872,11 @@ export type Database = {
         Returns: boolean
       }
       points_balance: { Args: { p_user_id?: string }; Returns: number }
+      personal_project_delete: { Args: { p_id: string }; Returns: undefined }
+      personal_project_save: {
+        Args: { p_id: string; p_title: string; p_space_type: string; p_location?: string; p_stage?: string }
+        Returns: string
+      }
       portfolio_item_create: {
         Args: { p_content_type: string; p_description: string; p_title: string }
         Returns: {
@@ -13090,6 +13582,7 @@ export type Database = {
         Args: { p_id: string; p_size: number }
         Returns: undefined
       }
+      view_as_context: { Args: never; Returns: Json }
       video_upload_resolve: { Args: { p_id: string }; Returns: Json }
     }
     Enums: {

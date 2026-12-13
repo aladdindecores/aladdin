@@ -1,3 +1,6 @@
+import { EngineerDashboard } from "@/features/engineer/dashboard";
+import { loadEngineerDashboard } from "@/server/queries/engineer";
+import { isEngineer } from "@/features/engineer/links";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { getRegistrationState, hasAppAccess } from "@/server/queries/registration";
@@ -9,7 +12,7 @@ import { getServerSupabase } from "@/lib/supabase/server";
 import { NoPersonalWorkspace } from "@/features/home/no-personal-workspace";
 import { createTranslator } from "@/lib/i18n/translate";
 import { resolveLocale, LOCALE_COOKIE } from "@/lib/i18n/config";
-import { ConsumerHome } from "@/features/home/consumer-home";
+import { PersonalMarketHome } from "@/features/personal/home";
 import { ProfessionalHome } from "@/features/home/professional-home";
 import {
   listMyAssignments,
@@ -105,17 +108,13 @@ export default async function PersonalHomePage() {
   const store = await cookies();
   const locale = resolveLocale(store.get(LOCALE_COOKIE)?.value);
   const t = createTranslator(locale);
+  if (isEngineer(data)) return <EngineerDashboard data={await loadEngineerDashboard()} locale={locale} completion={completion} />;
 
   // Only a professional has any of this to read — a consumer holds none of it
   // by construction, since every one of these descends from an assignment,
   // review or referral only a professional persona could have.
   if (data.variant !== "professional") {
-    return (
-      <div className="flex flex-col gap-lg">
-        {completionCard}
-        <ConsumerHome data={data} t={t} />
-      </div>
-    );
+    return <PersonalMarketHome locale={locale} completion={completion} />;
   }
 
   // The installer dashboard leads with the real number of open opportunities

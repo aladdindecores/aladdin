@@ -7,9 +7,11 @@
 #   stage = check     builds and bundles both Workers (dry run). Uploads nothing. The default.
 #   stage = backend   deploys `aladdin-backend-production` (FastAPI in a Container). Run first.
 #   stage = frontend-upload  UPLOAD-ONLY: builds and uploads the frontend as a NEW VERSION that is NOT deployed (serves 0% of traffic;
-#                     users are unaffected). Test it on the live hostname with the request header
+#                     users are unaffected). The version override header
 #                       Cloudflare-Workers-Version-Overrides: aladdin-frontend-production="<version id>"
-#                     (only requests that carry it reach the new version), then promote it by hand with
+#                     only selects a version that is IN THE CURRENT DEPLOYMENT: an uploaded-only version ignores it. To test at 0% first add it:
+#                       wrangler versions deploy <live id>@100% <new id>@0% --env production --yes
+#                     (then only requests that carry the header reach the new version). Promote it by hand with
 #                       wrangler versions deploy <version id>@100% --env production
 #                     which is the user-facing activation and needs its own approval. Never promotes by itself.
 #   stage = frontend  deploys `aladdin-frontend-production`. Refuses to run unless the backend Worker already
@@ -39,6 +41,7 @@
 #   variables: CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_PRODUCTION_ENABLED,
 #              NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY  (the LIVE project kkpkgjrweysgvhvkhzun),
 #              NEXT_PUBLIC_TURNSTILE_SITE_KEY                          (the live `aladdin-production` widget)
+#              NEXT_PUBLIC_GTM_ID                                      (optional; unset = no analytics)
 # There are NO defaults: an unset value fails the run. Acceptance values are refused by
 # frontend/scripts/check-cloudflare-production.mjs and by asking the live project to accept the anon key.
 #
@@ -89,6 +92,7 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
+      NEXT_PUBLIC_GTM_ID: ${{ vars.NEXT_PUBLIC_GTM_ID }}
       # Public Marketplace and ordering (cart, checkout, orders, returns) are ON from the first day (owner decision 2026-11-28).
       # Client components read the ordering flag, so both are set at BUILD time; frontend/wrangler.jsonc carries the same values for the server.
       NEXT_PUBLIC_MARKETPLACE_PREVIEW: "true"

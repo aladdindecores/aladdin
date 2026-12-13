@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   SECRET_NAME_PATTERN,
+  isMarketplaceDemoEnabled,
   parsePublicEnv,
   parseServerEnv,
   publicEnvSchema,
@@ -87,5 +88,53 @@ describe("environment exposure contract", () => {
     // The first staging deployment sets neither the service-role key nor the AI
     // service URL; both stay optional so the runtime cannot demand them.
     expect(() => parseServerEnv({})).not.toThrow();
+  });
+
+  it("treats blank optional strings from .env files as unset", () => {
+    const pub = parsePublicEnv({
+      NEXT_PUBLIC_APP_ENV: "",
+      NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-key",
+      NEXT_PUBLIC_SUPPORT_CONTACT: "",
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: "   ",
+      NEXT_PUBLIC_MARKETPLACE_PREVIEW: "",
+    });
+    expect(pub.NEXT_PUBLIC_APP_ENV).toBe("local");
+    expect(pub.NEXT_PUBLIC_SUPPORT_CONTACT).toBeUndefined();
+    expect(pub.NEXT_PUBLIC_TURNSTILE_SITE_KEY).toBeUndefined();
+    expect(pub.NEXT_PUBLIC_MARKETPLACE_PREVIEW).toBeUndefined();
+
+    const srv = parseServerEnv({
+      SUPABASE_SERVICE_ROLE_KEY: "",
+      AI_SERVICE_URL: "",
+      AUTH_PASSWORD_PREVIEW_GRANT_SECRET: "",
+      TURNSTILE_SECRET_KEY: "",
+      TURNSTILE_ALLOWED_HOSTNAMES: "",
+      RESEND_API_KEY: "",
+      EMAIL_FROM: "",
+      APP_PUBLIC_ORIGIN: "",
+    });
+    expect(srv.SUPABASE_SERVICE_ROLE_KEY).toBeUndefined();
+    expect(srv.AI_SERVICE_URL).toBeUndefined();
+    expect(srv.AUTH_PASSWORD_PREVIEW_GRANT_SECRET).toBeUndefined();
+  });
+});
+
+describe("Marketplace sample content", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([
+    ["development", "local", "true", true],
+    ["production", "staging", "true", true],
+    ["production", "production", "true", false],
+    ["production", "local", "true", false],
+    ["production", "", "true", false],
+    ["production", "staging", "", false],
+    ["development", "local", "1", false],
+  ])("build %s, app env '%s', flag '%s' -> %s", (node, app, flag, shown) => {
+    vi.stubEnv("NODE_ENV", node);
+    vi.stubEnv("NEXT_PUBLIC_APP_ENV", app);
+    vi.stubEnv("NEXT_PUBLIC_MARKETPLACE_DEMO", flag);
+    expect(isMarketplaceDemoEnabled()).toBe(shown);
   });
 });

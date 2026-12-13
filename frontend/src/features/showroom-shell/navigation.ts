@@ -1,5 +1,5 @@
 import { HomeIcon, ClipboardIcon, StorefrontIcon, UserIcon, UsersIcon, BriefcaseIcon, GiftIcon, SettingsIcon, StarIcon, ScrollIcon, TagIcon, BarChartIcon, ActivityIcon, LayersIcon, BadgeCheckIcon, MapPinIcon, TruckIcon, MoneyIcon, ReceiptIcon } from "@/components/ui/icons";
-import type { InstallerNavItem } from "@/features/installer-dashboard-preview/installer-nav";
+import type { InstallerNavItem } from "@/features/installer/dashboard-preview/installer-nav";
 import { MARKETPLACE_REQUEST_ENTITLEMENT, MARKETPLACE_SELL_ENTITLEMENT, NAV_CAPS } from "@/lib/nav/modules";
 
 export const SHOWROOM_ROOT = "/showroom";
@@ -15,7 +15,11 @@ export type ShowroomNavItem = InstallerNavItem & {
    * primary navigation leads to "This page is not available yet".
    */
   hidden?: boolean;
+  /** Owns only its own path, not the routes beneath it (a section's overview). */
+  exact?: boolean;
 };
+
+export type ShowroomNavGroup = { label: { ar: string; en: string }; items: readonly ShowroomNavItem[] };
 
 const v2 = (id: string, ar: string, en: string, Icon: InstallerNavItem["Icon"], capabilities: string[] = []): ShowroomNavItem =>
   ({ id, label: { ar, en }, Icon, href: `${SHOWROOM_ROOT}/${id}`, capabilities });
@@ -55,6 +59,7 @@ export const SHOWROOM_GROUPS = [
     // an approved seller sees the five modules below instead. Without this item an unapproved owner had no way to the page from the UI.
     legacy("marketplace-approval", "/showroom/marketplace", "اعتماد المتجر", "Marketplace approval", StorefrontIcon, [MARKETPLACE_REQUEST_ENTITLEMENT]),
     legacy("marketplace-products", "/showroom/marketplace/products", "منتجات الماركت", "Marketplace products", StorefrontIcon, [MARKETPLACE_SELL_ENTITLEMENT]),
+    legacy("marketplace-gallery", "/showroom/marketplace/gallery", "معرض الصور", "Image gallery", StorefrontIcon, [MARKETPLACE_SELL_ENTITLEMENT]),
     legacy("marketplace-orders", "/showroom/marketplace/orders", "طلبات الماركت", "Marketplace orders", ReceiptIcon, [MARKETPLACE_SELL_ENTITLEMENT]),
     legacy("marketplace-returns", "/showroom/marketplace/returns", "المرتجعات", "Returns", ReceiptIcon, [MARKETPLACE_SELL_ENTITLEMENT]),
     legacy("marketplace-areas", "/showroom/marketplace/areas", "المناطق", "Delivery areas", MapPinIcon, [MARKETPLACE_SELL_ENTITLEMENT]),
@@ -112,7 +117,7 @@ export function activeShowroomItem(pathname: string, search: string, items: read
   let bestScore = -1;
   for (const item of items) {
     const [path = "", query] = item.href.split("?");
-    if (pathname !== path && !pathname.startsWith(`${path}/`)) continue;
+    if (pathname !== path && (item.exact || !pathname.startsWith(`${path}/`))) continue;
     const wantsView = new URLSearchParams(query ?? "").get("view");
     const view = params.get("view");
     // An item pinned to a view only owns that view; an unpinned item owns the rest.

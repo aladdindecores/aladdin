@@ -46,7 +46,7 @@ fails=()
 SKIPPED_NEWER=0
 KINDS=()
 [ "${LEGACY_MEDIA_BACKUP:-0}" != 1 ] || KINDS+=(media)
-[ "${R2_MEDIA_BACKUP:-0}" != 1 ] || KINDS+=(r2media)
+[ "${R2_MEDIA_BACKUP:-0}" != 1 ] || KINDS+=(r2media videomedia)
 [ "${R2_SITE_BACKUP:-0}" != 1 ] || KINDS+=(sitemedia)
 pick_snapshot() {
   local k
@@ -144,11 +144,13 @@ ROWS=exact; [ ! -s "$OUT/rowcount-diff.txt" ] || { ROWS="DIFFER in $(wc -l < "$O
 # complete path, size, copy key), that every copy exists with its recorded size, and a sample by sha256.
 MEDIA=""
 for kind in "${KINDS[@]}"; do
-  case "$kind" in media) mk=supabase;; r2media) mk=r2;; sitemedia) mk=site;; esac
+  case "$kind" in media) mk=supabase;; r2media) mk=r2;; sitemedia) mk=site;; videomedia) mk=video;; esac
   mkdir -p "$OUT/media-$mk"
   if [ "$mk" = site ]; then
     # The site bucket has no database rows: its verifier checks the record, inventory, copies and a decrypted sample.
     env KEY="$KEY" OUT="$OUT/media-$mk" bash "$HERE/site-media-verify.sh" > "$OUT/media-$mk/verify.log" 2>&1 || true
+  elif [ "$mk" = video ]; then
+    env MEDIA_DB_CONTAINER="$C" KEY="$KEY" OUT="$OUT/media-$mk" bash "$HERE/video-media-verify.sh" > "$OUT/media-$mk/verify.log" 2>&1 || true
   else
     env MEDIA_KIND="$mk" MEDIA_DB_CONTAINER="$C" KEY="$KEY" OUT="$OUT/media-$mk" bash "$HERE/media-verify.sh" > "$OUT/media-$mk/verify.log" 2>&1 || true
   fi

@@ -2,6 +2,8 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import MarketplacePage from "./page";
 
+vi.mock("server-only", () => ({}));
+vi.mock("next/font/local", () => ({ default: () => ({ variable: "font-var", className: "font-cls" }) }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: "ar" }) }) }));
 // The closed Marketplace never reads the catalog; the live page's server query is server-only.
 vi.mock("@/server/queries/marketplace-public", () => ({ PUBLIC_SORTS: ["newest"], loadPublicCatalogPage: vi.fn(), loadPublicFacets: vi.fn() }));
@@ -15,5 +17,11 @@ describe("/market: coming soon while the release flag is closed", () => {
     expect(container.querySelector('[data-landing-preview-part="Header"]')).not.toBeNull();
     expect(screen.getByRole("link", { name: "السوق" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "العودة للرئيسية" })).toHaveAttribute("href", "/");
+  });
+});
+
+describe("/market: the old query addresses are gone", () => {
+  it.each(["q", "type", "brand", "category"])("answers 404 for ?%s=, it does not move anywhere", async (key) => {
+    await expect(MarketplacePage({ searchParams: Promise.resolve({ [key]: "x" }) })).rejects.toThrow();
   });
 });

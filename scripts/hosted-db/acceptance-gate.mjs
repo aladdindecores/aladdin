@@ -49,9 +49,15 @@
  *   prod-notes-backup-console  PRODUCTION: the marketplace-notes and backup-console migrations, 267 -> 269, ONE plain push, on top of Production at 267 / 20261128150001. Same measured catalog diffs as the two
  *             Acceptance plans (derived in code); undo order backup-console, marketplace-notes-with-backup-console; needs a restore-verified PRODUCTION snapshot taken at >= 267 migrations.
  *             See docs/operations/BACKUP_CONSOLE_PRODUCTION_PLAN_20261130.md.
+ *   engineer-account  20261205150001..150008 (Engineer account, PR #296), 273 -> 281, out of order: needs a fresh restore-verified snapshot. See docs/operations/ENGINEER_ACCEPTANCE_PLAN_20261205.md.
+ *   site-media  20261206120001 (site media: pictures for the page builder, PR #352), 281 -> 282, in order, AFTER engineer-account (the permission contracts are cumulative). New table: needs a fresh restore-verified snapshot of >= 281. See docs/operations/SITE_MEDIA_ACCEPTANCE_PRODUCTION_PLAN_20261206.md.
+ *   prod-site-content-media  PRODUCTION: 20261206090001 (site content) + 20261206120001 (site media), 280 -> 282, ONE plain push, after Production holds the eight Engineer migrations. New tables: needs a fresh restore-verified PRODUCTION snapshot.
  *   prod-return-notes  PRODUCTION: the marketplace-exchange-notice and marketplace-return-notes migrations, 269 -> 271, ONE plain push, on top of Production at 269 / 20261129130001. Same measured catalog
  *             diffs as the two Acceptance plans (derived in code); undo order marketplace-return-notes, marketplace-exchange-notice-with-return-notes; needs a restore-verified PRODUCTION snapshot taken
  *             at >= 269 migrations. See docs/operations/MARKETPLACE_RETURN_NOTES_PRODUCTION_PLAN_20261130.md.
+ *   prod-admin-users-location  PRODUCTION: 20261205090001 (Admin users directory shows an organization's location), 271 -> 272, on top of Production at 271 / 20261130090001. 1 function replaced
+ *             (same signature and grants); pinned "admin-users-location" forward-fix; needs a restore-verified PRODUCTION snapshot taken at >= 271 migrations.
+ *             See docs/operations/ADMIN_USERS_LOCATION_PRODUCTION_PLAN_20261205.md.
  *   prod-catchup PRODUCTION: the single plan 210 -> 237 (27 migrations, 20261114090001 .. 20261122090002, plus PC_LATER). Needs a restore-verified PRODUCTION snapshot (none pinned).
  *   m3a       after `m1` is applied (Acceptance and Production are both at 209 today): only 20261112090001 (P1 M3a) is pending. 209 -> 210.
  *
@@ -121,6 +127,12 @@ export const BACKUP_CONSOLE_PENDING = ["20261129130001"];
 export const EXCHANGE_NOTICE_PENDING = ["20261129170001"];
 // marketplace-return-notes: F30, F34 and F41 of the Acceptance test log (PR #314).
 export const RETURN_NOTES_PENDING = ["20261130090001"];
+// admin-users-location: the Admin users directory falls back to the organization location (PR #336).
+export const ADMIN_USERS_LOCATION_PENDING = ["20261205090001"];
+// engineer-account: the eight Engineer account migrations (PR #296).
+export const ENGINEER_PENDING = Array.from({ length: 8 }, (_, i) => `2026120515000${i + 1}`);
+export const SITE_CONTENT_PENDING = ["20261206090001"];
+export const SITE_MEDIA_PENDING = ["20261206120001"];
 export const PLANS = {
   media: { fixes: ["media"], recovery: "forward-fix", applied: 207, latest: BASE, pending: [MEDIA], preContract: BASE, postContract: MEDIA,
     changed: ["app.media_storage_key_assign", "public.media_migration_target_key", "public.media_migration_switch", "public.media_migration_rollback"] },
@@ -1061,6 +1073,289 @@ PLANS["prod-return-notes"] = { ...PLANS["marketplace-exchange-notice"], target: 
   pending: [...EXCHANGE_NOTICE_PENDING, ...RETURN_NOTES_PENDING], postContract: PLANS["marketplace-return-notes"].postContract,
   changed: [...new Set([...PLANS["marketplace-exchange-notice"].changed, ...PLANS["marketplace-return-notes"].changed])] };
 
+// prod-admin-users-location: PRODUCTION, 271 -> 272. One CREATE OR REPLACE of public.admin_users_directory (same signature and grants, so the permission contract does not move); no table, data or
+// grant change. "changed" was NOT measured on a scratch database: it follows from that single statement, and a read of Production (271) and Acceptance (272) on 2026-12-05 found every other function
+// of public and app equal apart from whitespace, with equal grants. catalog-diff.mjs enforces it after the push.
+PLANS["prod-admin-users-location"] = { target: "production", fixes: ["admin-users-location"], recovery: "forward-fix", freshBackup: true, applied: 271, latest: RETURN_NOTES_PENDING.at(-1),
+  pending: ADMIN_USERS_LOCATION_PENDING, preContract: BACKUP_CONSOLE_PENDING[0], postContract: BACKUP_CONSOLE_PENDING[0], changed: ["public.admin_users_directory"] };
+
+// Measured by site-media-scratch-proof.mjs (see the plans below). CI run 47660968570 (PR #353).
+const SITE_MEDIA_CHANGED = [
+    "app.site_content_check", "app.site_media_guard", "public.admin_site_media_abandon", "public.admin_site_media_delete",
+    "public.admin_site_media_finalize", "public.admin_site_media_list", "public.admin_site_media_prepare", "public.site_media",
+    "public.site_media.content_type", "public.site_media.created_at", "public.site_media.delete_reason", "public.site_media.deleted_at",
+    "public.site_media.deleted_by", "public.site_media.id", "public.site_media.label", "public.site_media.ready_at",
+    "public.site_media.sha256", "public.site_media.site_media_deleted_ck", "public.site_media.site_media_facts_ck", "public.site_media.site_media_guard",
+    "public.site_media.site_media_key_ck", "public.site_media.site_media_key_uq", "public.site_media.site_media_label_ck", "public.site_media.site_media_pkey",
+    "public.site_media.site_media_sha_ck", "public.site_media.site_media_size_ck", "public.site_media.site_media_status_ck", "public.site_media.site_media_type_ck",
+    "public.site_media.size_bytes", "public.site_media.status", "public.site_media.storage_key", "public.site_media.uploaded_by",
+    "public.site_media_key_uq", "public.site_media_pkey", "public.site_media_public", "public.site_media_status_idx"
+];
+const PROD_SITE_CONTENT_MEDIA_CHANGED = [
+    "app.site_content_append_only", "app.site_content_check", "app.site_content_reason", "app.site_content_require",
+    "app.site_media_guard", "app.site_page_lock", "public.admin_site_media_abandon", "public.admin_site_media_delete",
+    "public.admin_site_media_finalize", "public.admin_site_media_list", "public.admin_site_media_prepare", "public.admin_site_page",
+    "public.admin_site_page_discard_draft", "public.admin_site_page_publish", "public.admin_site_page_restore", "public.admin_site_page_save_draft",
+    "public.admin_site_page_unpublish", "public.admin_site_pages", "public.site_media", "public.site_media.content_type",
+    "public.site_media.created_at", "public.site_media.delete_reason", "public.site_media.deleted_at", "public.site_media.deleted_by",
+    "public.site_media.id", "public.site_media.label", "public.site_media.ready_at", "public.site_media.sha256",
+    "public.site_media.site_media_deleted_ck", "public.site_media.site_media_facts_ck", "public.site_media.site_media_guard", "public.site_media.site_media_key_ck",
+    "public.site_media.site_media_key_uq", "public.site_media.site_media_label_ck", "public.site_media.site_media_pkey", "public.site_media.site_media_sha_ck",
+    "public.site_media.site_media_size_ck", "public.site_media.site_media_status_ck", "public.site_media.site_media_type_ck", "public.site_media.size_bytes",
+    "public.site_media.status", "public.site_media.storage_key", "public.site_media.uploaded_by", "public.site_media_key_uq",
+    "public.site_media_pkey", "public.site_media_public", "public.site_media_status_idx", "public.site_page_events",
+    "public.site_page_events.action", "public.site_page_events.actor_id", "public.site_page_events.at", "public.site_page_events.id",
+    "public.site_page_events.page_key", "public.site_page_events.reason", "public.site_page_events.site_page_events_action_check", "public.site_page_events.site_page_events_append_only",
+    "public.site_page_events.site_page_events_pkey", "public.site_page_events.site_page_events_reason_check", "public.site_page_events.version_number", "public.site_page_events_id_seq",
+    "public.site_page_events_id_seq.is_called", "public.site_page_events_id_seq.last_value", "public.site_page_events_id_seq.log_cnt", "public.site_page_events_page_idx",
+    "public.site_page_events_pkey", "public.site_page_versions", "public.site_page_versions.content", "public.site_page_versions.id",
+    "public.site_page_versions.number", "public.site_page_versions.page_key", "public.site_page_versions.published_at", "public.site_page_versions.published_by",
+    "public.site_page_versions.site_page_versions_append_only", "public.site_page_versions.site_page_versions_id_page_uq", "public.site_page_versions.site_page_versions_number_ck", "public.site_page_versions.site_page_versions_number_uq",
+    "public.site_page_versions.site_page_versions_page_key_fkey", "public.site_page_versions.site_page_versions_pkey", "public.site_page_versions_id_page_uq", "public.site_page_versions_id_seq",
+    "public.site_page_versions_id_seq.is_called", "public.site_page_versions_id_seq.last_value", "public.site_page_versions_id_seq.log_cnt", "public.site_page_versions_number_uq",
+    "public.site_page_versions_pkey", "public.site_pages", "public.site_pages.draft", "public.site_pages.draft_updated_at",
+    "public.site_pages.draft_updated_by", "public.site_pages.draft_version", "public.site_pages.key", "public.site_pages.kind",
+    "public.site_pages.published_version_id", "public.site_pages.site_pages_key_ck", "public.site_pages.site_pages_kind_ck", "public.site_pages.site_pages_pkey",
+    "public.site_pages.site_pages_published_fk", "public.site_pages_pkey", "public.site_published_page"
+];
+
+// engineer-account: 273 -> 281, OUT OF ORDER (reviewed): Acceptance already holds 20261206090001 (site_content, PR #345), which sorts after these eight, so the push uses --include-all. New tables and a column, so a restore-verified snapshot of >= 273 is mandatory; the two forward-fixes only close Engineer registration and
+// restore profile completion. "changed" was MEASURED on a CI runner by engineer-account-scratch-proof.mjs (run 47541203822), not written by hand.
+PLANS["engineer-account"] = { fixes: ["engineer-registration-gate", "engineer-completion"], recovery: "forward-fix", freshBackup: true, outOfOrder: true, applied: 273, latest: "20261206090001",
+  pending: ENGINEER_PENDING, preContract: "scripts/hosted-db/pre-contracts/engineer-account-pre.json", postContract: "20261206090001", changed: [
+      "app._public_profile_routes", "app.coming_soon_account_types", "app.profile_completion",
+      "app.profile_completion_before_engineer_steps", "app.reauth_target_normalize", "app.request_visible_to",
+      "app.require_engineer", "app.viewer_product_audience", "public.engineer_collection_change",
+      "public.engineer_collection_entries", "public.engineer_collection_entries.collection_id", "public.engineer_collection_entries.collection_id.authenticated.SELECT",
+      "public.engineer_collection_entries.collection_id.service_role.INSERT", "public.engineer_collection_entries.collection_id.service_role.REFERENCES", "public.engineer_collection_entries.collection_id.service_role.SELECT",
+      "public.engineer_collection_entries.collection_id.service_role.UPDATE", "public.engineer_collection_entries.created_at", "public.engineer_collection_entries.created_at.authenticated.SELECT",
+      "public.engineer_collection_entries.created_at.service_role.INSERT", "public.engineer_collection_entries.created_at.service_role.REFERENCES", "public.engineer_collection_entries.created_at.service_role.SELECT",
+      "public.engineer_collection_entries.created_at.service_role.UPDATE", "public.engineer_collection_entries.engineer_collection_entries_collection_id_fkey", "public.engineer_collection_entries.engineer_collection_entries_entity_type_check",
+      "public.engineer_collection_entries.engineer_collection_entries_pkey", "public.engineer_collection_entries.engineer_entries_owner_read", "public.engineer_collection_entries.entity_id",
+      "public.engineer_collection_entries.entity_id.authenticated.SELECT", "public.engineer_collection_entries.entity_id.service_role.INSERT", "public.engineer_collection_entries.entity_id.service_role.REFERENCES",
+      "public.engineer_collection_entries.entity_id.service_role.SELECT", "public.engineer_collection_entries.entity_id.service_role.UPDATE", "public.engineer_collection_entries.entity_type",
+      "public.engineer_collection_entries.entity_type.authenticated.SELECT", "public.engineer_collection_entries.entity_type.service_role.INSERT", "public.engineer_collection_entries.entity_type.service_role.REFERENCES",
+      "public.engineer_collection_entries.entity_type.service_role.SELECT", "public.engineer_collection_entries.entity_type.service_role.UPDATE", "public.engineer_collection_entries_pkey",
+      "public.engineer_collections", "public.engineer_collections.created_at", "public.engineer_collections.created_at.authenticated.SELECT",
+      "public.engineer_collections.created_at.service_role.INSERT", "public.engineer_collections.created_at.service_role.REFERENCES", "public.engineer_collections.created_at.service_role.SELECT",
+      "public.engineer_collections.created_at.service_role.UPDATE", "public.engineer_collections.engineer_collections_kind_check", "public.engineer_collections.engineer_collections_name_check",
+      "public.engineer_collections.engineer_collections_owner_id_fkey", "public.engineer_collections.engineer_collections_owner_read", "public.engineer_collections.engineer_collections_pkey",
+      "public.engineer_collections.id", "public.engineer_collections.id.authenticated.SELECT", "public.engineer_collections.id.service_role.INSERT",
+      "public.engineer_collections.id.service_role.REFERENCES", "public.engineer_collections.id.service_role.SELECT", "public.engineer_collections.id.service_role.UPDATE",
+      "public.engineer_collections.kind", "public.engineer_collections.kind.authenticated.SELECT", "public.engineer_collections.kind.service_role.INSERT",
+      "public.engineer_collections.kind.service_role.REFERENCES", "public.engineer_collections.kind.service_role.SELECT", "public.engineer_collections.kind.service_role.UPDATE",
+      "public.engineer_collections.name", "public.engineer_collections.name.authenticated.SELECT", "public.engineer_collections.name.service_role.INSERT",
+      "public.engineer_collections.name.service_role.REFERENCES", "public.engineer_collections.name.service_role.SELECT", "public.engineer_collections.name.service_role.UPDATE",
+      "public.engineer_collections.owner_id", "public.engineer_collections.owner_id.authenticated.SELECT", "public.engineer_collections.owner_id.service_role.INSERT",
+      "public.engineer_collections.owner_id.service_role.REFERENCES", "public.engineer_collections.owner_id.service_role.SELECT", "public.engineer_collections.owner_id.service_role.UPDATE",
+      "public.engineer_collections_owner", "public.engineer_collections_pkey", "public.engineer_collections_read",
+      "public.engineer_one_saved_collection", "public.engineer_request_context", "public.engineer_request_context.engineer_request_context_location_check",
+      "public.engineer_request_context.engineer_request_context_owner_read", "public.engineer_request_context.engineer_request_context_pkey", "public.engineer_request_context.engineer_request_context_request_id_fkey",
+      "public.engineer_request_context.engineer_request_context_showroom_ids_check", "public.engineer_request_context.location", "public.engineer_request_context.location.authenticated.SELECT",
+      "public.engineer_request_context.location.service_role.INSERT", "public.engineer_request_context.location.service_role.REFERENCES", "public.engineer_request_context.location.service_role.SELECT",
+      "public.engineer_request_context.location.service_role.UPDATE", "public.engineer_request_context.request_id", "public.engineer_request_context.request_id.authenticated.SELECT",
+      "public.engineer_request_context.request_id.service_role.INSERT", "public.engineer_request_context.request_id.service_role.REFERENCES", "public.engineer_request_context.request_id.service_role.SELECT",
+      "public.engineer_request_context.request_id.service_role.UPDATE", "public.engineer_request_context.showroom_ids", "public.engineer_request_context.showroom_ids.authenticated.SELECT",
+      "public.engineer_request_context.showroom_ids.service_role.INSERT", "public.engineer_request_context.showroom_ids.service_role.REFERENCES", "public.engineer_request_context.showroom_ids.service_role.SELECT",
+      "public.engineer_request_context.showroom_ids.service_role.UPDATE", "public.engineer_request_context_pkey", "public.engineer_request_context_read",
+      "public.engineer_request_location", "public.engineer_request_save", "public.forget_known_device",
+      "public.individual_save_professional", "public.known_devices", "public.known_devices.device_id",
+      "public.known_devices.device_id.authenticated.SELECT", "public.known_devices.device_id.service_role.INSERT", "public.known_devices.device_id.service_role.REFERENCES",
+      "public.known_devices.device_id.service_role.SELECT", "public.known_devices.device_id.service_role.UPDATE", "public.known_devices.first_seen_at",
+      "public.known_devices.first_seen_at.authenticated.SELECT", "public.known_devices.first_seen_at.service_role.INSERT", "public.known_devices.first_seen_at.service_role.REFERENCES",
+      "public.known_devices.first_seen_at.service_role.SELECT", "public.known_devices.first_seen_at.service_role.UPDATE", "public.known_devices.known_devices_select_own",
+      "public.known_devices.known_devices_user_agent_check", "public.known_devices.known_devices_user_id_fkey", "public.known_devices.last_seen_at",
+      "public.known_devices.last_seen_at.authenticated.SELECT", "public.known_devices.last_seen_at.service_role.INSERT", "public.known_devices.last_seen_at.service_role.REFERENCES",
+      "public.known_devices.last_seen_at.service_role.SELECT", "public.known_devices.last_seen_at.service_role.UPDATE", "public.known_devices.last_session_id",
+      "public.known_devices.last_session_id.authenticated.SELECT", "public.known_devices.last_session_id.service_role.INSERT", "public.known_devices.last_session_id.service_role.REFERENCES",
+      "public.known_devices.last_session_id.service_role.SELECT", "public.known_devices.last_session_id.service_role.UPDATE", "public.known_devices.pk_known_devices",
+      "public.known_devices.user_agent", "public.known_devices.user_agent.authenticated.SELECT", "public.known_devices.user_agent.service_role.INSERT",
+      "public.known_devices.user_agent.service_role.REFERENCES", "public.known_devices.user_agent.service_role.SELECT", "public.known_devices.user_agent.service_role.UPDATE",
+      "public.known_devices.user_id", "public.known_devices.user_id.authenticated.SELECT", "public.known_devices.user_id.service_role.INSERT",
+      "public.known_devices.user_id.service_role.REFERENCES", "public.known_devices.user_id.service_role.SELECT", "public.known_devices.user_id.service_role.UPDATE",
+      "public.my_active_sessions", "public.my_unavailable_periods", "public.pk_known_devices",
+      "public.profile_public_routes", "public.profile_public_routes.id", "public.profile_public_routes.id.anon.SELECT",
+      "public.profile_public_routes.id.authenticated.SELECT", "public.profile_public_routes.id.service_role.SELECT", "public.profile_public_routes.persona",
+      "public.profile_public_routes.persona.anon.SELECT", "public.profile_public_routes.persona.authenticated.SELECT", "public.profile_public_routes.persona.service_role.SELECT",
+      "public.profile_public_routes.username", "public.profile_public_routes.username.anon.SELECT", "public.profile_public_routes.username.authenticated.SELECT",
+      "public.profile_public_routes.username.service_role.SELECT", "public.profile_set_gender", "public.profile_unavailable_period_owner",
+      "public.profile_unavailable_periods", "public.profile_unavailable_periods.ends_on", "public.profile_unavailable_periods.ends_on.authenticated.SELECT",
+      "public.profile_unavailable_periods.ends_on.service_role.INSERT", "public.profile_unavailable_periods.ends_on.service_role.REFERENCES", "public.profile_unavailable_periods.ends_on.service_role.SELECT",
+      "public.profile_unavailable_periods.ends_on.service_role.UPDATE", "public.profile_unavailable_periods.id", "public.profile_unavailable_periods.id.authenticated.SELECT",
+      "public.profile_unavailable_periods.id.service_role.INSERT", "public.profile_unavailable_periods.id.service_role.REFERENCES", "public.profile_unavailable_periods.id.service_role.SELECT",
+      "public.profile_unavailable_periods.id.service_role.UPDATE", "public.profile_unavailable_periods.profile_unavailable_period_order", "public.profile_unavailable_periods.profile_unavailable_periods_pkey",
+      "public.profile_unavailable_periods.profile_unavailable_periods_user_id_fkey", "public.profile_unavailable_periods.starts_on", "public.profile_unavailable_periods.starts_on.authenticated.SELECT",
+      "public.profile_unavailable_periods.starts_on.service_role.INSERT", "public.profile_unavailable_periods.starts_on.service_role.REFERENCES", "public.profile_unavailable_periods.starts_on.service_role.SELECT",
+      "public.profile_unavailable_periods.starts_on.service_role.UPDATE", "public.profile_unavailable_periods.unavailable_read_own", "public.profile_unavailable_periods.user_id",
+      "public.profile_unavailable_periods.user_id.authenticated.SELECT", "public.profile_unavailable_periods.user_id.service_role.INSERT", "public.profile_unavailable_periods.user_id.service_role.REFERENCES",
+      "public.profile_unavailable_periods.user_id.service_role.SELECT", "public.profile_unavailable_periods.user_id.service_role.UPDATE", "public.profile_unavailable_periods_pkey",
+      "public.profiles.ck_profiles_gender_values", "public.profiles.gender", "public.profiles.gender.authenticated.SELECT",
+      "public.profiles.gender.service_role.SELECT", "public.purchase_request_save", "public.remove_unavailable_period",
+      "public.revoke_my_session", "public.set_unavailable_period", "public.touch_known_device"
+  ] };
+
+// site-media: 20261206120001 (PR #352), 281 -> 282, IN ORDER (it sorts after Acceptance's latest 20261206090001; the Engineer migrations are older and keep the latest at 20261206090001). It needs engineer-account FIRST:
+// the permission contracts are cumulative (20261206090001.json and 20261206120001.json both hold the Engineer functions), so Acceptance must hold them before preContract 20261206090001 can match, and engineer-account's
+// own gate (applied 273, latest 20261206090001) refuses once this migration is applied. One new table, six functions, one trigger function, and app.site_content_check REPLACED (the 20261206090001 body is the forward-fix),
+// so a restore-verified snapshot taken at >= 281 migrations is mandatory (none is pinned yet) and recovery is the pinned forward-fix, which refuses once public.site_media holds a row.
+// "changed" was MEASURED on a CI runner by site-media-scratch-proof.mjs (workflow site-media-apply-proof), not written by hand; the same script fails when it differs from this list.
+PLANS["site-media"] = { fixes: ["site-media"], recovery: "forward-fix", freshBackup: true, applied: 281, latest: SITE_CONTENT_PENDING[0],
+  pending: SITE_MEDIA_PENDING, preContract: SITE_CONTENT_PENDING[0], postContract: SITE_MEDIA_PENDING[0], changed: SITE_MEDIA_CHANGED };
+
+// engineer-site-media: Acceptance 273 -> 282, ONE push with --include-all of the eight Engineer migrations (older than Acceptance's latest 20261206090001, so out of order) and 20261206120001 (site media, newer,
+// so in order). It replaces the two-step order "engineer-account, then site-media" that the first version of these plans assumed: 20261206120001 is on main, so it is pending on Acceptance next to the Engineer
+// migrations, and the dry run of engineer-account would list nine (the gate of 2026-12-06 refused it). The permission contracts are cumulative, so the pre-contract is engineer-account's and the post-contract
+// site-media's. "changed" is the union of the two measured lists; it was NOT measured as one run, but both are sets of catalog objects and the catalog-diff after the push enforces it. New tables and a replaced
+// function: a restore-verified snapshot taken at >= 273 migrations is mandatory. Recovery: site-media-remove.sql undoes the last migration only; the Engineer migrations have the two forward-fixes of
+// engineer-account (registration gate, profile completion) and otherwise only the snapshot.
+PLANS["engineer-site-media"] = { ...PLANS["engineer-account"], fixes: [...PLANS["engineer-account"].fixes, "site-media"], inOrderTail: SITE_MEDIA_PENDING,
+  pending: [...ENGINEER_PENDING, ...SITE_MEDIA_PENDING], postContract: SITE_MEDIA_PENDING[0],
+  changed: [...new Set([...PLANS["engineer-account"].changed, ...SITE_MEDIA_CHANGED])].sort() };
+// Hosted Acceptance gives service_role NO privileges on a table the migrations create (the default ACL of postgres in public has none; so do site_pages, notifications, ...), while the CI database
+// the lists were measured on does. The first real apply (2026-12-06) therefore reported 88 "expected change missing", all of them service_role column grants on the five new Engineer tables.
+// `changed` stays the measured list (the CI proofs compare it exactly); the hosted catalog diff expects it WITHOUT these entries (see hostedExpected), and still refuses any other missing or unexpected change.
+export const CI_ONLY_SERVICE_ROLE = /^public\.(engineer_collections|engineer_collection_entries|engineer_request_context|known_devices|profile_unavailable_periods)\..+\.service_role\.[A-Z]+$/;
+for (const name of ["engineer-account", "engineer-site-media"]) PLANS[name].hostedDefaultAcl = true;
+export const hostedExpected = (P) => (P.hostedDefaultAcl ? P.changed.filter((x) => !CI_ONLY_SERVICE_ROLE.test(x)) : P.changed);
+// Once 20261206120001 is in the repository, engineer-account alone can no longer pass the gate (nine are pending); it stays for the history of the plan and for a checkout without that migration.
+
+// prod-site-content-media: PRODUCTION, 280 -> 282, ONE plain push of 20261206090001 (site content, PR #345) and 20261206120001 (site media, PR #352). Production is at 272 / 20261205090001 once prod-admin-users-location is applied;
+// a plain push would also take the eight Engineer migrations (they sort before these two), so this plan starts AFTER Production holds them (280 / 20261205150008). No Production plan for the Engineer migrations exists yet:
+// until one does, the dry run lists ten migrations and this gate refuses. "changed" was MEASURED by the same proof script (state = 272 + Engineer, then both migrations in one go). Two new tables, so a restore-verified PRODUCTION
+// snapshot taken at >= 280 is mandatory. Recovery: the pinned site-media forward-fix undoes the second migration only; the first one (tables, no function-only undo) has NO forward-fix and is undone only by that snapshot.
+PLANS["prod-site-content-media"] = { target: "production", fixes: ["site-media"], recovery: "forward-fix", freshBackup: true, applied: 280, latest: ENGINEER_PENDING.at(-1),
+  pending: [...SITE_CONTENT_PENDING, ...SITE_MEDIA_PENDING], preContract: ENGINEER_PENDING.at(-1), postContract: SITE_MEDIA_PENDING[0], changed: PROD_SITE_CONTENT_MEDIA_CHANGED };
+
+// prod-engineer-site-media: PRODUCTION, 272 -> 282, ONE plain push of ten migrations: the eight Engineer ones (20261205150001..08, PR #296), 20261206090001 (site content, PR #345) and 20261206120001 (site media, PR #352).
+// Read-only on Production (2026-12-07): 272 applied, latest 20261205090001, none of the new tables exist, and every pending version sorts AFTER the latest applied, so no --include-all (unlike Acceptance, where the
+// Engineer migrations were older than 20261206090001). Production holds nothing newer, so this is the ONLY plan that can pass the dry run today: main carries all ten, and a plan for the Engineer migrations alone
+// (or prod-site-content-media on top of them) would be refused as the dry run lists ten, exactly the lapse of the first Acceptance order. The permission contract does not move before 20261206120001 for Production's
+// 272 state: preContract is the one prod-admin-users-location verified (20261129130001), postContract is site-media's. "changed" is the union of the Engineer list and the site-content/site-media list, both MEASURED on a
+// scratch database, and NOT measured as one run; catalog-diff.mjs enforces it after the push. Hosted Production gives service_role no privileges on tables the migrations create (default ACL of postgres in public,
+// read 2026-12-07), as Acceptance does, so the hosted diff uses hostedExpected (without the 88 CI-only service_role grants). New tables and a column: a restore-verified PRODUCTION snapshot taken at >= 272 migrations is
+// mandatory (none is pinned for 272). Recovery: the pinned forward-fixes engineer-registration-gate, engineer-completion and site-media; the rest of the Engineer migrations and site content have only the snapshot.
+PLANS["prod-engineer-site-media"] = { target: "production", fixes: [...PLANS["engineer-account"].fixes, "site-media"], recovery: "forward-fix", freshBackup: true, hostedDefaultAcl: true, applied: 272, latest: ADMIN_USERS_LOCATION_PENDING.at(-1),
+  pending: [...ENGINEER_PENDING, ...SITE_CONTENT_PENDING, ...SITE_MEDIA_PENDING], preContract: BACKUP_CONSOLE_PENDING[0], postContract: SITE_MEDIA_PENDING[0],
+  changed: [...new Set([...PLANS["engineer-account"].changed, ...PROD_SITE_CONTENT_MEDIA_CHANGED])].sort() };
+
+// prod-unified-product: PRODUCTION, 282 -> 312 in ONE plain push (docs/operations/UNIFIED_PRODUCT_PRODUCTION_PLAN_20261210.md): gallery, PDF, video, product code,
+// warranty, units, reviews, View-As (with pg_cron), the unified product (ADR-0042), the seller logo and the brand pages. There is NO forward-fix: recovery is a
+// restore of a restore-verified snapshot taken at 282 (none is pinned yet, so the recovery gate refuses until the owner takes one).
+export const UNIFIED_PRODUCT_PENDING = [
+  "20261207100001", "20261208100001", "20261208120001", "20261208140001", "20261208150001", "20261208160001",
+  "20261208160002", "20261209100001", "20261209110001", "20261209120001", "20261209130001", "20261209140001",
+  "20261209150001", "20261209160001", "20261209170001", "20261209180001", "20261209190001", "20261209200001",
+  "20261209210001", "20261209220001", "20261210090001", "20261210100001", "20261210110001", "20261210120001",
+  "20261210130001", "20261210140001", "20261210150001", "20261210160001", "20261212090001", "20261212100001",
+];
+// "changed" is MEASURED by unified-product-scratch-proof.mjs on a throwaway CI database (workflow unified-product-apply-proof) and pinned here.
+const UNIFIED_PRODUCT_CHANGED = [
+    "app.api_pre_request", "app.marketplace_assert_catalog_writer", "app.marketplace_b2b_image_visible", "app.marketplace_brand_slug",
+    "app.marketplace_catalog_org_ok", "app.marketplace_checkout_quote", "app.marketplace_delivery_terms_for_type", "app.marketplace_gallery_name",
+    "app.marketplace_image_reject_siblings", "app.marketplace_image_shared_release", "app.marketplace_key_held", "app.marketplace_media_can_delete",
+    "app.marketplace_media_can_read", "app.marketplace_media_can_upload", "app.marketplace_media_cleanup_rows", "app.marketplace_media_metadata",
+    "app.marketplace_media_retire", "app.marketplace_media_slots_guard", "app.marketplace_new_product_code", "app.marketplace_product_b2b_visible",
+    "app.marketplace_product_b2b_visible_to_viewer", "app.marketplace_product_card_images", "app.marketplace_product_code_guard", "app.marketplace_product_guard",
+    "app.marketplace_product_is_public", "app.marketplace_product_rfq_unit", "app.marketplace_stock_notify", "app.marketplace_type_delivers",
+    "app.marketplace_variant_available", "app.marketplace_variant_price_guard", "app.marketplace_video_free_slot", "app.marketplace_video_link",
+    "app.marketplace_video_new", "app.marketplace_viewer_audiences", "app.marketplace_viewer_is_b2b_buyer", "app.offer_hidden_unified_items",
+    "app.offer_is_live", "app.offer_public_json", "app.offer_validate_package", "app.require_view_as",
+    "app.view_as_active", "app.view_as_admin_authorised", "app.view_as_block_auth_change", "app.view_as_block_session_delete",
+    "app.view_as_kind_matches", "app.view_as_protected_rank", "app.view_as_revoke_ended_sessions", "app.view_as_session_state",
+    "app.view_as_state_for_policy", "app.view_as_subject_is_live", "app.view_as_subject_ok", "app.view_as_sweep_expired",
+    "app.view_as_view_is_open", "public.add_rfq_item", "public.admin_marketplace_pending_videos", "public.admin_marketplace_product_review_approve",
+    "public.admin_marketplace_product_review_reject", "public.admin_marketplace_product_videos", "public.admin_marketplace_review_set_hidden", "public.admin_marketplace_video_queue",
+    "public.admin_marketplace_video_review", "public.admin_media_limit_set", "public.admin_upload_gallery_limit_set", "public.admin_upload_limits_get",
+    "public.admin_view_as_attach_session", "public.admin_view_as_begin", "public.admin_view_as_current", "public.admin_view_as_end",
+    "public.admin_view_as_end_all", "public.admin_view_craftsman_dashboard", "public.admin_view_craftsman_points", "public.admin_view_craftsman_portfolio",
+    "public.admin_view_craftsman_profile", "public.admin_view_craftsman_reviews", "public.admin_view_craftsman_work", "public.admin_view_sessions",
+    "public.admin_view_sessions.account_kind", "public.admin_view_sessions.admin_user_id", "public.admin_view_sessions.admin_view_sessions_admin_user_id_fkey", "public.admin_view_sessions.admin_view_sessions_pkey",
+    "public.admin_view_sessions.admin_view_sessions_subject_user_id_fkey", "public.admin_view_sessions.auth_session_id", "public.admin_view_sessions.ck_admin_view_sessions_kind", "public.admin_view_sessions.ck_admin_view_sessions_not_self",
+    "public.admin_view_sessions.ck_admin_view_sessions_window", "public.admin_view_sessions.ended_at", "public.admin_view_sessions.expires_at", "public.admin_view_sessions.id",
+    "public.admin_view_sessions.started_at", "public.admin_view_sessions.subject_auth_session_id", "public.admin_view_sessions.subject_user_id", "public.admin_view_sessions_pkey",
+    "public.audit_log.ck_audit_action_known", "public.b2b_catalog_page", "public.b2b_catalog_product_get", "public.b2b_catalog_products",
+    "public.b2b_product_images", "public.engineer_collection_change", "public.ix_admin_view_sessions_subject", "public.ix_marketplace_gallery_files_org",
+    "public.ix_marketplace_product_audiences_audience", "public.ix_marketplace_product_images_object_key", "public.ix_marketplace_product_pdfs_file", "public.ix_marketplace_product_videos_created_by",
+    "public.ix_marketplace_product_videos_org", "public.ix_marketplace_product_videos_video", "public.ix_marketplace_products_review", "public.ix_marketplace_saved_products_org_created",
+    "public.ix_marketplace_saved_products_saved_by", "public.ix_mp_delivery_type_areas_type", "public.ix_mp_reviews_product", "public.ix_offer_items_unified_product",
+    "public.ix_rfq_items_marketplace_product", "public.marketplace_checkout_confirm", "public.marketplace_checkout_place", "public.marketplace_delivery_type_areas",
+    "public.marketplace_delivery_type_areas.area_key", "public.marketplace_delivery_type_areas.area_key.authenticated.SELECT", "public.marketplace_delivery_type_areas.area_key.service_role.SELECT", "public.marketplace_delivery_type_areas.ck_mp_delivery_type_areas_area",
+    "public.marketplace_delivery_type_areas.ck_mp_delivery_type_areas_gov", "public.marketplace_delivery_type_areas.created_at", "public.marketplace_delivery_type_areas.created_at.authenticated.SELECT", "public.marketplace_delivery_type_areas.created_at.service_role.SELECT",
+    "public.marketplace_delivery_type_areas.governorate_key", "public.marketplace_delivery_type_areas.governorate_key.authenticated.SELECT", "public.marketplace_delivery_type_areas.governorate_key.service_role.SELECT", "public.marketplace_delivery_type_areas.id",
+    "public.marketplace_delivery_type_areas.id.authenticated.SELECT", "public.marketplace_delivery_type_areas.id.service_role.SELECT", "public.marketplace_delivery_type_areas.marketplace_delivery_type_areas_pkey", "public.marketplace_delivery_type_areas.marketplace_delivery_type_areas_product_type_id_fkey",
+    "public.marketplace_delivery_type_areas.marketplace_delivery_type_areas_seller_organization_id_fkey", "public.marketplace_delivery_type_areas.mp_delivery_type_areas_select_owner", "public.marketplace_delivery_type_areas.mp_delivery_type_areas_select_staff", "public.marketplace_delivery_type_areas.product_type_id",
+    "public.marketplace_delivery_type_areas.product_type_id.authenticated.SELECT", "public.marketplace_delivery_type_areas.product_type_id.service_role.SELECT", "public.marketplace_delivery_type_areas.seller_organization_id", "public.marketplace_delivery_type_areas.seller_organization_id.authenticated.SELECT",
+    "public.marketplace_delivery_type_areas.seller_organization_id.service_role.SELECT", "public.marketplace_delivery_type_areas_pkey", "public.marketplace_gallery_file_confirm_upload", "public.marketplace_gallery_file_key",
+    "public.marketplace_gallery_file_remove", "public.marketplace_gallery_file_remove_finalize", "public.marketplace_gallery_file_request_upload", "public.marketplace_gallery_file_set_name",
+    "public.marketplace_gallery_files", "public.marketplace_gallery_files.byte_size", "public.marketplace_gallery_files.checksum_sha256", "public.marketplace_gallery_files.ck_marketplace_gallery_checksum",
+    "public.marketplace_gallery_files.ck_marketplace_gallery_kind", "public.marketplace_gallery_files.ck_marketplace_gallery_mime", "public.marketplace_gallery_files.ck_marketplace_gallery_name", "public.marketplace_gallery_files.ck_marketplace_gallery_object_key",
+    "public.marketplace_gallery_files.ck_marketplace_gallery_size", "public.marketplace_gallery_files.ck_marketplace_gallery_state", "public.marketplace_gallery_files.created_at", "public.marketplace_gallery_files.created_by",
+    "public.marketplace_gallery_files.display_name", "public.marketplace_gallery_files.id", "public.marketplace_gallery_files.kind", "public.marketplace_gallery_files.marketplace_gallery_files_organization_id_fkey",
+    "public.marketplace_gallery_files.marketplace_gallery_files_pkey", "public.marketplace_gallery_files.mime_type", "public.marketplace_gallery_files.object_key", "public.marketplace_gallery_files.organization_id",
+    "public.marketplace_gallery_files.set_marketplace_gallery_files_updated_at", "public.marketplace_gallery_files.updated_at", "public.marketplace_gallery_files.upload_state", "public.marketplace_gallery_files_pkey",
+    "public.marketplace_gallery_video_begin", "public.marketplace_gallery_video_list", "public.marketplace_product_audiences", "public.marketplace_product_audiences.audience",
+    "public.marketplace_product_audiences.audience.authenticated.SELECT", "public.marketplace_product_audiences.created_at", "public.marketplace_product_audiences.created_at.authenticated.SELECT", "public.marketplace_product_audiences.marketplace_product_audiences_audience_fkey",
+    "public.marketplace_product_audiences.marketplace_product_audiences_pkey", "public.marketplace_product_audiences.marketplace_product_audiences_product_id_fkey", "public.marketplace_product_audiences.marketplace_product_audiences_select_own", "public.marketplace_product_audiences.product_id",
+    "public.marketplace_product_audiences.product_id.authenticated.SELECT", "public.marketplace_product_audiences_pkey", "public.marketplace_product_images.ck_marketplace_images_display_name", "public.marketplace_product_images.display_name",
+    "public.marketplace_product_images.display_name.authenticated.SELECT", "public.marketplace_product_images.display_name.service_role.SELECT", "public.marketplace_product_images.marketplace_image_reject_siblings", "public.marketplace_product_images.marketplace_image_shared_release",
+    "public.marketplace_product_images.trg_marketplace_product_images_slots", "public.marketplace_product_pdfs", "public.marketplace_product_pdfs.created_at", "public.marketplace_product_pdfs.file_id",
+    "public.marketplace_product_pdfs.marketplace_product_pdfs_file_id_fkey", "public.marketplace_product_pdfs.marketplace_product_pdfs_pkey", "public.marketplace_product_pdfs.marketplace_product_pdfs_product_id_fkey", "public.marketplace_product_pdfs.product_id",
+    "public.marketplace_product_pdfs_pkey", "public.marketplace_product_reviews", "public.marketplace_product_reviews.body", "public.marketplace_product_reviews.body.authenticated.SELECT",
+    "public.marketplace_product_reviews.buyer_user_id", "public.marketplace_product_reviews.buyer_user_id.authenticated.SELECT", "public.marketplace_product_reviews.ck_mp_reviews_body", "public.marketplace_product_reviews.ck_mp_reviews_rating",
+    "public.marketplace_product_reviews.ck_mp_reviews_status", "public.marketplace_product_reviews.ck_mp_reviews_title", "public.marketplace_product_reviews.created_at", "public.marketplace_product_reviews.created_at.authenticated.SELECT",
+    "public.marketplace_product_reviews.hidden_at", "public.marketplace_product_reviews.hidden_at.authenticated.SELECT", "public.marketplace_product_reviews.hidden_by", "public.marketplace_product_reviews.hidden_by.authenticated.SELECT",
+    "public.marketplace_product_reviews.hidden_reason", "public.marketplace_product_reviews.hidden_reason.authenticated.SELECT", "public.marketplace_product_reviews.id", "public.marketplace_product_reviews.id.authenticated.SELECT",
+    "public.marketplace_product_reviews.marketplace_product_reviews_buyer_user_id_fkey", "public.marketplace_product_reviews.marketplace_product_reviews_hidden_by_fkey", "public.marketplace_product_reviews.marketplace_product_reviews_order_id_fkey", "public.marketplace_product_reviews.marketplace_product_reviews_pkey",
+    "public.marketplace_product_reviews.marketplace_product_reviews_product_id_fkey", "public.marketplace_product_reviews.mp_reviews_select_owner", "public.marketplace_product_reviews.order_id", "public.marketplace_product_reviews.order_id.authenticated.SELECT",
+    "public.marketplace_product_reviews.product_id", "public.marketplace_product_reviews.product_id.authenticated.SELECT", "public.marketplace_product_reviews.rating", "public.marketplace_product_reviews.rating.authenticated.SELECT",
+    "public.marketplace_product_reviews.status", "public.marketplace_product_reviews.status.authenticated.SELECT", "public.marketplace_product_reviews.title", "public.marketplace_product_reviews.title.authenticated.SELECT",
+    "public.marketplace_product_reviews.updated_at", "public.marketplace_product_reviews.updated_at.authenticated.SELECT", "public.marketplace_product_reviews.uq_mp_reviews_buyer_product", "public.marketplace_product_reviews_pkey",
+    "public.marketplace_product_units", "public.marketplace_product_units.ck_marketplace_product_units_object", "public.marketplace_product_units.marketplace_product_units_pkey", "public.marketplace_product_units.marketplace_product_units_product_id_fkey",
+    "public.marketplace_product_units.product_id", "public.marketplace_product_units.units", "public.marketplace_product_units.updated_at", "public.marketplace_product_units.updated_by",
+    "public.marketplace_product_units_pkey", "public.marketplace_product_variants.ck_marketplace_variants_price", "public.marketplace_product_variants.price_egp", "public.marketplace_product_variants.trg_marketplace_variant_price_guard",
+    "public.marketplace_product_video_clear", "public.marketplace_product_video_list", "public.marketplace_product_video_set", "public.marketplace_product_videos",
+    "public.marketplace_product_videos.created_at", "public.marketplace_product_videos.created_by", "public.marketplace_product_videos.marketplace_product_videos_created_by_fkey", "public.marketplace_product_videos.marketplace_product_videos_pkey",
+    "public.marketplace_product_videos.marketplace_product_videos_product_id_fkey", "public.marketplace_product_videos.marketplace_product_videos_seller_organization_id_fkey", "public.marketplace_product_videos.marketplace_product_videos_video_id_fkey", "public.marketplace_product_videos.product_id",
+    "public.marketplace_product_videos.seller_organization_id", "public.marketplace_product_videos.trg_marketplace_product_videos_slots", "public.marketplace_product_videos.video_id", "public.marketplace_product_videos_pkey",
+    "public.marketplace_product_warranties", "public.marketplace_product_warranties.ck_marketplace_product_warranty_months", "public.marketplace_product_warranties.marketplace_product_warranties_pkey", "public.marketplace_product_warranties.marketplace_product_warranties_product_id_fkey",
+    "public.marketplace_product_warranties.months", "public.marketplace_product_warranties.product_id", "public.marketplace_product_warranties.updated_at", "public.marketplace_product_warranties.updated_by",
+    "public.marketplace_product_warranties_pkey", "public.marketplace_products.b2b_visible", "public.marketplace_products.b2b_visible.authenticated.SELECT", "public.marketplace_products.b2b_visible.service_role.SELECT",
+    "public.marketplace_products.ck_marketplace_products_public_code", "public.marketplace_products.ck_marketplace_products_review_status", "public.marketplace_products.public_code", "public.marketplace_products.public_code.authenticated.SELECT",
+    "public.marketplace_products.public_code.service_role.SELECT", "public.marketplace_products.review_status", "public.marketplace_products.review_status.authenticated.SELECT", "public.marketplace_products.review_status.service_role.SELECT",
+    "public.marketplace_products.reviewed_at", "public.marketplace_products.reviewed_at.authenticated.SELECT", "public.marketplace_products.reviewed_at.service_role.SELECT", "public.marketplace_products.reviewed_by",
+    "public.marketplace_products.reviewed_by.authenticated.SELECT", "public.marketplace_products.reviewed_by.service_role.SELECT", "public.marketplace_products.trg_marketplace_products_public_code", "public.marketplace_public_browse",
+    "public.marketplace_public_cart", "public.marketplace_public_delivery", "public.marketplace_public_facets", "public.marketplace_public_pdf_ref",
+    "public.marketplace_public_product_by_code", "public.marketplace_public_reviews", "public.marketplace_public_seller_logo_ref", "public.marketplace_public_units",
+    "public.marketplace_public_video", "public.marketplace_public_warranty", "public.marketplace_rejected_images_purge", "public.marketplace_review_pending",
+    "public.marketplace_review_submit", "public.marketplace_saved_products", "public.marketplace_saved_products.ck_marketplace_saved_products_note_len", "public.marketplace_saved_products.created_at",
+    "public.marketplace_saved_products.created_at.authenticated.SELECT", "public.marketplace_saved_products.marketplace_product_id", "public.marketplace_saved_products.marketplace_product_id.authenticated.SELECT", "public.marketplace_saved_products.marketplace_saved_products_marketplace_product_id_fkey",
+    "public.marketplace_saved_products.marketplace_saved_products_organization_id_fkey", "public.marketplace_saved_products.marketplace_saved_products_pkey", "public.marketplace_saved_products.marketplace_saved_products_saved_by_fkey", "public.marketplace_saved_products.marketplace_saved_products_select_own_org",
+    "public.marketplace_saved_products.note", "public.marketplace_saved_products.note.authenticated.SELECT", "public.marketplace_saved_products.organization_id", "public.marketplace_saved_products.organization_id.authenticated.SELECT",
+    "public.marketplace_saved_products.saved_by", "public.marketplace_saved_products.saved_by.authenticated.SELECT", "public.marketplace_saved_products_pkey", "public.marketplace_seller_b2b_visibility_set",
+    "public.marketplace_seller_catalog_page", "public.marketplace_seller_default_location", "public.marketplace_seller_delivery_type_areas_get", "public.marketplace_seller_delivery_type_areas_save",
+    "public.marketplace_seller_gallery_list", "public.marketplace_seller_image_attach", "public.marketplace_seller_image_confirm_upload", "public.marketplace_seller_image_remove",
+    "public.marketplace_seller_image_remove_finalize", "public.marketplace_seller_image_replace_request_upload", "public.marketplace_seller_image_request_upload", "public.marketplace_seller_image_set_name",
+    "public.marketplace_seller_images_update", "public.marketplace_seller_location_save", "public.marketplace_seller_locations_list", "public.marketplace_seller_pdf_clear",
+    "public.marketplace_seller_pdf_get", "public.marketplace_seller_pdf_set", "public.marketplace_seller_product_archive_set", "public.marketplace_seller_product_audiences_set",
+    "public.marketplace_seller_product_link", "public.marketplace_seller_product_save", "public.marketplace_seller_stock_adjust", "public.marketplace_seller_units_get",
+    "public.marketplace_seller_units_set", "public.marketplace_seller_warranty_get", "public.marketplace_seller_warranty_set", "public.marketplace_stock_locations.channel_use",
+    "public.marketplace_stock_locations.channel_use.authenticated.SELECT", "public.marketplace_stock_locations.channel_use.service_role.SELECT", "public.marketplace_stock_locations.ck_marketplace_stock_locations_channel_use", "public.marketplace_video_events.ck_marketplace_video_events_action",
+    "public.marketplace_video_events.product_id", "public.media_edge_video", "public.media_limits.media_limits_ceiling_ck", "public.media_limits.media_limits_place_ck",
+    "public.media_limits_get", "public.media_storage_attest", "public.media_upload_abandon", "public.media_videos.ck_media_videos_scope",
+    "public.offers_feed_page", "public.own_offer_save", "public.own_offer_set_status", "public.own_product_offer_links",
+    "public.own_product_offers", "public.product_offer_items.ck_offer_items_one_product", "public.product_offer_items.id", "public.product_offer_items.id.authenticated.SELECT",
+    "public.product_offer_items.marketplace_product_id", "public.product_offer_items.marketplace_product_id.authenticated.SELECT", "public.product_offer_items.product_id", "public.product_offer_items.product_offer_items_pkey",
+    "public.product_offer_items_pkey", "public.rfq_items.ck_rfq_items_one_product", "public.rfq_items.marketplace_product_id", "public.rfq_items.marketplace_product_id.authenticated.SELECT",
+    "public.rfq_items.marketplace_product_id.service_role.SELECT", "public.save_marketplace_product", "public.saved_marketplace_products_for", "public.showroom_home_metrics",
+    "public.unsave_marketplace_product", "public.upload_limit_events.upload_limit_events_action_check", "public.upload_limit_events.upload_limit_events_action_ck", "public.upload_limit_settings.gallery_max_files",
+    "public.upload_limit_settings.upload_limit_settings_gallery_max_files_check", "public.uq_admin_view_sessions_live", "public.uq_admin_view_sessions_subject_auth", "public.uq_mp_reviews_buyer_product",
+    "public.uq_offer_items_legacy_product", "public.uq_offer_items_unified_product", "public.ux_marketplace_gallery_files_object_key", "public.ux_marketplace_product_images_object_key",
+    "public.ux_marketplace_product_images_product_object", "public.ux_marketplace_products_public_code", "public.ux_mp_delivery_type_areas_place", "public.video_delete",
+    "public.video_update", "public.video_upload_begin", "public.view_as_context", "public.view_as_end_self",
+];
+PLANS["prod-unified-product"] = { target: "production", fixes: [], recovery: "snapshot-restore", freshBackup: true, applied: 282, latest: SITE_MEDIA_PENDING[0],
+  pending: UNIFIED_PRODUCT_PENDING, preContract: SITE_MEDIA_PENDING[0], postContract: UNIFIED_PRODUCT_PENDING.at(-1), changed: UNIFIED_PRODUCT_CHANGED };
+
 /**
  * Recovery evidence (re-pinned 2026-11-11). Every plan's migrations replace or add functions only: CREATE OR REPLACE FUNCTION /
  * CREATE FUNCTION plus REVOKE/GRANT, no table DDL and no top-level DML. Applying them rewrites no stored row (proven for the media
@@ -1090,9 +1385,23 @@ export const RESTORE_VERIFIED_SNAPSHOTS = {
   // 2026-11-26: taken (backup run 45835425956) and restore-tested (restore run 45847352834: RESULT PASS, CLI 3.2.0 with the gotrue v2.199.0 pin, 213 tables / 3999 rows
   // exact) with Acceptance at 246 migrations (latest 20261124120001). The fresh snapshot the marketplace-orders plan needs.
   "aladdin-acceptance-20261126T140613Z": { backupRun: "45835425956", restoreRun: "45847352834", tables: 213, rows: 3999, migrations: 246 },
+  // 2026-12-06: scheduled daily backup run 47595482788 (complete coverage verified) and restore-tested (restore run 47630420021: RESULT PASS, sha256 689bd74a954575de9cdb91a403173d256dce6f98466b27ba3db9439e154476d3,
+  // 237 tables / 4801 rows exact, R2 media inventory exact: 36 files, 21 of 21 sampled restored) with Acceptance at 273 migrations (latest 20261206090001). The fresh snapshot the engineer-account plan needs.
+  "aladdin-acceptance-20261206T015522Z": { backupRun: "47595482788", restoreRun: "47630420021", tables: 237, rows: 4801, migrations: 273 },
 };
 /** Restore-verified PRODUCTION snapshots (label must start with aladdin-production-). A label is pinned here only after its restore test reported RESULT: PASS; every other Production label is refused. */
 export const PRODUCTION_RESTORE_VERIFIED_SNAPSHOTS = {
+  // 2026-12-07: taken (scheduled backup run 47727688772 in aladdin-backups, 01:14Z, coverage verified, ledger succeeded) and restore-tested (restore run 47810245070: RESULT PASS, sha256 536463829395d3d58a5a5b6c0b21a0c43e10a69c8d55244be44194d19b26cb2d,
+  // schema fingerprint exact, 234 tables / 34671 rows exact, R2 media inventory exact: 1380 files, 21 of 21 sampled restored, site bucket 0 objects) with Production at 272 migrations (latest 20261205090001). The snapshot the prod-engineer-site-media plan needs.
+  // A restore loses everything written after 01:14Z on 2026-12-07.
+  "aladdin-production-20261207T011500Z": { backupRun: "47727688772", restoreRun: "47810245070", tables: 234, rows: 34671, migrations: 272 },
+  // 2026-12-12: taken (manual backup run 48985686403 in aladdin-backups, 14:30Z, sha256 c3a40c5a6d4ac687916193c7620af9e4381f05065d4b7d36d01fd79cf6006793) and restore-tested (restore run 48988515959:
+  // RESULT PASS, 243 tables / 35280 rows exact, R2 media inventory exact: 1385 files, 21 of 21 sampled restored, site bucket 0 objects) with Production at 282 migrations (latest 20261206120001).
+  // The snapshot the prod-unified-product plan needs. A restore loses everything written after 14:30Z on 2026-12-12.
+  "aladdin-production-20261212T143007Z": { backupRun: "48985686403", restoreRun: "48988515959", tables: 243, rows: 35280, migrations: 282 },
+  // 2026-12-05: taken (daily backup run 47471592621) and restore-tested (restore run 47527345113: RESULT PASS, sha256 6fdc6e5723ea770280dd937e23ede8dc1ea2aca494df81f751437315559310b6,
+  // schema fingerprint exact, 234 tables / 34346 rows exact, R2 media inventory exact: 1380 files, 21 of 21 sampled restored) with Production at 271 migrations (latest 20261130090001). The snapshot the prod-admin-users-location plan needs.
+  "aladdin-production-20261205T030940Z": { backupRun: "47471592621", restoreRun: "47527345113", tables: 234, rows: 34346, migrations: 271 },
   // 2026-11-23: taken (backup run 45194259216, complete coverage verified, ledger succeeded) and restore-tested (restore run 45199513364: RESULT PASS,
   // sha256 e030c87a32873a200dd55066d039a5fd0dfb1c746e7d033b5eaf9aebbaa354ff, schema fingerprint exact, 172 tables / 32355 rows exact, R2 media inventory exact: 1313 files,
   // 21 of 21 sampled restored with the recorded sha256) with Production at 210 migrations (latest 20261112090001). The snapshot the prod-catchup plan needs.
@@ -1110,7 +1419,43 @@ export const PRODUCTION_RESTORE_VERIFIED_SNAPSHOTS = {
   // schema fingerprint exact, 234 tables / 34065 rows exact, R2 media inventory exact: 1364 files, 21 of 21 sampled restored) with Production at 269 migrations (latest 20261129130001). The snapshot the prod-return-notes plan needs.
   "aladdin-production-20261130T155446Z": { backupRun: "46455578128", restoreRun: "46457408419", tables: 234, rows: 34065, migrations: 269 },
 };
+// pdf-ceiling: ONE migration (the product PDF ceiling, 25 -> 60 MiB, ADR-0044). 2 functions replaced (same signatures and grants) and 1 re-created CHECK constraint; no row is rewritten, so no
+// fresh backup is required. Recovery: the pinned "pdf-ceiling" forward-fix. "changed" is proved by scripts/hosted-db/pdf-ceiling-scratch-proof.mjs (workflow pdf-ceiling-apply-proof).
+// Acceptance already holds the two LATER personal migrations (20261213100001/2, applied from PR #428 before it merged), so here it is a reviewed out-of-order push: 314 -> 315, --include-all.
+export const PDF_CEILING_PENDING = ["20261213090001"];
+const PDF_CEILING_CHANGED = [
+  "public.admin_media_limit_set",
+  "public.media_limits.media_limits_ceiling_ck",
+  "public.media_limits_get",
+];
+PLANS["pdf-ceiling"] = { fixes: ["pdf-ceiling"], recovery: "forward-fix", outOfOrder: true, applied: 314, latest: "20261213100002", pending: PDF_CEILING_PENDING,
+  preContract: "20261213100001", postContract: "20261213100001", changed: PDF_CEILING_CHANGED };
+// prod-pdf-ceiling: Production is at 312, and main holds three later migrations, released together: the PDF ceiling and the two personal ones (PR #428; the second
+// OPENS Personal Account registration). They add one empty table, two RPCs and replace one function: no existing row is rewritten. Recovery: both forward-fixes.
+export const PERSONAL_PENDING = ["20261213100001", "20261213100002"];
+PLANS["prod-pdf-ceiling"] = { target: "production", fixes: ["pdf-ceiling", "personal-open"], recovery: "forward-fix", applied: 312, latest: UNIFIED_PRODUCT_PENDING.at(-1),
+  pending: [...PDF_CEILING_PENDING, ...PERSONAL_PENDING], preContract: UNIFIED_PRODUCT_PENDING.at(-1), postContract: PERSONAL_PENDING[0], changed: [
+    ...PDF_CEILING_CHANGED,
+    "app.coming_soon_account_types",
+    "public.personal_project_delete",
+    "public.personal_project_save",
+    "public.personal_projects*",
+  ] };
+
 export const FORWARD_FIX = {
+  // personal-open: closes Personal registration again, drops the two project RPCs and the projects table only while empty. Refuses after a later migration.
+  "personal-open": { file: "forward-fix/personal-open-restore-previous.sql", sha256: "a959b216c0427039de8e069ea765494fbeb71f1c60aabd50a0c7061734c204e9" },
+  // pdf-ceiling: puts the product PDF ceiling back to 25 MiB (two functions and one CHECK). Refuses (RAISE, nothing changed) after a later migration or while a stored PDF limit is above 25 MiB.
+  "pdf-ceiling": { file: "forward-fix/pdf-ceiling-restore-previous.sql", sha256: "770edbcae47bcfe8a93ce02e033c6e67911aa4e030b5ecd2ee3c9430427cfe6b" },
+  // site-media: puts app.site_content_check back to its 20261206090001 body, drops the 6 functions, the trigger function and public.site_media. Refuses (RAISE, nothing changed) after a later migration, while
+  // public.site_media holds any row, while a page names an uploaded picture or once another function uses one of them. Bytes in the bucket are not touched. Rehearsed by site-media-scratch-proof.mjs.
+  "site-media": { file: "forward-fix/site-media-remove.sql", sha256: "928595718e66a9346a46c77da6a215e0aa2a59a2bbb70dde2a3b2f791895f62e" },
+  // engineer-registration-gate: see docs/operations/ENGINEER_RELEASE_ROLLBACK_PLAN_20261129.md. Rehearsed by engineer-account-scratch-proof.mjs.
+  "engineer-registration-gate": { file: "forward-fix/engineer-registration-gate-restore-previous.sql", sha256: "3989f6614d65a7db7364294b3057439125392dc736c19c6cb93cf5de58f792ba" },
+  // engineer-completion: see docs/operations/ENGINEER_RELEASE_ROLLBACK_PLAN_20261129.md. Rehearsed by engineer-account-scratch-proof.mjs.
+  "engineer-completion": { file: "forward-fix/engineer-completion-restore-previous.sql", sha256: "cf6ab05fd954a34a4ae650086d3689b9e4d5b78ebb853cd4797c121f6676a23e" },
+  // admin-users-location: restores public.admin_users_directory to its 20261122090001 definition. Refuses (RAISE, nothing changed) after a later migration.
+  "admin-users-location": { file: "forward-fix/admin-users-location-restore-previous.sql", sha256: "a2bcbc14fafd61fbaaba7820b4ace834c29621dd4839e8ac9472fa86a198fc47" },
   // marketplace-exchange-notice-with-return-notes: the exchange-notice fix for a database that took both migrations in one push (plan prod-return-notes). Same SQL,
   // except that the return notes migration does not count as "later". Proved by return-notes-prod-scratch-proof.mjs.
   "marketplace-exchange-notice-with-return-notes": { file: "forward-fix/marketplace-exchange-notice-restore-previous-with-return-notes.sql", sha256: "605055879ac5de6fc457d7df9ec6a388a1b12593628595a5b7719697d25a1345" },
@@ -1218,8 +1563,15 @@ export function checkAcceptance({ plan: name, list, dry, localVersions, target =
   if (remoteOnly.length) p.push(`remote-only (history drift): ${remoteOnly.map((r) => r.remote).join(", ")}`);
   if (!same(pending, P.pending)) p.push(`pending is [${pending.join(", ")}], expected exactly [${P.pending.join(", ")}]`);
   // plain push must be possible: every pending version is newer than the latest applied (no --include-all needed)
+  // A plan flagged outOfOrder (reviewed, owner GO) is the one exception: ALL its pending versions must then sort before the latest applied
+  // (the push uses --include-all); otherwise any out-of-order pending version is refused.
   const older = pending.filter((v) => remote.length && v < remote.at(-1));
-  if (older.length) p.push(`out-of-order pending (would need --include-all, not allowed here): ${older.join(", ")}`);
+  // An outOfOrder plan may also declare `inOrderTail`: pending versions that sort AFTER the latest applied and apply in order in the same --include-all push. Every other pending version must be older.
+  if (P.outOfOrder) {
+    const tail = P.inOrderTail ?? [], newer = pending.filter((v) => !older.includes(v));
+    if (!same(newer, tail)) p.push(`plan ${name} is flagged outOfOrder: the pending versions newer than the latest applied (${remote.at(-1)}) are [${newer.join(", ")}], expected exactly [${tail.join(", ")}]`);
+  }
+  else if (older.length) p.push(`out-of-order pending (would need --include-all, not allowed here): ${older.join(", ")}`);
   const would = (dry?.migrations ?? []).map((f) => String(f).slice(0, 14));
   if (dry?.dryRun !== true) p.push("the dry run output does not say dryRun:true");
   if (!same(would, P.pending)) p.push(`dry run would push [${would.join(", ")}], expected exactly [${P.pending.join(", ")}]`);
@@ -1235,7 +1587,8 @@ export function checkAcceptancePost({ plan: name, list, target = "acceptance" })
   const remote = rows.filter((r) => r.remote).map((r) => String(r.remote)).sort();
   const want = P.applied + P.pending.length;
   if (remote.length !== want) p.push(`${remote.length} applied after the push, expected ${want}`);
-  if (remote.at(-1) !== P.pending.at(-1)) p.push(`latest applied is ${remote.at(-1)}, expected ${P.pending.at(-1)}`);
+  const wantLatest = P.outOfOrder ? (P.inOrderTail?.at(-1) ?? P.latest) : P.pending.at(-1);
+  if (remote.at(-1) !== wantLatest) p.push(`latest applied is ${remote.at(-1)}, expected ${wantLatest}`);
   for (const v of P.pending) if (!remote.includes(v)) p.push(`${v} is not applied`);
   const pending = rows.filter((r) => r.local && !r.remote);
   if (pending.length) p.push(`still pending: ${pending.map((r) => r.local).join(", ")}`);
@@ -1252,8 +1605,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
     if (a === "describe") {
       const P = plan(b);
       console.log(`PRE_CONTRACT=${P.preContract}\nPOST_CONTRACT=${P.postContract}\nRECOVERY=${P.recovery}
-N_PENDING=${P.pending.length}\nPOST_APPLIED=${P.applied + P.pending.length}\nLATEST=${P.pending.at(-1)}
-PENDING_VERSIONS="${P.pending.join(" ")}"\nEXPECT_CHANGED='${P.changed.join(";")}'`);
+N_PENDING=${P.pending.length}\nPOST_APPLIED=${P.applied + P.pending.length}\nLATEST=${P.outOfOrder ? (P.inOrderTail?.at(-1) ?? P.latest) : P.pending.at(-1)}\nINCLUDE_ALL=${P.outOfOrder ? 1 : 0}\nPENDING_CSV=${P.pending.join(',')}
+OUT_OF_ORDER_CSV=${P.pending.filter((v) => !(P.inOrderTail ?? []).includes(v)).join(',')}
+PENDING_VERSIONS="${P.pending.join(" ")}"\nEXPECT_CHANGED='${hostedExpected(P).join(";")}'`);
       process.exit(0);
     }
     if (a === "drift") {

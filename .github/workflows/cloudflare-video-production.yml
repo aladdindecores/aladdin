@@ -1,0 +1,107 @@
+# Aladdin - PRODUCTION video Workers (ADR-0018, ADR-0020): the media edge Worker (media.aladdindecore.com) and the
+# transcode Worker on Cloudflare Containers. Steps and order: docs/guides/video-production-setup.md.
+#
+# Manual only, from `main` only, one target per run. `check` (the default) bundles and uploads nothing. A deploy also needs
+# the `cloudflare-production` environment variable CLOUDFLARE_MEDIA_PRODUCTION_ENABLED or
+# CLOUDFLARE_TRANSCODE_PRODUCTION_ENABLED set to exactly "true". No secret lives here: the owner sets the Worker secrets.
+# The app is not switched over by this workflow.
+#
+# Rollback: `wrangler delete` from edge/media-worker, or `wrangler delete --env production` with the transcode config
+# (only while the app flags are off).
+
+name: Cloudflare video production
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Which Worker"
+        type: choice
+        options: [media, transcode]
+        default: media
+      stage:
+        description: "check = bundle only, nothing uploaded; deploy = deploy and go live"
+        type: choice
+        options: [check, deploy]
+        default: check
+
+concurrency:
+  group: cloudflare-video-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  video:
+    name: video-production (${{ inputs.target }}, ${{ inputs.stage }})
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: cloudflare-production
+    env:
+      TARGET: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Cloudflare account preflight (fail closed on a missing or different account)
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/r2-account-preflight.mjs
+      - name: Enable pnpm (corepack, pinned to packageManager)
+        run: |
+          corepack enable
+          corepack prepare pnpm@9.0.0 --activate
+      # wrangler comes from edge/backend-worker, where it is pinned.
+      - run: pnpm install --frozen-lockfile --filter @aladdin/backend-worker --filter @aladdin/media-worker
+      - name: Bundle (dry run)
+        if: inputs.stage == 'check' && inputs.target == 'media'
+        working-directory: edge/media-worker
+        run: node ../backend-worker/node_modules/wrangler/bin/wrangler.js deploy --env="" --dry-run --outdir "$RUNNER_TEMP/worker"
+      - name: Build the transcode image (dry run)
+        if: inputs.stage == 'check' && inputs.target == 'transcode'
+        run: docker build -f backend/cloudflare/transcode/Dockerfile -t aladdin-video-transcode backend
+      - name: Refuse to deploy without the owner's switch, or with the media config unfinished
+        if: inputs.stage == 'deploy'
+        env:
+          MEDIA_ENABLED: ${{ vars.CLOUDFLARE_MEDIA_PRODUCTION_ENABLED }}
+          TRANSCODE_ENABLED: ${{ vars.CLOUDFLARE_TRANSCODE_PRODUCTION_ENABLED }}
+        run: |
+          # each target reads only its own switch: a missing one never inherits the other's
+          case "$TARGET" in media) ENABLED=$MEDIA_ENABLED ;; transcode) ENABLED=$TRANSCODE_ENABLED ;; *) ENABLED= ;; esac
+          [ "$ENABLED" = "true" ] || { echo "The $TARGET production switch is not \"true\"; nothing was deployed."; exit 1; }
+          if [ "$TARGET" = "media" ] && grep -q '<hyperdrive-config-id>' edge/media-worker/wrangler.toml; then
+            echo "edge/media-worker/wrangler.toml still has the Hyperdrive placeholder"; exit 1
+          fi
+      - name: Deploy the media Worker
+        if: inputs.stage == 'deploy' && inputs.target == 'media'
+        working-directory: edge/media-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: node ../backend-worker/node_modules/wrangler/bin/wrangler.js deploy --env=""
+      - name: Smoke check (every unauthorized request must be the same 404)
+        if: inputs.stage == 'deploy' && inputs.target == 'media'
+        run: |
+          url=https://media.aladdindecore.com
+          worker_csp="content-security-policy: default-src 'none'; sandbox"
+          for attempt in $(seq 1 30); do
+            curl -s -D - -o /dev/null --max-time 20 "$url/m/avatar/original?t=x" | tr -d '\r' | grep -qiF "$worker_csp" && break
+            sleep 10
+          done
+          failures=0
+          for path in "/" "/m/avatar/original" "/m/avatar/original?t=k1.e30.AAAA" "/c/avatar/00000000-0000-0000-0000-000000000000/original" "/v/x"; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url$path" || true)
+            echo "$path -> $code" | tee -a "$GITHUB_STEP_SUMMARY"
+            [ "$code" = "404" ] || failures=$((failures + 1))
+          done
+          [ "$failures" -eq 0 ] || { echo "$failures request(s) did not return 404"; exit 1; }
+      - name: Deploy the transcode Worker
+        if: inputs.stage == 'deploy' && inputs.target == 'transcode'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          node edge/backend-worker/node_modules/wrangler/bin/wrangler.js deploy \
+            -c backend/cloudflare/transcode/wrangler.jsonc --env production

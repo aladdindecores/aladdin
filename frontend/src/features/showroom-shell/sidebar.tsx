@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
@@ -21,8 +21,9 @@ import {
   PanelIcon,
   XIcon,
 } from "@/components/ui/icons";
-import { pick } from "@/features/installer-dashboard-preview/localized";
-import { activeShowroomItem, showroomNavigation, type ShowroomNavItem } from "./navigation";
+import { pick } from "@/features/installer/dashboard-preview/localized";
+import { activeShowroomItem, showroomNavigation, type ShowroomNavGroup, type ShowroomNavItem } from "./navigation";
+import { useMobileNav } from "./mobile-nav-context";
 import { signOut } from "@/server/actions/auth";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
@@ -36,22 +37,46 @@ const MENU_HOVER_DELAY_MS = 350;
  */
 export function ShowroomSidebar({
   initialMode,
-  mobileOpen,
-  onCloseMobile,
-  capabilities,
+  mobileOpen: mobileOpenProp,
+  onCloseMobile: onCloseMobileProp,
+  capabilities = [],
+  groups: customGroups,
+  pointsHref = "/b2b/points",
+  footerCard,
+  rail,
+  renderNav,
 }: {
-  capabilities: readonly string[];
+  /** Showroom navigation is derived from these; ignored when `groups` is given. */
+  capabilities?: readonly string[];
+  /** Another account's destinations, in the same sidebar (the Engineer's, for instance). */
+  groups?: readonly ShowroomNavGroup[];
+  pointsHref?: string;
+  /** Replaces the points card (an account with no points ledger shows its own). */
+  footerCard?: ReactNode;
+  /** A second, narrow icon column. Its presence also frames the navigation and the rail as two floating panels (desktop, expanded). */
+  rail?: ReactNode;
+  /**
+   * Draws the navigation in place of the flat list; `narrow` is the collapsed state, and `peek`
+   * opens a collapsed sidebar until the pointer leaves it (the saved mode does not change).
+   */
+  renderNav?: (narrow: boolean, peek: () => void) => ReactNode;
   initialMode: SidebarMode;
-  mobileOpen: boolean;
-  onCloseMobile: () => void;
+  /** Both default to the surrounding `MobileNavProvider` when the shell does not own the drawer state. */
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }) {
   const { locale, dir, t } = useI18n();
+  const mobileNav = useMobileNav();
+  const mobileOpen = mobileOpenProp ?? mobileNav?.open ?? false;
+  const onCloseMobile = onCloseMobileProp ?? mobileNav?.closeMenu ?? (() => {});
   const pathname = usePathname();
   const search = useSearchParams().toString();
   const [mode, setMode] = useState<SidebarMode>(initialMode);
   const [revealed, setRevealed] = useState(false);
 
-  const open = mode === "expanded" || (mode === "hover" && revealed);
+  const [peeking, setPeeking] = useState(false);
+
+  const open = mode === "expanded" || (mode === "hover" && revealed) || peeking;
   const hoverMode = mode === "hover";
 
   const chooseMode = (next: SidebarMode) => {
@@ -62,11 +87,13 @@ export function ShowroomSidebar({
 
   function Body({ mobile = false }: { mobile?: boolean }) {
     const narrow = mobile ? false : !open;
+    const framed = rail !== undefined && !mobile && !narrow;
 
     return (
       <div
         onMouseEnter={!mobile && hoverMode ? () => setRevealed(true) : undefined}
-        onMouseLeave={!mobile && hoverMode ? () => setRevealed(false) : undefined}
+        onMouseLeave={mobile ? undefined : () => { setRevealed(false); setPeeking(false); }}
+        onKeyDown={mobile ? undefined : (event) => { if (event.key === "Escape") setPeeking(false); }}
         onFocusCapture={!mobile && hoverMode ? () => setRevealed(true) : undefined}
         onBlurCapture={
           !mobile && hoverMode
@@ -83,7 +110,7 @@ export function ShowroomSidebar({
             narrow ? "justify-center px-2" : "justify-between px-5",
           )}
         >
-          {narrow ? null : <Brand name={t("common.appName")} size="sm" tone="shell" wordmark />}
+          {narrow ? null : <Link href="/"><Brand name={t("common.appName")} size="sm" tone="shell" wordmark /></Link>}
           {mobile ? (
             <button
               type="button"
@@ -98,30 +125,36 @@ export function ShowroomSidebar({
           )}
         </div>
 
+        <div className={cn("flex min-h-0 flex-1", framed && "items-stretch gap-2 px-2.5")}>
+        {framed ? rail : null}
         <nav
           aria-label={locale === "ar" ? "التنقل الرئيسي" : "Primary navigation"}
           className={cn(
             "min-h-0 flex-1 overflow-y-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-            narrow ? "px-2" : "px-3",
+            narrow ? "px-2" : framed ? "rounded-lg border border-shell-line px-1.5" : "px-3",
           )}
         >
-          {(() => {
-            const groups = showroomNavigation(capabilities);
+          {renderNav ? (
+            <div onClick={mobile ? (event) => { if ((event.target as HTMLElement).closest("a")) onCloseMobile(); } : undefined}>{renderNav(narrow, () => setPeeking(true))}</div>
+          ) : (() => {
+            const groups = customGroups ?? showroomNavigation(capabilities);
             const current = activeShowroomItem(pathname, search, groups.flatMap((group) => group.items));
             return groups.map((group, index) => (
             <div key={index}>
               {group.label[locale] ? narrow ? <div className="my-3 border-t border-shell-line" /> : <p className="mb-1 mt-4 px-3 text-[11px] font-semibold uppercase tracking-wide text-shell-fg-muted">{group.label[locale]}</p> : null}
               <ul className="flex flex-col gap-0.5" onClick={mobile ? onCloseMobile : undefined}>
-                {group.items.map((item) => <NavRow key={item.id} item={item} locale={locale} active={current?.id === item.id} narrow={narrow} />)}
+                {group.items.map((item) => <NavRow key={item.id} item={item} locale={locale} active={current?.id === item.id} narrow={narrow} framed={framed} />)}
               </ul>
             </div>
             ));
           })()}
         </nav>
+        </div>
 
         <div className={cn("shrink-0 pb-2.5 pt-2", narrow ? "px-2" : "px-3")}>
+          {footerCard !== undefined ? (narrow ? null : footerCard) : (
           <Link
-              href="/b2b/points"
+              href={pointsHref}
               title={locale === "ar" ? "نقاطي ومكافآتي" : "My points and rewards"}
               className={cn(
                 "flex rounded-md border border-iris-solid/30 bg-iris-solid/15 p-2 transition-colors hover:bg-iris-solid/20",
@@ -131,6 +164,7 @@ export function ShowroomSidebar({
               <Image src="/assets/installer-dashboard/rewards/gift.webp" alt="" width={28} height={28} className="h-7 w-7 shrink-0 object-contain" />
               {narrow ? null : <span className="text-label font-semibold text-shell-fg">{locale === "ar" ? "نقاطي ومكافآتي" : "My points & rewards"}</span>}
             </Link>
+          )}
 
           <form action={signOut}>
               <button
@@ -160,7 +194,7 @@ export function ShowroomSidebar({
         data-sidebar-open={open ? "true" : "false"}
         className={cn(
           "sticky top-0 z-drawer hidden shrink-0 overflow-hidden bg-shell transition-[width] duration-base ease-out-expo desktop:block",
-          open ? "w-60" : "w-14",
+          open ? (rail !== undefined ? "w-[19rem]" : "w-60") : "w-14",
         )}
         style={{ height: "100dvh" }}
       >
@@ -344,11 +378,13 @@ function NavRow({
   locale,
   active,
   narrow,
+  framed = false,
 }: {
   item: ShowroomNavItem;
   locale: "ar" | "en";
   active: boolean;
   narrow: boolean;
+  framed?: boolean;
 }) {
   const Icon: ComponentType<{ size?: number }> = item.Icon;
   const label = pick(locale, item.label);
@@ -360,6 +396,8 @@ function NavRow({
     active
       ? "bg-shell-active text-shell-active-fg"
       : "text-shell-fg-secondary hover:bg-shell-2 hover:text-shell-fg",
+    framed && "border",
+    framed && (active ? "rounded-md border-[var(--warm-sand,currentColor)]" : "border-transparent"),
   );
 
   const content = (

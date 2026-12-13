@@ -253,6 +253,8 @@ jobs:
           echo "$RUNNER_TEMP/shim" >> "$GITHUB_PATH"
       - name: Site-media backup and verifier (fake S3, offline)
         run: bash ops/backups/site-media-backup-test.sh
+      - name: Video backup and verifier (fake S3, offline)
+        run: bash ops/backups/video-media-backup-test.sh
       - name: Media coverage fails closed (Supabase Storage, R2, mixed, partial, empty; switches off)
         env: { AWS_ACCESS_KEY_ID: testkey, AWS_SECRET_ACCESS_KEY: testsecret }
         run: bash ops/backups/media-coverage-test.sh
