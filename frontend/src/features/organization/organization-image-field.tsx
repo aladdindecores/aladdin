@@ -60,7 +60,7 @@ async function cropToBlob(src: string, area: Area, sourceType: string, width: nu
  * (org.manage on THIS organization). `canManage` only decides what chrome is drawn; the database refuses
  * everyone else. Members who cannot manage see the image without controls.
  */
-export function OrganizationImageField({ orgId, imageUrl, canManage, kind = "logo" }: { orgId: string; imageUrl: string | null; canManage: boolean; kind?: "logo" | "cover" }) {
+export function OrganizationImageField({ orgId, imageUrl, canManage, kind = "logo", layout = "default" }: { orgId: string; imageUrl: string | null; canManage: boolean; kind?: "logo" | "cover"; layout?: "default" | "banner" | "avatar" }) {
   const { t } = useI18n();
   const cover = kind === "cover";
   // the cover has its own wording for what differs; everything else (save, cancel, errors, zoom) is shared with the logo
@@ -143,54 +143,89 @@ export function OrganizationImageField({ orgId, imageUrl, canManage, kind = "log
     router.refresh();
   };
 
+  const banner = layout === "banner";
+  const avatar = layout === "avatar";
+  const label = t(k("label"));
+  const fileInput = (
+    <input ref={inputRef} type="file" accept={ORGANIZATION_IMAGE_ALLOWED_TYPES.join(",")} className="sr-only" id={`${tid}-input`} data-testid={`${tid}-input`} onChange={onPick} />
+  );
+  const buttons = (
+    <div className="flex flex-wrap gap-2">
+      <Button type="button" variant="outline" size="sm" onClick={() => inputRef.current?.click()} disabled={busy}>
+        {imageUrl ? t(k("change")) : t(k("add"))}
+      </Button>
+      {imageUrl && !confirmRemove ? (
+        <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmRemove(true)} disabled={busy} data-testid={`${tid}-remove`}>
+          {t("showroomSettings.image.remove")}
+        </Button>
+      ) : null}
+    </div>
+  );
+  const confirm = confirmRemove ? (
+    <div className="flex flex-wrap items-center gap-2 text-label text-fg-secondary" role="alertdialog" aria-label={t(k("removeConfirm"))}>
+      <span>{t(k("removeConfirm"))}</span>
+      <Button type="button" variant="danger" size="sm" onClick={onRemove} disabled={busy} data-testid={`${tid}-remove-confirm`}>
+        {t("showroomSettings.image.removeYes")}
+      </Button>
+      <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmRemove(false)} disabled={busy}>
+        {t("showroomSettings.image.cancel")}
+      </Button>
+    </div>
+  ) : null;
+  const hint = <p className="max-w-xs text-label text-fg-muted">{t(k("hint"))}</p>;
+  // the picture itself: a square for the default, a wide band for the cover banner, a round badge for the logo over the band
+  const shape = banner ? "h-40 w-full rounded-lg" : avatar ? "h-28 w-28 rounded-full border-4 border-surface" : cover ? "h-24 w-96 max-w-full rounded-md" : "h-24 w-24 rounded-md";
+  const preview = imageUrl ? (
+    // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL, not a static asset
+    <img src={imageUrl} alt={label} width={banner ? 1600 : avatar ? 112 : cover ? 384 : 96} height={banner ? 160 : avatar ? 112 : 96} decoding="async" className={`${shape} border object-cover`} data-testid={`${tid}-current`} />
+  ) : (
+    <span aria-hidden="true" className={`grid place-items-center bg-surface-2 text-fg-muted ${shape}`} data-testid={`${tid}-empty`}>
+      <StorefrontIcon size={banner ? 40 : 32} />
+    </span>
+  );
+
   return (
     <div className="flex flex-col gap-sm" data-testid={`${tid}-field`}>
-      <span className="text-label font-medium text-fg-secondary">{t(k("label"))}</span>
-      <div className="flex flex-wrap items-center gap-md">
-        {imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL, not a static asset
-          <img src={imageUrl} alt={t(k("label"))} width={cover ? 384 : 96} height={96} decoding="async" className={cover ? "h-24 w-96 max-w-full rounded-md border object-cover" : "h-24 w-24 rounded-md border object-cover"} data-testid={`${tid}-current`} />
-        ) : (
-          <span aria-hidden="true" className={`grid h-24 place-items-center rounded-md bg-surface-2 text-fg-muted ${cover ? "w-96 max-w-full" : "w-24"}`} data-testid={`${tid}-empty`}>
-            <StorefrontIcon size={32} />
-          </span>
-        )}
-        {canManage ? (
-          <div className="flex flex-col gap-1.5">
-            <input
-              ref={inputRef}
-              type="file"
-              accept={ORGANIZATION_IMAGE_ALLOWED_TYPES.join(",")}
-              className="sr-only"
-              id={`${tid}-input`}
-              data-testid={`${tid}-input`}
-              onChange={onPick}
-            />
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => inputRef.current?.click()} disabled={busy}>
-                {imageUrl ? t(k("change")) : t(k("add"))}
-              </Button>
-              {imageUrl && !confirmRemove ? (
-                <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmRemove(true)} disabled={busy} data-testid={`${tid}-remove`}>
-                  {t("showroomSettings.image.remove")}
-                </Button>
-              ) : null}
-            </div>
-            {confirmRemove ? (
-              <div className="flex flex-wrap items-center gap-2 text-label text-fg-secondary" role="alertdialog" aria-label={t(k("removeConfirm"))}>
-                <span>{t(k("removeConfirm"))}</span>
-                <Button type="button" variant="danger" size="sm" onClick={onRemove} disabled={busy} data-testid={`${tid}-remove-confirm`}>
-                  {t("showroomSettings.image.removeYes")}
-                </Button>
-                <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmRemove(false)} disabled={busy}>
-                  {t("showroomSettings.image.cancel")}
-                </Button>
+      <span className={banner || avatar ? "sr-only" : "text-label font-medium text-fg-secondary"}>{label}</span>
+      {banner ? (
+        <>
+          <div className="relative">
+            {preview}
+            {canManage ? (
+              <div className="absolute end-3 top-3 flex flex-col items-end gap-1.5 rounded-md bg-surface/90 p-1.5 shadow-sm">
+                {fileInput}
+                {buttons}
               </div>
             ) : null}
-            <p className="max-w-xs text-label text-fg-muted">{t(k("hint"))}</p>
           </div>
-        ) : null}
-      </div>
+          {confirm}
+          {canManage ? hint : null}
+        </>
+      ) : avatar ? (
+        <div className="flex flex-wrap items-end gap-md">
+          <div className="relative z-10 -mt-16 ms-md shrink-0">{preview}</div>
+          {canManage ? (
+            <div className="flex flex-col gap-1.5">
+              {fileInput}
+              {buttons}
+              {confirm}
+              {hint}
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-md">
+          {preview}
+          {canManage ? (
+            <div className="flex flex-col gap-1.5">
+              {fileInput}
+              {buttons}
+              {confirm}
+              {hint}
+            </div>
+          ) : null}
+        </div>
+      )}
       {notice ? <InlineSuccess>{notice}</InlineSuccess> : null}
       {error && !source ? <InlineError>{error}</InlineError> : null}
 

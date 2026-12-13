@@ -158,8 +158,11 @@ async function BusinessSection({ ctx, locale, canManageOrg }: { ctx: Ctx; locale
         >
           {m.settings.business}
         </SectionTitle>
-        <div className="mt-md"><OrganizationImageField orgId={org.organizationId} imageUrl={imageUrl} canManage={canManageOrg} /></div>
-        <div className="mt-md"><OrganizationImageField kind="cover" orgId={org.organizationId} imageUrl={coverUrl} canManage={canManageOrg} /></div>
+        {/* the cover band with the showroom image sitting on it, as the showroom's page in the Marketplace draws them */}
+        <div className="mt-md flex flex-col gap-sm">
+          <OrganizationImageField kind="cover" layout="banner" orgId={org.organizationId} imageUrl={coverUrl} canManage={canManageOrg} />
+          <OrganizationImageField layout="avatar" orgId={org.organizationId} imageUrl={imageUrl} canManage={canManageOrg} />
+        </div>
         <div className="mt-md"><OrganizationDescriptionField orgId={org.organizationId} description={record?.description ?? null} canManage={canManageOrg} /></div>
         <div className="mt-md"><OrganizationLegalNameField orgId={org.organizationId} legalName={record?.legal_name ?? null} canManage={canManageOrg} locked={identityState?.locked ?? false} /></div>
         {record?.org_type === "showroom_dealer" ? (
