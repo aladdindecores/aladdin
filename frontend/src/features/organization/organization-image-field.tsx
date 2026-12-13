@@ -6,7 +6,9 @@ import Cropper, { type Area } from "react-easy-crop";
 import { useI18n } from "@/lib/i18n/context";
 import { Button } from "@/components/ui/controls";
 import { InlineError, InlineSuccess } from "@/components/ui/primitives";
-import { StorefrontIcon } from "@/components/ui/icons";
+import { CameraIcon, StorefrontIcon } from "@/components/ui/icons";
+// the cover band and the round photo over it are the engineer profile header's own classes, so a showroom looks the same
+import "@/features/engineer/profile-completion.css";
 import { uploadWithGrant } from "@/lib/storage/browser-upload";
 import { encodeCanvasWithin, ImagePrepareError } from "@/lib/media/resize-image";
 import {
@@ -173,46 +175,60 @@ export function OrganizationImageField({ orgId, imageUrl, canManage, kind = "log
     </div>
   ) : null;
   const hint = <p className="max-w-xs text-label text-fg-muted">{t(k("hint"))}</p>;
-  // the picture itself: a square for the default, a wide band for the cover banner, a round badge for the logo over the band
-  const shape = banner ? "h-40 w-full rounded-lg" : avatar ? "h-28 w-28 rounded-full border-4 border-surface" : cover ? "h-24 w-96 max-w-full rounded-md" : "h-24 w-24 rounded-md";
+  // the picture itself: a square for the default, the engineer profile's cover band, or its round photo with the camera badge
+  const defaultShape = cover ? "h-24 w-96 max-w-full rounded-md" : "h-24 w-24 rounded-md";
   const preview = imageUrl ? (
     // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL, not a static asset
-    <img src={imageUrl} alt={label} width={banner ? 1600 : avatar ? 112 : cover ? 384 : 96} height={banner ? 160 : avatar ? 112 : 96} decoding="async" className={`${shape} border object-cover`} data-testid={`${tid}-current`} />
+    <img
+      src={imageUrl}
+      alt={banner ? "" : label}
+      width={banner ? 1600 : avatar ? 136 : cover ? 384 : 96}
+      height={banner ? 144 : avatar ? 136 : 96}
+      decoding="async"
+      className={banner ? "engineer-cover-img" : avatar ? "engineer-basics-avatar object-cover" : `${defaultShape} border object-cover`}
+      data-testid={`${tid}-current`}
+    />
+  ) : banner ? (
+    <div className="engineer-cover-fallback" aria-hidden="true" data-testid={`${tid}-empty`} />
   ) : (
-    <span aria-hidden="true" className={`grid place-items-center bg-surface-2 text-fg-muted ${shape}`} data-testid={`${tid}-empty`}>
-      <StorefrontIcon size={banner ? 40 : 32} />
+    <span aria-hidden="true" className={avatar ? "engineer-basics-avatar text-fg-muted" : `grid place-items-center bg-surface-2 text-fg-muted ${defaultShape}`} data-testid={`${tid}-empty`}>
+      <StorefrontIcon size={avatar ? 64 : 32} />
     </span>
   );
 
   return (
-    <div className="flex flex-col gap-sm" data-testid={`${tid}-field`}>
+    <div className={avatar ? "flex flex-col items-center gap-sm" : "flex flex-col gap-sm"} data-testid={`${tid}-field`}>
       <span className={banner || avatar ? "sr-only" : "text-label font-medium text-fg-secondary"}>{label}</span>
       {banner ? (
+        <div className="engineer-cover">
+          {preview}
+          {canManage ? (
+            <div className="engineer-cover-button flex flex-wrap items-center gap-1.5 rounded-md">
+              {fileInput}
+              {buttons}
+            </div>
+          ) : null}
+          {error && !source ? <div className="engineer-cover-error"><InlineError>{error}</InlineError></div> : null}
+        </div>
+      ) : avatar ? (
         <>
           <div className="relative">
             {preview}
             {canManage ? (
-              <div className="absolute end-3 top-3 flex flex-col items-end gap-1.5 rounded-md bg-surface/90 p-1.5 shadow-sm">
-                {fileInput}
-                {buttons}
-              </div>
+              <button type="button" className="engineer-basics-avatar-badge" onClick={() => inputRef.current?.click()} disabled={busy} aria-label={imageUrl ? t(k("change")) : t(k("add"))}>
+                <CameraIcon size={18} />
+              </button>
             ) : null}
           </div>
-          {confirm}
-          {canManage ? hint : null}
-        </>
-      ) : avatar ? (
-        <div className="flex flex-wrap items-end gap-md">
-          <div className="relative z-10 -mt-16 ms-md shrink-0">{preview}</div>
           {canManage ? (
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col items-center gap-1.5">
               {fileInput}
               {buttons}
               {confirm}
               {hint}
             </div>
           ) : null}
-        </div>
+        </>
       ) : (
         <div className="flex flex-wrap items-center gap-md">
           {preview}
@@ -226,8 +242,10 @@ export function OrganizationImageField({ orgId, imageUrl, canManage, kind = "log
           ) : null}
         </div>
       )}
+      {banner && confirm ? confirm : null}
+      {banner && canManage ? hint : null}
       {notice ? <InlineSuccess>{notice}</InlineSuccess> : null}
-      {error && !source ? <InlineError>{error}</InlineError> : null}
+      {error && !source && !banner ? <InlineError>{error}</InlineError> : null}
 
       {source ? (
         <div role="dialog" aria-modal="true" aria-labelledby={`${tid}-crop-title`} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-md">
