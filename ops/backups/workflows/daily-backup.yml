@@ -177,6 +177,8 @@ jobs:
         run: bash backup/media-backup.sh
       - name: R2 media backup (originals hosted in R2, independent bucket)
         run: bash backup/r2-media-backup.sh
+      - name: Video backup (published video files, same switch and read token as the originals)
+        run: bash backup/video-media-backup.sh
       - name: Site media backup (dynamic site assets, independent bucket)
         run: bash backup/site-media-backup.sh
       - name: Verify complete coverage

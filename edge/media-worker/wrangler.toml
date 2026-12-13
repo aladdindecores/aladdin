@@ -1,5 +1,5 @@
-# The top level is PRODUCTION (docs/guides/video-production-setup.md); the preview environment below is Acceptance. The one placeholder left, the
-# Hyperdrive id, is filled after the owner creates that config. No secret or connection string belongs in this file;
+# The top level is PRODUCTION (docs/guides/video-production-setup.md); the preview environment below is Acceptance. The Hyperdrive id is the config
+# `aladdin-media-edge` (caching disabled, not a secret). No secret or connection string belongs in this file;
 # TICKET_KEYS is a Worker secret.
 name = "aladdin-media-edge"
 main = "src/index.ts"
@@ -34,7 +34,7 @@ bucket_name = "aladdin-media-private"
 # Created with query caching DISABLED (see README): authorization results must never be cached.
 [[hyperdrive]]
 binding = "HYPERDRIVE"
-id = "<hyperdrive-config-id>"
+id = "3a85d1f27da34b91a32bfe7688b3786b"
 
 [observability]
 enabled = true

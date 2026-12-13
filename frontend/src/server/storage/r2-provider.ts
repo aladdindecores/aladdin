@@ -21,6 +21,30 @@ export function createR2Client(): S3Client {
     maxAttempts: 3, requestHandler: { requestTimeout: 30_000, connectionTimeout: 5_000 } });
 }
 
+/**
+ * Whether the response body is exactly `bytes`, compared chunk by chunk as it arrives: holding a second copy of a
+ * large file does not fit a Worker's memory.
+ */
+async function sameBody(response: Response, bytes: Uint8Array): Promise<boolean> {
+  if (!response.ok || !response.body) throw Object.assign(new Error("object unavailable"), { status: response.status });
+  const reader = response.body.getReader();
+  let offset = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return offset === bytes.length;
+      const end = offset + value.byteLength;
+      if (end > bytes.length || Buffer.compare(value, bytes.subarray(offset, end)) !== 0) {
+        await reader.cancel();
+        return false;
+      }
+      offset = end;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 export class CloudflareR2StorageProvider implements StorageProvider {
   private readonly client: S3Client;
   private readonly bucket: string;
@@ -74,8 +98,8 @@ export class CloudflareR2StorageProvider implements StorageProvider {
       if (!(error instanceof Error) || !("$metadata" in error) ||
         (error.$metadata as { httpStatusCode?: number }).httpStatusCode !== 412) throw error;
       const url = await this.getReadAccess(key, 30);
-      const stored = await readBoundedBody(await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(30_000) }), bytes.length);
-      if (!Buffer.from(stored).equals(Buffer.from(bytes))) throw new Error("immutable object conflict");
+      const stored = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(30_000) });
+      if (!(await sameBody(stored, bytes))) throw new Error("immutable object conflict");
     }
     // Temporary bytes are retained until receipt/finalization succeeds; lifecycle expires them.
   }

@@ -3,7 +3,7 @@ import { getPageContext } from "@/server/queries/page-context";
 import { getMessages } from "@/lib/i18n/translate";
 import {
   getRfq,
-  listRfqItems,
+  listRfqItems, localizeRfqItemNames,
   getRfqDisplay,
   listCatalog,
   getLiveQuotationForRfq,
@@ -56,12 +56,13 @@ export default async function RfqDetailPage({
   return (
     <div className="pb-16 tablet:pb-0">
       <BackLink href="/b2b/rfqs">{m.commerce.rfq.title}</BackLink>
-      {sp.created ? <FlashSuccess messageKey="commerce.flash.rfqCreated" /> : null}
+      {/* `?created=1` stays in the URL after sending, so the draft instructions also need the draft status. */}
+      {sp.created && rfq.status === "draft" ? <FlashSuccess messageKey="commerce.flash.rfqCreated" /> : null}
       <RfqDetail
         rfq={rfq}
         requesterName={display.requester_name ?? "—"}
         supplierName={display.supplier_name ?? "—"}
-        items={items}
+        items={await localizeRfqItemNames(supabase, org.organizationId, items, locale)}
         role={{ isRequester, isSupplier, canRfq, canRespond }}
         supplierProducts={supplierProducts}
         liveQuotation={live ? { id: live.id, status: live.status } : null}

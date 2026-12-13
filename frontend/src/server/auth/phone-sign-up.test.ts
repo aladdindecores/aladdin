@@ -156,7 +156,7 @@ describe("requestPhoneSignUp", () => {
 
   it.each([
     [{ displayName: "" }, "authPasswordPreview.error.fullNameRequired"],
-    [{ accountType: "end_consumer" }, "authPasswordPreview.error.accountTypeRequired"],
+    [{ accountType: "contractor" }, "authPasswordPreview.error.accountTypeRequired"],
     [{ password: "short" }, "authPasswordPreview.error.passwordTooShort"],
     [{ consent_pilot: "" }, "authPasswordPreview.error.consentRequired"],
   ])("refuses %o before any challenge is opened", async (patch, code) => {

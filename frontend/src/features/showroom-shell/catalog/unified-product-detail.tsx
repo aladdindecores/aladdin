@@ -94,13 +94,13 @@ export async function UnifiedProductDetail({
             <Badge tone="neutral">{ar ? product.category_name_ar : product.category_name_en}</Badge>
             <span className="text-label text-fg-muted">{ar ? product.type_name_ar : product.type_name_en}</span>
           </div>
-          <h1 className="text-title font-semibold text-fg" dir="auto">{name}</h1>
+          <h1 className="text-title font-semibold text-fg"><bdi>{name}</bdi></h1>
           <p className="inline-flex items-center gap-1 text-label text-fg-secondary">
             <span dir="auto">{product.supplier_name}</span>
             {product.supplier_verified ? <span className="text-success"><BadgeCheckIcon size={14} /></span> : null}
           </p>
-          {product.brand ? <p className="text-label text-fg-muted" dir="auto">{product.brand}</p> : null}
-          {product.code ? <p className="text-label text-fg-muted" dir="ltr">{product.code}</p> : null}
+          {product.brand ? <p className="text-label text-fg-muted"><bdi>{product.brand}</bdi></p> : null}
+          {product.code ? <p className="text-label text-fg-muted"><bdi dir="ltr">{product.code}</bdi></p> : null}
           {description ? <p className="text-body text-fg-secondary" dir="auto">{description}</p> : null}
           <div className="flex flex-wrap items-center gap-sm pt-2">
             {canRfq ? (

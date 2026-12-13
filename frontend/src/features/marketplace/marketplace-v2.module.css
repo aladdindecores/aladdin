@@ -68,6 +68,9 @@ a.official:hover { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
 
 /* place picker: the canonical Select, with its semantic tokens pointed at this fixed-light shell (it rendered dark in dark mode) */
+/* Cards reused outside the Marketplace shell stay a light surface in dark mode too. */
+.embedded { --surface: var(--quartz-raised); --surface-2: var(--quartz-sunk, var(--sand)); --surface-hover: var(--sand); --fg: var(--ink); --fg-secondary: var(--stone); --fg-muted: var(--stone);
+  --border: var(--quartz-line); --border-strong: var(--quartz-line-strong); color: var(--ink); }
 .picker { display: grid; gap: 8px; --canvas: var(--quartz-raised); --field: var(--quartz-raised); --field-fg: var(--ink); --field-line: var(--quartz-line-strong); --field-placeholder: var(--stone);
   --surface: var(--quartz-raised); --surface-2: var(--quartz-sunk, var(--sand)); --surface-hover: var(--sand); --fg: var(--ink); --fg-secondary: var(--stone); --fg-muted: var(--stone);
   --border: var(--quartz-line); --border-strong: var(--quartz-line-strong); color: var(--ink); }

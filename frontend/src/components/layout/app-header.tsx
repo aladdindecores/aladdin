@@ -8,6 +8,7 @@ import { resolveLocale, LOCALE_COOKIE } from "@/lib/i18n/config";
 import { Brand } from "@/components/layout/brand";
 import { GlobalSearch } from "@/components/layout/global-search";
 import { EngineerSearch } from "@/features/engineer/navigation";
+import { PersonalSearch } from "@/features/personal/navigation";
 import { ProfileMenu } from "@/components/layout/profile-menu";
 import { LanguageSwitch, ThemeSwitch } from "@/components/layout/switchers";
 import { ThemeMenu } from "@/components/layout/theme-menu";
@@ -128,7 +129,7 @@ export async function AppHeader({
    * data is identical in both — this switch must never become a place where one
    * surface quietly gets a feature another does not.
    */
-  variant?: "bar" | "card" | "engineer";
+  variant?: "bar" | "card" | "engineer" | "personal";
   /** Workspace/branch switchers, an Admin badge — whatever names the context. */
   context?: ReactNode;
   /**
@@ -203,17 +204,17 @@ export async function AppHeader({
     orgId,
   );
 
-  if (variant === "engineer") {
+  if (variant === "engineer" || variant === "personal") {
     return (
       <ShowroomTopbar
         theme={resolveTheme(themePreference)}
         displayName={identity?.displayName ?? undefined}
         capabilities={capabilities}
         workspaceSwitch={context}
-        profileHref="/home/profile"
+        profileHref={variant === "personal" ? "/settings/profile" : "/home/profile"}
         settingsHref="/home/settings"
         location={location}
-        search={<EngineerSearch />}
+        search={variant === "personal" ? <PersonalSearch /> : <EngineerSearch />}
         notifications={<NotificationsMenu items={notifications} unreadCount={unreadCount} orgId={orgId} />}
         chat={<ChatMenu items={conversations} unreadCount={chatUnread} activeOrgId={orgId} activeOrgName={workspaceLabel} currentUserId={identity?.userId ?? null} />}
       />

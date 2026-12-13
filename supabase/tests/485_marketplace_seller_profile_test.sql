@@ -1,4 +1,4 @@
--- pgTAP: seller storefront profile fields (20261212110001_marketplace_seller_profile.sql)
+-- pgTAP: seller storefront profile fields (20261213110001_marketplace_seller_profile.sql)
 -- Fixture (seed-pilot): showroom A 9c000000-...001. The seller has no published reviews here, so the rating answer is empty
 -- but well formed; the existing 220 tests keep covering visibility and the old fields.
 create extension if not exists pgtap;

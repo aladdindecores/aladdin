@@ -226,6 +226,23 @@ function cloudflareStandIn() {
   return { state, start, stop: () => new Promise<void>((resolve) => server.close(() => resolve())) };
 }
 
+describe("Production edge delivery of private images", () => {
+  it("is on only through the live media host and with the ticket key declared; video needs it", () => {
+    expect(frontendConfig().env.production.vars.MEDIA_EDGE_DELIVERY_ENABLED).toBe("true");
+    const elsewhere = frontendConfig();
+    elsewhere.env.production.vars.MEDIA_EDGE_ORIGIN = "https://media.example.com";
+    expect(checkFrontend(elsewhere).join()).toMatch(/MEDIA_EDGE_ORIGIN must be https:\/\/media\.aladdindecore\.com/);
+    const unkeyed = frontendConfig();
+    const secrets = unkeyed.env.production.secrets as { required: string[] };
+    secrets.required = secrets.required.filter((name) => !name.startsWith("MEDIA_EDGE_"));
+    expect(checkFrontend(unkeyed).join()).toMatch(/secrets\.required must list MEDIA_EDGE_TICKET_SECRET/);
+    const video = frontendConfig();
+    expect(video.env.production.vars.VIDEO_ENABLED).toBe("true");
+    video.env.production.vars.MEDIA_EDGE_DELIVERY_ENABLED = "false";
+    expect(checkFrontend(video).join()).toMatch(/VIDEO_ENABLED needs MEDIA_EDGE_DELIVERY_ENABLED/);
+  });
+});
+
 describe("Production release media modes (match-live is fail-closed and never reopens Supabase Storage writes)", () => {
   const workflow = () => readFileSync(join(FRONTEND, "..", ".github", "workflows", "cloudflare-production.yml"), "utf8");
   const standIn = cloudflareStandIn();

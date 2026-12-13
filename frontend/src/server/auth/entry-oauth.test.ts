@@ -61,7 +61,7 @@ describe("completeEntryOAuth", () => {
 
   it("ignores a Coming Soon or unknown account type", async () => {
     database("consent_pending");
-    await call({ accountType: "end_consumer" });
+    await call({ accountType: "contractor" });
     await call({ accountType: "owner" });
     expect(mocks.rpc.mock.calls.map(([name]) => name)).not.toContain("onboarding_select_account_type");
   });

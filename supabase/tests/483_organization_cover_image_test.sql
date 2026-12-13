@@ -1,4 +1,4 @@
--- pgTAP: showroom cover picture (20261213090001_organization_cover_image.sql)
+-- pgTAP: showroom cover picture (20261213120001_organization_cover_image.sql)
 --   A. SHAPE   - the four RPCs are authenticated-only; the public reference is service-role only; the guard has no client grant.
 --   B. FLOW    - a manager requests, confirms and removes a cover; a non-manager is refused; the kind guard keeps a cover out of
 --                the logo pointer; the public reference answers only for a ready cover of an enabled seller.

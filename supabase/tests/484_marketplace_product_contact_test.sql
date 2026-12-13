@@ -1,4 +1,4 @@
--- pgTAP: product contact (20261213100001_marketplace_product_contact.sql)
+-- pgTAP: product contact (20261213130001_marketplace_product_contact.sql)
 --   A. SHAPE   - service role only, SECURITY DEFINER, empty search_path.
 --   B. ANSWERS - nothing for an unknown or malformed slug; nothing for a product that is not public (a draft).
 create extension if not exists pgtap;

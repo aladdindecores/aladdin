@@ -9250,12 +9250,12 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 ## 2026-12-12 - Seller page after Noon, seller profile fields
 
 - Owner request: `/market/<seller>` looks like Noon's seller page: a cover band with Share, the logo and name, a seller-rating card and "Seller since", the rating bars beside them, then "All products by this seller" (the existing paged grid).
-- Migration `20261212110001_marketplace_seller_profile.sql`: `marketplace_public_seller` (same signature and grants) gains `since` (approval date), `rating_avg`, `rating_count`, `rating_hist` computed from the published product ratings of the showroom's products (the Marketplace has no separate seller rating or seller reviews list). pgTAP `482`. NOT applied anywhere and not run locally; until applied the page shows "No ratings yet" and no "Seller since". Not copied, no data: Customers count, Product-as-described bar, seller review list, cover image.
+- Migration `20261213110001_marketplace_seller_profile.sql`: `marketplace_public_seller` (same signature and grants) gains `since` (approval date), `rating_avg`, `rating_count`, `rating_hist` computed from the published product ratings of the showroom's products (the Marketplace has no separate seller rating or seller reviews list). pgTAP `485`. NOT applied anywhere and not run locally; until applied the page shows "No ratings yet" and no "Seller since". Not copied, no data: Customers count, Product-as-described bar, seller review list, cover image.
 
 ## 2026-12-13 - Showroom cover picture
 
 - Owner request: the seller page cover band takes a picture the showroom sets. A showroom now has one logo and one cover, same private bucket, same ownership model (org.manage), added in settings (Business profile) next to the logo; the public seller page shows the cover through `/market/seller-cover/<slug>` (bytes proxy, same rules as the logo: open Marketplace, enabled public seller, current READY image).
-- Migration `20261213090001_organization_cover_image.sql`: `organization_images.kind`, `organizations.cover_media_id`, a kind guard trigger, `organization_cover_*` RPCs, `organization_media_resolve` lets a member read the cover too (the single change to it), `marketplace_public_seller_cover_ref` (service role only). Permission contract `20261213090001.json` derived by hand; pgTAP `483`; the four RPCs added to `database.types.ts` by hand. NOT applied anywhere and not run locally (no Docker); until applied the settings field fails to save and the seller page keeps the brand gradient.
+- Migration `20261213120001_organization_cover_image.sql`: `organization_images.kind`, `organizations.cover_media_id`, a kind guard trigger, `organization_cover_*` RPCs, `organization_media_resolve` lets a member read the cover too (the single change to it), `marketplace_public_seller_cover_ref` (service role only). Permission contract `20261213120001.json` derived by hand; pgTAP `483`; the four RPCs added to `database.types.ts` by hand. NOT applied anywhere and not run locally (no Docker); until applied the settings field fails to save and the seller page keeps the brand gradient.
 - Reserved words under /market now include `seller-cover`.
 
 ## 2026-12-13 - Added-to-cart panel, quantity limit and WhatsApp contact
@@ -9263,4 +9263,60 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 - Owner decisions: the exact stock is NOT published (nothing new is shown to visitors); every showroom's registered WhatsApp number is offered on its product pages whatever the show_whatsapp switch says (that switch still governs other places).
 - Added to cart: the first Add to cart slides in a side panel (View cart, Continue shopping); outside click or Escape closes it; the + does not reopen it.
 - Quantity: once a variant is in the cart the page asks the existing cart price check for its `available` (the same figure the cart page already shows for items in a cart) and stops the + there; at that unit a "Contact the seller" button slides in under the stepper.
-- WhatsApp: a round icon beside the brand and the slide-in button open wa.me with a ready message (product name, product code, link). Migration `20261213100001_marketplace_product_contact.sql`: `marketplace_public_product_contact(slug)`, service role only, answers only for a product that is public now. Permission contract `20261213100001.json` derived by hand; pgTAP `484`. NOT applied anywhere and not run locally; until applied there is no WhatsApp button.
+- WhatsApp: a round icon beside the brand and the slide-in button open wa.me with a ready message (product name, product code, link). Migration `20261213130001_marketplace_product_contact.sql`: `marketplace_public_product_contact(slug)`, service role only, answers only for a product that is public now. Permission contract `20261213130001.json` derived by hand; pgTAP `484`. NOT applied anywhere and not run locally; until applied there is no WhatsApp button.
+
+## 2026-12-13 - Unified product released to Production; private images moved to the media Worker
+
+- Branch `chore/media-edge-delivery-production`. Production on 2026-12-13: 30 migrations applied (282 -> 312, snapshot `aladdin-production-20261212T143007Z`), frontend `237835c1` promoted, media and transcode Workers deployed, ticket key and transcode secrets set by the owner.
+- This change: `MEDIA_EDGE_DELIVERY_ENABLED="true"` with `MEDIA_EDGE_ORIGIN="https://media.aladdindecore.com"`; the release check allows it only with that origin and the two ticket secrets declared. `VIDEO_ENABLED` stays refused.
+- Review fix: an edge ticket lives 60-120 s, so lazy images and file links used later were refused. `EdgeMediaFallback` (root layout) retries them through `/api/media`, which authorizes the session again.
+- Next: release, check that images load on the live site, then video in its own change. Rollback: revert and release.
+
+## 2026-12-13 - Personal account home redesign, phase 1 (branch `feat/personal-home-redesign`, uncommitted)
+
+- Owner-supplied mockup: sidebar plus icon rail, hero, five category cards, projects / favorites / suggestions panels (empty "coming soon" states), existing consumer sections kept below. One completion percentage, from `my_profile_completion()`, with the Engineer's banner (now shared).
+- `/home/discover/[section]`: showrooms, engineers and technicians are live; ideas, products, projects, favorites, messages say "coming soon".
+- Images: Higgsfield Nano Banana Unlimited (`frontend/public/assets/personal/PROVENANCE.md`).
+- Acceptance data: `acc6-consumer@example.test` completed as `end_consumer` by SQL (registration stays closed).
+- Unfinished: build the "coming soon" sections (favorites, projects and suggestions need schema work). Dark mode and mobile widths not checked.
+- Later the same day: rail-driven collapsible sidebar (hover opens a collapsed sidebar on the hovered section); Products and Home "For you" use the public Marketplace card, Favorites is the Marketplace wishlist, Ideas reads `public_portfolio_items`. Still "coming soon": projects, messages (chat is organization-to-organization only, so a person has no conversations) and payments; both need schema work, not started. This replaces the "coming soon" list above.
+- Personal projects ("مشاريعي"): migration `20261213090001_personal_projects.sql` APPLIED to Acceptance by SQL with its history row (owner asked; not through `acceptance-apply.sh`), from this unmerged branch, so Acceptance history is ahead of `main` until it merges. Not on Production. pgTAP `482_personal_projects_test.sql` and the permission contract are written but not run here (no Docker); the same checks passed on Acceptance inside a rolled-back block. Test project "تشطيب شقتي" left on `acc6-consumer@example.test`.
+- Owner asked to remove the old consumer-home sections (welcome, start here, project brief, account); `features/home/consumer-home.tsx` deleted.
+
+## 2026-12-13 - Product video on for Production
+
+- Branch `chore/product-video-production`. Edge delivery is live (version `1b5968e8`): images load from `media.aladdindecore.com`, and an image with an expired ticket loaded through `/api/media`.
+- This change: `VIDEO_ENABLED="true"`; the release check allows it only with edge delivery on.
+- Next: release, then test one video end to end (upload, ready, approve, play as a customer, delete). Rollback: remove the line and release.
+- Owner asked to open Personal Account registration: `end_consumer` is no longer Coming Soon (frontend and migration `20261213090002_open_personal_registration.sql`, pgTAP 62 updated, then applied to Acceptance by SQL with its history row on the owner's request (verified: only `contractor` closed); not on Production; pgTAP not run here). Frontend suite green.
+
+
+## 2026-12-13 - Product videos added to the media backup kit
+
+- Branch `fix/backup-product-videos`. The daily backup read only `media_storage_locations`, so no video was copied although its published files are the only copy.
+- New `video-media-backup.sh` / `video-media-verify.sh` / `video-files.py` / `video-required.sql`; a snapshot with videos requires a `.videomedia.json` record. Same switch, token and 90-day lifecycle as R2 originals. Proof: `video-media-backup-test.sh`.
+- Not done: nothing ran against a hosted project. It takes effect only after the owner rebuilds the private backup repository with `ops/backups/build-repo.sh` and pushes it.
+
+## 2026-12-13 — Product PDF ceiling 60 MiB (PR #427)
+
+- ADR-0044 and migration `20261213090001` raise the ceiling from 25 MiB to 60 MiB. Large stored files are read into one buffer, and the R2 retry compare no longer copies them.
+- Unfinished: applied to no hosted database, and no apply plan exists in `acceptance-gate.mjs` for this migration; a real 60 MiB upload on Acceptance is not tried.
+
+## 2026-12-13 - Product video tested end to end on Production
+
+- Released versions: `1b5968e8` (edge delivery), then `e5077f27` (video). One test video: upload, transcode, seller attach, admin approval, playback by the seller and on the public product page, delete; the manifest then answered 404. Current state: `RUNTIME_STATE.md`.
+- Unfinished: confirm the transcode Worker purges the deleted video's files; check backup coverage for video; tell sellers to re-enter their products.
+
+## 2026-12-13 — Personal projects migrations renumbered
+
+- `main` took version `20261213090001` (PDF ceiling), so this branch's migrations are now `20261213100001_personal_projects.sql` and `20261213100002_open_personal_registration.sql`. The two Acceptance history rows were then renamed to match (owner approved; history table only).
+
+## 2026-12-13 - `pdf-ceiling` plan updated for the Acceptance history after PR #428
+
+- Acceptance is at 314 / `20261213100002`, so the plan is now a reviewed out-of-order push of `20261213090001` (314 -> 315). The forward-fix ignores the two personal migrations and is re-pinned.
+- `prod-pdf-ceiling` is refused by its gate until a plan decides about the two personal migrations. Nothing applied to any hosted database.
+
+## 2026-12-13 - PDF ceiling applied to Acceptance; `prod-pdf-ceiling` now covers three migrations
+
+- Acceptance: `20261213090001` applied outside `acceptance-apply.sh` (history 315). Stored PDF limit still 10 MiB; large upload not tried.
+- Production (312): `prod-pdf-ceiling` releases the PDF ceiling and both personal migrations (opens Personal registration), with the new `personal-open` forward-fix. Nothing applied there.
