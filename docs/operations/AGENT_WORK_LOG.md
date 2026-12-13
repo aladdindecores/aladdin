@@ -9265,3 +9265,13 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 - Branch `fix/backup-product-videos`. The daily backup read only `media_storage_locations`, so no video was copied although its published files are the only copy.
 - New `video-media-backup.sh` / `video-media-verify.sh` / `video-files.py` / `video-required.sql`; a snapshot with videos requires a `.videomedia.json` record. Same switch, token and 90-day lifecycle as R2 originals. Proof: `video-media-backup-test.sh`.
 - Not done: nothing ran against a hosted project. It takes effect only after the owner rebuilds the private backup repository with `ops/backups/build-repo.sh` and pushes it.
+
+## 2026-12-13 — Product PDF ceiling 60 MiB (PR #427)
+
+- ADR-0044 and migration `20261213090001` raise the ceiling from 25 MiB to 60 MiB. Large stored files are read into one buffer, and the R2 retry compare no longer copies them.
+- Unfinished: applied to no hosted database, and no apply plan exists in `acceptance-gate.mjs` for this migration; a real 60 MiB upload on Acceptance is not tried.
+
+## 2026-12-13 - Product video tested end to end on Production
+
+- Released versions: `1b5968e8` (edge delivery), then `e5077f27` (video). One test video: upload, transcode, seller attach, admin approval, playback by the seller and on the public product page, delete; the manifest then answered 404. Current state: `RUNTIME_STATE.md`.
+- Unfinished: confirm the transcode Worker purges the deleted video's files; check backup coverage for video; tell sellers to re-enter their products.

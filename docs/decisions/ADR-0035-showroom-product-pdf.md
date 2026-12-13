@@ -2,6 +2,7 @@
 
 - Status: Accepted (owner request and approval, 2026-12-08). Code, tests and a migration; **nothing applied to any hosted database.**
 - Builds on: ADR-0034 (gallery), ADR-0032 (uploads).
+- Superseded in part by [ADR-0044](ADR-0044-product-pdf-ceiling.md): the size ceiling of decision 3.
 
 ## Purpose
 

@@ -37,7 +37,7 @@ ACC="nxossqhdfltcqdwvbewi"; PROD="kkpkgjrweysgvhvkhzun"
 export GATE_TARGET=production
 PLAN=""; SHA=""; LABEL=""
 while [ $# -gt 0 ]; do case "$1" in --plan) PLAN="${2:-}"; shift 2;; --sha) SHA="${2:-}"; shift 2;; --backup-label) LABEL="${2:-}"; shift 2;; *) echo "unknown argument $1"; exit 2;; esac; done
-[[ "$PLAN" =~ ^(prod-engineer-site-media|prod-catchup|prod-marketplace-v2|prod-marketplace-orders|prod-notes-backup-console|prod-return-notes|prod-admin-users-location|prod-site-content-media)$ || "$PLAN" = "prod-unified-product" ]] || { echo "usage: --plan prod-engineer-site-media|prod-catchup|prod-marketplace-v2|prod-marketplace-orders|prod-notes-backup-console|prod-return-notes|prod-admin-users-location|prod-site-content-media|prod-unified-product --sha <40-char sha> --backup-label <aladdin-production-YYYYMMDDTHHMMSSZ>"; exit 2; }
+[[ "$PLAN" =~ ^(prod-engineer-site-media|prod-catchup|prod-marketplace-v2|prod-marketplace-orders|prod-notes-backup-console|prod-return-notes|prod-admin-users-location|prod-site-content-media)$ || "$PLAN" = "prod-pdf-ceiling" || "$PLAN" = "prod-unified-product" ]] || { echo "usage: prod-pdf-ceiling | --plan prod-engineer-site-media|prod-catchup|prod-marketplace-v2|prod-marketplace-orders|prod-notes-backup-console|prod-return-notes|prod-admin-users-location|prod-site-content-media|prod-unified-product --sha <40-char sha> --backup-label <aladdin-production-YYYYMMDDTHHMMSSZ>"; exit 2; }
 [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "usage: --plan prod-engineer-site-media|prod-catchup|prod-marketplace-v2|prod-marketplace-orders|prod-notes-backup-console|prod-return-notes|prod-admin-users-location|prod-site-content-media|prod-unified-product --sha <40-char sha> --backup-label <label>"; exit 2; }
 [[ "$LABEL" =~ ^aladdin-production-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "--backup-label (required) must look like aladdin-production-YYYYMMDDTHHMMSSZ"; exit 2; }
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -177,6 +177,9 @@ if [ "$PLAN" = "prod-engineer-site-media" ]; then
   run "post: engineer-account facts" "$OUT/ea-post.json" -- sb db query --linked -o json -f scripts/hosted-db/engineer-account-smoke.sql
   run "post: engineer-account smoke" "$OUT/ea-post.out" -- node scripts/hosted-db/engineer-account-smoke.mjs facts post "$OUT/ea-post.json" "$PLAN"; cat "$OUT/ea-post.out"
   echo "NEXT (owner): deploy the matching frontend (same commit) upload-only, check it at 0%, then promote by hand; SITE_MEDIA_UPLOAD_ENABLED stays \"false\" on Production until the owner decides  (docs/operations/ENGINEER_SITE_MEDIA_PRODUCTION_PLAN_20261207.md)"
+fi
+if [ "$PLAN" = "prod-pdf-ceiling" ]; then
+  echo "NEXT (owner): upload the matching frontend (same commit), check it at 0%, then promote by hand  (docs/operations/PDF_CEILING_APPLY_PLAN_20261213.md)"
 fi
 if [ "$PLAN" = "prod-unified-product" ]; then
   echo "NEXT (owner): upload the matching frontend (same commit) right away, check it at 0%, then promote by hand  (docs/operations/UNIFIED_PRODUCT_PRODUCTION_PLAN_20261210.md)"

@@ -80,7 +80,9 @@ for (const n of Object.keys(PLANS)) {
     }
   });
   test(`recovery: ${n} accepts only the pinned snapshot label as an optional reference`, () => {
-    assert.deepEqual(checkRecovery({ plan: n, label: SNAP, forwardFixSha256: allShas() }), []);
+    // a Production plan reads the Production snapshot registry
+    const label = PLANS[n].target === "production" ? "aladdin-production-20261212T143007Z" : SNAP;
+    assert.deepEqual(checkRecovery({ plan: n, label, forwardFixSha256: allShas() }), []);
     has(checkRecovery({ plan: n, label: "aladdin-acceptance-20260101T000000Z", forwardFixSha256: allShas() }), /not a pinned restore-verified/);
   });
 }

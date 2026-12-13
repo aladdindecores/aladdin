@@ -59,8 +59,8 @@ select ok((select relrowsecurity from pg_class where oid = 'public.marketplace_p
 -- ---- B. limit
 select is((select max_bytes from public.media_limits where kind = 'pdf' and place = 'marketplace'), 10485760::bigint,
   'B1. the PDF limit starts at 10 MB');
-select is((select ceiling_bytes from public.media_limits_get() where kind = 'pdf' limit 1), 26214400::bigint,
-  'B2. ...and the admin can raise it up to 25 MiB');
+select is((select ceiling_bytes from public.media_limits_get() where kind = 'pdf' limit 1), 62914560::bigint,
+  'B2. ...and the admin can raise it up to 60 MiB');
 
 -- ---- fixtures
 set local role authenticated;

@@ -26,8 +26,8 @@ test("Production 282 -> 312: thirty migrations in one plain push, between two pe
   for (const v of [p.preContract, p.postContract]) assert.ok(existsSync(here(`../../supabase/permissions/${v}.json`)), v);
 });
 
-test("this checkout has exactly the planned migrations newer than Production's latest", () => {
-  assert.deepEqual(pendingDrift({ plan: NAME, localVersions: local() }), { unplanned: [], missing: [] });
+test("this checkout has exactly the planned migrations between Production's latest and the end of the plan", () => {
+  assert.deepEqual(pendingDrift({ plan: NAME, localVersions: local().filter((v) => v <= P().pending.at(-1)) }), { unplanned: [], missing: [] });
 });
 
 test("the gate passes the Production history and dry run, and refuses a partial push", () => {
