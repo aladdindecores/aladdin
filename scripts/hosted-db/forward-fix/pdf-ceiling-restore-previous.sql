@@ -1,7 +1,7 @@
 -- Forward-fix "pdf-ceiling": restore what 20261213090001_pdf_ceiling_60mib.sql changed (the 25 MiB ceiling of product PDFs).
 -- NOT a down migration and NOT applied anywhere. Use only with the owner's explicit approval, on a hosted database, through the Supabase migration path
 -- as a NEW migration (never the SQL Editor). Function and CHECK constraint only: same signatures, so grants are unchanged.
--- SAFETY: RAISES (nothing is changed) after a later migration or while a stored PDF limit is above 25 MiB (an administrator lowers it first). Idempotent.
+-- SAFETY: RAISES (nothing is changed) after a later migration (the two personal migrations 20261213100001/2 touch other objects and do not count) or while a stored PDF limit is above 25 MiB (an administrator lowers it first). Idempotent.
 -- Proved by scripts/hosted-db/pdf-ceiling-scratch-proof.mjs.
 begin;
 
@@ -9,7 +9,7 @@ do $guard$
 declare
   n bigint;
 begin
-  select count(*) into n from supabase_migrations.schema_migrations where version > '20261213090001';
+  select count(*) into n from supabase_migrations.schema_migrations where version > '20261213090001' and version not in ('20261213100001', '20261213100002');
   if n <> 0 then raise exception 'pdf-ceiling forward-fix refused: % later migration(s) are applied', n; end if;
   select count(*) into n from public.media_limits where kind = 'pdf' and (max_bytes > 26214400 or default_bytes > 26214400);
   if n <> 0 then raise exception 'pdf-ceiling forward-fix refused: a stored PDF limit is above 25 MiB'; end if;
