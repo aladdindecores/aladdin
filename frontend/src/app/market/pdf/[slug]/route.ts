@@ -38,7 +38,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     return notFound(); // missing service configuration or a storage failure: same answer as "not published"
   }
   if (!pdf) return notFound();
-  return new NextResponse(pdf.bytes, {
+  return new NextResponse(pdf.bytes as BodyInit, {
     status: 200,
     headers: {
       "content-type": "application/pdf",

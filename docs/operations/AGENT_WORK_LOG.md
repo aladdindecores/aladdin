@@ -9259,3 +9259,13 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 - Branch `chore/product-video-production`. Edge delivery is live (version `1b5968e8`): images load from `media.aladdindecore.com`, and an image with an expired ticket loaded through `/api/media`.
 - This change: `VIDEO_ENABLED="true"`; the release check allows it only with edge delivery on.
 - Next: release, then test one video end to end (upload, ready, approve, play as a customer, delete). Rollback: remove the line and release.
+
+## 2026-12-13 — Product PDF ceiling 60 MiB (PR #427)
+
+- ADR-0044 and migration `20261213090001` raise the ceiling from 25 MiB to 60 MiB. Large stored files are read into one buffer, and the R2 retry compare no longer copies them.
+- Unfinished: applied to no hosted database, and no apply plan exists in `acceptance-gate.mjs` for this migration; a real 60 MiB upload on Acceptance is not tried.
+
+## 2026-12-13 - Product video tested end to end on Production
+
+- Released versions: `1b5968e8` (edge delivery), then `e5077f27` (video). One test video: upload, transcode, seller attach, admin approval, playback by the seller and on the public product page, delete; the manifest then answered 404. Current state: `RUNTIME_STATE.md`.
+- Unfinished: confirm the transcode Worker purges the deleted video's files; check backup coverage for video; tell sellers to re-enter their products.

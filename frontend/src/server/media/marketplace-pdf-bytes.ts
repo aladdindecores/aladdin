@@ -4,7 +4,7 @@ import { storedObjectCeiling } from "@/server/media/limits";
 import { readBoundedBody } from "@/server/storage/validation";
 import { mediaProvider, privilegedStorageClient } from "@/server/storage/media";
 
-export type PublicMarketplacePdf = { bytes: ArrayBuffer; sha256: string | null; name: string | null };
+export type PublicMarketplacePdf = { bytes: Uint8Array; sha256: string | null; name: string | null };
 
 /**
  * The PDF of a product the PUBLIC shop may serve, or null for every other case (one answer for all refusals).
@@ -22,7 +22,7 @@ export async function loadPublicMarketplacePdf(slug: string): Promise<PublicMark
     const provider = await mediaProvider(admin, "marketplace", "r2", ref.object_key);
     const url = await provider.getReadAccess(ref.object_key, 30);
     const bytes = await readBoundedBody(await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(30_000) }), storedObjectCeiling("pdf"));
-    return { bytes: bytes.slice().buffer, sha256: ref.checksum_sha256 ?? null, name: ref.display_name ?? null };
+    return { bytes, sha256: ref.checksum_sha256 ?? null, name: ref.display_name ?? null };
   } catch {
     return null;
   }
