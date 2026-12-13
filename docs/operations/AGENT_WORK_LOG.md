@@ -9061,6 +9061,12 @@ Stacked on PR #233 (and #232 for the plan document); see [`PRODUCTION_CATCHUP_PL
 - R2 probes (owner-run) PASS; `check-r2-credential-scope.mjs` fixed for Windows (direct-run guard).
 - `wrangler.jsonc` Production `SITE_MEDIA_UPLOAD_ENABLED` is now `"true"` (owner approval), pinned by a test in `environment-manifest.test.ts`; ADR-0033 and `site-content.md` updated. Takes effect only after the next frontend release (upload + owner promote). Not done: that release; a first real upload on Production.
 
+## 2026-12-08 - Contract probe for GoTrue's "existing confirmed email" answer (agent)
+
+- Audit follow-up (item 2): the sign-up warning had only been proven against the local GoTrue, whose answer differs from hosted Supabase. `isExistingConfirmedAccountResponse` (signup-guards.ts) is now the single classifier (error `user_already_exists`/`email_exists`, or success with EMPTY `identities`), used by `requestPasswordSignUp` and by a new CI contract spec (`frontend/e2e-gotrue-captcha/existing-email-contract.spec.ts`) that feeds it the RAW answer of a real GoTrue for a confirmed existing, a new and an unconfirmed re-sign-up email, and fails on any other shape. It runs in the `auth-captcha-e2e` job (pass mode, service key).
+- Carried from #209 (to be closed as superseded): the upload-summary line now says to add the version at 0% before testing with the override header; `auth-captcha-e2e` also triggers on `next.config.ts`, `one-field-auth.spec.ts` and the Showroom routes.
+- Not run locally: the contract spec (Docker is not started here); unit tests (166 in the two files) pass.
+
 ## 2026-12-09 - Admin View-As: impersonation without banner; access closes on leave (uncommitted, branch feat/admin-impersonation-20261208)
 - Eye on `/admin/users` opens the real account (profile/settings only, read-only) on `VIEW_AS_ORIGIN` in one named tab; no banner or visible expiry; leaving the page ends the audited view (beacon). ADR-0039, `ADMIN_VIEW_AS_ARCHITECTURE.md` updated.
 - Acceptance DB (`nxossqhdfltcqdwvbewi`) got migration `20261209150001` plus two follow-ups folded into that file: `view_as_kind_matches` follows `app.user_account_type`; `app.api_pre_request` exempts `/rpc/view_as_end_self` from the read-only transaction (it was returning 405, so views never closed). Production untouched.
