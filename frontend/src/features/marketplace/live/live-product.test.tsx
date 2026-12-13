@@ -1,5 +1,5 @@
 import type { VideoPlayback } from "@/server/video/playback";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "@/lib/i18n/provider";
 import { LiveProduct } from "./live-product";
@@ -19,6 +19,8 @@ const product: PublicProduct = {
   images: [],
 };
 
+const quote = vi.hoisted(() => vi.fn(async () => null as unknown));
+vi.mock("@/server/actions/marketplace-cart", () => ({ quoteMarketplaceCartAction: quote }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }), usePathname: () => "/market/demo-corner-trim-1/p" }));
 
 afterEach(() => vi.restoreAllMocks());
@@ -175,6 +177,48 @@ describe("LiveProduct v2 header", () => {
   });
 });
 
+
+describe("LiveProduct quantity limit and WhatsApp", () => {
+  const contact = { whatsapp: "201000000001", code: "AL-7K3Q9" };
+  const ordering = { ...product, seller_slug: "nile", variants: [{ sku: "T-1", selling_unit: "piece", price_egp: 100, purchasable: true, attributes: [] }] };
+  const view = (withContact: boolean) =>
+    render(
+      <I18nProvider locale="en" dir="ltr">
+        <LiveProduct product={ordering} contact={withContact ? contact : null} />
+      </I18nProvider>,
+    );
+
+  it("opens a ready WhatsApp message with the product name, code and link", () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    view(true);
+    fireEvent.click(screen.getAllByRole("button", { name: "Contact the seller" })[0]!);
+    const url = String(open.mock.calls[0]![0]);
+    expect(url.startsWith("https://wa.me/201000000001?text=")).toBe(true);
+    const text = decodeURIComponent(url.split("text=")[1]!);
+    expect(text).toContain("Corner trim");
+    expect(text).toContain("AL-7K3Q9");
+    expect(text).toContain("/market/demo-corner-trim-1/p");
+    open.mockRestore();
+  });
+
+  it("stops the + at the available quantity and slides the contact button in", async () => {
+    window.localStorage.clear();
+    vi.stubEnv("NEXT_PUBLIC_MARKETPLACE_ORDERING", "true");
+    quote.mockResolvedValue({ lines: [{ status: "ok", slug: "demo-corner-trim-1", sku: "T-1", available: 1 }] });
+    const { container } = view(true);
+    fireEvent.click(container.querySelector("[data-face-add]")!);
+    await waitFor(() => expect(container.querySelector("[data-on]")).not.toBeNull());
+    expect(screen.getByText("You have reached the most available")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Increase quantity" })[0]).toBeDisabled();
+    quote.mockResolvedValue(null);
+    vi.unstubAllEnvs();
+  });
+
+  it("has no WhatsApp button when the showroom has no number", () => {
+    view(false);
+    expect(screen.queryByRole("button", { name: "Contact the seller" })).toBeNull();
+  });
+});
 
 describe("LiveProduct brand line", () => {
   const view = (brand: string | null) =>
