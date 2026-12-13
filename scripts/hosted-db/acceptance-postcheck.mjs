@@ -27,7 +27,8 @@ export function pick(text, key) {
 export function postcheck({ plan: name, preS, preC, postS, postC }) {
   const P = plan(name), fail = [], info = [];
   if (preS.latest_migration !== P.latest || Number(preS.applied_migrations) !== P.applied) fail.push(`pre-push state is ${preS.applied_migrations}/${preS.latest_migration}, expected ${P.applied}/${P.latest}`);
-  if (postS.latest_migration !== P.pending.at(-1)) fail.push(`latest migration is ${postS.latest_migration}, expected ${P.pending.at(-1)}`);
+  const latest = P.outOfOrder ? (P.inOrderTail?.at(-1) ?? P.latest) : P.pending.at(-1); // an out-of-order push leaves the newer version on top
+  if (postS.latest_migration !== latest) fail.push(`latest migration is ${postS.latest_migration}, expected ${latest}`);
   if (Number(postS.applied_migrations) !== P.applied + P.pending.length) fail.push(`${postS.applied_migrations} migrations applied, expected ${P.applied + P.pending.length}`);
   if (Number(postS.storage_objects) !== Number(preS.storage_objects)) fail.push(`storage.objects changed ${preS.storage_objects} -> ${postS.storage_objects}`);
   if (Number(postS.media_locations) !== Number(preS.media_locations)) fail.push(`media_storage_locations changed ${preS.media_locations} -> ${postS.media_locations}`);

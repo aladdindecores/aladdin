@@ -11,7 +11,7 @@ This entry supersedes the "NOT applied" and "Production untouched" lines of the 
 - Checked on the live site: private images load from the media Worker; an image with an expired ticket loads through `/api/media`; one test video was uploaded, ready in about 3.5 minutes, approved, played by the seller and on the public product page, then deleted (manifest answers 404).
 - Not checked: the storage purge of the deleted video, whether the backup covers video files, an expired attachment link on the live site.
 - Sellers must re-enter the old organization products (no copy migration).
-- The PDF ceiling migration `20261213090001` (PR #427) is applied to no hosted database.
+- The PDF ceiling migration `20261213090001` is applied to Acceptance (history 315), not to Production. Production releases it with the two personal migrations (plan `prod-pdf-ceiling`).
 
 ## One market product card everywhere: committed on `style/market-task1210`, NOT pushed or deployed - 2026-12-10
 

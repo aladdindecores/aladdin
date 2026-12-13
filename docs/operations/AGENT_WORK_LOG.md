@@ -9293,6 +9293,16 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 
 - `main` took version `20261213090001` (PDF ceiling), so this branch's migrations are now `20261213100001_personal_projects.sql` and `20261213100002_open_personal_registration.sql`. The two Acceptance history rows were then renamed to match (owner approved; history table only).
 
+## 2026-12-13 - `pdf-ceiling` plan updated for the Acceptance history after PR #428
+
+- Acceptance is at 314 / `20261213100002`, so the plan is now a reviewed out-of-order push of `20261213090001` (314 -> 315). The forward-fix ignores the two personal migrations and is re-pinned.
+- `prod-pdf-ceiling` is refused by its gate until a plan decides about the two personal migrations. Nothing applied to any hosted database.
+
+## 2026-12-13 - PDF ceiling applied to Acceptance; `prod-pdf-ceiling` now covers three migrations
+
+- Acceptance: `20261213090001` applied outside `acceptance-apply.sh` (history 315). Stored PDF limit still 10 MiB; large upload not tried.
+- Production (312): `prod-pdf-ceiling` releases the PDF ceiling and both personal migrations (opens Personal registration), with the new `personal-open` forward-fix. Nothing applied there.
+
 ## 2026-12-13 — Production uploads failing, and one upload screen
 
 - Cause (live Worker logs): `media.verify_failed`, stage `commit`, `TimeoutError` from the S3 client's 5 s `connectionTimeout`. On Workers the `node:http` socket never reports `connect`, so any write slower than that was cancelled (reproduced in local `workerd`). Removed the option; `requestTimeout` stays. Not yet verified on a deployed Worker.

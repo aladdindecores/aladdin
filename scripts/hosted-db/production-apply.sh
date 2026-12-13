@@ -179,7 +179,7 @@ if [ "$PLAN" = "prod-engineer-site-media" ]; then
   echo "NEXT (owner): deploy the matching frontend (same commit) upload-only, check it at 0%, then promote by hand; SITE_MEDIA_UPLOAD_ENABLED stays \"false\" on Production until the owner decides  (docs/operations/ENGINEER_SITE_MEDIA_PRODUCTION_PLAN_20261207.md)"
 fi
 if [ "$PLAN" = "prod-pdf-ceiling" ]; then
-  echo "NEXT (owner): upload the matching frontend (same commit), check it at 0%, then promote by hand  (docs/operations/PDF_CEILING_APPLY_PLAN_20261213.md)"
+  echo "NEXT (owner): Personal Account registration is now OPEN. Upload the matching frontend (same commit), check it at 0%, then promote by hand  (docs/operations/PDF_CEILING_APPLY_PLAN_20261213.md)"
 fi
 if [ "$PLAN" = "prod-unified-product" ]; then
   echo "NEXT (owner): upload the matching frontend (same commit) right away, check it at 0%, then promote by hand  (docs/operations/UNIFIED_PRODUCT_PRODUCTION_PLAN_20261210.md)"
