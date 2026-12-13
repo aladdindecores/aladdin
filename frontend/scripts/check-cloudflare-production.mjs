@@ -86,7 +86,12 @@ export function checkFrontend(config) {
   for (const [flag, want] of Object.entries(R2_ONLY_FLAGS)) {
     if (vars[flag] !== want) problems.push(`${label}: ${flag} must be "${want}" (R2-only media; Supabase Storage writes stay closed)`);
   }
-  if ("VIDEO_ENABLED" in vars && vars.VIDEO_ENABLED !== "false") problems.push(`${label}: VIDEO_ENABLED must stay "false" until its own approval`);
+  // Video (ADR-0020) is played through the media Worker, so it cannot be on without edge delivery.
+  if (vars.VIDEO_ENABLED === "true") {
+    if (vars.MEDIA_EDGE_DELIVERY_ENABLED !== "true") problems.push(`${label}: VIDEO_ENABLED needs MEDIA_EDGE_DELIVERY_ENABLED "true"`);
+  } else if ("VIDEO_ENABLED" in vars && vars.VIDEO_ENABLED !== "false") {
+    problems.push(`${label}: VIDEO_ENABLED must be "true" or "false"`);
+  }
   // Edge delivery of private images (ADR-0018): only through the live media host, and only with the ticket key declared,
   // so a deploy without it is refused instead of breaking every private image.
   if (vars.MEDIA_EDGE_DELIVERY_ENABLED === "true") {
