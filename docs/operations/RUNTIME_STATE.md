@@ -1,4 +1,4 @@
-## Personal projects applied to Acceptance (latest `20261213090001`) from `feat/personal-home-redesign`, NOT on `main` or Production - 2026-12-13
+## Personal projects applied to Acceptance (latest `20261213090002`, Personal Account registration open) from `feat/personal-home-redesign`, NOT on `main` or Production - 2026-12-13
 
 - Applied by SQL with its history row, on the owner's request, not through `acceptance-apply.sh`. Acceptance history is ahead of `main` until the branch merges. Details in `AGENT_WORK_LOG.md`.
 
