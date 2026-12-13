@@ -1,5 +1,6 @@
 import "@/styles/engineer.css";
 import { EngineerSidebar } from "@/features/engineer/navigation";
+import { PersonalMarketSidebar } from "@/features/personal/navigation";
 import { isEngineer } from "@/features/engineer/links";
 import { MobileNavProvider } from "@/features/showroom-shell/mobile-nav-context";
 import { loadMyIdentity } from "@/server/queries/profile-identity";
@@ -162,6 +163,37 @@ export default async function HomeLayout({ children }: { children: ReactNode }) 
                   }
                 />
               }
+            >
+              {children}
+            </AppShell>
+          </div>
+        </MobileNavProvider>
+      </I18nProvider>
+    );
+  }
+
+  // The Personal (consumer) account: the same sidebar family and palette as the Engineer, plus its icon rail.
+  if (home?.variant === "consumer" && navKeys.length > 0) {
+    const g = home.consumer?.governorate;
+    const t = createTranslator(locale);
+    return (
+      <I18nProvider locale={locale} dir={dir}>
+        <MobileNavProvider>
+          <div className="engineer-surface">
+            <AppShell
+              nav={<PersonalMarketSidebar initialMode={sidebarMode} />}
+              header={
+                <AppHeader
+                  appName={m.common.appName}
+                  hasWorkspace={false}
+                  workspaceLabel={m.account.personal}
+                  variant="personal"
+                  location={g ? t(`onboarding.consumer.governorates.${g}`) : locale === "ar" ? "القاهرة، مصر" : "Cairo, Egypt"}
+                  preferencesHref="/home/settings"
+                  context={showSwitcher ? <WorkspaceSwitcher entries={entries} activeKey={PERSONAL_CONTEXT} /> : undefined}
+                />
+              }
+              mobileNav={<PersonalMobileNav keys={personalMobileNavKeys(navKeys)} />}
             >
               {children}
             </AppShell>

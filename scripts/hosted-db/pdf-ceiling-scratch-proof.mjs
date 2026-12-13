@@ -5,7 +5,7 @@
  * It applies the plan's migration, checks the catalog diff is exactly the plan's list, then runs the pinned forward-fix (refused while a stored PDF limit is above
  * 25 MiB, then accepted, twice) and checks the catalog is back to the pre-state.
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, renameSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,7 +32,16 @@ const report = (name, problems) => { if (problems.length) ok = false; console.lo
 const want = `${P.applied}|${P.latest}`;
 if (state() !== want) throw new Error(`container ${C} is at ${state()}; it must be at ${want}`);
 const pre = catalog();
-const up = spawnSync("pnpm", ["exec", "supabase", "migration", "up", "--local"], { cwd: resolve(here, "../.."), stdio: "inherit" });
+// Migrations added after the plan are not part of this release: keep them out of `migration up`.
+const migrations = resolve(here, "../../supabase/migrations");
+const later = readdirSync(migrations).filter((f) => f.endsWith(".sql") && f.split("_")[0] > P.pending.at(-1));
+for (const f of later) renameSync(join(migrations, f), join(migrations, `${f}.later`));
+let up;
+try {
+  up = spawnSync("pnpm", ["exec", "supabase", "migration", "up", "--local"], { cwd: resolve(here, "../.."), stdio: "inherit" });
+} finally {
+  for (const f of later) renameSync(join(migrations, `${f}.later`), join(migrations, f));
+}
 if (up.status !== 0) throw new Error("supabase migration up failed");
 const done = `${P.applied + P.pending.length}|${P.pending.at(-1)}`;
 if (state() !== done) throw new Error(`after migration up the container is at ${state()}, expected ${done}`);

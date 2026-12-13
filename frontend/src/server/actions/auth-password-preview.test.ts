@@ -514,7 +514,7 @@ describe("requestPasswordSignUp (Architecture B — signUp() sets the password a
 });
 
 describe("requestPasswordSignUp — account type is resolved on the SERVER, never trusted from the client", () => {
-  it.each(["end_consumer", "contractor", "organization_owner_manager", "wholesaler", "interior_designer", "not_a_type"])(
+  it.each(["contractor", "organization_owner_manager", "wholesaler", "interior_designer", "not_a_type"])(
     "refuses %s (Coming Soon / transitional / not offered) before signUp() or any staging",
     async (accountType) => {
       const res = await requestPasswordSignUp(

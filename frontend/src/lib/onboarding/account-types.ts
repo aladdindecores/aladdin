@@ -113,13 +113,13 @@ export function businessOrgTypeFromAccountType(
  *   4. Importer (business)                            relabeled only, never a
  *   5. Contractor — Coming Soon                        standalone "Installer" type)
  *                                                 8. Sales Team (key: salesperson)
- *                                                 9. Personal Account — Coming Soon
+ *                                                 9. Personal Account (open since 2026-12-13)
  *                                                    (key: end_consumer; means ONLY
  *                                                    homeowner/end-consumer)
  */
 export const ACCOUNT_TYPE_CHOICES: AccountTypeChoice[] = [
   // ---- Personal: a persona the person claims for themselves. ----
-  { key: "end_consumer", track: "consumer", accountType: "end_consumer", comingSoon: true },
+  { key: "end_consumer", track: "consumer", accountType: "end_consumer" },
   { key: "engineer", track: "professional", accountType: "engineer" },
   { key: "installer_technician", track: "professional", accountType: "installer_technician" },
   { key: "contractor", track: "professional", accountType: "contractor", comingSoon: true },

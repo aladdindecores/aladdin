@@ -197,7 +197,7 @@ test.describe("2 + 5 — an existing professional applies for a business", () =>
 test.describe("4 — consumer and business creation", () => {
   test("a consumer is never offered Add business, cannot open /business/new, and keeps a working personal home", async ({ page, request }) => {
     await prefs(page, "en", "light");
-    // The seeded End Consumer (a personal persona; it is not a registrable type yet).
+    // The seeded End Consumer (a personal persona).
     await signIn(page, request, IDENTITIES.consumer, /\/home(\/|$|\?)/);
 
     // Creating a business is not a personal-account action: no generic switcher,
@@ -206,8 +206,7 @@ test.describe("4 — consumer and business creation", () => {
     await expect(page.getByText(/add business/i)).toHaveCount(0);
     await page.goto("/business/new");
     await expect(page).toHaveURL(/\/home$/);
-    // profile-completion.spec renames this seeded consumer, so match the greeting rather than the name.
-    await expect(page.getByRole("heading", { level: 1, name: /^welcome,/i })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /^bring your project to life$/i })).toBeVisible();
   });
 });
 
