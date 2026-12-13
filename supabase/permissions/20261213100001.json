@@ -1,6 +1,6 @@
 {
- "version": "20261213090001",
- "source": "Exact function permission contract after 20261213090001_pdf_ceiling_60mib.sql: identical to 20261212100001 (two functions replaced with the same signatures and grants). Derived by hand; the CI supabase-rls gate is the authority.",
+ "version": "20261213100001",
+ "source": "Exact function permission contract after 20261213100001_pdf_ceiling_60mib.sql: identical to 20261212100001 (two functions replaced with the same signatures and grants). Derived by hand; the CI supabase-rls gate is the authority.",
  "publicRPCs": [
   "public.invitation_lookup(text)",
   "public.marketplace_public_browse(text,text,text,text,integer,integer,numeric,numeric,jsonb,boolean,integer,text,text,text,text[])",

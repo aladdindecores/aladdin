@@ -2,7 +2,7 @@
 
 Status: **not applied** to Acceptance or Production. Every step that writes needs the owner's own GO.
 
-One migration, `20261213090001` (ADR-0044): two functions replaced and one CHECK constraint re-created; no row is rewritten.
+One migration, `20261213100001` (ADR-0044): two functions replaced and one CHECK constraint re-created; no row is rewritten.
 Plans in [`acceptance-gate.mjs`](../../scripts/hosted-db/acceptance-gate.mjs): `pdf-ceiling` (Acceptance) and `prod-pdf-ceiling` (Production).
 Recovery: the forward-fix `scripts/hosted-db/forward-fix/pdf-ceiling-restore-previous.sql` (refused while a stored PDF limit is above 25 MiB).
 

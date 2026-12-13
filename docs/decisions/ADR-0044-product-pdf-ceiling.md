@@ -1,6 +1,6 @@
 # ADR-0044 — Product PDF size ceiling: 60 MiB
 
-- Status: Accepted (owner decision, 2026-12-13). Code, tests and migration `20261213090001`; **not applied to any hosted database.**
+- Status: Accepted (owner decision, 2026-12-13). Code, tests and migration `20261213100001`; **not applied to any hosted database.**
 - Supersedes in part: [ADR-0035](ADR-0035-showroom-product-pdf.md) (only the ceiling in decision 3).
 
 ## Purpose
@@ -29,4 +29,4 @@ A Worker has 128 MB of memory, so a file of this size must be held only once: st
 
 ## Related files
 
-`supabase/migrations/20261213090001_pdf_ceiling_60mib.sql`, `frontend/src/lib/media/limits.ts`, `frontend/src/server/storage/content-validation.mjs`, `frontend/src/server/storage/r2-provider.ts`.
+`supabase/migrations/20261213100001_pdf_ceiling_60mib.sql`, `frontend/src/lib/media/limits.ts`, `frontend/src/server/storage/content-validation.mjs`, `frontend/src/server/storage/r2-provider.ts`.

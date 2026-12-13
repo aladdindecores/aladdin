@@ -16,7 +16,7 @@ const dry = (P) => ({ dryRun: true, migrations: P.pending.map((x) => `${x}_x.sql
 for (const [name, target, scripts] of [["pdf-ceiling", "acceptance", ["acceptance-apply.sh", "acceptance-preflight.sh"]], ["prod-pdf-ceiling", "production", ["production-apply.sh", "production-preflight.sh"]]]) {
   const P = () => PLANS[name];
   test(`${name}: one migration on top of 312 / 20261212100001, and the gate accepts exactly that`, () => {
-    assert.deepEqual([P().applied, P().latest, P().pending], [312, "20261212100001", ["20261213090001"]]);
+    assert.deepEqual([P().applied, P().latest, P().pending], [312, "20261212100001", ["20261213100001"]]);
     assert.equal(versions().filter((v) => v <= P().latest).length, P().applied);
     assert.deepEqual(checkAcceptance({ target, plan: name, list: list(P()), dry: dry(P()), localVersions: versions() }), []);
     assert.notDeepEqual(checkAcceptance({ target: target === "production" ? "acceptance" : "production", plan: name, list: list(P()), dry: dry(P()), localVersions: versions() }), []);

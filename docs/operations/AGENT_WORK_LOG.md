@@ -9269,3 +9269,8 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 
 - Released versions: `1b5968e8` (edge delivery), then `e5077f27` (video). One test video: upload, transcode, seller attach, admin approval, playback by the seller and on the public product page, delete; the manifest then answered 404. Current state: `RUNTIME_STATE.md`.
 - Unfinished: confirm the transcode Worker purges the deleted video's files; check backup coverage for video; tell sellers to re-enter their products.
+
+## 2026-12-13 — PDF ceiling migration renumbered to 20261213100001
+
+- `20261213090001` was already recorded on Acceptance as `personal_projects` (PR #428, applied before merge), so the PDF ceiling migration would have been skipped there. It is applied nowhere yet.
+- Next: PR #428 merges `main`, pins its two older migrations in `supabase/migration-policy-reviewed.json` and extends the latest permission contract; then the `pdf-ceiling` plans are updated to the new hosted history.

@@ -1422,7 +1422,7 @@ export const PRODUCTION_RESTORE_VERIFIED_SNAPSHOTS = {
 // pdf-ceiling / prod-pdf-ceiling: ONE migration (the product PDF ceiling, 25 -> 60 MiB, ADR-0044) on top of Acceptance and Production, both at 312 / 20261212100001 (read 2026-12-13).
 // 2 functions replaced (same signatures and grants) and 1 re-created CHECK constraint; no row is rewritten, so no fresh backup is required. Recovery: the pinned "pdf-ceiling" forward-fix.
 // "changed" is proved by scripts/hosted-db/pdf-ceiling-scratch-proof.mjs (workflow pdf-ceiling-apply-proof).
-export const PDF_CEILING_PENDING = ["20261213090001"];
+export const PDF_CEILING_PENDING = ["20261213100001"];
 for (const [name, target] of [["pdf-ceiling", "acceptance"], ["prod-pdf-ceiling", "production"]]) {
   PLANS[name] = { ...(target === "production" ? { target } : {}), fixes: ["pdf-ceiling"], recovery: "forward-fix", applied: 312, latest: UNIFIED_PRODUCT_PENDING.at(-1),
     pending: PDF_CEILING_PENDING, preContract: UNIFIED_PRODUCT_PENDING.at(-1), postContract: PDF_CEILING_PENDING[0], changed: [
@@ -1434,7 +1434,7 @@ for (const [name, target] of [["pdf-ceiling", "acceptance"], ["prod-pdf-ceiling"
 
 export const FORWARD_FIX = {
   // pdf-ceiling: puts the product PDF ceiling back to 25 MiB (two functions and one CHECK). Refuses (RAISE, nothing changed) after a later migration or while a stored PDF limit is above 25 MiB.
-  "pdf-ceiling": { file: "forward-fix/pdf-ceiling-restore-previous.sql", sha256: "50526881cad6c6444597d906bd573fd68866f5ee47cc388a493ed91081279b9c" },
+  "pdf-ceiling": { file: "forward-fix/pdf-ceiling-restore-previous.sql", sha256: "3886abb5e3f8f17e2b13346df27b689ce0fd5b59e8e13527fc888a547c1ff796" },
   // site-media: puts app.site_content_check back to its 20261206090001 body, drops the 6 functions, the trigger function and public.site_media. Refuses (RAISE, nothing changed) after a later migration, while
   // public.site_media holds any row, while a page names an uploaded picture or once another function uses one of them. Bytes in the bucket are not touched. Rehearsed by site-media-scratch-proof.mjs.
   "site-media": { file: "forward-fix/site-media-remove.sql", sha256: "928595718e66a9346a46c77da6a215e0aa2a59a2bbb70dde2a3b2f791895f62e" },
