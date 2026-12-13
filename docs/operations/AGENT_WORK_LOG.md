@@ -9264,3 +9264,9 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 - Later the same day: rail-driven collapsible sidebar (hover opens a collapsed sidebar on the hovered section); Products and Home "For you" use the public Marketplace card, Favorites is the Marketplace wishlist, Ideas reads `public_portfolio_items`. Still "coming soon": projects, messages (chat is organization-to-organization only, so a person has no conversations) and payments; both need schema work, not started. This replaces the "coming soon" list above.
 - Personal projects ("مشاريعي"): migration `20261213090001_personal_projects.sql` APPLIED to Acceptance by SQL with its history row (owner asked; not through `acceptance-apply.sh`), from this unmerged branch, so Acceptance history is ahead of `main` until it merges. Not on Production. pgTAP `482_personal_projects_test.sql` and the permission contract are written but not run here (no Docker); the same checks passed on Acceptance inside a rolled-back block. Test project "تشطيب شقتي" left on `acc6-consumer@example.test`.
 - Owner asked to remove the old consumer-home sections (welcome, start here, project brief, account); `features/home/consumer-home.tsx` deleted.
+
+## 2026-12-13 - Product video on for Production
+
+- Branch `chore/product-video-production`. Edge delivery is live (version `1b5968e8`): images load from `media.aladdindecore.com`, and an image with an expired ticket loaded through `/api/media`.
+- This change: `VIDEO_ENABLED="true"`; the release check allows it only with edge delivery on.
+- Next: release, then test one video end to end (upload, ready, approve, play as a customer, delete). Rollback: remove the line and release.

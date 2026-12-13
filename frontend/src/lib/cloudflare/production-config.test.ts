@@ -227,7 +227,7 @@ function cloudflareStandIn() {
 }
 
 describe("Production edge delivery of private images", () => {
-  it("is on only through the live media host and with the ticket key declared; video stays off", () => {
+  it("is on only through the live media host and with the ticket key declared; video needs it", () => {
     expect(frontendConfig().env.production.vars.MEDIA_EDGE_DELIVERY_ENABLED).toBe("true");
     const elsewhere = frontendConfig();
     elsewhere.env.production.vars.MEDIA_EDGE_ORIGIN = "https://media.example.com";
@@ -237,8 +237,9 @@ describe("Production edge delivery of private images", () => {
     secrets.required = secrets.required.filter((name) => !name.startsWith("MEDIA_EDGE_"));
     expect(checkFrontend(unkeyed).join()).toMatch(/secrets\.required must list MEDIA_EDGE_TICKET_SECRET/);
     const video = frontendConfig();
-    video.env.production.vars.VIDEO_ENABLED = "true";
-    expect(checkFrontend(video).join()).toMatch(/VIDEO_ENABLED must stay "false"/);
+    expect(video.env.production.vars.VIDEO_ENABLED).toBe("true");
+    video.env.production.vars.MEDIA_EDGE_DELIVERY_ENABLED = "false";
+    expect(checkFrontend(video).join()).toMatch(/VIDEO_ENABLED needs MEDIA_EDGE_DELIVERY_ENABLED/);
   });
 });
 
