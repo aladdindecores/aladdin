@@ -9259,3 +9259,9 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 - Branch `chore/product-video-production`. Edge delivery is live (version `1b5968e8`): images load from `media.aladdindecore.com`, and an image with an expired ticket loaded through `/api/media`.
 - This change: `VIDEO_ENABLED="true"`; the release check allows it only with edge delivery on.
 - Next: release, then test one video end to end (upload, ready, approve, play as a customer, delete). Rollback: remove the line and release.
+
+## 2026-12-13 - Product videos added to the media backup kit
+
+- Branch `fix/backup-product-videos`. The daily backup read only `media_storage_locations`, so no video was copied although its published files are the only copy.
+- New `video-media-backup.sh` / `video-media-verify.sh` / `video-files.py` / `video-required.sql`; a snapshot with videos requires a `.videomedia.json` record. Same switch, token and 90-day lifecycle as R2 originals. Proof: `video-media-backup-test.sh`.
+- Not done: nothing ran against a hosted project. It takes effect only after the owner rebuilds the private backup repository with `ops/backups/build-repo.sh` and pushes it.
