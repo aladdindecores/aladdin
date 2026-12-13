@@ -1419,22 +1419,24 @@ export const PRODUCTION_RESTORE_VERIFIED_SNAPSHOTS = {
   // schema fingerprint exact, 234 tables / 34065 rows exact, R2 media inventory exact: 1364 files, 21 of 21 sampled restored) with Production at 269 migrations (latest 20261129130001). The snapshot the prod-return-notes plan needs.
   "aladdin-production-20261130T155446Z": { backupRun: "46455578128", restoreRun: "46457408419", tables: 234, rows: 34065, migrations: 269 },
 };
-// pdf-ceiling / prod-pdf-ceiling: ONE migration (the product PDF ceiling, 25 -> 60 MiB, ADR-0044) on top of Acceptance and Production, both at 312 / 20261212100001 (read 2026-12-13).
-// 2 functions replaced (same signatures and grants) and 1 re-created CHECK constraint; no row is rewritten, so no fresh backup is required. Recovery: the pinned "pdf-ceiling" forward-fix.
-// "changed" is proved by scripts/hosted-db/pdf-ceiling-scratch-proof.mjs (workflow pdf-ceiling-apply-proof).
+// pdf-ceiling: ONE migration (the product PDF ceiling, 25 -> 60 MiB, ADR-0044). 2 functions replaced (same signatures and grants) and 1 re-created CHECK constraint; no row is rewritten, so no
+// fresh backup is required. Recovery: the pinned "pdf-ceiling" forward-fix. "changed" is proved by scripts/hosted-db/pdf-ceiling-scratch-proof.mjs (workflow pdf-ceiling-apply-proof).
+// Acceptance already holds the two LATER personal migrations (20261213100001/2, applied from PR #428 before it merged), so here it is a reviewed out-of-order push: 314 -> 315, --include-all.
+// prod-pdf-ceiling was written for Production at 312 before PR #428 merged: the gate now refuses it (three pending), until a plan decides about the personal migrations.
 export const PDF_CEILING_PENDING = ["20261213090001"];
-for (const [name, target] of [["pdf-ceiling", "acceptance"], ["prod-pdf-ceiling", "production"]]) {
-  PLANS[name] = { ...(target === "production" ? { target } : {}), fixes: ["pdf-ceiling"], recovery: "forward-fix", applied: 312, latest: UNIFIED_PRODUCT_PENDING.at(-1),
-    pending: PDF_CEILING_PENDING, preContract: UNIFIED_PRODUCT_PENDING.at(-1), postContract: PDF_CEILING_PENDING[0], changed: [
-      "public.admin_media_limit_set",
-      "public.media_limits.media_limits_ceiling_ck",
-      "public.media_limits_get",
-    ] };
-}
+const PDF_CEILING_CHANGED = [
+  "public.admin_media_limit_set",
+  "public.media_limits.media_limits_ceiling_ck",
+  "public.media_limits_get",
+];
+PLANS["pdf-ceiling"] = { fixes: ["pdf-ceiling"], recovery: "forward-fix", outOfOrder: true, applied: 314, latest: "20261213100002", pending: PDF_CEILING_PENDING,
+  preContract: "20261213100001", postContract: "20261213100001", changed: PDF_CEILING_CHANGED };
+PLANS["prod-pdf-ceiling"] = { target: "production", fixes: ["pdf-ceiling"], recovery: "forward-fix", applied: 312, latest: UNIFIED_PRODUCT_PENDING.at(-1), pending: PDF_CEILING_PENDING,
+  preContract: UNIFIED_PRODUCT_PENDING.at(-1), postContract: PDF_CEILING_PENDING[0], changed: PDF_CEILING_CHANGED };
 
 export const FORWARD_FIX = {
   // pdf-ceiling: puts the product PDF ceiling back to 25 MiB (two functions and one CHECK). Refuses (RAISE, nothing changed) after a later migration or while a stored PDF limit is above 25 MiB.
-  "pdf-ceiling": { file: "forward-fix/pdf-ceiling-restore-previous.sql", sha256: "50526881cad6c6444597d906bd573fd68866f5ee47cc388a493ed91081279b9c" },
+  "pdf-ceiling": { file: "forward-fix/pdf-ceiling-restore-previous.sql", sha256: "770edbcae47bcfe8a93ce02e033c6e67911aa4e030b5ecd2ee3c9430427cfe6b" },
   // site-media: puts app.site_content_check back to its 20261206090001 body, drops the 6 functions, the trigger function and public.site_media. Refuses (RAISE, nothing changed) after a later migration, while
   // public.site_media holds any row, while a page names an uploaded picture or once another function uses one of them. Bytes in the bucket are not touched. Rehearsed by site-media-scratch-proof.mjs.
   "site-media": { file: "forward-fix/site-media-remove.sql", sha256: "928595718e66a9346a46c77da6a215e0aa2a59a2bbb70dde2a3b2f791895f62e" },

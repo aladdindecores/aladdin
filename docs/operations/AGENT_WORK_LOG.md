@@ -9292,3 +9292,8 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 ## 2026-12-13 — Personal projects migrations renumbered
 
 - `main` took version `20261213090001` (PDF ceiling), so this branch's migrations are now `20261213100001_personal_projects.sql` and `20261213100002_open_personal_registration.sql`. The two Acceptance history rows were then renamed to match (owner approved; history table only).
+
+## 2026-12-13 - `pdf-ceiling` plan updated for the Acceptance history after PR #428
+
+- Acceptance is at 314 / `20261213100002`, so the plan is now a reviewed out-of-order push of `20261213090001` (314 -> 315). The forward-fix ignores the two personal migrations and is re-pinned.
+- `prod-pdf-ceiling` is refused by its gate until a plan decides about the two personal migrations. Nothing applied to any hosted database.
