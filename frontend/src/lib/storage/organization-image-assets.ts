@@ -10,6 +10,9 @@ export const ORGANIZATION_IMAGE_BUCKET = "organization-images";
  */
 export const ORGANIZATION_IMAGE_MAX_BYTES = 3 * 1024 * 1024;
 export const ORGANIZATION_IMAGE_OUTPUT_PX = 640;
+/** The cover picture: a wide 4:1 band, cropped to exactly this size in the browser. */
+export const ORGANIZATION_COVER_WIDTH_PX = 1600;
+export const ORGANIZATION_COVER_HEIGHT_PX = 400;
 export const ORGANIZATION_IMAGE_OUTPUT_TYPE = "image/jpeg";
 export const ORGANIZATION_IMAGE_ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 

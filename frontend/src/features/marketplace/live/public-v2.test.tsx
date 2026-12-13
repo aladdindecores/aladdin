@@ -83,9 +83,21 @@ describe("SellerStorefront and ClosedState", () => {
   it("lists the showroom's products with the Official Store mark and no contact element", () => {
     en(<SellerStorefront locale="en" seller={{ slug: "nile", name: "Nile Interiors", official: true, product_count: 1 }} page={{ total: 1, limit: 24, offset: 0, items: [card()] }} pageNo={1} />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Nile Interiors");
-    const head = screen.getByRole("banner");
-    expect(within(head).getByText("Official Store")).toBeInTheDocument();
+    expect(within(screen.getByRole("heading", { level: 1 })).getByText("Official Store")).toBeInTheDocument();
     expect(screen.queryByText(/call|whatsapp|phone|contact/i)).toBeNull();
+  });
+
+  it("shows the seller rating, the bars and the month the showroom joined, and says so when nobody rated it", () => {
+    const items = [card()];
+    const { unmount } = en(<SellerStorefront locale="en" seller={{ slug: "nile", name: "Nile Interiors", official: false, product_count: 1, since: "2025-03-04T10:00:00Z", rating_avg: 4.5, rating_count: 4, rating_hist: [2, 2, 0, 0, 0] }} page={{ total: 1, limit: 24, offset: 0, items }} pageNo={1} />);
+    expect(screen.getByRole("heading", { name: "Seller ratings & reviews" })).toBeInTheDocument();
+    expect(screen.getByText("Based on 4 ratings")).toBeInTheDocument();
+    expect(screen.getByText("March 2025")).toBeInTheDocument();
+    expect(screen.getAllByText("50%").length).toBe(2);
+    unmount();
+    en(<SellerStorefront locale="en" seller={{ slug: "nile", name: "Nile Interiors", official: false, product_count: 1 }} page={{ total: 1, limit: 24, offset: 0, items }} pageNo={1} />);
+    expect(screen.getAllByText("No ratings yet").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Seller since")).toBeNull();
   });
 
   it("shows the closed and the missing-showroom states", () => {

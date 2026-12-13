@@ -240,3 +240,15 @@ a.seller:focus-visible { outline: 2px solid var(--landing-accent-text); outline-
 .specTiles > div { display: grid; gap: 4px; padding: 10px 14px; border-radius: 8px; background: var(--pdp-tint); }
 .specTiles dt { margin: 0; color: var(--pdp-muted); font-size: .875rem; }
 .specTiles dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+
+/* WhatsApp: the round icon at the top of the information column, and the contact button that slides in under the stepper at the last available unit */
+.waIcon { justify-self: end; display: grid; place-items: center; width: 40px; height: 40px; margin-block-end: -34px; border: 1px solid var(--pdp-line); border-radius: 50%; background: var(--landing-raised); color: var(--landing-navy); cursor: pointer; transition: box-shadow .15s ease, color .15s ease; }
+.waIcon:hover { color: var(--landing-accent-text); box-shadow: 0 3px 10px color-mix(in srgb, var(--landing-navy) 18%, transparent); }
+.waIcon:focus-visible, .contactBtn:focus-visible { outline: 2px solid var(--landing-accent-text); outline-offset: 2px; }
+.slideIn { display: grid; grid-template-rows: 0fr; opacity: 0; transform: translateY(12px); transition: grid-template-rows .3s ease, opacity .25s ease, transform .3s ease; }
+.slideIn > div { min-height: 0; overflow: hidden; display: grid; gap: 8px; }
+.slideIn[data-on] { grid-template-rows: 1fr; opacity: 1; transform: none; }
+.limitNote { margin: 0; color: var(--pdp-muted); font-size: .875rem; text-align: center; }
+.contactBtn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; border: 1px solid var(--landing-navy); border-radius: 14px; background: transparent; color: var(--landing-navy); font: inherit; font-weight: 700; cursor: pointer; }
+.contactBtn:hover { background: var(--pdp-tint); }
+@media (prefers-reduced-motion: reduce) { .slideIn, .waIcon { transition: none; } }

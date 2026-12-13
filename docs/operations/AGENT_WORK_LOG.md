@@ -9253,6 +9253,24 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 
 - Media Worker production config, transcode `env.production`, manual workflow `cloudflare-video-production.yml`, ticket key script `--production`, guide `docs/guides/video-production-setup.md`. Nothing deployed, no secret set, no app flag changed.
 
+## 2026-12-12 - Seller page after Noon, seller profile fields
+
+- Owner request: `/market/<seller>` looks like Noon's seller page: a cover band with Share, the logo and name, a seller-rating card and "Seller since", the rating bars beside them, then "All products by this seller" (the existing paged grid).
+- Migration `20261213110001_marketplace_seller_profile.sql`: `marketplace_public_seller` (same signature and grants) gains `since` (approval date), `rating_avg`, `rating_count`, `rating_hist` computed from the published product ratings of the showroom's products (the Marketplace has no separate seller rating or seller reviews list). pgTAP `485`. NOT applied anywhere and not run locally; until applied the page shows "No ratings yet" and no "Seller since". Not copied, no data: Customers count, Product-as-described bar, seller review list, cover image.
+
+## 2026-12-13 - Showroom cover picture
+
+- Owner request: the seller page cover band takes a picture the showroom sets. A showroom now has one logo and one cover, same private bucket, same ownership model (org.manage), added in settings (Business profile) next to the logo; the public seller page shows the cover through `/market/seller-cover/<slug>` (bytes proxy, same rules as the logo: open Marketplace, enabled public seller, current READY image).
+- Migration `20261213120001_organization_cover_image.sql`: `organization_images.kind`, `organizations.cover_media_id`, a kind guard trigger, `organization_cover_*` RPCs, `organization_media_resolve` lets a member read the cover too (the single change to it), `marketplace_public_seller_cover_ref` (service role only). Permission contract `20261213120001.json` derived by hand; pgTAP `483`; the four RPCs added to `database.types.ts` by hand. NOT applied anywhere and not run locally (no Docker); until applied the settings field fails to save and the seller page keeps the brand gradient.
+- Reserved words under /market now include `seller-cover`.
+
+## 2026-12-13 - Added-to-cart panel, quantity limit and WhatsApp contact
+
+- Owner decisions: the exact stock is NOT published (nothing new is shown to visitors); every showroom's registered WhatsApp number is offered on its product pages whatever the show_whatsapp switch says (that switch still governs other places).
+- Added to cart: the first Add to cart slides in a side panel (View cart, Continue shopping); outside click or Escape closes it; the + does not reopen it.
+- Quantity: once a variant is in the cart the page asks the existing cart price check for its `available` (the same figure the cart page already shows for items in a cart) and stops the + there; at that unit a "Contact the seller" button slides in under the stepper.
+- WhatsApp: a round icon beside the brand and the slide-in button open wa.me with a ready message (product name, product code, link). Migration `20261213130001_marketplace_product_contact.sql`: `marketplace_public_product_contact(slug)`, service role only, answers only for a product that is public now. Permission contract `20261213130001.json` derived by hand; pgTAP `484`. NOT applied anywhere and not run locally; until applied there is no WhatsApp button.
+
 ## 2026-12-13 - Unified product released to Production; private images moved to the media Worker
 
 - Branch `chore/media-edge-delivery-production`. Production on 2026-12-13: 30 migrations applied (282 -> 312, snapshot `aladdin-production-20261212T143007Z`), frontend `237835c1` promoted, media and transcode Workers deployed, ticket key and transcode secrets set by the owner.

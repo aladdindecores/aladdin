@@ -12717,6 +12717,19 @@ export type Database = {
           slug: string
         }[]
       }
+      organization_cover_confirm_upload: {
+        Args: { p_object_key: string }
+        Returns: string
+      }
+      organization_cover_current: {
+        Args: { p_org_id: string }
+        Returns: string
+      }
+      organization_cover_remove: { Args: { p_org_id: string }; Returns: string }
+      organization_cover_request_upload: {
+        Args: { p_content_type: string; p_org_id: string }
+        Returns: string
+      }
       organization_image_confirm_upload: {
         Args: { p_object_key: string }
         Returns: string

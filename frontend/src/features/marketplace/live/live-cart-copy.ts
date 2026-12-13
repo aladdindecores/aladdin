@@ -35,6 +35,7 @@ type LiveCartCopy = {
   inYourCart: string;
   addedToCart: string;
   viewCart: string;
+  continueShopping: string;
   /** the quick-add stepper on a product card */
   increaseQty: string;
   decreaseQty: string;
@@ -83,6 +84,7 @@ export const liveCartCopy = {
     inYourCart: "في سلتك",
     addedToCart: "تمت الإضافة إلى السلة",
     viewCart: "عرض السلة",
+    continueShopping: "متابعة التسوق",
     increaseQty: "زيادة الكمية",
     decreaseQty: "تقليل الكمية",
     removeFromCart: "حذف من السلة",
@@ -130,6 +132,7 @@ export const liveCartCopy = {
     inYourCart: "In Your Cart",
     addedToCart: "Added to cart",
     viewCart: "View cart",
+    continueShopping: "Continue shopping",
     increaseQty: "Increase quantity",
     decreaseQty: "Decrease quantity",
     removeFromCart: "Remove from cart",

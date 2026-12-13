@@ -9,7 +9,7 @@ import { slideRow, useRowEnds } from "./use-row-ends";
 import styles from "../marketplace-cart.module.css";
 
 /** A card holding one row of products that scrolls sideways, with a round arrow on each edge. */
-export function Shelf({ id, title, items, locale, dir, more, six = false }: { id: string; title: string; items: { key: string; node: ReactNode }[]; locale: Locale; dir: "rtl" | "ltr"; more?: { href: string; label: string }; six?: boolean }) {
+export function Shelf({ id, title, items, locale, dir, more, six = false }: { id: string; title: string; items: { key: string; node: ReactNode }[]; locale: Locale; dir: "rtl" | "ltr"; more?: { href: string; label: string; button?: boolean }; six?: boolean }) {
   const t = cartCopy[locale];
   const { track, ends, measure } = useRowEnds(items.length);
   if (items.length === 0) return null;
@@ -18,7 +18,7 @@ export function Shelf({ id, title, items, locale, dir, more, six = false }: { id
     <section className={styles.also} aria-labelledby={id}>
       <div className={styles.alsoHead}>
         <h2 id={id} data-plain>{title}</h2>
-        {more ? <Link href={more.href}>{more.label}</Link> : null}
+        {more ? <Link href={more.href} className={more.button ? styles.moreBtn : undefined}>{more.label}</Link> : null}
       </div>
       <div className={styles.rail} data-six={six ? "" : undefined}>
         <button type="button" className={styles.railPrev} aria-label={t.prev} disabled={ends.start} onClick={() => slide(false)}><ChevronLeftIcon size={18} aria-hidden="true" /></button>

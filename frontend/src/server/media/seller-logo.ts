@@ -12,9 +12,9 @@ import { mediaProvider, privilegedStorageClient } from "@/server/storage/media";
  */
 type LogoRef = { object_key: string; content_type: string; provider: string };
 
-async function logoRef(slug: string): Promise<LogoRef | null> {
+async function imageRef(rpc: "marketplace_public_seller_logo_ref" | "marketplace_public_seller_cover_ref", slug: string): Promise<LogoRef | null> {
   try {
-    const { data, error } = await privilegedStorageClient().rpc("marketplace_public_seller_logo_ref", { p_slug: slug });
+    const { data, error } = await privilegedStorageClient().rpc(rpc, { p_slug: slug });
     const ref = Array.isArray(data) ? (data[0] as Partial<LogoRef> | undefined) : undefined;
     if (error || !ref?.object_key || !ref.content_type) return null;
     return { object_key: ref.object_key, content_type: ref.content_type, provider: ref.provider ?? "supabase" };
@@ -23,14 +23,7 @@ async function logoRef(slug: string): Promise<LogoRef | null> {
   }
 }
 
-/** The route the page may point an <img> at, or null while the seller has no public logo. */
-export async function publicSellerLogoSrc(slug: string | null | undefined): Promise<string | null> {
-  if (!slug) return null;
-  return (await logoRef(slug)) ? `/market/seller-logo/${slug}` : null;
-}
-
-export async function loadPublicSellerLogo(slug: string): Promise<{ bytes: ArrayBuffer; mimeType: string } | null> {
-  const ref = await logoRef(slug);
+async function loadBytes(ref: LogoRef | null): Promise<{ bytes: ArrayBuffer; mimeType: string } | null> {
   if (!ref) return null;
   try {
     const provider = await mediaProvider(privilegedStorageClient(), "organization", ref.provider === "r2" ? "r2" : "supabase", ref.object_key);
@@ -40,4 +33,24 @@ export async function loadPublicSellerLogo(slug: string): Promise<{ bytes: Array
   } catch {
     return null;
   }
+}
+
+/** The route the page may point an <img> at, or null while the seller has no public logo. */
+export async function publicSellerLogoSrc(slug: string | null | undefined): Promise<string | null> {
+  if (!slug) return null;
+  return (await imageRef("marketplace_public_seller_logo_ref", slug)) ? `/market/seller-logo/${slug}` : null;
+}
+
+export async function loadPublicSellerLogo(slug: string): Promise<{ bytes: ArrayBuffer; mimeType: string } | null> {
+  return loadBytes(await imageRef("marketplace_public_seller_logo_ref", slug));
+}
+
+/** The same two for the wide cover picture on the seller page (`/market/seller-cover/<slug>`). */
+export async function publicSellerCoverSrc(slug: string | null | undefined): Promise<string | null> {
+  if (!slug) return null;
+  return (await imageRef("marketplace_public_seller_cover_ref", slug)) ? `/market/seller-cover/${slug}` : null;
+}
+
+export async function loadPublicSellerCover(slug: string): Promise<{ bytes: ArrayBuffer; mimeType: string } | null> {
+  return loadBytes(await imageRef("marketplace_public_seller_cover_ref", slug));
 }

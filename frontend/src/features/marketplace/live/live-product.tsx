@@ -10,7 +10,9 @@ import { WishlistButton } from "./wishlist-button";
 import { ProductCard } from "./product-card";
 import { Shelf } from "./product-shelf";
 import { RecentShelf } from "./recent-shelf";
-import { ChevronLeftIcon, ChevronRightIcon, CartCheckIcon, MinusIcon, PlusIcon, TrashIcon, ChevronDownIcon, StorefrontIcon, TruckIcon, PackageIcon, BadgeCheckIcon, RefreshIcon, ShieldIcon } from "@/components/ui/icons";
+import { AddedDrawer } from "./added-drawer";
+import { quoteMarketplaceCartAction } from "@/server/actions/marketplace-cart";
+import { ChevronLeftIcon, ChevronRightIcon, CartCheckIcon, MinusIcon, PlusIcon, TrashIcon, ChevronDownIcon, StorefrontIcon, TruckIcon, PackageIcon, BadgeCheckIcon, RefreshIcon, ShieldIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { isMarketplaceOrderingEnabled } from "@/lib/env";
 import { useI18n } from "@/lib/i18n/context";
 import { dateRangeText, estimateText, feeText, termsForPrice } from "./delivery-model";
@@ -34,8 +36,14 @@ import ratingStyles from "./rating.module.css";
 import type { VideoPlayback } from "@/server/video/playback";
 
 const copy = {
-  ar: { moreFrom: (brand: string) => `المزيد من ${brand}`, recent: "منتجات تصفحتها من قبل", descriptionTitle: "الوصف", readMore: "اقرأ المزيد", readLess: "عرض أقل", know: "اعرف قبل", knowRest: "أن تشتري", returns: "إرجاع سهل خلال 14 يومًا", returnsHow: "اطلب الإرجاع من صفحة طلباتك خلال 14 يومًا من الاستلام.", address: "عنوان المعرض", noAddress: "لم يضف المعرض عنوانه بعد.", allSpecs: "عرض كل المواصفات", lessSpecs: "عرض أقل", explore: "استكشف المزيد من", knowSub: "ما يخص هذا المنتج", video: "فيديو المنتج", playVideo: (v: string) => `تشغيل ${v}`, videoUnavailable: "تعذّر تشغيل الفيديو", files: "ملفات المنتج", openPdf: "افتح ملف PDF للمنتج", home: "الرئيسية", soldBy: "البائع", details: "وصف المنتج", specsTab: "المواصفات", related: "منتجات ذات صلة", also: "قد يعجبك أيضًا", noDescription: "لم يضف المعرض وصفًا لهذا المنتج بعد.", fromSeller: "المزيد من هذا المعرض", type: "النوع", category: "القسم", currency: "ج.م", freeShip: "توصيل مجاني", freeFrom: (v: string) => `توصيل مجاني للطلبات من ${v}`, pickup: "استلام من المعرض", official: "متجر رسمي موثّق", overview: "نظرة عامة على المنتج", ratingsTab: "التقييمات والمراجعات", tabs: "أقسام الصفحة", deliveryInfo: "معلومات التوصيل", fee: "رسوم التوصيل", choosePlace: "اختر منطقتك في السلة لتعرف موعد الوصول.", chosen: "المختار" },
-  en: { moreFrom: (brand: string) => `More from ${brand}`, recent: "Previously browsed products", descriptionTitle: "Description", readMore: "Read more", readLess: "Read less", know: "Know before", knowRest: "you buy", returns: "Easy returns within 14 days", returnsHow: "Ask for a return from My orders within 14 days of receiving it.", address: "Showroom address", noAddress: "The showroom has not added its address yet.", allSpecs: "Show all specifications", lessSpecs: "Show fewer", explore: "Explore more in", knowSub: "What applies to this item", video: "Product video", playVideo: (v: string) => `Play ${v}`, videoUnavailable: "The video could not be played", files: "Product files", openPdf: "Open the product PDF", home: "Home", soldBy: "Sold by", details: "Product description", specsTab: "Specifications", related: "Related products", also: "You may also like", noDescription: "The showroom has not added a description yet.", fromSeller: "View more from this seller", type: "Type", category: "Category", currency: "EGP", freeShip: "Free delivery", freeFrom: (v: string) => `Free delivery on orders from ${v}`, pickup: "Pickup from the showroom", official: "Verified official store", overview: "Product overview", ratingsTab: "Ratings & reviews", tabs: "Page sections", deliveryInfo: "Delivery information", fee: "Delivery fee", choosePlace: "Choose your area at checkout to see the arrival date.", chosen: "Selected" },
+  ar: { reachedMax: "وصلت لأقصى كمية متاحة", contactSeller: "تواصل مع البائع", waMessage: (name: string, code: string | null, url: string) => `مرحبًا، أريد الاستفسار عن المنتج:
+${name}${code ? `
+كود المنتج: ${code}` : ""}
+${url}`, moreFrom: (brand: string) => `المزيد من ${brand}`, recent: "منتجات تصفحتها من قبل", descriptionTitle: "الوصف", readMore: "اقرأ المزيد", readLess: "عرض أقل", know: "اعرف قبل", knowRest: "أن تشتري", returns: "إرجاع سهل خلال 14 يومًا", returnsHow: "اطلب الإرجاع من صفحة طلباتك خلال 14 يومًا من الاستلام.", address: "عنوان المعرض", noAddress: "لم يضف المعرض عنوانه بعد.", allSpecs: "عرض كل المواصفات", lessSpecs: "عرض أقل", explore: "استكشف المزيد من", knowSub: "ما يخص هذا المنتج", video: "فيديو المنتج", playVideo: (v: string) => `تشغيل ${v}`, videoUnavailable: "تعذّر تشغيل الفيديو", files: "ملفات المنتج", openPdf: "افتح ملف PDF للمنتج", home: "الرئيسية", soldBy: "البائع", details: "وصف المنتج", specsTab: "المواصفات", related: "منتجات ذات صلة", also: "قد يعجبك أيضًا", noDescription: "لم يضف المعرض وصفًا لهذا المنتج بعد.", fromSeller: "المزيد من هذا المعرض", type: "النوع", category: "القسم", currency: "ج.م", freeShip: "توصيل مجاني", freeFrom: (v: string) => `توصيل مجاني للطلبات من ${v}`, pickup: "استلام من المعرض", official: "متجر رسمي موثّق", overview: "نظرة عامة على المنتج", ratingsTab: "التقييمات والمراجعات", tabs: "أقسام الصفحة", deliveryInfo: "معلومات التوصيل", fee: "رسوم التوصيل", choosePlace: "اختر منطقتك في السلة لتعرف موعد الوصول.", chosen: "المختار" },
+  en: { reachedMax: "You have reached the most available", contactSeller: "Contact the seller", waMessage: (name: string, code: string | null, url: string) => `Hello, I would like to ask about this product:
+${name}${code ? `
+Product code: ${code}` : ""}
+${url}`, moreFrom: (brand: string) => `More from ${brand}`, recent: "Previously browsed products", descriptionTitle: "Description", readMore: "Read more", readLess: "Read less", know: "Know before", knowRest: "you buy", returns: "Easy returns within 14 days", returnsHow: "Ask for a return from My orders within 14 days of receiving it.", address: "Showroom address", noAddress: "The showroom has not added its address yet.", allSpecs: "Show all specifications", lessSpecs: "Show fewer", explore: "Explore more in", knowSub: "What applies to this item", video: "Product video", playVideo: (v: string) => `Play ${v}`, videoUnavailable: "The video could not be played", files: "Product files", openPdf: "Open the product PDF", home: "Home", soldBy: "Sold by", details: "Product description", specsTab: "Specifications", related: "Related products", also: "You may also like", noDescription: "The showroom has not added a description yet.", fromSeller: "View more from this seller", type: "Type", category: "Category", currency: "EGP", freeShip: "Free delivery", freeFrom: (v: string) => `Free delivery on orders from ${v}`, pickup: "Pickup from the showroom", official: "Verified official store", overview: "Product overview", ratingsTab: "Ratings & reviews", tabs: "Page sections", deliveryInfo: "Delivery information", fee: "Delivery fee", choosePlace: "Choose your area at checkout to see the arrival date.", chosen: "Selected" },
 } as const;
 
 /** Large price: accent currency label, navy figure, raised piastres. */
@@ -104,7 +112,7 @@ function SpecCard({ title, label, rows, more, less }: { title: string; label: st
   );
 }
 
-export function LiveProduct({ product, terms = null, warrantyMonths = null, fromBrand = [], pdfUrl = null, video = null, reviews = null, sellerLogo = null }: { sellerLogo?: string | null; reviews?: PublicReviews | null; product: PublicProduct; terms?: DeliveryTerms | null; warrantyMonths?: number | null; fromBrand?: PublicCard[]; pdfUrl?: string | null; video?: VideoPlayback | null }) {
+export function LiveProduct({ product, terms = null, warrantyMonths = null, fromBrand = [], pdfUrl = null, video = null, reviews = null, sellerLogo = null, contact = null }: { contact?: { whatsapp: string; code: string | null } | null; sellerLogo?: string | null; reviews?: PublicReviews | null; product: PublicProduct; terms?: DeliveryTerms | null; warrantyMonths?: number | null; fromBrand?: PublicCard[]; pdfUrl?: string | null; video?: VideoPlayback | null }) {
   const { locale, t: tr } = useI18n();
   const t = liveCopy[locale];
   const d = deliveryCopy[locale];
@@ -169,10 +177,23 @@ export function LiveProduct({ product, terms = null, warrantyMonths = null, from
   const addToCart = () => {
     if (variant) setAdded(cart.add(product.slug, variant.sku, 1));
   };
+  // How many the showroom can supply: asked through the cart's own price check once this variant is in the cart (the exact stock is
+  // never shown on its own; the number only limits the + button and decides when the contact button slides in).
+  const [limit, setLimit] = useState<{ sku: string; n: number } | null>(null);
+  const waUrl = () => `https://wa.me/${contact?.whatsapp ?? ""}?text=${encodeURIComponent(p.waMessage(title, contact?.code ?? null, `${window.location.origin}/market/${product.slug}/p`))}`;
+  const openWhatsApp = () => window.open(waUrl(), "_blank", "noopener,noreferrer");
   const inCartQty = variant && cart.ready ? (cart.lines.find((l) => l.slug === product.slug && l.sku === variant.sku)?.qty ?? 0) : 0;
   // Noon: once the item is in the cart the button becomes a stepper (bin or minus, count, plus), and a green "In your cart" tag leads to the cart
   // Noon: Add to cart (and the bin, going back) turns into three dots for a moment, then into the stepper (bin or minus, count, plus); one box holds the faces so they cross-fade
   const [busy, setBusy] = useState(false);
+  // Noon: the first Add to cart opens the "Added to cart" panel; the + on the stepper does not
+  const [drawer, setDrawer] = useState(false);
+  // closing the panel returns focus to the stepper that replaced the Add button which opened it
+  const openedFrom = useRef<Element | null>(null);
+  const closeDrawer = () => {
+    setDrawer(false);
+    openedFrom.current?.querySelector<HTMLButtonElement>("[data-face-steps] button:last-of-type")?.focus();
+  };
   useEffect(() => {
     if (!busy) return;
     const id = window.setTimeout(() => setBusy(false), 350);
@@ -193,7 +214,7 @@ export function LiveProduct({ product, terms = null, warrantyMonths = null, from
       <button type="button" className={styles.primary} disabled>{addLabel}</button>
     ) : (
       <div className={styles.cartCtl} data-face={face}>
-        <button type="button" className={`${styles.face} ${styles.faceAdd}`} data-face-add inert={face !== "add"} onClick={(e) => { focusBack.current = e.currentTarget.parentElement; if (cart.add(product.slug, v.sku, 1) === "added") setBusy(true); else setAdded("cart_full"); }}>{c.addToCart}</button>
+        <button type="button" className={`${styles.face} ${styles.faceAdd}`} data-face-add inert={face !== "add"} onClick={(e) => { focusBack.current = openedFrom.current = e.currentTarget.parentElement; if (cart.add(product.slug, v.sku, 1) === "added") { setBusy(true); setDrawer(true); } else setAdded("cart_full"); }}>{c.addToCart}</button>
         <div className={`${styles.face} ${styles.faceBusy}`} role="status" aria-label={c.addedToCart} inert={face !== "busy"}>
           <i /><i /><i />
         </div>
@@ -202,10 +223,24 @@ export function LiveProduct({ product, terms = null, warrantyMonths = null, from
             {inCartQty <= 1 ? <TrashIcon size={22} aria-hidden="true" /> : <MinusIcon size={22} aria-hidden="true" />}
           </button>
           <output aria-live="polite">{formatCount(inCartQty, locale)}</output>
-          <button type="button" aria-label={c.increaseQty} onClick={addToCart}><PlusIcon size={22} aria-hidden="true" /></button>
+          <button type="button" aria-label={c.increaseQty} disabled={atLimit} onClick={() => { if (!atLimit) addToCart(); }}><PlusIcon size={22} aria-hidden="true" /></button>
         </div>
       </div>
     );
+  const limitSku = variant?.sku ?? null;
+  const known = limit !== null && limit.sku === limitSku;
+  useEffect(() => {
+    if (!limitSku || inCartQty <= 0 || known) return;
+    let cancelled = false;
+    quoteMarketplaceCartAction([{ slug: product.slug, sku: limitSku }], null, null)
+      .then((quote) => {
+        const line = quote?.lines.find((l) => l.status === "ok" && l.sku === limitSku);
+        if (!cancelled && line && line.status === "ok") setLimit({ sku: limitSku, n: Number(line.available) });
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [limitSku, inCartQty, known, product.slug]);
+  const atLimit = known && inCartQty >= limit.n;
   const addLabel = variant ? (variant.purchasable ? (cart.has(product.slug, variant.sku) ? c.inCart : c.addToCart) : t.outOfStock) : "";
 
   const returnsLabel = product.non_returnable ? RETURNABILITY_COPY[locale].label : p.returns;
@@ -260,6 +295,11 @@ export function LiveProduct({ product, terms = null, warrantyMonths = null, from
               </span>
             </div>
           </div>
+          {contact ? (
+            <button type="button" className={styles.waIcon} onClick={openWhatsApp} aria-label={p.contactSeller} title={p.contactSeller}>
+              <WhatsAppIcon size={22} aria-hidden="true" />
+            </button>
+          ) : null}
           {/* above the title, on every product page: the brand the seller typed, leading to its page (/market/<brand>), as Noon does */}
           {product.brand ? (
             brandHref ? (
@@ -435,6 +475,16 @@ export function LiveProduct({ product, terms = null, warrantyMonths = null, from
             {variant && canOrder ? (
               <div className={styles.actions} ref={actions}>
                 {buyControl(variant)}
+                {/* at the last available unit the + stops and a contact button slides in from below */}
+                <div className={styles.slideIn} data-on={atLimit && contact ? "" : undefined}>
+                  <div>
+                    <p className={styles.limitNote} role="status">{atLimit && contact ? p.reachedMax : ""}</p>
+                    <button type="button" className={styles.contactBtn} onClick={openWhatsApp} tabIndex={atLimit && contact ? 0 : -1}>
+                      <WhatsAppIcon size={20} aria-hidden="true" />
+                      {p.contactSeller}
+                    </button>
+                  </div>
+                </div>
                 {added === "cart_full" ? <p className={styles.note} role="status">{c.cartFull}</p> : null}
               </div>
             ) : null}
@@ -465,6 +515,7 @@ export function LiveProduct({ product, terms = null, warrantyMonths = null, from
           {buyControl(variant)}
         </div>
       ) : null}
+      <AddedDrawer open={drawer} onClose={closeDrawer} title={title} image={images[0] ? imageSrc(images[0].image_id, "thumb") : null} locale={locale} />
     </div>
   );
 }
