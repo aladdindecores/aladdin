@@ -122,7 +122,8 @@ a.official:hover { text-decoration: underline; }
 .card .morph[data-face="plus"], .card .morph[data-face="mark"] { width: 40px; height: 40px; }
 
 /* seller page, as Noon draws it: cover band, logo and name, rating cards, rating bars, then the products */
-.spCover { position: relative; min-height: clamp(150px, 20vw, 260px); border-radius: 16px; background: linear-gradient(120deg, var(--landing-navy), color-mix(in srgb, var(--landing-navy) 55%, var(--landing-accent-text))); }
+.spCover { position: relative; overflow: hidden; min-height: clamp(150px, 20vw, 260px); border-radius: 16px; background: linear-gradient(120deg, var(--landing-navy), color-mix(in srgb, var(--landing-navy) 55%, var(--landing-accent-text))); }
+.spCoverImg { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 .spShare { position: absolute; inset-block-start: 14px; inset-inline-end: 14px; display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding-inline: 14px; border: 1px solid var(--landing-sand); border-radius: 10px; background: var(--landing-raised); color: var(--landing-navy); font: inherit; font-weight: 700; cursor: pointer; }
 .spShare:hover { box-shadow: 0 3px 10px color-mix(in srgb, var(--landing-navy) 18%, transparent); }
 .spBody { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 32px; padding: 0 clamp(8px, 2vw, 24px); margin-block-end: 28px; }

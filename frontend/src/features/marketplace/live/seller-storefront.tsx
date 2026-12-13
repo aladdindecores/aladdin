@@ -54,7 +54,7 @@ function ShareButton({ label, done }: { label: string; done: string }) {
  * the showroom's products (the Marketplace has no separate seller rating); nothing here invents a figure. Browse-only: there
  * is deliberately NO contact element (how a buyer reaches a showroom is not decided yet).
  */
-export function SellerStorefront({ locale, seller, page, pageNo, logo = null, all = false }: { locale: Locale; seller: PublicSeller; page: PublicPage | null; pageNo: number; logo?: string | null; all?: boolean }) {
+export function SellerStorefront({ locale, seller, page, pageNo, logo = null, cover = null, all = false }: { locale: Locale; seller: PublicSeller; page: PublicPage | null; pageNo: number; logo?: string | null; cover?: string | null; all?: boolean }) {
   const t = liveCopy[locale];
   const d = deliveryCopy[locale];
   const c = copy[locale];
@@ -69,6 +69,7 @@ export function SellerStorefront({ locale, seller, page, pageNo, logo = null, al
   return (
     <div className={base.browser}>
       <div className={styles.spCover}>
+        {cover ? <img src={cover} alt="" className={styles.spCoverImg} decoding="async" fetchPriority="high" /> : null}
         <ShareButton label={c.share} done={c.copied} />
       </div>
       <div className={styles.spBody}>

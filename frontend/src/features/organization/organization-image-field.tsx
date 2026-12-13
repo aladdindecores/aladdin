@@ -10,6 +10,8 @@ import { StorefrontIcon } from "@/components/ui/icons";
 import { uploadWithGrant } from "@/lib/storage/browser-upload";
 import { encodeCanvasWithin, ImagePrepareError } from "@/lib/media/resize-image";
 import {
+  ORGANIZATION_COVER_HEIGHT_PX,
+  ORGANIZATION_COVER_WIDTH_PX,
   ORGANIZATION_IMAGE_ALLOWED_TYPES,
   ORGANIZATION_IMAGE_MAX_BYTES,
   ORGANIZATION_IMAGE_OUTPUT_PX,
@@ -17,17 +19,20 @@ import {
   validateOrganizationImageFile,
 } from "@/lib/storage/organization-image-assets";
 import {
+  confirmOrganizationCoverUploadAction,
   confirmOrganizationImageUploadAction,
+  removeOrganizationCoverAction,
   removeOrganizationImageAction,
+  requestOrganizationCoverUploadAction,
   requestOrganizationImageUploadAction,
 } from "@/server/actions/organization-image";
 
 /**
- * Renders the chosen square of the source image into a fixed 640 px asset. WebP
+ * Renders the chosen area of the source image into a fixed-size asset (640 px square for the logo, 1600 x 400 for the cover). WebP
  * where the browser can encode it — which keeps a logo's transparency — else PNG
  * for alpha-capable sources and JPEG (on white) for opaque ones.
  */
-async function cropToBlob(src: string, area: Area, sourceType: string): Promise<Blob> {
+async function cropToBlob(src: string, area: Area, sourceType: string, width: number, height: number): Promise<Blob> {
   const image = await new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
@@ -35,17 +40,17 @@ async function cropToBlob(src: string, area: Area, sourceType: string): Promise<
     img.src = src;
   });
   const canvas = document.createElement("canvas");
-  canvas.width = ORGANIZATION_IMAGE_OUTPUT_PX;
-  canvas.height = ORGANIZATION_IMAGE_OUTPUT_PX;
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new ImagePrepareError("canvas");
   const opaque = sourceType === "image/jpeg";
   if (opaque) {
     // Only a JPEG source can become a JPEG; the fill is pixel data under it, not a themed colour.
     ctx.fillStyle = "white";
-    ctx.fillRect(0, 0, ORGANIZATION_IMAGE_OUTPUT_PX, ORGANIZATION_IMAGE_OUTPUT_PX);
+    ctx.fillRect(0, 0, width, height);
   }
-  ctx.drawImage(image, area.x, area.y, area.width, area.height, 0, 0, ORGANIZATION_IMAGE_OUTPUT_PX, ORGANIZATION_IMAGE_OUTPUT_PX);
+  ctx.drawImage(image, area.x, area.y, area.width, area.height, 0, 0, width, height);
   return encodeCanvasWithin(canvas, 0.9, opaque ? ORGANIZATION_IMAGE_OUTPUT_TYPE : "image/png", ORGANIZATION_IMAGE_MAX_BYTES);
 }
 
@@ -55,8 +60,14 @@ async function cropToBlob(src: string, area: Area, sourceType: string): Promise<
  * (org.manage on THIS organization). `canManage` only decides what chrome is drawn; the database refuses
  * everyone else. Members who cannot manage see the image without controls.
  */
-export function OrganizationImageField({ orgId, imageUrl, canManage }: { orgId: string; imageUrl: string | null; canManage: boolean }) {
+export function OrganizationImageField({ orgId, imageUrl, canManage, kind = "logo" }: { orgId: string; imageUrl: string | null; canManage: boolean; kind?: "logo" | "cover" }) {
   const { t } = useI18n();
+  const cover = kind === "cover";
+  // the cover has its own wording for what differs; everything else (save, cancel, errors, zoom) is shared with the logo
+  const own = new Set(["label", "add", "change", "removeConfirm", "cropTitle", "saved", "removed", "hint"]);
+  const k = (name: string) => `showroomSettings.${cover && own.has(name) ? "cover" : "image"}.${name}`;
+  const tid = cover ? "organization-cover" : "organization-image";
+  const [width, height] = cover ? [ORGANIZATION_COVER_WIDTH_PX, ORGANIZATION_COVER_HEIGHT_PX] : [ORGANIZATION_IMAGE_OUTPUT_PX, ORGANIZATION_IMAGE_OUTPUT_PX];
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [source, setSource] = useState<string | null>(null);
@@ -101,14 +112,14 @@ export function OrganizationImageField({ orgId, imageUrl, canManage }: { orgId: 
     setBusy(true);
     setError(null);
     try {
-      const blob = await cropToBlob(source, area, sourceType);
-      const ticket = await requestOrganizationImageUploadAction(orgId, blob.type, blob.size);
+      const blob = await cropToBlob(source, area, sourceType, width, height);
+      const ticket = await (cover ? requestOrganizationCoverUploadAction : requestOrganizationImageUploadAction)(orgId, blob.type, blob.size);
       if (!ticket.ok) throw new Error(ticket.code);
       await uploadWithGrant(ticket.grant, blob, { namespace: "organization", key: ticket.key });
-      const confirmed = await confirmOrganizationImageUploadAction(ticket.key);
+      const confirmed = await (cover ? confirmOrganizationCoverUploadAction : confirmOrganizationImageUploadAction)(ticket.key);
       if (!confirmed.ok) throw new Error(confirmed.code);
       reset();
-      setNotice(t("showroomSettings.image.saved"));
+      setNotice(t(k("saved")));
       router.refresh();
     } catch (e) {
       // A photo this device could not crop or fit is named as such, not reported as a failed upload.
@@ -121,26 +132,26 @@ export function OrganizationImageField({ orgId, imageUrl, canManage }: { orgId: 
   const onRemove = async () => {
     setBusy(true);
     setError(null);
-    const result = await removeOrganizationImageAction(orgId);
+    const result = await (cover ? removeOrganizationCoverAction : removeOrganizationImageAction)(orgId);
     setBusy(false);
     setConfirmRemove(false);
     if (!result.ok) {
       setError(t("showroomSettings.image.errorRemove"));
       return;
     }
-    setNotice(t("showroomSettings.image.removed"));
+    setNotice(t(k("removed")));
     router.refresh();
   };
 
   return (
-    <div className="flex flex-col gap-sm" data-testid="organization-image-field">
-      <span className="text-label font-medium text-fg-secondary">{t("showroomSettings.image.label")}</span>
+    <div className="flex flex-col gap-sm" data-testid={`${tid}-field`}>
+      <span className="text-label font-medium text-fg-secondary">{t(k("label"))}</span>
       <div className="flex flex-wrap items-center gap-md">
         {imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL, not a static asset
-          <img src={imageUrl} alt={t("showroomSettings.image.label")} width={96} height={96} decoding="async" className="h-24 w-24 rounded-md border object-cover" data-testid="organization-image-current" />
+          <img src={imageUrl} alt={t(k("label"))} width={cover ? 384 : 96} height={96} decoding="async" className={cover ? "h-24 w-96 max-w-full rounded-md border object-cover" : "h-24 w-24 rounded-md border object-cover"} data-testid={`${tid}-current`} />
         ) : (
-          <span aria-hidden="true" className="grid h-24 w-24 place-items-center rounded-md bg-surface-2 text-fg-muted" data-testid="organization-image-empty">
+          <span aria-hidden="true" className={`grid h-24 place-items-center rounded-md bg-surface-2 text-fg-muted ${cover ? "w-96 max-w-full" : "w-24"}`} data-testid={`${tid}-empty`}>
             <StorefrontIcon size={32} />
           </span>
         )}
@@ -151,24 +162,24 @@ export function OrganizationImageField({ orgId, imageUrl, canManage }: { orgId: 
               type="file"
               accept={ORGANIZATION_IMAGE_ALLOWED_TYPES.join(",")}
               className="sr-only"
-              id="organization-image-input"
-              data-testid="organization-image-input"
+              id={`${tid}-input`}
+              data-testid={`${tid}-input`}
               onChange={onPick}
             />
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" size="sm" onClick={() => inputRef.current?.click()} disabled={busy}>
-                {imageUrl ? t("showroomSettings.image.change") : t("showroomSettings.image.add")}
+                {imageUrl ? t(k("change")) : t(k("add"))}
               </Button>
               {imageUrl && !confirmRemove ? (
-                <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmRemove(true)} disabled={busy} data-testid="organization-image-remove">
+                <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmRemove(true)} disabled={busy} data-testid={`${tid}-remove`}>
                   {t("showroomSettings.image.remove")}
                 </Button>
               ) : null}
             </div>
             {confirmRemove ? (
-              <div className="flex flex-wrap items-center gap-2 text-label text-fg-secondary" role="alertdialog" aria-label={t("showroomSettings.image.removeConfirm")}>
-                <span>{t("showroomSettings.image.removeConfirm")}</span>
-                <Button type="button" variant="danger" size="sm" onClick={onRemove} disabled={busy} data-testid="organization-image-remove-confirm">
+              <div className="flex flex-wrap items-center gap-2 text-label text-fg-secondary" role="alertdialog" aria-label={t(k("removeConfirm"))}>
+                <span>{t(k("removeConfirm"))}</span>
+                <Button type="button" variant="danger" size="sm" onClick={onRemove} disabled={busy} data-testid={`${tid}-remove-confirm`}>
                   {t("showroomSettings.image.removeYes")}
                 </Button>
                 <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmRemove(false)} disabled={busy}>
@@ -176,7 +187,7 @@ export function OrganizationImageField({ orgId, imageUrl, canManage }: { orgId: 
                 </Button>
               </div>
             ) : null}
-            <p className="max-w-xs text-label text-fg-muted">{t("showroomSettings.image.hint")}</p>
+            <p className="max-w-xs text-label text-fg-muted">{t(k("hint"))}</p>
           </div>
         ) : null}
       </div>
@@ -184,15 +195,15 @@ export function OrganizationImageField({ orgId, imageUrl, canManage }: { orgId: 
       {error && !source ? <InlineError>{error}</InlineError> : null}
 
       {source ? (
-        <div role="dialog" aria-modal="true" aria-labelledby="organization-image-crop-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-md">
+        <div role="dialog" aria-modal="true" aria-labelledby={`${tid}-crop-title`} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-md">
           <div className="flex w-full max-w-md flex-col gap-md rounded-lg bg-surface p-md shadow-lg">
-            <h2 id="organization-image-crop-title" className="text-title text-fg">{t("showroomSettings.image.cropTitle")}</h2>
-            <div className="relative h-72 w-full overflow-hidden rounded-md bg-surface-2" data-testid="organization-image-cropper">
+            <h2 id={`${tid}-crop-title`} className="text-title text-fg">{t(k("cropTitle"))}</h2>
+            <div className="relative h-72 w-full overflow-hidden rounded-md bg-surface-2" data-testid={`${tid}-cropper`}>
               <Cropper
                 image={source}
                 crop={crop}
                 zoom={zoom}
-                aspect={1}
+                aspect={width / height}
                 cropShape="rect"
                 showGrid={false}
                 onCropChange={setCrop}
@@ -207,7 +218,7 @@ export function OrganizationImageField({ orgId, imageUrl, canManage }: { orgId: 
             {error ? <InlineError>{error}</InlineError> : null}
             <div className="flex justify-end gap-sm">
               <Button type="button" variant="ghost" onClick={reset} disabled={busy}>{t("showroomSettings.image.cancel")}</Button>
-              <Button type="button" onClick={onSave} disabled={busy || !area} data-testid="organization-image-save">
+              <Button type="button" onClick={onSave} disabled={busy || !area} data-testid={`${tid}-save`}>
                 {busy ? t("showroomSettings.image.saving") : t("showroomSettings.image.save")}
               </Button>
             </div>

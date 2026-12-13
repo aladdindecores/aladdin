@@ -21,7 +21,7 @@ import { IdentityCard } from "@/features/settings/identity-card";
 import { loadIdentityState, loadManagedBranches } from "@/server/queries/organization-governance";
 import { loadOrganizationActivities, loadOrganizationActivityCatalog } from "@/server/queries/activities";
 import { loadMyIdentity } from "@/server/queries/profile-identity";
-import { loadOrganizationImageUrl } from "@/server/queries/organization-image";
+import { loadOrganizationCoverUrl, loadOrganizationImageUrl } from "@/server/queries/organization-image";
 import { OrganizationImageField } from "@/features/organization/organization-image-field";
 import { OrganizationDescriptionField } from "@/features/organization/organization-description-field";
 import { OrganizationLegalNameField } from "@/features/organization/organization-legal-name-field";
@@ -131,7 +131,7 @@ async function BusinessSection({ ctx, locale, canManageOrg }: { ctx: Ctx; locale
   const { supabase, org } = ctx;
   const m = getMessages(locale);
   const t = createTranslator(locale);
-  const [{ data: record }, identityState, imageUrl, ownContact] = await Promise.all([
+  const [{ data: record }, identityState, imageUrl, coverUrl, ownContact] = await Promise.all([
     supabase
       .from("organizations")
       .select("name, org_type, status, business_verified_at, name_ar, name_en, timezone, description, legal_name, contact_phone, contact_email, facebook_url, instagram_url, tiktok_url, website_url")
@@ -140,6 +140,7 @@ async function BusinessSection({ ctx, locale, canManageOrg }: { ctx: Ctx; locale
     // A verified organization's name changes only through a review request (never a direct edit).
     canManageOrg ? loadIdentityState(org.organizationId) : Promise.resolve(null),
     loadOrganizationImageUrl(supabase, org.organizationId),
+    loadOrganizationCoverUrl(supabase, org.organizationId),
     // WhatsApp and the visibility flags (org.manage only); the phone and e-mail below come from the organization itself.
     canManageOrg ? getOwnOrganizationContact(supabase, org.organizationId) : Promise.resolve(null),
   ]);
@@ -158,6 +159,7 @@ async function BusinessSection({ ctx, locale, canManageOrg }: { ctx: Ctx; locale
           {m.settings.business}
         </SectionTitle>
         <div className="mt-md"><OrganizationImageField orgId={org.organizationId} imageUrl={imageUrl} canManage={canManageOrg} /></div>
+        <div className="mt-md"><OrganizationImageField kind="cover" orgId={org.organizationId} imageUrl={coverUrl} canManage={canManageOrg} /></div>
         <div className="mt-md"><OrganizationDescriptionField orgId={org.organizationId} description={record?.description ?? null} canManage={canManageOrg} /></div>
         <div className="mt-md"><OrganizationLegalNameField orgId={org.organizationId} legalName={record?.legal_name ?? null} canManage={canManageOrg} locked={identityState?.locked ?? false} /></div>
         {record?.org_type === "showroom_dealer" ? (

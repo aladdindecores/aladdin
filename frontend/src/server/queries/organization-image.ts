@@ -20,3 +20,15 @@ export async function loadOrganizationImageUrl(supabase: SupabaseClient<Database
   if (provider === undefined) return null;
   return privateMediaUrl(supabase, "organization", key, provider === "r2" ? "r2" : "supabase");
 }
+
+/** The current COVER picture, the same way (members only; the public seller page has its own route). */
+export async function loadOrganizationCoverUrl(supabase: SupabaseClient<Database>, orgId: string): Promise<string | null> {
+  const { data: key, error } = await supabase.rpc("organization_cover_current", { p_org_id: orgId });
+  if (error || !key) return null;
+  if (!edgeConfig()) return applicationMediaUrl("organization", key);
+  const { data: providers, error: providerError } = await supabase.rpc("organization_media_read_providers",
+    { p_namespace: "organization", p_keys: [key] });
+  const provider = !providerError && providers && typeof providers === "object" && !Array.isArray(providers) ? providers[key] : undefined;
+  if (provider === undefined) return null;
+  return privateMediaUrl(supabase, "organization", key, provider === "r2" ? "r2" : "supabase");
+}
