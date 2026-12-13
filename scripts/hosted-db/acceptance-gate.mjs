@@ -1422,7 +1422,6 @@ export const PRODUCTION_RESTORE_VERIFIED_SNAPSHOTS = {
 // pdf-ceiling: ONE migration (the product PDF ceiling, 25 -> 60 MiB, ADR-0044). 2 functions replaced (same signatures and grants) and 1 re-created CHECK constraint; no row is rewritten, so no
 // fresh backup is required. Recovery: the pinned "pdf-ceiling" forward-fix. "changed" is proved by scripts/hosted-db/pdf-ceiling-scratch-proof.mjs (workflow pdf-ceiling-apply-proof).
 // Acceptance already holds the two LATER personal migrations (20261213100001/2, applied from PR #428 before it merged), so here it is a reviewed out-of-order push: 314 -> 315, --include-all.
-// prod-pdf-ceiling was written for Production at 312 before PR #428 merged: the gate now refuses it (three pending), until a plan decides about the personal migrations.
 export const PDF_CEILING_PENDING = ["20261213090001"];
 const PDF_CEILING_CHANGED = [
   "public.admin_media_limit_set",
@@ -1431,10 +1430,21 @@ const PDF_CEILING_CHANGED = [
 ];
 PLANS["pdf-ceiling"] = { fixes: ["pdf-ceiling"], recovery: "forward-fix", outOfOrder: true, applied: 314, latest: "20261213100002", pending: PDF_CEILING_PENDING,
   preContract: "20261213100001", postContract: "20261213100001", changed: PDF_CEILING_CHANGED };
-PLANS["prod-pdf-ceiling"] = { target: "production", fixes: ["pdf-ceiling"], recovery: "forward-fix", applied: 312, latest: UNIFIED_PRODUCT_PENDING.at(-1), pending: PDF_CEILING_PENDING,
-  preContract: UNIFIED_PRODUCT_PENDING.at(-1), postContract: PDF_CEILING_PENDING[0], changed: PDF_CEILING_CHANGED };
+// prod-pdf-ceiling: Production is at 312, and main holds three later migrations, released together: the PDF ceiling and the two personal ones (PR #428; the second
+// OPENS Personal Account registration). They add one empty table, two RPCs and replace one function: no existing row is rewritten. Recovery: both forward-fixes.
+export const PERSONAL_PENDING = ["20261213100001", "20261213100002"];
+PLANS["prod-pdf-ceiling"] = { target: "production", fixes: ["pdf-ceiling", "personal-open"], recovery: "forward-fix", applied: 312, latest: UNIFIED_PRODUCT_PENDING.at(-1),
+  pending: [...PDF_CEILING_PENDING, ...PERSONAL_PENDING], preContract: UNIFIED_PRODUCT_PENDING.at(-1), postContract: PERSONAL_PENDING[0], changed: [
+    ...PDF_CEILING_CHANGED,
+    "app.coming_soon_account_types",
+    "public.personal_project_delete",
+    "public.personal_project_save",
+    "public.personal_projects*",
+  ] };
 
 export const FORWARD_FIX = {
+  // personal-open: closes Personal registration again, drops the two project RPCs and the projects table only while empty. Refuses after a later migration.
+  "personal-open": { file: "forward-fix/personal-open-restore-previous.sql", sha256: "a959b216c0427039de8e069ea765494fbeb71f1c60aabd50a0c7061734c204e9" },
   // pdf-ceiling: puts the product PDF ceiling back to 25 MiB (two functions and one CHECK). Refuses (RAISE, nothing changed) after a later migration or while a stored PDF limit is above 25 MiB.
   "pdf-ceiling": { file: "forward-fix/pdf-ceiling-restore-previous.sql", sha256: "770edbcae47bcfe8a93ce02e033c6e67911aa4e030b5ecd2ee3c9430427cfe6b" },
   // site-media: puts app.site_content_check back to its 20261206090001 body, drops the 6 functions, the trigger function and public.site_media. Refuses (RAISE, nothing changed) after a later migration, while
