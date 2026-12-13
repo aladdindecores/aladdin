@@ -1,6 +1,6 @@
 ## Personal projects applied to Acceptance (Personal Account registration open) from `feat/personal-home-redesign`, NOT on `main` or Production - 2026-12-13
 
-- Applied by SQL with its history row, on the owner's request, not through `acceptance-apply.sh`. The files are now `20261213100001`/`100002` (`main` took `20261213090001` for the PDF ceiling), while Acceptance still records them as `090001`/`090002`: repair that history before any apply to Acceptance. Details in `AGENT_WORK_LOG.md`.
+- Applied by SQL with its history row, on the owner's request, not through `acceptance-apply.sh`. The files are now `20261213100001`/`100002` (`main` took `20261213090001` for the PDF ceiling), and the Acceptance history rows were renamed to match (owner approved). Details in `AGENT_WORK_LOG.md`.
 ## Unified product released to Production with media edge delivery and video (history 312, latest `20261212100001`) - 2026-12-13
 
 This entry supersedes the "NOT applied" and "Production untouched" lines of the unified product, gallery, PDF, video and View-As entries below.

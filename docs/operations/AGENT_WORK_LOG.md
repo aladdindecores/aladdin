@@ -9285,4 +9285,4 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 
 ## 2026-12-13 — Personal projects migrations renumbered
 
-- `main` took version `20261213090001` (PDF ceiling), so this branch's migrations are now `20261213100001_personal_projects.sql` and `20261213100002_open_personal_registration.sql`. Acceptance history still records them as `090001`/`090002` and must be repaired before any apply there.
+- `main` took version `20261213090001` (PDF ceiling), so this branch's migrations are now `20261213100001_personal_projects.sql` and `20261213100002_open_personal_registration.sql`. The two Acceptance history rows were then renamed to match (owner approved; history table only).
