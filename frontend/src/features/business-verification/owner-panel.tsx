@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n/context";
 import { Button, LabeledField, Select, SubmitButton, Textarea } from "@/components/ui/controls";
 import { InlineError, InlineSuccess } from "@/components/ui/primitives";
-import { TrashIcon, UploadIcon } from "@/components/ui/icons";
+import { TrashIcon } from "@/components/ui/icons";
+import { FileUpload, type FileSender } from "@/components/ui/file-upload";
 import { uploadWithGrant } from "@/lib/storage/browser-upload";
 import { BV_ALLOWED_TYPES, BV_DOC_TYPES, BV_MAX_DRAFTS, BV_NOTE_MAX, validateBvFile, type BvDocType } from "@/lib/business-verification/contract";
 import { confirmBvUploadAction, removeBvDocumentAction, requestBvUploadAction, submitBvAction } from "@/server/actions/business-verification";
@@ -33,7 +34,6 @@ export function BvOwnerPanel({
 }) {
   const { t, locale } = useI18n();
   const router = useRouter();
-  const inputRef = useRef<HTMLInputElement>(null);
   const [docType, setDocType] = useState<BvDocType>("commercial_register");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,30 +48,29 @@ export function BvOwnerPanel({
     return res;
   }, { ok: false } as FormState);
 
-  const onPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  // A file still on the wire is not part of the request yet, so sending waits for it.
+  const [uploading, setUploading] = useState(false);
+
+  const send: FileSender = async (file, onPercent) => {
+    setUploading(true);
     setError(null);
     setNotice(null);
-    const file = e.target.files?.[0];
-    if (inputRef.current) inputRef.current.value = "";
-    if (!file) return;
     const valid = validateBvFile(file);
-    if (!valid.ok) return setError(t(valid.code));
-    setBusy(true);
+    if (!valid.ok) return t(valid.code);
     try {
       const ticket = await requestBvUploadAction({ orgId, docType, contentType: file.type, sizeBytes: file.size, fileName: file.name });
       if (!ticket.ok) throw new Error(ticket.code);
-      try { await uploadWithGrant(ticket.grant, file, { namespace: "verification", key: ticket.key }); }
+      try { await uploadWithGrant(ticket.grant, file, { namespace: "verification", key: ticket.key }, onPercent); }
       catch { throw new Error("businessVerification.errors.upload"); }
       const confirmed = await confirmBvUploadAction(ticket.key);
       if (!confirmed.ok) throw new Error(confirmed.code);
       setNotice(t("businessVerification.owner.uploaded"));
       router.refresh();
+      return null;
     } catch (err) {
       // Only our own message keys are shown: a transport failure carries English text that must not reach the page.
       const code = err instanceof Error && /^(businessVerification|states)\.[A-Za-z.]+$/.test(err.message) ? err.message : "businessVerification.errors.upload";
-      setError(t(code));
-    } finally {
-      setBusy(false);
+      return t(code);
     }
   };
 
@@ -97,29 +96,27 @@ export function BvOwnerPanel({
     <div className="flex flex-col gap-lg" data-testid="bv-owner-panel">
       {canUpload ? (
         <div className="flex flex-col gap-md">
-          <div className="grid gap-md tablet:grid-cols-[minmax(0,16rem)_auto] tablet:items-end">
-            <LabeledField label={t("businessVerification.owner.docType")} htmlFor="bv-doc-type">
-              <Select id="bv-doc-type" value={docType} onChange={(e) => setDocType(e.target.value as BvDocType)} disabled={busy}>
-                {BV_DOC_TYPES.map((d) => <option key={d} value={d}>{t(`businessVerification.docType.${d}`)}</option>)}
-              </Select>
-            </LabeledField>
-            <div>
-              <input
-                ref={inputRef}
-                id="bv-file"
-                type="file"
-                accept={BV_ALLOWED_TYPES.join(",")}
-                className="sr-only"
-                onChange={onPick}
-                disabled={busy || full}
-                aria-label={t("businessVerification.owner.addDocument")}
-                data-testid="bv-file-input"
-              />
-              <Button variant="outline" onClick={() => inputRef.current?.click()} disabled={busy || full} data-testid="bv-add-document">
-                <UploadIcon size={16} />
-                {busy ? t("businessVerification.owner.uploading") : t("businessVerification.owner.addDocument")}
-              </Button>
-            </div>
+          <div>
+            <FileUpload
+              trigger={t("businessVerification.owner.addDocument")}
+              title={t("businessVerification.owner.addDocument")}
+              subtitle={t("fileUpload.subtitle")}
+              label={t("businessVerification.owner.addDocument")}
+              inputId="bv-file"
+              testId="bv-file-input"
+              zoneTestId="bv-add-document"
+              hint={t("fileUpload.documents")}
+              accept={BV_ALLOWED_TYPES.join(",")}
+              disabled={busy || full}
+              send={send}
+              onDone={() => setUploading(false)}
+            >
+              <LabeledField label={t("businessVerification.owner.docType")} htmlFor="bv-doc-type">
+                <Select id="bv-doc-type" value={docType} onChange={(e) => setDocType(e.target.value as BvDocType)} disabled={busy}>
+                  {BV_DOC_TYPES.map((d) => <option key={d} value={d}>{t(`businessVerification.docType.${d}`)}</option>)}
+                </Select>
+              </LabeledField>
+            </FileUpload>
           </div>
           <p className="text-label text-fg-muted">{t("businessVerification.owner.fileHint", { max: BV_MAX_DRAFTS })}</p>
           {drafts.length > 0 ? (
@@ -164,7 +161,7 @@ export function BvOwnerPanel({
           {state.code && !state.ok ? <InlineError>{t(state.code)}</InlineError> : null}
           {state.ok && state.code ? <InlineSuccess>{t(state.code)}</InlineSuccess> : null}
           <div>
-            <SubmitButton variant="accent" disabled={noteOver || busy} pendingLabel={t("businessVerification.owner.sending")} data-testid="bv-submit">
+            <SubmitButton variant="accent" disabled={noteOver || busy || uploading} pendingLabel={t("businessVerification.owner.sending")} data-testid="bv-submit">
               {isResubmission ? t("businessVerification.owner.resubmit") : t("businessVerification.owner.submit")}
             </SubmitButton>
           </div>

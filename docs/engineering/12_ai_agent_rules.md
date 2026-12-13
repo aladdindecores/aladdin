@@ -36,7 +36,7 @@ Covers **AI Agent Development Rules (25)** — the rules **every AI agent** must
 - Do **not** let the product's AI auto-send or take irreversible action without human review.
 
 **Design system**
-- Do **not** invent colors, spacing, type roles, shadows, radii, breakpoints, z-index, components, or a second icon library — consume canonical **semantic tokens** and follow [`design/GOVERNANCE.md`](../../design/GOVERNANCE.md).
+- Do **not** invent colors, spacing, type roles, shadows, radii, breakpoints, z-index, or a second icon library — consume canonical **semantic tokens** and follow [`design/GOVERNANCE.md`](../../design/GOVERNANCE.md). Ready-made component libraries and UI kits are allowed (owner decision 2026-12-13), themed with the semantic tokens and working in Arabic RTL and both themes.
 - Do **not** ship one-theme-only or non-RTL components; do **not** surface technical/implementation copy in UI.
 
 **Files & process**
