@@ -9254,6 +9254,12 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 - Review fix: an edge ticket lives 60-120 s, so lazy images and file links used later were refused. `EdgeMediaFallback` (root layout) retries them through `/api/media`, which authorizes the session again.
 - Next: release, check that images load on the live site, then video in its own change. Rollback: revert and release.
 
+## 2026-12-13 - Product video on for Production
+
+- Branch `chore/product-video-production`. Edge delivery is live (version `1b5968e8`): images load from `media.aladdindecore.com`, and an image with an expired ticket loaded through `/api/media`.
+- This change: `VIDEO_ENABLED="true"`; the release check allows it only with edge delivery on.
+- Next: release, then test one video end to end (upload, ready, approve, play as a customer, delete). Rollback: remove the line and release.
+
 ## 2026-12-13 — Product PDF ceiling 60 MiB (PR #427)
 
 - ADR-0044 and migration `20261213090001` raise the ceiling from 25 MiB to 60 MiB. Large stored files are read into one buffer, and the R2 retry compare no longer copies them.
