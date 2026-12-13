@@ -197,7 +197,7 @@ export function OrganizationImageField({ orgId, imageUrl, canManage, kind = "log
   );
 
   return (
-    <div className={avatar ? "flex flex-col items-center gap-sm" : "flex flex-col gap-sm"} data-testid={`${tid}-field`}>
+    <div className={avatar ? "flex flex-col items-center gap-sm" : banner ? "flex flex-col" : "flex flex-col gap-sm"} data-testid={`${tid}-field`}>
       <span className={banner || avatar ? "sr-only" : "text-label font-medium text-fg-secondary"}>{label}</span>
       {banner ? (
         <div className="engineer-cover">
@@ -211,7 +211,7 @@ export function OrganizationImageField({ orgId, imageUrl, canManage, kind = "log
           {error && !source ? <div className="engineer-cover-error"><InlineError>{error}</InlineError></div> : null}
         </div>
       ) : avatar ? (
-        <>
+        <div className="flex flex-col items-center gap-sm">
           <div className="relative">
             {preview}
             {canManage ? (
@@ -221,14 +221,13 @@ export function OrganizationImageField({ orgId, imageUrl, canManage, kind = "log
             ) : null}
           </div>
           {canManage ? (
-            <div className="flex flex-col items-center gap-1.5">
+            <>
               {fileInput}
               {buttons}
               {confirm}
-              {hint}
-            </div>
+            </>
           ) : null}
-        </>
+        </div>
       ) : (
         <div className="flex flex-wrap items-center gap-md">
           {preview}
@@ -243,7 +242,6 @@ export function OrganizationImageField({ orgId, imageUrl, canManage, kind = "log
         </div>
       )}
       {banner && confirm ? confirm : null}
-      {banner && canManage ? hint : null}
       {notice ? <InlineSuccess>{notice}</InlineSuccess> : null}
       {error && !source && !banner ? <InlineError>{error}</InlineError> : null}
 
