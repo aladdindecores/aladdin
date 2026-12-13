@@ -2,6 +2,7 @@
 
 - Status: Accepted (owner request and approval, 2026-12-08). Code, tests and a migration; **nothing applied to any hosted database.**
 - Builds on: ADR-0034 (gallery), ADR-0032 (uploads).
+- Superseded in part by [ADR-0044](ADR-0044-product-pdf-ceiling.md): the size ceiling of decision 3.
 
 ## Purpose
 
@@ -11,7 +12,7 @@ A showroom can attach one optional PDF (catalogue, datasheet) to a Marketplace p
 
 1. **Same gallery, new kind.** `marketplace_gallery_files.kind` accepts `pdf` (mime `application/pdf`); the upload, confirm, rename, search, delete and abandon paths of ADR-0034 are reused. A PDF never takes an image slot.
 2. **One PDF per product (owner).** Table `marketplace_product_pdfs (product_id primary key, file_id)`; choosing another replaces it. RLS on, no client grant. Deleting the file from the gallery removes the link.
-3. **Admin size limit.** New `media_limits` kind `pdf` (place `marketplace`): default 10 MB, floor 100 KB, ceiling 60 MiB (raised from 25 MiB, owner decision 2026-12-13). It applies only to `application/pdf` in the `marketplace` namespace (reserve, attest, grant, verification); verification PDFs keep the image limit. The admin page `/admin/media-limits` has a PDF section. Honours `app.upload_exempt`; no private hourly or storage quota.
+3. **Admin size limit.** New `media_limits` kind `pdf` (place `marketplace`): default 10 MB, floor 100 KB, ceiling 25 MiB. It applies only to `application/pdf` in the `marketplace` namespace (reserve, attest, grant, verification); verification PDFs keep the image limit. The admin page `/admin/media-limits` has a PDF section. Honours `app.upload_exempt`; no private hourly or storage quota.
 4. **Verified from bytes.** The existing content validation (pdf-lib: non-empty, not encrypted) runs before a PDF is confirmed.
 5. **Visible at once (owner).** No admin review: a confirmed PDF of a published product of an enabled seller is public. `marketplace_public_pdf_ref(slug)` is service-role only; the byte proxy `/market/pdf/<slug>` is rate limited, `no-store`, `nosniff`, inline, and answers 404 for every refusal.
 6. **Seller side.** `marketplace_seller_pdf_set/get/clear`; the seller opens their own PDF at `/showroom/marketplace/pdf/<fileId>`. `marketplace_seller_gallery_list` gained `p_kind` (default `image`).

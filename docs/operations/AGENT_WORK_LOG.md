@@ -9253,3 +9253,8 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 - This change: `MEDIA_EDGE_DELIVERY_ENABLED="true"` with `MEDIA_EDGE_ORIGIN="https://media.aladdindecore.com"`; the release check allows it only with that origin and the two ticket secrets declared. `VIDEO_ENABLED` stays refused.
 - Review fix: an edge ticket lives 60-120 s, so lazy images and file links used later were refused. `EdgeMediaFallback` (root layout) retries them through `/api/media`, which authorizes the session again.
 - Next: release, check that images load on the live site, then video in its own change. Rollback: revert and release.
+
+## 2026-12-13 — Product PDF ceiling 60 MiB (PR #427)
+
+- ADR-0044 and migration `20261213090001` raise the ceiling from 25 MiB to 60 MiB. Large stored files are read into one buffer, and the R2 retry compare no longer copies them.
+- Unfinished: applied to no hosted database, and no apply plan exists in `acceptance-gate.mjs` for this migration; a real 60 MiB upload on Acceptance is not tried.
