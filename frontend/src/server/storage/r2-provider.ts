@@ -18,7 +18,8 @@ export function createR2Client(): S3Client {
   return new S3Client({ region: "auto", forcePathStyle: true, requestChecksumCalculation: "WHEN_REQUIRED", responseChecksumValidation: "WHEN_REQUIRED",
     endpoint: env.R2_LOCAL_S3_ENDPOINT ?? `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
     credentials: { accessKeyId: env.R2_ACCESS_KEY_ID, secretAccessKey: env.R2_SECRET_ACCESS_KEY },
-    maxAttempts: 3, requestHandler: { requestTimeout: 30_000, connectionTimeout: 5_000 } });
+    // No connectionTimeout: on Workers the node:http socket never reports "connect", so it cancels every slower write.
+    maxAttempts: 3, requestHandler: { requestTimeout: 30_000 } });
 }
 
 /**

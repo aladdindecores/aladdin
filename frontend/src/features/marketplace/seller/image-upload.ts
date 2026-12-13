@@ -90,6 +90,7 @@ export async function uploadGalleryImages(
   organizationId: string,
   files: File[],
   onProgress?: (name: string | null) => void,
+  onPercent?: (percent: number) => void,
 ): Promise<UploadFailure[]> {
   const failures: UploadFailure[] = [];
   await loadMediaLimitHints();
@@ -107,7 +108,7 @@ export async function uploadGalleryImages(
       break;
     }
     try {
-      await uploadWithGrant(ticket.grant, file, { namespace: "marketplace", key: ticket.objectKey });
+      await uploadWithGrant(ticket.grant, file, { namespace: "marketplace", key: ticket.objectKey }, onPercent);
     } catch {
       failures.push({ name: file.name, code: "upload_failed" });
       await deleteGalleryFilesAction([ticket.fileId]);
@@ -131,14 +132,14 @@ export function pdfFileProblem(file: File, maxBytes: number = pdfHintBytes("mark
  * Uploads ONE PDF straight to the showroom gallery (the same trusted path as an image: database ticket, R2 grant,
  * byte verification). Resolves to the new gallery file id, or a failure code.
  */
-export async function uploadGalleryPdf(organizationId: string, file: File): Promise<{ fileId: string } | { code: string }> {
+export async function uploadGalleryPdf(organizationId: string, file: File, onPercent?: (percent: number) => void): Promise<{ fileId: string } | { code: string }> {
   await loadMediaLimitHints();
   const problem = pdfFileProblem(file, pdfHintBytes("marketplace"));
   if (problem) return { code: problem };
   const ticket = await requestGalleryUploadAction(organizationId, file.type, file.size);
   if (!ticket.ok) return { code: ticket.code };
   try {
-    await uploadWithGrant(ticket.grant, file, { namespace: "marketplace", key: ticket.objectKey });
+    await uploadWithGrant(ticket.grant, file, { namespace: "marketplace", key: ticket.objectKey }, onPercent);
   } catch {
     await deleteGalleryFilesAction([ticket.fileId]);
     return { code: "upload_failed" };

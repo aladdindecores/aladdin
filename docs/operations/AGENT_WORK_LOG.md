@@ -9292,3 +9292,8 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 ## 2026-12-13 — Personal projects migrations renumbered
 
 - `main` took version `20261213090001` (PDF ceiling), so this branch's migrations are now `20261213100001_personal_projects.sql` and `20261213100002_open_personal_registration.sql`. The two Acceptance history rows were then renamed to match (owner approved; history table only).
+
+## 2026-12-13 — Production uploads failing, and one upload screen
+
+- Cause (live Worker logs): `media.verify_failed`, stage `commit`, `TimeoutError` from the S3 client's 5 s `connectionTimeout`. On Workers the `node:http` socket never reports `connect`, so any write slower than that was cancelled (reproduced in local `workerd`). Removed the option; `requestTimeout` stays. Not yet verified on a deployed Worker.
+- New `components/ui/file-upload.tsx` (drop zone, one progress card per file, errors stay on the card), used by the Showroom gallery (images, PDF) and business verification. Other upload places are unchanged.
