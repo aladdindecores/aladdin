@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Media list of ONE database snapshot, read from the dump itself (data.sql), so it matches the backup exactly.
 
-  python3 snapshot-objects.py <data.sql> <objects.tsv> [<r2-objects.tsv> [<r2-excluded.json>]]
+  python3 snapshot-objects.py <data.sql> <objects.tsv> [<r2-objects.tsv> [<r2-excluded.json> [<videos.tsv>]]]
 
 Writes objects.tsv: id, bucket, name, size, etag (one storage.objects row per line, as the dump holds them)
 With a third argument it also writes r2-objects.tsv: sha256, size, physical key (one VERIFIED live R2 original per
 line; the key is storage_key when set, else namespace/object_key, exactly as the media service resolves it).
+With a fifth argument it also writes videos.tsv (video-required.sql gives the same rows from a database).
 Retired originals are left out of it and counted in r2-excluded.json ({"retired:avatar": 2, ...}: counts only, no keys).
 The rule is the one in r2-eligibility.sql (the live and restored database use that file); r2-eligibility-test.sh
 proves both give the same answer. A location is retired only when it is provably so; any doubt keeps it required.
@@ -42,7 +43,7 @@ def tables(path):
             rows.append(dict(zip(cols, (field(v) for v in line.rstrip("\r\n").split("\t")))))
 
 
-NEEDED = {"storage.objects", "public.media_storage_locations", "public.profiles", "public.organizations",
+NEEDED = {"storage.objects", "public.media_storage_locations", "public.media_videos", "public.profiles", "public.organizations",
           "public.avatar_uploads", "public.portfolio_items", "public.professional_certificates",
           "public.product_images", "public.organization_images"}
 # namespace -> (table, key column, owner column)
@@ -86,7 +87,21 @@ def classify(locations, data):
         yield r, f"retired:{ns}" if retired else "required"
 
 
-def main(data, out, r2_out=None, excluded_out=None):
+def video_rows(rows):
+    """Same rule as video-required.sql: every video that is not deleted and not still uploading."""
+    for r in sorted(rows, key=lambda r: r["id"]):
+        state = r.get("state")
+        if state not in ("ready", "processing", "failed"):
+            continue
+        renditions = (r.get("renditions") or "{}").strip("{}") or "-"
+        values = [r["id"], state, r.get("revision") or "-", renditions,
+                  "t" if r.get("has_poster") == "t" else "f", r.get("size_bytes") or "-"]
+        if not re.fullmatch(r"[0-9a-f-]{36}", values[0]) or not re.fullmatch(r"[0-9a-z,-]+", renditions):
+            sys.exit("unexpected media_videos row")
+        yield "\t".join(values)
+
+
+def main(data, out, r2_out=None, excluded_out=None, videos_out=None):
     objects, r2, r2_rows, excluded, tabs, locations = None, 0, [], {}, {}, []
     for name, rows in tables(data):
         if name in NEEDED:
@@ -133,8 +148,11 @@ def main(data, out, r2_out=None, excluded_out=None):
         with open(excluded_out, "w", encoding="utf-8") as f:
             json.dump(dict(sorted(excluded.items())), f, separators=(",", ":"))
             f.write("\n")
+    if videos_out is not None:
+        with open(videos_out, "w", encoding="utf-8", newline="\n") as f:
+            f.writelines(line + "\n" for line in video_rows(tabs.get("public.media_videos", [])))
     print(r2)
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:5])
+    main(*sys.argv[1:6])

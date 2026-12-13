@@ -9273,6 +9273,12 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 - Owner asked to open Personal Account registration: `end_consumer` is no longer Coming Soon (frontend and migration `20261213090002_open_personal_registration.sql`, pgTAP 62 updated, then applied to Acceptance by SQL with its history row on the owner's request (verified: only `contractor` closed); not on Production; pgTAP not run here). Frontend suite green.
 
 
+## 2026-12-13 - Product videos added to the media backup kit
+
+- Branch `fix/backup-product-videos`. The daily backup read only `media_storage_locations`, so no video was copied although its published files are the only copy.
+- New `video-media-backup.sh` / `video-media-verify.sh` / `video-files.py` / `video-required.sql`; a snapshot with videos requires a `.videomedia.json` record. Same switch, token and 90-day lifecycle as R2 originals. Proof: `video-media-backup-test.sh`.
+- Not done: nothing ran against a hosted project. It takes effect only after the owner rebuilds the private backup repository with `ops/backups/build-repo.sh` and pushes it.
+
 ## 2026-12-13 — Product PDF ceiling 60 MiB (PR #427)
 
 - ADR-0044 and migration `20261213090001` raise the ceiling from 25 MiB to 60 MiB. Large stored files are read into one buffer, and the R2 retry compare no longer copies them.
