@@ -20,15 +20,28 @@ export function AddedDrawer({ open, onClose, title, image, locale }: { open: boo
   const panel = useRef<HTMLDivElement>(null);
   // drawn straight under <body>, so no header or sticky bar of the page can sit above it
   const mounted = useSyncExternalStore(subscribeNothing, () => true, () => false);
+  // the latest onClose without re-running the effect below (which moves focus) on every render of the page
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
   useEffect(() => {
     if (!open) return;
+    const focusables = () => Array.from(panel.current?.querySelectorAll<HTMLElement>("a[href], button:not([disabled])") ?? []);
+    // Escape closes; Tab stays inside the panel, the page behind it is covered.
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") return close.current();
+      if (e.key !== "Tab") return;
+      const items = focusables();
+      const at = items.indexOf(document.activeElement as HTMLElement);
+      const next = e.shiftKey ? (at <= 0 ? items.length - 1 : at - 1) : (at + 1) % items.length;
+      e.preventDefault();
+      items[next]?.focus();
     };
     document.addEventListener("keydown", key);
-    panel.current?.querySelector<HTMLElement>("a, button")?.focus();
+    focusables()[0]?.focus();
     return () => document.removeEventListener("keydown", key);
-  }, [open, onClose]);
+  }, [open]);
   if (!mounted) return null;
   return createPortal(
     <div className={styles.root} data-open={open ? "" : undefined}>

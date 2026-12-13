@@ -11,9 +11,8 @@ import { ProductCard } from "./product-card";
 import { Shelf } from "./product-shelf";
 import { RecentShelf } from "./recent-shelf";
 import { AddedDrawer } from "./added-drawer";
-import { WhatsappLogoIcon } from "@phosphor-icons/react";
 import { quoteMarketplaceCartAction } from "@/server/actions/marketplace-cart";
-import { ChevronLeftIcon, ChevronRightIcon, CartCheckIcon, MinusIcon, PlusIcon, TrashIcon, ChevronDownIcon, StorefrontIcon, TruckIcon, PackageIcon, BadgeCheckIcon, RefreshIcon, ShieldIcon } from "@/components/ui/icons";
+import { ChevronLeftIcon, ChevronRightIcon, CartCheckIcon, MinusIcon, PlusIcon, TrashIcon, ChevronDownIcon, StorefrontIcon, TruckIcon, PackageIcon, BadgeCheckIcon, RefreshIcon, ShieldIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { isMarketplaceOrderingEnabled } from "@/lib/env";
 import { useI18n } from "@/lib/i18n/context";
 import { dateRangeText, estimateText, feeText, termsForPrice } from "./delivery-model";
@@ -189,6 +188,12 @@ export function LiveProduct({ product, terms = null, warrantyMonths = null, from
   const [busy, setBusy] = useState(false);
   // Noon: the first Add to cart opens the "Added to cart" panel; the + on the stepper does not
   const [drawer, setDrawer] = useState(false);
+  // closing the panel returns focus to the stepper that replaced the Add button which opened it
+  const openedFrom = useRef<Element | null>(null);
+  const closeDrawer = () => {
+    setDrawer(false);
+    openedFrom.current?.querySelector<HTMLButtonElement>("[data-face-steps] button:last-of-type")?.focus();
+  };
   useEffect(() => {
     if (!busy) return;
     const id = window.setTimeout(() => setBusy(false), 350);
@@ -209,7 +214,7 @@ export function LiveProduct({ product, terms = null, warrantyMonths = null, from
       <button type="button" className={styles.primary} disabled>{addLabel}</button>
     ) : (
       <div className={styles.cartCtl} data-face={face}>
-        <button type="button" className={`${styles.face} ${styles.faceAdd}`} data-face-add inert={face !== "add"} onClick={(e) => { focusBack.current = e.currentTarget.parentElement; if (cart.add(product.slug, v.sku, 1) === "added") { setBusy(true); setDrawer(true); } else setAdded("cart_full"); }}>{c.addToCart}</button>
+        <button type="button" className={`${styles.face} ${styles.faceAdd}`} data-face-add inert={face !== "add"} onClick={(e) => { focusBack.current = openedFrom.current = e.currentTarget.parentElement; if (cart.add(product.slug, v.sku, 1) === "added") { setBusy(true); setDrawer(true); } else setAdded("cart_full"); }}>{c.addToCart}</button>
         <div className={`${styles.face} ${styles.faceBusy}`} role="status" aria-label={c.addedToCart} inert={face !== "busy"}>
           <i /><i /><i />
         </div>
@@ -292,7 +297,7 @@ export function LiveProduct({ product, terms = null, warrantyMonths = null, from
           </div>
           {contact ? (
             <button type="button" className={styles.waIcon} onClick={openWhatsApp} aria-label={p.contactSeller} title={p.contactSeller}>
-              <WhatsappLogoIcon size={22} aria-hidden="true" />
+              <WhatsAppIcon size={22} aria-hidden="true" />
             </button>
           ) : null}
           {/* above the title, on every product page: the brand the seller typed, leading to its page (/market/<brand>), as Noon does */}
@@ -475,7 +480,7 @@ export function LiveProduct({ product, terms = null, warrantyMonths = null, from
                   <div>
                     <p className={styles.limitNote} role="status">{atLimit && contact ? p.reachedMax : ""}</p>
                     <button type="button" className={styles.contactBtn} onClick={openWhatsApp} tabIndex={atLimit && contact ? 0 : -1}>
-                      <WhatsappLogoIcon size={20} aria-hidden="true" />
+                      <WhatsAppIcon size={20} aria-hidden="true" />
                       {p.contactSeller}
                     </button>
                   </div>
@@ -510,7 +515,7 @@ export function LiveProduct({ product, terms = null, warrantyMonths = null, from
           {buyControl(variant)}
         </div>
       ) : null}
-      <AddedDrawer open={drawer} onClose={() => setDrawer(false)} title={title} image={images[0] ? imageSrc(images[0].image_id, "thumb") : null} locale={locale} />
+      <AddedDrawer open={drawer} onClose={closeDrawer} title={title} image={images[0] ? imageSrc(images[0].image_id, "thumb") : null} locale={locale} />
     </div>
   );
 }

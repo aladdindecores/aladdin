@@ -67,16 +67,21 @@ returns text language plpgsql security definer set search_path = '' as $$
 declare
   v_uid  uuid := (select auth.uid());
   v_row  public.organization_images;
+  v_org  uuid;
   v_prev uuid;
   v_prev_key text;
 begin
   if v_uid is null then raise exception 'authentication required' using errcode = '42501'; end if;
-  select * into v_row from public.organization_images where object_key = p_object_key and state = 'pending' and kind = 'cover';
-  if not found then raise exception 'no matching pending cover upload' using errcode = 'P0002'; end if;
-  if not app.has_capability(v_row.organization_id, 'org.manage') then
+  select organization_id into v_org from public.organization_images where object_key = p_object_key and kind = 'cover';
+  if v_org is null then raise exception 'no matching pending cover upload' using errcode = 'P0002'; end if;
+  if not app.has_capability(v_org, 'org.manage') then
     raise exception 'org.manage required' using errcode = '42501';
   end if;
-  select cover_media_id into v_prev from public.organizations where id = v_row.organization_id;
+  -- the organization row is locked before its pointer is read, so two confirms cannot both replace the same old cover
+  select cover_media_id into v_prev from public.organizations where id = v_org for update;
+  select * into v_row from public.organization_images where object_key = p_object_key for update;
+  if v_row.state = 'ready' and v_prev = v_row.id then return null; end if; -- the same confirm arriving twice
+  if v_row.state <> 'pending' then raise exception 'no matching pending cover upload' using errcode = 'P0002'; end if;
   if v_prev is not null then select object_key into v_prev_key from public.organization_images where id = v_prev; end if;
   update public.organization_images set state = 'ready' where id = v_row.id;
   update public.organizations set cover_media_id = v_row.id where id = v_row.organization_id;
@@ -96,7 +101,7 @@ begin
   if not app.has_capability(p_org_id, 'org.manage') then
     raise exception 'org.manage required' using errcode = '42501';
   end if;
-  select cover_media_id into v_prev from public.organizations where id = p_org_id;
+  select cover_media_id into v_prev from public.organizations where id = p_org_id for update;
   if v_prev is null then return null; end if;
   select object_key into v_prev_key from public.organization_images where id = v_prev;
   update public.organizations set cover_media_id = null where id = p_org_id;

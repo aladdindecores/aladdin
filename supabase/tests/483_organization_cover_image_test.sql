@@ -6,7 +6,7 @@
 create extension if not exists pgtap;
 
 begin;
-select plan(12);
+select plan(11);
 
 select set_config('t.a', '9c000000-cccc-4ccc-8ccc-000000000001', true);
 select set_config('app.marketplace_seller_write', 'on', true);
@@ -38,6 +38,9 @@ select set_config('t.key', public.organization_cover_request_upload(current_sett
 select is((select kind from public.organization_images where object_key = current_setting('t.key')), 'cover', 'B1. the pending row is a cover');
 reset role;
 select is((select count(*)::int from public.marketplace_public_seller_cover_ref('cover-showroom-a')), 0, 'B2. a pending cover is never public');
+-- synthetic media receipt: app.require_verified_media refuses a 'ready' object without one
+insert into public.media_storage_locations (namespace, object_key, owner_user_id, organization_id, provider, content_type, size_bytes, sha256, verified_at)
+values ('organization', current_setting('t.key'), '70000001-0000-4000-8000-000000000001', current_setting('t.a')::uuid, 'supabase', 'image/jpeg', 100, repeat('a', 64), now());
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"70000001-0000-4000-8000-000000000001","role":"authenticated"}';

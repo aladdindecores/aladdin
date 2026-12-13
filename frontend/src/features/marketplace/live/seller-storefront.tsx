@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ShareNetworkIcon } from "@phosphor-icons/react";
-import { StorefrontIcon } from "@/components/ui/icons";
+import { ShareIcon, StorefrontIcon } from "@/components/ui/icons";
 import type { Locale } from "../marketplace-types";
 import { fmtNum, liveCopy } from "./live-copy";
 import { deliveryCopy } from "./live-delivery-copy";
@@ -43,7 +42,7 @@ function ShareButton({ label, done }: { label: string; done: string }) {
   return (
     <button type="button" className={styles.spShare} onClick={() => void share()}>
       {copied ? done : label}
-      <ShareNetworkIcon size={16} aria-hidden="true" />
+      <ShareIcon size={16} aria-hidden="true" />
     </button>
   );
 }

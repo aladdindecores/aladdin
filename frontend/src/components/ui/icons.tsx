@@ -812,6 +812,15 @@ export const RefreshIcon = (p: IconProps) => (
   </Svg>
 );
 
+export const ShareIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="18" cy="5" r="3" />
+    <circle cx="6" cy="12" r="3" />
+    <circle cx="18" cy="19" r="3" />
+    <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
+  </Svg>
+);
+
 /** A recognizable speech-bubble-with-handset mark for a WhatsApp hand-off
  *  link (`lib/contact/whatsapp.ts`'s `wa.me` deep link) — deliberately drawn
  *  distinct from `MessageIcon` (a generic bubble) so an Admin can tell at a
