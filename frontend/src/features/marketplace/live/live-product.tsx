@@ -10,6 +10,7 @@ import { WishlistButton } from "./wishlist-button";
 import { ProductCard } from "./product-card";
 import { Shelf } from "./product-shelf";
 import { RecentShelf } from "./recent-shelf";
+import { AddedDrawer } from "./added-drawer";
 import { ChevronLeftIcon, ChevronRightIcon, CartCheckIcon, MinusIcon, PlusIcon, TrashIcon, ChevronDownIcon, StorefrontIcon, TruckIcon, PackageIcon, BadgeCheckIcon, RefreshIcon, ShieldIcon } from "@/components/ui/icons";
 import { isMarketplaceOrderingEnabled } from "@/lib/env";
 import { useI18n } from "@/lib/i18n/context";
@@ -173,6 +174,8 @@ export function LiveProduct({ product, terms = null, warrantyMonths = null, from
   // Noon: once the item is in the cart the button becomes a stepper (bin or minus, count, plus), and a green "In your cart" tag leads to the cart
   // Noon: Add to cart (and the bin, going back) turns into three dots for a moment, then into the stepper (bin or minus, count, plus); one box holds the faces so they cross-fade
   const [busy, setBusy] = useState(false);
+  // Noon: the first Add to cart opens the "Added to cart" panel; the + on the stepper does not
+  const [drawer, setDrawer] = useState(false);
   useEffect(() => {
     if (!busy) return;
     const id = window.setTimeout(() => setBusy(false), 350);
@@ -193,7 +196,7 @@ export function LiveProduct({ product, terms = null, warrantyMonths = null, from
       <button type="button" className={styles.primary} disabled>{addLabel}</button>
     ) : (
       <div className={styles.cartCtl} data-face={face}>
-        <button type="button" className={`${styles.face} ${styles.faceAdd}`} data-face-add inert={face !== "add"} onClick={(e) => { focusBack.current = e.currentTarget.parentElement; if (cart.add(product.slug, v.sku, 1) === "added") setBusy(true); else setAdded("cart_full"); }}>{c.addToCart}</button>
+        <button type="button" className={`${styles.face} ${styles.faceAdd}`} data-face-add inert={face !== "add"} onClick={(e) => { focusBack.current = e.currentTarget.parentElement; if (cart.add(product.slug, v.sku, 1) === "added") { setBusy(true); setDrawer(true); } else setAdded("cart_full"); }}>{c.addToCart}</button>
         <div className={`${styles.face} ${styles.faceBusy}`} role="status" aria-label={c.addedToCart} inert={face !== "busy"}>
           <i /><i /><i />
         </div>
@@ -465,6 +468,7 @@ export function LiveProduct({ product, terms = null, warrantyMonths = null, from
           {buyControl(variant)}
         </div>
       ) : null}
+      <AddedDrawer open={drawer} onClose={() => setDrawer(false)} title={title} image={images[0] ? imageSrc(images[0].image_id, "thumb") : null} locale={locale} />
     </div>
   );
 }
