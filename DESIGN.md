@@ -2,6 +2,7 @@
 name: Aladdin
 description: The AI operating system that brings light to a decision — for Egypt's finishing, construction & design sector.
 colors:
+  whatsapp: "#25D366"
   basalt: "#071A2D"
   basalt-2: "#0F2A44"
   basalt-3: "#16385A"
