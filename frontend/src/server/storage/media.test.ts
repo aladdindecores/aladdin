@@ -71,6 +71,18 @@ describe("mixed-provider authorization and finalization", () => {
     expect(line).not.toContain("secret");
     warn.mockRestore();
   });
+  it("treats a refused receipt as success when another request already finished the same file", async () => {
+    const bytes = await sharp({ create: { width: 8, height: 8, channels: 3, background: "white" } }).png().toBuffer();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(new Uint8Array(bytes))));
+    let finished = false;
+    rpc.mockImplementation(async () => ({ data: finished ? { ...pending, state: "ready" } : pending, error: null }));
+    adminRpc.mockImplementation(async (name: string) => {
+      if (name !== "media_storage_attest") return { data: OBJECT, error: null };
+      finished = true;
+      return { error: { message: "invalid verification receipt" } };
+    });
+    await expect(verifyPendingMedia(client, "portfolio", "key.png")).resolves.toBeNull();
+  });
   it("records trustworthy actual size/hash only after full content validation", async () => {
     const bytes = await sharp({ create: { width: 8, height: 8, channels: 3, background: "white" } }).png().toBuffer();
     vi.stubGlobal("fetch", vi.fn(async () => new Response(new Uint8Array(bytes))));
