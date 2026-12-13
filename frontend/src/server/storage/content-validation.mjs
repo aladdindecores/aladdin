@@ -34,6 +34,9 @@ export async function readBoundedBody(response, maxBytes) {
   const length = Number(response.headers.get("content-length"));
   if (length > maxBytes) { await response.body.cancel(); throw new Error("object too large"); }
   const reader = response.body.getReader();
+  // A known, unencoded length is read into ONE buffer: collecting chunks and then joining them holds a large
+  // file twice, which does not fit a Worker's memory (128 MB) for the biggest PDFs.
+  const whole = Number.isSafeInteger(length) && length > 0 && !response.headers.get("content-encoding") ? new Uint8Array(length) : null;
   const chunks = [];
   let size = 0;
   try {
@@ -41,10 +44,11 @@ export async function readBoundedBody(response, maxBytes) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > maxBytes) throw new Error("object too large");
-      chunks.push(value);
+      if (size > maxBytes || (whole && size > whole.byteLength)) throw new Error("object too large");
+      if (whole) whole.set(value, size - value.byteLength);
+      else chunks.push(value);
     }
   } catch (error) { await reader.cancel(); throw error; }
   finally { reader.releaseLock(); }
-  return new Uint8Array(Buffer.concat(chunks, size));
+  return whole ? whole.subarray(0, size) : new Uint8Array(Buffer.concat(chunks, size));
 }

@@ -37,7 +37,7 @@ values ('62000000-0000-4000-8000-000000000004', 'contractor');
 -- ===========================================================================
 select is((select array_agg(k order by k) from unnest(app.coming_soon_account_types()) k),
   array['contractor']::text[],
-  'Coming Soon = Contractor only; Personal Account is open since 20261213090002');
+  'Coming Soon = Contractor only; Personal Account is open since 20261213100002');
 
 -- ===========================================================================
 -- 2. Fresh selection of every Coming Soon type is refused, atomically

@@ -1,6 +1,6 @@
 # Personal projects
 
-Approved by the owner on 2026-12-13 ("My projects" on the Personal account home). Schema: `supabase/migrations/20261213090001_personal_projects.sql`.
+Approved by the owner on 2026-12-13 ("My projects" on the Personal account home). Schema: `supabase/migrations/20261213100001_personal_projects.sql`.
 
 A Personal account's private note of a finishing project it is following. It is **not** `public.projects`: no organization, participant, RFQ or quote is attached to it, and nobody else can see it.
 

@@ -1,6 +1,6 @@
 {
  "version": "20261213090001",
- "source": "Exact function permission contract after 20261213090001_personal_projects.sql: 20261212100001 plus personal_project_save and personal_project_delete (authenticated only, SECURITY DEFINER). Derived by hand; the CI supabase-rls gate is the authority.",
+ "source": "Exact function permission contract after 20261213090001_pdf_ceiling_60mib.sql: identical to 20261212100001 (two functions replaced with the same signatures and grants). Derived by hand; the CI supabase-rls gate is the authority.",
  "publicRPCs": [
   "public.invitation_lookup(text)",
   "public.marketplace_public_browse(text,text,text,text,integer,integer,numeric,numeric,jsonb,boolean,integer,text,text,text,text[])",
@@ -38724,80 +38724,6 @@
     "supabase_storage_admin": false
    },
    "signature": "public.pending_registration_save(uuid,text,public.activity_audience_kind,text,integer)",
-   "schemaUsage": {
-    "anon": true,
-    "service_role": true,
-    "authenticated": true,
-    "authenticator": true,
-    "dashboard_user": true,
-    "supabase_auth_admin": true,
-    "supabase_storage_admin": true
-   }
-  },
-  {
-   "kind": "f",
-   "owner": "postgres",
-   "config": [
-    "search_path=\"\""
-   ],
-   "grants": [
-    {
-     "role": "authenticated",
-     "grantable": false
-    },
-    {
-     "role": "postgres",
-     "grantable": false
-    }
-   ],
-   "definer": true,
-   "effective": {
-    "anon": false,
-    "service_role": false,
-    "authenticated": true,
-    "authenticator": false,
-    "dashboard_user": false,
-    "supabase_auth_admin": false,
-    "supabase_storage_admin": false
-   },
-   "signature": "public.personal_project_delete(uuid)",
-   "schemaUsage": {
-    "anon": true,
-    "service_role": true,
-    "authenticated": true,
-    "authenticator": true,
-    "dashboard_user": true,
-    "supabase_auth_admin": true,
-    "supabase_storage_admin": true
-   }
-  },
-  {
-   "kind": "f",
-   "owner": "postgres",
-   "config": [
-    "search_path=\"\""
-   ],
-   "grants": [
-    {
-     "role": "authenticated",
-     "grantable": false
-    },
-    {
-     "role": "postgres",
-     "grantable": false
-    }
-   ],
-   "definer": true,
-   "effective": {
-    "anon": false,
-    "service_role": false,
-    "authenticated": true,
-    "authenticator": false,
-    "dashboard_user": false,
-    "supabase_auth_admin": false,
-    "supabase_storage_admin": false
-   },
-   "signature": "public.personal_project_save(uuid,text,text,text,text)",
    "schemaUsage": {
     "anon": true,
     "service_role": true,

@@ -13,7 +13,7 @@
 --      what they do not hold or manage members without org.members.manage;
 --   D. tenant isolation: an owner cannot touch another organization's members;
 --   E. backfill: insert-only, scoped to active eligible owners, audited, idempotent;
---   F. the helpers are DB-owner only; the Consumer Coming Soon rule is unchanged.
+--   F. the helpers are DB-owner only; the Contractor Coming Soon rule is unchanged.
 create extension if not exists pgtap;
 
 begin;
@@ -249,8 +249,8 @@ select ok(not has_function_privilege('authenticated', 'app.owner_sales_delegatio
   'F1: the backfill is DB-owner only');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"11400012-0000-4000-8000-000000000114","role":"authenticated"}';
-select throws_ok($$ select public.onboarding_select_account_type('consumer', 'end_consumer') $$,
-  '22023', 'this account type is not available yet', 'F2: the Consumer type is still Coming Soon');
+select throws_ok($$ select public.onboarding_select_account_type('professional', 'contractor') $$,
+  '22023', 'this account type is not available yet', 'F2: the Contractor type is still Coming Soon');
 reset role;
 
 select * from finish();

@@ -220,7 +220,7 @@ function Timeline({ items, pathname, ar }: {
               className={cn(
                 "absolute start-0 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-pill border-2 transition-colors",
                 current
-                  ? "border-[var(--warm-sand,currentColor)] bg-[var(--warm-sand,currentColor)] ring-2 ring-border-strong"
+                  ? "border-[var(--warm-sand,currentColor)] bg-[var(--warm-sand,currentColor)] ring-2 ring-accent"
                   : "border-[var(--muted-terracotta,currentColor)] bg-shell group-hover:bg-[var(--muted-terracotta,currentColor)]",
               )}
             />

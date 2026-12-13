@@ -1,6 +1,17 @@
-## Personal projects applied to Acceptance (latest `20261213090002`, Personal Account registration open) from `feat/personal-home-redesign`, NOT on `main` or Production - 2026-12-13
+## Personal projects applied to Acceptance (Personal Account registration open) from `feat/personal-home-redesign`, NOT on `main` or Production - 2026-12-13
 
-- Applied by SQL with its history row, on the owner's request, not through `acceptance-apply.sh`. Acceptance history is ahead of `main` until the branch merges. Details in `AGENT_WORK_LOG.md`.
+- Applied by SQL with its history row, on the owner's request, not through `acceptance-apply.sh`. The files are now `20261213100001`/`100002` (`main` took `20261213090001` for the PDF ceiling), while Acceptance still records them as `090001`/`090002`: repair that history before any apply to Acceptance. Details in `AGENT_WORK_LOG.md`.
+## Unified product released to Production with media edge delivery and video (history 312, latest `20261212100001`) - 2026-12-13
+
+This entry supersedes the "NOT applied" and "Production untouched" lines of the unified product, gallery, PDF, video and View-As entries below.
+
+- Database (`kkpkgjrweysgvhvkhzun`): 30 migrations applied, 282 -> 312, after snapshot `aladdin-production-20261212T143007Z` (backup restore-tested).
+- Workers: frontend version `e5077f27` (main `304ad6d0`) at 100%, rollback `1b5968e8` (video off); `aladdin-media-edge` at `media.aladdindecore.com` and `aladdin-video-transcode-production` deployed, secrets set by the owner; Hyperdrive connections 10.
+- Flags: `MEDIA_EDGE_DELIVERY_ENABLED="true"`, `VIDEO_ENABLED="true"`.
+- Checked on the live site: private images load from the media Worker; an image with an expired ticket loads through `/api/media`; one test video was uploaded, ready in about 3.5 minutes, approved, played by the seller and on the public product page, then deleted (manifest answers 404).
+- Not checked: the storage purge of the deleted video, whether the backup covers video files, an expired attachment link on the live site.
+- Sellers must re-enter the old organization products (no copy migration).
+- The PDF ceiling migration `20261213090001` (PR #427) is applied to no hosted database.
 
 ## One market product card everywhere: committed on `style/market-task1210`, NOT pushed or deployed - 2026-12-10
 

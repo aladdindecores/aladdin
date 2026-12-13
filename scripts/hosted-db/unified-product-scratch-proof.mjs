@@ -6,8 +6,7 @@
  * the release does (`supabase migration up`, in the container's own database, so pg_cron can be created), snapshots again, prints the MEASURED list
  * of changed objects and compares it with the list pinned in acceptance-gate.mjs. Never connects to a hosted database and needs no secret.
  */
-import { mkdtempSync, readdirSync, readFileSync, renameSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, readdirSync, renameSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,16 +28,15 @@ const state = () => must("select count(*) || '|' || max(version) from supabase_m
 const want = `${P.applied}|${P.latest}`;
 if (state() !== want) throw new Error(`container ${C} is at ${state()}; it must be at ${want}`);
 const before = load(must(fingerprint));
-// The plan is a fixed release: migrations written after its newest one are set aside while it is applied, then put back.
+// Migrations added after the plan are not part of this release: keep them out of `migration up`.
 const migrations = resolve(here, "../../supabase/migrations");
-const aside = mkdtempSync(join(tmpdir(), "after-plan-"));
-const later = readdirSync(migrations).filter((f) => f.endsWith(".sql") && f.slice(0, 14) > P.pending.at(-1));
+const later = readdirSync(migrations).filter((f) => f.endsWith(".sql") && f.split("_")[0] > P.pending.at(-1));
+for (const f of later) renameSync(join(migrations, f), join(migrations, `${f}.later`));
 let up;
 try {
-  for (const f of later) renameSync(join(migrations, f), join(aside, f));
   up = spawnSync("pnpm", ["exec", "supabase", "migration", "up", "--local"], { cwd: resolve(here, "../.."), stdio: "inherit" });
 } finally {
-  for (const f of readdirSync(aside)) renameSync(join(aside, f), join(migrations, f));
+  for (const f of later) renameSync(join(migrations, `${f}.later`), join(migrations, f));
 }
 if (up.status !== 0) throw new Error("supabase migration up failed");
 const done = `${P.applied + P.pending.length}|${P.pending.at(-1)}`;
