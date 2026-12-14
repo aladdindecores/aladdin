@@ -1442,7 +1442,32 @@ PLANS["prod-pdf-ceiling"] = { target: "production", fixes: ["pdf-ceiling", "pers
     "public.personal_projects*",
   ] };
 
+// prod-marketplace-seller: PR #433. Production is at 315. The seller page's join date and ratings, the showroom cover image and the product page's WhatsApp contact:
+// one replaced read, one replaced resolver, six new RPCs, one guard trigger, two new columns. No stored value is rewritten, so no fresh backup is required.
+// Recovery: the pinned "marketplace-seller" forward-fix. "changed" is proved by marketplace-seller-scratch-proof.mjs (workflow marketplace-seller-apply-proof).
+export const MARKETPLACE_SELLER_PENDING = ["20261213110001", "20261213120001", "20261213130001"];
+PLANS["prod-marketplace-seller"] = { target: "production", fixes: ["marketplace-seller"], recovery: "forward-fix", applied: 315, latest: PERSONAL_PENDING.at(-1),
+  pending: MARKETPLACE_SELLER_PENDING, preContract: PERSONAL_PENDING[0], postContract: MARKETPLACE_SELLER_PENDING.at(-1), changed: [
+    "public.marketplace_public_seller",
+    "public.organization_media_resolve",
+    "public.organization_cover_request_upload",
+    "public.organization_cover_confirm_upload",
+    "public.organization_cover_remove",
+    "public.organization_cover_current",
+    "public.marketplace_public_seller_cover_ref",
+    "public.marketplace_public_product_contact",
+    "app.organizations_media_kind_guard",
+    "public.organizations.cover_media_id*",
+    "public.organizations.fk_organizations_cover_media_id",
+    "public.organizations.organizations_media_kind_guard",
+    "public.organization_images.kind*",
+    "public.organization_images.organization_images_kind_check",
+  ] };
+
 export const FORWARD_FIX = {
+  // marketplace-seller: restores the seller read and the media resolver, drops the cover and contact RPCs, the trigger and the two columns. Refuses (RAISE, nothing
+  // changed) after a later migration or once a cover image exists.
+  "marketplace-seller": { file: "forward-fix/marketplace-seller-restore-previous.sql", sha256: "de4c73149acc95476c62c1c124b71bcb0101e7739aa4269bb92ce53c21d0261f" },
   // personal-open: closes Personal registration again, drops the two project RPCs and the projects table only while empty. Refuses after a later migration.
   "personal-open": { file: "forward-fix/personal-open-restore-previous.sql", sha256: "a959b216c0427039de8e069ea765494fbeb71f1c60aabd50a0c7061734c204e9" },
   // pdf-ceiling: puts the product PDF ceiling back to 25 MiB (two functions and one CHECK). Refuses (RAISE, nothing changed) after a later migration or while a stored PDF limit is above 25 MiB.
