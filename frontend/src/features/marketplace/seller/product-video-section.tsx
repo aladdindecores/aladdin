@@ -15,12 +15,14 @@ import { errorKey } from "./errors";
  * picks a video already in the gallery (no extra storage, no second review) or uploads a new one, which joins the
  * gallery and is used here in the same step. Removing it from the product keeps it in the gallery.
  */
-export function ProductVideoSection({ productId, current, gallery }: {
+export function ProductVideoSection({ productId, current, gallery, embedded = false }: {
   productId: string;
   /** The video this product shows, or null. */
   current: ManagedVideo | null;
   /** Every video of the showroom's gallery. */
   gallery: ManagedVideo[];
+  /** Inside the product form's media card, which already has the title. */
+  embedded?: boolean;
 }) {
   const { t } = useI18n();
   const router = useRouter();
@@ -41,11 +43,13 @@ export function ProductVideoSection({ productId, current, gallery }: {
   }
 
   return (
-    <section className="flex flex-col gap-lg" data-testid="product-video" aria-labelledby="product-video-title">
-      <div className="flex flex-col gap-1">
-        <h2 id="product-video-title" className="text-title text-fg">{t("video.title")}</h2>
-        <p className="max-w-prose text-body text-fg-secondary">{t("video.subtitleMarketplace")}</p>
-      </div>
+    <section className="flex flex-col gap-lg" data-testid="product-video" aria-labelledby={embedded ? undefined : "product-video-title"}>
+      {embedded ? null : (
+        <div className="flex flex-col gap-1">
+          <h2 id="product-video-title" className="text-title text-fg">{t("video.title")}</h2>
+          <p className="max-w-prose text-body text-fg-secondary">{t("video.subtitleMarketplace")}</p>
+        </div>
+      )}
       {error ? <InlineError>{error}</InlineError> : null}
       {current ? (
         <div className="flex flex-col gap-sm">

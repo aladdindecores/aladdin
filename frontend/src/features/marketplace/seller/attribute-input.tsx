@@ -1,5 +1,6 @@
 "use client";
 
+import { Layers, Palette, Ruler, Scale, MoveHorizontal, MoveVertical } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { Input, LabeledField, Select } from "@/components/ui/controls";
 import { cn } from "@/lib/ui/cn";
@@ -12,6 +13,16 @@ import { MEASUREMENT_UNITS } from "../units";
  * list, a multi-choice, a number / measurement with its display unit, a yes/no,
  * or free text. Nothing here knows which product type it belongs to.
  */
+/** A small icon for the common specification fields; any other field gets a ruler. */
+function iconFor(key: string) {
+  if (/colou?r/.test(key)) return <Palette size={15} />;
+  if (/length|height/.test(key)) return <MoveVertical size={15} />;
+  if (/width/.test(key)) return <MoveHorizontal size={15} />;
+  if (/thick/.test(key)) return <Layers size={15} />;
+  if (/weight/.test(key)) return <Scale size={15} />;
+  return <Ruler size={15} />;
+}
+
 export function AttributeInput({ invalid, ...props }: AttributeInputProps) {
   return (
     <div className={cn(invalid && RED_FIELD)} data-invalid={invalid ? "true" : undefined}>
@@ -52,7 +63,7 @@ function AttributeControl({
 
   if (field.dataType === "option") {
     return (
-      <LabeledField label={label} htmlFor={id} hint={hint}>
+      <LabeledField label={label} htmlFor={id} required={hint} icon={iconFor(field.key)}>
         <Select id={id} value={typeof value === "string" ? value : ""} disabled={disabled} onChange={(e) => onChange(e.target.value || null)}>
           <option value="">{t("marketplaceSeller.form.notSet")}</option>
           {field.options.map((o) => (
@@ -69,7 +80,7 @@ function AttributeControl({
     const selected = Array.isArray(value) ? value : [];
     return (
       <fieldset className="flex flex-col gap-1.5" disabled={disabled}>
-        <legend className="text-label font-medium text-fg-secondary">{label}</legend>
+        <legend className="text-label font-medium text-fg-secondary">{label}{hint ? <span className="ms-1.5 rounded-pill bg-accent-solid/15 px-2.5 py-0.5 text-caption font-medium text-accent">{hint}</span> : null}</legend>
         <div className="flex flex-wrap gap-xs">
           {field.options.map((o) => {
             const on = selected.includes(o.key);
@@ -89,7 +100,6 @@ function AttributeControl({
             );
           })}
         </div>
-        {hint ? <p className="text-label text-fg-muted">{hint}</p> : null}
       </fieldset>
     );
   }
@@ -97,7 +107,7 @@ function AttributeControl({
   if (field.dataType === "boolean") {
     const v = value === true ? "true" : value === false ? "false" : "";
     return (
-      <LabeledField label={label} htmlFor={id} hint={hint}>
+      <LabeledField label={label} htmlFor={id} required={hint} icon={iconFor(field.key)}>
         <Select id={id} value={v} disabled={disabled} onChange={(e) => onChange(e.target.value === "" ? null : e.target.value === "true")}>
           <option value="">{t("marketplaceSeller.form.notSet")}</option>
           <option value="true">{t("marketplaceSeller.form.yes")}</option>
@@ -110,7 +120,7 @@ function AttributeControl({
   const numeric = field.dataType === "number" || field.dataType === "measurement";
   if (choices) {
     return (
-      <LabeledField label={label} htmlFor={id} hint={hint}>
+      <LabeledField label={label} htmlFor={id} required={hint} icon={iconFor(field.key)}>
         <div className="flex gap-xs">
           <div className="min-w-0 flex-1">
             <Input id={id} value={typeof value === "string" ? value : ""} inputMode="decimal" dir="ltr" disabled={disabled} onChange={(e) => onChange(e.target.value)} />
@@ -129,7 +139,7 @@ function AttributeControl({
     );
   }
   return (
-    <LabeledField label={unit ? `${label} (${unit})` : label} htmlFor={id} hint={hint}>
+    <LabeledField label={unit ? `${label} (${unit})` : label} htmlFor={id} required={hint} icon={iconFor(field.key)}>
       <Input
         id={id}
         value={typeof value === "string" ? value : ""}

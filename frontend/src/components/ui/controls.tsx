@@ -74,6 +74,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <button
       ref={ref}
       type={type}
+      data-variant={variant}
       className={controlClass(variant, size, className)}
       {...rest}
     >
@@ -116,7 +117,7 @@ export function ButtonLink({
   "aria-label"?: string;
 }) {
   return (
-    <a href={href} aria-current={ariaCurrent} aria-label={ariaLabel} className={controlClass(variant, size, className)}>
+    <a href={href} aria-current={ariaCurrent} aria-label={ariaLabel} data-variant={variant} className={controlClass(variant, size, className)}>
       {children}
     </a>
   );
@@ -479,6 +480,9 @@ export function LabeledField({
   error,
   hint,
   optional,
+  required,
+  icon,
+  star,
   children,
 }: {
   label: string;
@@ -486,14 +490,24 @@ export function LabeledField({
   error?: string;
   hint?: string;
   optional?: string;
+  /** A short "required" tag shown beside the label (not under the field). */
+  required?: string;
+  /** A small icon before the label. */
+  icon?: ReactNode;
+  /** A red asterisk after the label (the field is required). */
+  star?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={htmlFor} className="text-label font-medium text-fg-secondary">
-        {label}
-        {optional ? <span className="font-normal text-fg-muted"> ({optional})</span> : null}
-      </label>
+      <div className="flex min-h-6 items-center gap-1.5">
+        {icon ? <span aria-hidden="true" className="text-accent">{icon}</span> : null}
+        <label htmlFor={htmlFor} className="text-label font-medium text-fg-secondary">
+          {label}
+        </label>
+        {required ? <span className="ms-auto rounded-pill bg-accent-solid/15 px-2.5 py-0.5 text-caption font-medium text-accent">{required}</span> : null}
+        {star ? <span aria-hidden="true" className="text-danger">*</span> : null}
+      </div>
       {children}
       {hint ? <p className="text-label text-fg-muted">{hint}</p> : null}
       {error ? (

@@ -78,6 +78,13 @@ export async function listMarketplaceVideos(productId: string): Promise<ManagedV
   }));
 }
 
+/** Where the product's video sits among its images (0-based), or null: after the last image. */
+export async function getMarketplaceVideoPosition(productId: string): Promise<number | null> {
+  const supabase = await getServerSupabase();
+  const { data, error } = await supabase.rpc("marketplace_product_video_position", { p_product_id: productId });
+  return error || typeof data !== "number" ? null : data;
+}
+
 /**
  * Every video in a showroom's gallery (the Video tab): the gallery owns them, products only use them. A refusal
  * (not a manager of the organization) gives an empty list.

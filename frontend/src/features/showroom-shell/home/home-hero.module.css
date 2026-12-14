@@ -1,0 +1,9 @@
+.root { background: #071a2d; border: 1px solid color-mix(in srgb, var(--warm-sand, #d8c7a6) 28%, transparent); min-height: 9.5rem; }
+/* The art sits at the start edge of the banner and the words over its calm wall; in LTR the picture is mirrored to keep that order. */
+.photo { background-image: url(/assets/showroom-home/hero.webp); background-size: cover; background-position: 20% 45%; opacity: 0.9; }
+.root:dir(ltr) .photo { transform: scaleX(-1); }
+.wash { background: linear-gradient(270deg, color-mix(in srgb, #071a2d 92%, transparent) 10%, color-mix(in srgb, #071a2d 55%, transparent) 50%, transparent 85%); }
+.root:dir(ltr) .wash { background: linear-gradient(90deg, color-mix(in srgb, #071a2d 92%, transparent) 10%, color-mix(in srgb, #071a2d 55%, transparent) 50%, transparent 85%); }
+.bar { background: var(--muted-terracotta, #b96f52); }
+.title { color: #f2e9d8; }
+.sub { color: color-mix(in srgb, #f2e9d8 80%, transparent); }

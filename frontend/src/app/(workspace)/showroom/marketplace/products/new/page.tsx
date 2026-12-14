@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/ui/workspace-layout";
 import { StorefrontIcon } from "@/components/ui/icons";
 import { requireApprovedSeller } from "@/features/marketplace/seller/seller-gate";
 import { ProductForm } from "@/features/marketplace/seller/product-form";
+import { videoEnabled } from "@/server/video/playback";
 import { loadProductTypeSchemas, loadStoreSetup } from "@/server/queries/marketplace-seller-catalog";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export default async function NewMarketplaceProductPage() {
   return (
     <div className="flex flex-col gap-lg">
       <PageHeader locale={locale} Icon={StorefrontIcon} title={t.newTitle} subtitle={t.newSubtitle} />
-      <ProductForm organizationId={org.organizationId} schemas={schemas} storeSetup={storeSetup} />
+      <ProductForm organizationId={org.organizationId} schemas={schemas} storeSetup={storeSetup} video={videoEnabled() ? { current: null, gallery: [] } : null} />
     </div>
   );
 }

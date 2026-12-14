@@ -1,8 +1,9 @@
 "use client";
 
+import { PdfIcon } from "./pdf-icon";
+import mediaCss from "./product-media.module.css";
 import { useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { useI18n } from "@/lib/i18n/context";
 import { Button, ButtonLink, Input, LabeledField, Select, Textarea } from "@/components/ui/controls";
 import { cn } from "@/lib/ui/cn";
@@ -16,6 +17,9 @@ import {
   setProductWarrantyAction,
   setProductUnitsAction,
   setProductAudiencesAction,
+  setProductColorsAction,
+  setProductVideoAction,
+  clearProductVideoAction,
   type GalleryItem,
   type ProductPdf,
 } from "@/server/actions/marketplace-seller";
@@ -23,9 +27,18 @@ import type { SellerProductDetail } from "@/server/queries/marketplace-seller-ca
 import { AttributeInput } from "./attribute-input";
 import { ImagesPanel } from "./images-panel";
 import { QueuedImages } from "./queued-images";
+import { ProductLinkField } from "./product-link-field";
+import { ColorField } from "@/features/showroom-shell/products/color-swatches";
+import type { ProductColor } from "@/features/showroom-shell/products/color-items";
 import { MAX_IMAGES_PER_BATCH, MAX_MEDIA_SLOTS, uploadProductImages } from "./image-upload";
 import { GalleryPicker } from "./gallery-picker";
 import { ProductPdfSection } from "./product-pdf-section";
+import { MediaCard } from "./media-card";
+import { VideoTile } from "./video-tile";
+import { uploadVideo } from "@/features/video/upload-engine";
+import { UPLOAD_VIDEO_TYPES } from "@/lib/media/upload-limits";
+import type { ManagedVideo } from "@/server/queries/videos";
+import { AlignLeft, AlignRight, Award, Barcode, Boxes, Coins, Images, Layers, Link2, Package, Palette, Tag, Trash2, ShieldCheck, SlidersHorizontal, Store, Users } from "lucide-react";
 import { ProductAudiencePicker } from "@/features/showroom-shell/products/product-audience-picker";
 import type { ProductAudienceCode } from "@/features/showroom-shell/products/product-audiences";
 import { ProductWarrantySection } from "./product-warranty-section";
@@ -88,15 +101,12 @@ function draftFrom(detail: SellerProductDetail, schema: ProductTypeSchema | unde
   };
 }
 
-function Section({ title, hint, children, id }: { title: string; hint?: string; children: React.ReactNode; id?: string }) {
+/** A form section in the same frame as the media cards: an icon tile, the title and hint, then the fields. */
+function Section({ title, hint, children, id, icon }: { title: string; hint?: string; children: React.ReactNode; id?: string; icon: React.ReactNode }) {
   return (
-    <section id={id} className="flex flex-col gap-md rounded-md border bg-surface p-md shadow-card tablet:p-lg">
-      <header className="flex flex-col gap-0.5">
-        <h2 className="text-title text-fg">{title}</h2>
-        {hint ? <p className="text-label text-fg-muted">{hint}</p> : null}
-      </header>
+    <MediaCard id={id} icon={icon} title={title} hint={hint}>
       {children}
-    </section>
+    </MediaCard>
   );
 }
 
@@ -126,7 +136,10 @@ export function ProductForm({
   notice,
   beforeActions,
   unified = false,
+  linkCode,
   audiences: storedAudiences,
+  colors: storedColors,
+  video,
 }: {
   organizationId: string;
   schemas: ProductTypeSchema[];
@@ -140,8 +153,14 @@ export function ProductForm({
   beforeActions?: ReactNode;
   /** The unified "My products" form: no price/stock/image required, no store setup or publish (listing is a separate step), plus the B2B audience. */
   unified?: boolean;
+  /** The product's generated public link code (saved products): shown, read only, at the end of the basic information. */
+  linkCode?: string;
+  /** The colours stored for this product (unified form). */
+  colors?: readonly ProductColor[];
   /** The B2B audiences stored for this product (unified form). */
   audiences?: readonly string[];
+  /** The product's video and the showroom's video gallery; null while video is off. Only a saved product can use one. */
+  video?: { current: ManagedVideo | null; gallery: ManagedVideo[]; position?: number | null } | null;
 }) {
   const { t, locale } = useI18n();
   const ar = locale === "ar";
@@ -149,6 +168,8 @@ export function ProductForm({
   const editing = Boolean(product);
   const LIST = unified ? UNIFIED_LIST : MARKETPLACE_LIST;
   const [audiences, setAudiences] = useState<readonly ProductAudienceCode[]>((storedAudiences ?? []) as readonly ProductAudienceCode[]);
+  const [colors, setColors] = useState<ProductColor[]>([...(storedColors ?? [])]);
+  const savedColors = useRef(JSON.stringify(storedColors ?? []));
   const savedAudiences = useRef(JSON.stringify([...(storedAudiences ?? [])].sort()));
 
   const initialSchema = schemas.find((s) => s.key === product?.productTypeKey);
@@ -206,11 +227,28 @@ export function ProductForm({
     }
     router.refresh();
   };
+  /** A gallery video chosen before the product exists: attached right after the first save. */
+  const [queuedVideo, setQueuedVideo] = useState<string | null>(null);
+  const videoCount = editing ? (video?.current ? 1 : 0) : queuedVideo ? 1 : 0;
+  const uploadQueuedVideo = async (file: File) => {
+    try {
+      setQueuedVideo(await uploadVideo({ file, title: file.name.slice(0, 120), scope: "marketplace", organizationId, onProgress: () => undefined, signal: new AbortController().signal }));
+    } catch {
+      setError(t(errorKey("video_upload_failed")));
+    }
+  };
+  const attachGalleryVideo = async (videoId: string) => {
+    if (!product) return;
+    const r = await setProductVideoAction(product.id, videoId);
+    if (!r.ok) setError(describe(r.code, r.detail));
+    router.refresh();
+  };
   const galleryRoom = editing ? MAX_MEDIA_SLOTS - confirmedImages.length : MAX_IMAGES_PER_BATCH - queued.length - queuedGallery.length;
   const hasImage = editing ? confirmedImages.some((i) => i.isPrimary && !i.variantId) : queued.length > 0 || queuedGallery.length > 0;
   const issues = useMemo(
     () => {
       const found = requiredIssues(draft, schema, { storedStock, hasImage, unified });
+      if (unified) for (const k of [...found]) if (k.endsWith(":color") && k.startsWith("v:")) found.delete(k);
       // Who may see the product in B2B is a classification B2B buyers use: at least one audience.
       if (unified && audiences.length === 0) found.add("audiences");
       return found;
@@ -267,6 +305,12 @@ export function ProductForm({
         if (a.ok) savedAudiences.current = JSON.stringify([...audiences].sort());
         else audiencesFailed = true;
       }
+      let colorsFailed = false;
+      if (unified && JSON.stringify(colors) !== savedColors.current) {
+        const c = await setProductColorsAction(r.id, colors);
+        if (c.ok) savedColors.current = JSON.stringify(colors);
+        else colorsFailed = true;
+      }
       // First quantities for NEW variants, at the main location, through the ledger.
       // Keyed by product + variant, so a retried save never enters them twice.
       const wanted = draft.variants
@@ -308,6 +352,10 @@ export function ProductForm({
           if (!a.ok) imageFailures += 1;
         }
       }
+      if (!editing && queuedVideo) {
+        const a = await setProductVideoAction(r.id, queuedVideo);
+        if (!a.ok) imageFailures += 1;
+      }
       if (!editing && queuedPdf) {
         const a = await setProductPdfAction(r.id, queuedPdf.fileId);
         if (!a.ok) imageFailures += 1;
@@ -324,15 +372,16 @@ export function ProductForm({
         if (u.ok) savedUnits.current = JSON.stringify(units);
         else unitsFailed = true;
       }
-      if (mode === "draft" && !imageFailures && !unitsFailed && !audiencesFailed) {
+      if (mode === "draft" && !imageFailures && !unitsFailed && !audiencesFailed && !colorsFailed) {
         router.push(LIST);
         return;
       }
       if (!editing) {
-        router.replace(`${LIST}/${r.id}/edit?created=1${imageFailures ? `&imagesFailed=${imageFailures}` : ""}${unitsFailed ? "&unitsFailed=1" : ""}${audiencesFailed ? "&audiencesFailed=1" : ""}`);
+        router.replace(`${LIST}/${r.id}/edit?created=1${imageFailures ? `&imagesFailed=${imageFailures}` : ""}${unitsFailed ? "&unitsFailed=1" : ""}${audiencesFailed ? "&audiencesFailed=1" : ""}${colorsFailed ? "&colorsFailed=1" : ""}`);
         return;
       }
       if (audiencesFailed) setError(t("showroomProducts.audience.saveFailed"));
+      else if (colorsFailed) setError(t("marketplaceSeller.form.colorsFailed"));
       else if (unitsFailed) setError(t("marketplaceSeller.form.unitsFailed"));
       else setOk(t("marketplaceSeller.saved"));
       setAction(null);
@@ -359,22 +408,30 @@ export function ProductForm({
   const savedVariants = (product?.variants ?? []).filter((v) => v.status === "active").map((v) => ({ id: v.id, sku: v.sku }));
 
   return (
-    <div className="flex flex-col gap-lg pb-24 pt-xs">
+    <div className={cn(mediaCss.scope, "flex flex-col gap-lg pb-4 pt-xs")}>
       {/* ---------------- Basic information (name first, then type) ---------------- */}
-      <Section title={t("marketplaceSeller.form.basicInfo")}>
-        <div className="grid gap-md tablet:grid-cols-2">
+      <Section icon={<Package size={26} />} title={t("marketplaceSeller.form.basicInfo")}>
+        <div className="grid items-start gap-md tablet:grid-cols-2">
           <Req invalid={bad("nameAr")}>
-            <LabeledField label={t("marketplaceSeller.form.nameAr")} htmlFor="mp-name-ar">
+            <LabeledField label={t("marketplaceSeller.form.nameAr")} htmlFor="mp-name-ar" icon={<Tag size={15} />} required={t("marketplaceSeller.form.required")}>
               <Input id="mp-name-ar" dir="rtl" value={draft.nameAr} maxLength={200} aria-invalid={bad("nameAr")} onChange={(e) => set("nameAr", e.target.value)} />
             </LabeledField>
           </Req>
           <Req invalid={bad("nameEn")}>
-            <LabeledField label={t("marketplaceSeller.form.nameEn")} htmlFor="mp-name-en">
+            <LabeledField label={t("marketplaceSeller.form.nameEn")} htmlFor="mp-name-en" icon={<Tag size={15} />} required={t("marketplaceSeller.form.required")}>
               <Input id="mp-name-en" dir="ltr" value={draft.nameEn} maxLength={200} aria-invalid={bad("nameEn")} onChange={(e) => set("nameEn", e.target.value)} />
             </LabeledField>
           </Req>
+          <LabeledField label={t("marketplaceSeller.form.descriptionAr")} htmlFor="mp-desc-ar" icon={<AlignRight size={15} />}>
+            <Textarea id="mp-desc-ar" dir="rtl" rows={3} value={draft.descriptionAr} maxLength={5000} onChange={(e) => set("descriptionAr", e.target.value)} />
+            <p className="text-label text-fg-muted" dir="ltr">{draft.descriptionAr.length} / 5000</p>
+          </LabeledField>
+          <LabeledField label={t("marketplaceSeller.form.descriptionEn")} htmlFor="mp-desc-en" icon={<AlignLeft size={15} />}>
+            <Textarea id="mp-desc-en" dir="ltr" rows={3} value={draft.descriptionEn} maxLength={5000} onChange={(e) => set("descriptionEn", e.target.value)} />
+            <p className="text-label text-fg-muted" dir="ltr">{draft.descriptionEn.length} / 5000</p>
+          </LabeledField>
           <Req invalid={bad("type")}>
-            <LabeledField label={t("marketplaceSeller.form.productType")} htmlFor="mp-type" hint={t("marketplaceSeller.form.typeHint")}>
+            <LabeledField label={t("marketplaceSeller.form.productType")} htmlFor="mp-type" icon={<Layers size={15} />} required={t("marketplaceSeller.form.required")}>
               <Select
                 id="mp-type"
                 value={draft.typeKey}
@@ -397,36 +454,22 @@ export function ProductForm({
               </Select>
             </LabeledField>
           </Req>
-          <LabeledField label={t("marketplaceSeller.form.descriptionAr")} htmlFor="mp-desc-ar" optional={t("marketplaceSeller.form.optional")}>
-            <Textarea id="mp-desc-ar" dir="rtl" rows={3} value={draft.descriptionAr} maxLength={5000} onChange={(e) => set("descriptionAr", e.target.value)} />
-          </LabeledField>
-          <LabeledField label={t("marketplaceSeller.form.descriptionEn")} htmlFor="mp-desc-en" optional={t("marketplaceSeller.form.optional")}>
-            <Textarea id="mp-desc-en" dir="ltr" rows={3} value={draft.descriptionEn} maxLength={5000} onChange={(e) => set("descriptionEn", e.target.value)} />
-          </LabeledField>
-          <LabeledField label={t("marketplaceSeller.form.brand")} htmlFor="mp-brand" optional={t("marketplaceSeller.form.optional")}>
+          <LabeledField label={t("marketplaceSeller.form.brand")} htmlFor="mp-brand" icon={<Award size={15} />}>
             <Input id="mp-brand" value={draft.brand} maxLength={80} onChange={(e) => set("brand", e.target.value)} />
           </LabeledField>
           <LabeledField
             label={t("marketplaceSeller.form.externalRef")}
             htmlFor="mp-ref"
-            optional={t("marketplaceSeller.form.optional")}
-            hint={t("marketplaceSeller.form.externalRefHint")}
+            icon={<Barcode size={15} />}
           >
             <Input id="mp-ref" dir="ltr" value={draft.externalRef} maxLength={80} onChange={(e) => set("externalRef", e.target.value)} />
           </LabeledField>
-          <LabeledField
-            label={t("marketplaceSeller.form.slug")}
-            htmlFor="mp-slug"
-            optional={t("marketplaceSeller.form.optional")}
-            hint={t("marketplaceSeller.form.slugHint")}
-          >
-            <Input id="mp-slug" dir="ltr" value={draft.slug} maxLength={120} onChange={(e) => set("slug", e.target.value)} />
-          </LabeledField>
+          {linkCode ? <ProductLinkField code={linkCode} /> : null}
         </div>
       </Section>
 
       {/* ---------------- Dynamic specifications ---------------- */}
-      <Section title={t("marketplaceSeller.form.attributes")} hint={t("marketplaceSeller.form.attributesHint")}>
+      <Section icon={<SlidersHorizontal size={26} />} title={t("marketplaceSeller.form.attributes")} hint={t("marketplaceSeller.form.attributesHint")}>
         {!schema ? (
           <p className="text-body text-fg-muted">{t("marketplaceSeller.form.chooseTypeFirst")}</p>
         ) : productFields.length === 0 ? (
@@ -450,27 +493,28 @@ export function ProductForm({
       </Section>
 
       {/* ---------------- Variants (+ stock) ---------------- */}
-      <Section id="variants" title={t("marketplaceSeller.form.variants")} hint={t("marketplaceSeller.form.variantsHint")}>
+      <Section icon={<Boxes size={26} />} id="variants" title={t("marketplaceSeller.form.variants")} hint={t("marketplaceSeller.form.variantsHint")}>
         <div className="flex flex-col gap-md">
           {draft.variants.map((v, index) => {
             const stored = product?.variants.find((s) => s.id === v.id);
             return (
-              <div key={v.uid} className="flex flex-col gap-md rounded-md border bg-surface-2/40 p-md">
+              <div key={v.uid} className={cn(mediaCss.listBox, "flex flex-col gap-md rounded-hero p-md")}>
                 <div className="flex items-center justify-between gap-sm">
-                  <h3 className="text-body-lg font-semibold text-fg">{t("marketplaceSeller.form.variant", { n: index + 1 })}</h3>
+                  <h3 className="flex items-center gap-1.5 text-body-lg font-semibold text-fg"><Tag size={18} aria-hidden="true" className="text-accent" />{t("marketplaceSeller.form.variant", { n: index + 1 })}</h3>
                   {!v.id && draft.variants.length > 1 ? (
                     <Button
                       size="sm"
-                      variant="ghost"
+                      variant="danger"
                       onClick={() => setDraft((d) => ({ ...d, variants: d.variants.filter((x) => x.uid !== v.uid) }))}
                     >
+                      <Trash2 size={15} aria-hidden="true" />
                       {t("marketplaceSeller.form.removeVariant")}
                     </Button>
                   ) : null}
                 </div>
                 <div className="grid gap-md tablet:grid-cols-2 desktop:grid-cols-4">
                   <Req invalid={bad(`v:${v.uid}:sku`)}>
-                    <LabeledField label={t("marketplaceSeller.form.sku")} optional="SKU" htmlFor={`mp-sku-${v.uid}`}>
+                    <LabeledField label={`${t("marketplaceSeller.form.sku")} (SKU)`} htmlFor={`mp-sku-${v.uid}`} icon={<Barcode size={15} />}>
                       <Input
                         id={`mp-sku-${v.uid}`}
                         dir="ltr"
@@ -482,7 +526,7 @@ export function ProductForm({
                     </LabeledField>
                   </Req>
                   <Req invalid={bad(`v:${v.uid}:unit`)}>
-                    <LabeledField label={t("marketplaceSeller.form.sellingUnit")} htmlFor={`mp-unit-${v.uid}`}>
+                    <LabeledField label={t("marketplaceSeller.form.sellingUnit")} htmlFor={`mp-unit-${v.uid}`} icon={<Layers size={15} />}>
                       <Select
                         id={`mp-unit-${v.uid}`}
                         value={v.sellingUnit}
@@ -499,7 +543,7 @@ export function ProductForm({
                     </LabeledField>
                   </Req>
                   <Req invalid={bad(`v:${v.uid}:price`)}>
-                    <LabeledField label={t("marketplaceSeller.form.price")} htmlFor={`mp-price-${v.uid}`} hint={unified ? t("marketplaceSeller.form.priceOptionalHint") : undefined}>
+                    <LabeledField label={t("marketplaceSeller.form.price")} htmlFor={`mp-price-${v.uid}`} icon={<Coins size={15} />}>
                       <Input
                         id={`mp-price-${v.uid}`}
                         dir="ltr"
@@ -510,7 +554,7 @@ export function ProductForm({
                       />
                     </LabeledField>
                   </Req>
-                  <LabeledField label={t("marketplaceSeller.form.variantStatus")} htmlFor={`mp-vstatus-${v.uid}`}>
+                  <LabeledField label={t("marketplaceSeller.form.variantStatus")} htmlFor={`mp-vstatus-${v.uid}`} icon={<SlidersHorizontal size={15} />}>
                     <Select
                       id={`mp-vstatus-${v.uid}`}
                       value={v.status}
@@ -520,7 +564,10 @@ export function ProductForm({
                       <option value="inactive">{t("marketplaceSeller.form.inactive")}</option>
                     </Select>
                   </LabeledField>
-                  {variantFields.map((f) => (
+                  {variantFields.map((f) => unified && f.key === "color" ? (
+                    // The product's colours (library or custom, up to 12) take the place of the single colour choice, in every option (the list is the product's, shared by its options).
+                    <div key={f.key} className="min-w-0"><ColorField compact boxClassName={mediaCss.fieldBox} colors={colors} onChange={setColors} icon={<Palette size={15} />} /></div>
+                  ) : (
                     <AttributeInput
                       key={f.key}
                       field={f}
@@ -535,13 +582,14 @@ export function ProductForm({
                 </div>
 
                 <div className="border-t pt-md">
-                  <h4 className="mb-sm text-label font-medium text-fg-secondary">{t("marketplaceSeller.stockEditor.title")}</h4>
+                  {v.id && stored && stored.stock.length ? null : (
+                    <h4 className="mb-sm flex items-center gap-1.5 text-label font-medium text-fg-secondary"><Package size={15} aria-hidden="true" className="text-accent" />{t("marketplaceSeller.stockEditor.title")}</h4>
+                  )}
                   {!v.id ? (
                     <Req invalid={bad("stock")}>
                       <LabeledField
                         label={t("marketplaceSeller.form.initialQty")}
                         htmlFor={`mp-qty-${v.uid}`}
-                        hint={t("marketplaceSeller.form.initialQtyHint")}
                       >
                         <Input
                           id={`mp-qty-${v.uid}`}
@@ -559,7 +607,10 @@ export function ProductForm({
                       <ul className="flex flex-col gap-sm">
                         {stored.stock.map((s) => (
                           <li key={s.location_id} className="flex flex-wrap items-center justify-between gap-sm">
-                            <span className="text-body text-fg">{ar ? s.location_name_ar : s.location_name_en}</span>
+                            <span className="flex flex-col gap-0.5">
+                              <span className="flex items-center gap-1.5 text-label font-medium text-fg-secondary"><Package size={15} aria-hidden="true" className="text-accent" />{t("marketplaceSeller.stockEditor.title")}</span>
+                              <span className="text-label text-fg-muted">{ar ? s.location_name_ar : s.location_name_en}</span>
+                            </span>
                             <QuantityStepper
                               variantId={stored.id}
                               level={{
@@ -611,7 +662,7 @@ export function ProductForm({
 
       {/* ---------------- B2B audience (unified form): who may see the product in B2B ---------------- */}
       {unified ? (
-        <Section title={t("showroomProducts.audience.title")} hint={t("showroomProducts.audience.hint")}>
+        <Section icon={<Users size={26} />} title={t("showroomProducts.audience.title")} hint={t("showroomProducts.audience.hint")}>
           <Req invalid={bad("audiences")}>
             <ProductAudiencePicker
               titledByParent
@@ -625,28 +676,39 @@ export function ProductForm({
       ) : null}
 
       {/* ---------------- Media: up to 5 slots, one is the main image ---------------- */}
-      <Section title={t("marketplaceSeller.image.title")}>
+      <MediaCard
+        icon={<Images size={26} />}
+        title={t("marketplaceSeller.image.title")}
+        hint={t("marketplaceSeller.image.subtitle")}
+      >
         <Req invalid={bad("images")}>
-          <div className="mb-sm">
-            <Button variant="outline" size="sm" disabled={pending || galleryRoom <= 0} onClick={() => setPickingFromGallery(true)}>
-              {t("marketplaceSeller.gallery.fromGallery")}
-            </Button>
-          </div>
+          <div>
           {pickingFromGallery ? (
             <GalleryPicker
               organizationId={organizationId}
               max={Math.max(galleryRoom, 0)}
               onPick={addFromGallery}
               onClose={() => setPickingFromGallery(false)}
+              onPickVideo={video ? (product ? attachGalleryVideo : async (id: string) => setQueuedVideo(id)) : undefined}
             />
           ) : null}
           {product ? (
-            <ImagesPanel productId={product.id} images={product.images} pendingRemovals={product.pendingRemovals.length} variants={savedVariants} />
+            <ImagesPanel productId={product.id} images={product.images} pendingRemovals={product.pendingRemovals.length} variants={savedVariants} onGallery={() => setPickingFromGallery(true)} galleryDisabled={pending || galleryRoom <= 0} organizationId={organizationId} videoEnabled={Boolean(video)} video={video?.current ? { id: video.current.id, poster: video.current.playback?.poster, title: video.current.title, position: video.position ?? null, onRemove: () => void (async () => { const r = await clearProductVideoAction(product.id); if (!r.ok) setError(describe(r.code, r.detail)); router.refresh(); })() } : null} />
           ) : (
             <>
-              <QueuedImages files={queued} onChange={setQueued} disabled={pending} />
-              {queuedGallery.length ? (
-                <ul className="mt-sm grid grid-cols-2 gap-sm tablet:grid-cols-3 desktop:grid-cols-5">
+              <QueuedImages
+                files={queued}
+                videoCount={videoCount}
+                videoAccept={video ? [...UPLOAD_VIDEO_TYPES] : []}
+                onVideoFile={video ? (f) => void uploadQueuedVideo(f) : undefined}
+                videoTile={queuedVideo ? <VideoTile id={queuedVideo} disabled={pending} onRemove={() => setQueuedVideo(null)} /> : null}
+                onChange={setQueued}
+                disabled={pending}
+                onGallery={() => setPickingFromGallery(true)}
+                galleryDisabled={galleryRoom <= 0}
+                extraCount={queuedGallery.length}
+                extra={queuedGallery.length ? (
+                <ul className="grid grid-cols-2 gap-sm tablet:grid-cols-3">
                   {queuedGallery.map((g) => (
                     <li key={g.id} className="relative overflow-hidden rounded-md border bg-surface">
                       {g.url ? (
@@ -669,6 +731,7 @@ export function ProductForm({
                   ))}
                 </ul>
               ) : null}
+              />
               {uploadingQueued ? (
                 <p role="status" className="text-label text-fg-secondary">
                   {t("marketplaceSeller.image.uploadingQueued", { done: uploadingQueued.done, total: uploadingQueued.total })}
@@ -677,22 +740,23 @@ export function ProductForm({
             </>
           )}
           {bad("images") ? <p className="mt-xs text-label text-danger">{t("marketplaceSeller.image.mainRequired")}</p> : null}
+          </div>
         </Req>
-      </Section>
+      </MediaCard>
 
       {/* ---------------- The optional PDF: its own section, apart from the images ---------------- */}
-      <Section title={t("marketplaceSeller.pdf.title")} hint={t("marketplaceSeller.pdf.hint")}>
+      <MediaCard icon={<PdfIcon className="h-8 w-7" />} title={t("marketplaceSeller.pdf.title")} hint={t("marketplaceSeller.pdf.hint")}>
         <ProductPdfSection organizationId={organizationId} productId={product?.id} value={queuedPdf} onChange={setQueuedPdf} disabled={pending} />
-      </Section>
+      </MediaCard>
 
       {/* ---------------- The warranty buyers see on the product page ---------------- */}
-      <Section title={t("marketplaceSeller.warranty.title")} hint={t("marketplaceSeller.warranty.hint")}>
+      <Section icon={<ShieldCheck size={26} />} title={t("marketplaceSeller.warranty.title")} hint={t("marketplaceSeller.warranty.hint")}>
         <ProductWarrantySection productId={product?.id} value={queuedWarranty} onChange={setQueuedWarranty} disabled={pending} />
       </Section>
 
       {/* ---------------- Store setup: payment + delivery (set once for the whole store) ---------------- */}
       {!unified && setupMissing && status !== "published" ? (
-        <Section title={t("marketplaceSeller.form.storeSetup")} hint={t("marketplaceSeller.form.storeSetupHint")}>
+        <Section icon={<Store size={26} />} title={t("marketplaceSeller.form.storeSetup")} hint={t("marketplaceSeller.form.storeSetupHint")}>
           <ul className="flex flex-col gap-sm">
             {!setup.paymentReady ? (
               <li className="flex flex-wrap items-center justify-between gap-sm rounded-md border border-danger px-md py-sm" data-invalid="true">
@@ -739,7 +803,7 @@ export function ProductForm({
       {beforeActions}
 
       {/* ---------------- Action bar ---------------- */}
-      <div className="sticky bottom-20 z-10 flex flex-col gap-sm rounded-md border bg-surface/95 tablet:bottom-2 p-sm shadow-card backdrop-blur tablet:flex-row tablet:items-center tablet:justify-between">
+      <div className={cn(mediaCss.card, "sticky bottom-20 z-10 flex flex-col gap-sm rounded-hero p-sm backdrop-blur tablet:bottom-2 tablet:flex-row tablet:items-center tablet:justify-between")}>
         <div className="min-w-0 text-label">
           {error ? (
             <p role="alert" className="text-danger">
@@ -771,11 +835,6 @@ export function ProductForm({
           </Button>
         </div>
       </div>
-      <p className="text-label text-fg-muted">
-        <Link href={LIST} className="text-accent hover:underline">
-          ← {t("marketplaceSeller.backToProducts")}
-        </Link>
-      </p>
     </div>
   );
 }

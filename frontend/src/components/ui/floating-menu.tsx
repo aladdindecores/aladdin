@@ -1,5 +1,6 @@
 "use client";
 
+import { anchorVisible } from "@/components/ui/anchor-visible";
 import {
   useCallback,
   useEffect,
@@ -192,7 +193,16 @@ export function FloatingMenu({
     document.addEventListener("mousedown", onPointer);
     document.addEventListener("touchstart", onPointer, { passive: true });
     document.addEventListener("keydown", onKey, true);
+    // The menu follows its trigger while the page or any container scrolls, and closes once the trigger leaves the visible area.
+    const onScroll = (event: Event) => {
+      const anchor = anchorRef.current;
+      if (!anchor) return;
+      if (event.target instanceof Node && floatingEl.current?.contains(event.target)) return;
+      if (!anchorVisible(anchor)) close(false);
+    };
+    document.addEventListener("scroll", onScroll, true);
     return () => {
+      document.removeEventListener("scroll", onScroll, true);
       document.removeEventListener("mousedown", onPointer);
       document.removeEventListener("touchstart", onPointer);
       document.removeEventListener("keydown", onKey, true);

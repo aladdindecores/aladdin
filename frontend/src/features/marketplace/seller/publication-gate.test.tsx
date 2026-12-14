@@ -87,8 +87,7 @@ describe("product page (PR 7)", () => {
     renderForm("ar");
     const labels = screen.getAllByText(/اسم المنتج|نوع المنتج/).map((n) => n.textContent);
     expect(labels.findIndex((l) => l?.includes("اسم المنتج"))).toBeLessThan(labels.findIndex((l) => l === "نوع المنتج"));
-    expect(screen.getByText("كود المنتج")).toBeTruthy();
-    expect(screen.getByText("(SKU)")).toBeTruthy();
+    expect(screen.getByText("كود المنتج (SKU)")).toBeTruthy();
     expect(screen.queryByText(/فحص جاهزية النشر/)).toBeNull();
     expect(screen.queryByText(/حقول مطلوبة للنشر لم تُملأ/)).toBeNull();
     expect(screen.getByRole("button", { name: "حفظ" })).toBeTruthy();

@@ -8,10 +8,12 @@ describe("product link field", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     renderWithI18n(<ProductLinkField code="AL-7K3Q9" />, "en");
-    const field = screen.getByLabelText("Product link") as HTMLInputElement;
-    await waitFor(() => expect(field.value).toBe(`${window.location.origin}/market/AL-7K3Q9/p`));
+    const field = screen.getByLabelText("Product link") as HTMLAnchorElement;
+    const url = `${window.location.origin}/market/AL-7K3Q9/p`;
+    await waitFor(() => expect(field.getAttribute("href")).toBe(url));
+    expect(field.getAttribute("target")).toBe("_blank");
     fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith(field.value));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(url));
     expect(await screen.findByRole("button", { name: "Link copied" })).toBeInTheDocument();
   });
 });

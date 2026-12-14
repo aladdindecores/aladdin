@@ -5,7 +5,7 @@ import { renderWithI18n } from "@/test/render";
 import { InstallerMyWorkPreview } from "./installer-my-work-preview";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/preview/installer-my-work",
+  usePathname: () => "/preview/installer-my-work", useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock("@/server/actions/auth", () => ({ signOut: vi.fn() }));

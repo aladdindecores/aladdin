@@ -7,8 +7,8 @@ import { BadgeCheckIcon, ChevronRightIcon, PackageIcon } from "@/components/ui/i
 import { ProductMedia } from "@/features/commerce/product-media";
 import { catalogCategoryLabel } from "@/features/showroom-shell/products/labels";
 import { cn } from "@/lib/ui/cn";
-import { formatCompactMoneyFine, formatCount, formatDate, formatMoney, formatPercent } from "@/lib/ui/format";
-import type { CategorySpend, IncomingQuotation } from "@/server/queries/showroom-home";
+import { formatCompactMoneyFine, formatCount, formatDate, formatDateShort, formatMoney, formatPercent } from "@/lib/ui/format";
+import type { CategorySpend, IncomingQuotation, LatestOrder, TrendPoint } from "@/server/queries/showroom-home";
 import type { CatalogRow } from "@/server/queries/commerce";
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
@@ -254,5 +254,61 @@ export function CategoryDistribution({ spend, locale, t }: { spend: CategorySpen
       </div>
       <span className="sr-only">{formatMoney(total, locale)} · {formatCount(spend.length, locale)}</span>
     </div>
+  );
+}
+
+// --- Purchasing performance and latest orders ---------------------------------------------------------------------
+
+/** Committed purchasing across the period as bars, tallest = 100%. Every bar is a real total; an empty slice stays a thin stub. */
+export function PurchasingTrend({ points, locale, t }: { points: TrendPoint[]; locale: Locale; t: T }) {
+  const max = Math.max(...points.map((p) => p.amount), 0);
+  if (max <= 0) return <Empty testId="showroom-trend-empty">{t("showroomHome.v3.trend.empty")}</Empty>;
+  return (
+    <figure className="flex flex-col gap-2" data-testid="showroom-trend-chart">
+      <div role="img" aria-label={t("showroomHome.v3.trend.aria")} className="flex h-44 items-end gap-2 border-b border-s ps-2">
+        {points.map((p) => (
+          <div key={p.from} className="group flex h-full min-w-0 flex-1 flex-col justify-end" title={formatCompactMoneyFine(p.amount, locale)}>
+            <div className="w-full rounded-t-sm bg-gradient-to-t from-series-1 to-series-2 transition-opacity group-hover:opacity-80" style={{ height: `${Math.max(3, (p.amount / max) * 100)}%` }} />
+          </div>
+        ))}
+      </div>
+      <figcaption className="flex gap-2 ps-2 text-[0.6875rem] text-fg-muted" dir="auto">
+        {points.map((p) => (
+          <span key={p.from} className="min-w-0 flex-1 truncate text-center tabular-nums">{formatDateShort(p.from, locale)}</span>
+        ))}
+      </figcaption>
+    </figure>
+  );
+}
+
+const ORDER_TONE: Record<string, string> = {
+  completed: "bg-success/15 text-success",
+  confirmed: "bg-series-3/20 text-fg",
+  in_progress: "bg-series-1/20 text-fg",
+  cancelled: "bg-danger/15 text-danger",
+};
+
+/** The latest purchase orders: the status, number, date and supplier of each. */
+export function LatestOrders({ rows, locale, t, href }: { rows: LatestOrder[]; locale: Locale; t: T; href: (id: string) => string }) {
+  if (rows.length === 0) return <Empty testId="showroom-orders-empty">{t("showroomHome.v3.orders.empty")}</Empty>;
+  const ar = locale === "ar";
+  const label: Record<string, string> = ar
+    ? { draft: "مسودة", confirmed: "قيد التجهيز", in_progress: "قيد التنفيذ", completed: "مكتمل", cancelled: "ملغي" }
+    : { draft: "Draft", confirmed: "Confirmed", in_progress: "In progress", completed: "Completed", cancelled: "Cancelled" };
+  return (
+    <ul className="flex flex-col divide-y" data-testid="showroom-orders">
+      {rows.map((o) => (
+        <li key={o.id}>
+          <Link href={href(o.id)} className={cn("flex items-center gap-3 rounded-sm py-3 hover:bg-surface-hover", focusRing)}>
+            <span className={cn("shrink-0 rounded-pill px-3 py-1 text-label font-medium", ORDER_TONE[o.status] ?? "bg-surface-2 text-fg-secondary")}>{label[o.status] ?? o.status}</span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-body font-medium text-fg" dir="auto">{o.title || o.supplierName}</span>
+              <span className="truncate text-label text-fg-muted" dir="auto">{o.supplierName} · {formatDate(o.createdAt, locale)}</span>
+            </span>
+            {o.total !== null ? <span dir="ltr" className="shrink-0 text-label font-medium tabular-nums text-fg">{formatCompactMoneyFine(o.total, locale)}</span> : null}
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

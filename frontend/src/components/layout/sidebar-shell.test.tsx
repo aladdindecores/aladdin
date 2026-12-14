@@ -41,33 +41,18 @@ beforeEach(() => {
   document.cookie = `${SIDEBAR_MODE_COOKIE}=; max-age=0; path=/`;
 });
 
-/**
- * OPEN THE MODE MENU THE WAY THE CONTROL ACTUALLY OPENS IT.
- *
- * A CLICK no longer opens this menu — it is a binary expanded↔collapsed toggle,
- * which is the single choice a reader makes most often. The MENU (all three
- * modes, "Expand on hover" included) is the rarer, deliberate choice and opens
- * on hover or on keyboard focus.
- *
- * `focus` rather than `mouseEnter`, because hover-open is debounced behind a
- * 350ms timer and focus-open is immediate — and asserting through the keyboard
- * path also keeps these tests honest about the control being reachable without a
- * pointer at all.
- */
-function openModeMenu() {
-  fireEvent.focus(screen.getByTestId("sidebar-control"));
-}
-
 describe("SidebarShell display modes", () => {
-  it("offers exactly the three documented modes, localized", () => {
+  it("has no mode menu: the control is one button that flips expanded and collapsed", () => {
     shell();
-    openModeMenu();
-    const items = screen.getAllByRole("menuitem");
-    expect(items.map((i) => i.textContent)).toEqual([
-      ar.nav.sidebar.expanded,
-      ar.nav.sidebar.collapsed,
-      ar.nav.sidebar.hover,
-    ]);
+    expect(screen.queryAllByRole("menuitem")).toHaveLength(0);
+    fireEvent.focus(screen.getByTestId("sidebar-control"));
+    fireEvent.mouseEnter(screen.getByTestId("sidebar-control"));
+    expect(screen.queryByTestId("sidebar-menu")).toBeNull();
+    const spacer = document.querySelector("[data-sidebar-mode]") as HTMLElement;
+    fireEvent.click(screen.getByTestId("sidebar-control"));
+    expect(spacer).toHaveAttribute("data-sidebar-mode", "collapsed");
+    fireEvent.click(screen.getByTestId("sidebar-control"));
+    expect(spacer).toHaveAttribute("data-sidebar-mode", "expanded");
   });
 
   it("keeps every capability-derived module reachable when collapsed", () => {
@@ -180,11 +165,11 @@ describe("SidebarShell display modes", () => {
       ).toBeInTheDocument();
     });
 
-    it("still offers the mode names inside the menu the control opens", () => {
+    it("still lets the control change the mode, without a menu", () => {
       shell("collapsed");
-      openModeMenu();
       // Removing the caption must not remove the ability to CHANGE the mode.
-      expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(modeNames);
+      fireEvent.click(screen.getByTestId("sidebar-control"));
+      expect(document.querySelector("[data-sidebar-mode]")).toHaveAttribute("data-sidebar-mode", "expanded");
     });
 
     /**
@@ -441,11 +426,10 @@ describe("SidebarShell display modes", () => {
 
   it("persists the chosen mode to this browser only, with no server round trip", () => {
     shell();
-    openModeMenu();
-    fireEvent.click(screen.getByTestId("sidebar-mode-hover"));
-    expect(document.cookie).toContain(`${SIDEBAR_MODE_COOKIE}=hover`);
+    fireEvent.click(screen.getByTestId("sidebar-control"));
+    expect(document.cookie).toContain(`${SIDEBAR_MODE_COOKIE}=collapsed`);
     const spacer = document.querySelector("[data-sidebar-mode]") as HTMLElement;
-    expect(spacer).toHaveAttribute("data-sidebar-mode", "hover");
+    expect(spacer).toHaveAttribute("data-sidebar-mode", "collapsed");
   });
 
   /**

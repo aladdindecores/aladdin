@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/controls";
+import media from "@/features/marketplace/seller/product-media.module.css";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { formatCount } from "@/lib/ui/format";
@@ -8,13 +9,12 @@ import { requireShowroomContext } from "@/features/showroom-shell/context";
 import { SHOWROOM_ROOT } from "@/features/showroom-shell/navigation";
 import { ShowroomPageHero, MY_PRODUCTS_HERO_ART } from "@/features/showroom-shell/page-hero";
 import { ProductForm } from "@/features/marketplace/seller/product-form";
-import { ProductLinkField } from "@/features/marketplace/seller/product-link-field";
-import { ProductVideoSection } from "@/features/marketplace/seller/product-video-section";
 import { PackageIcon } from "@/components/ui/icons";
-import { listMarketplaceGalleryVideos, listMarketplaceVideos } from "@/server/queries/videos";
+import { getMarketplaceVideoPosition, listMarketplaceGalleryVideos, listMarketplaceVideos } from "@/server/queries/videos";
 import { videoEnabled } from "@/server/video/playback";
 import {
   loadProductAudiences,
+  loadProductColors,
   loadProductTypeSchemas,
   loadSellerProduct,
   loadSellerProductLink,
@@ -31,18 +31,19 @@ export default async function ShowroomEditProductPage({
   searchParams,
 }: {
   params: Promise<{ productId: string }>;
-  searchParams: Promise<{ created?: string; imagesFailed?: string; unitsFailed?: string; audiencesFailed?: string }>;
+  searchParams: Promise<{ colorsFailed?: string; created?: string; imagesFailed?: string; unitsFailed?: string; audiencesFailed?: string }>;
 }) {
   const { supabase, org } = await requireShowroomContext();
   if (!org.capabilities.includes("catalog.write") && !org.capabilities.includes("org.manage")) notFound();
   const { productId } = await params;
   if (!UUID.test(productId)) notFound();
-  const [product, units, link, schemas, audiences, sp] = await Promise.all([
+  const [product, units, link, schemas, audiences, colors, sp] = await Promise.all([
     loadSellerProduct(supabase, productId),
     loadSellerProductUnits(supabase, productId),
     loadSellerProductLink(supabase, productId),
     loadProductTypeSchemas(supabase),
     loadProductAudiences(supabase, productId),
+    loadProductColors(supabase, productId),
     searchParams,
   ]);
   // The read refuses another organization's product; one of a business other than the active one is "not found".
@@ -51,10 +52,10 @@ export default async function ShowroomEditProductPage({
   const locale = resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value);
   const t = createTranslator(locale);
   const videos = videoEnabled()
-    ? await Promise.all([listMarketplaceVideos(product.id), listMarketplaceGalleryVideos(org.organizationId)])
+    ? await Promise.all([listMarketplaceVideos(product.id), listMarketplaceGalleryVideos(org.organizationId), getMarketplaceVideoPosition(product.id)])
     : null;
   return (
-    <div className="flex flex-col gap-md" data-testid="edit-product" data-status={product.status}>
+    <div className={`flex flex-col gap-md ${media.scope}`} data-testid="edit-product" data-status={product.status}>
       <ShowroomPageHero
         locale={locale}
         titleId="edit-product-title"
@@ -63,10 +64,10 @@ export default async function ShowroomEditProductPage({
         title={t("showroomProducts.editTitle")}
         subtitle={locale === "ar" ? product.nameAr : product.nameEn}
         back={
-          <Link href={`${SHOWROOM_ROOT}/my-products`} className="inline-flex w-fit items-center gap-1 rounded-sm border border-strong px-2.5 py-1 text-label text-fg-secondary hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+          <ButtonLink href={`${SHOWROOM_ROOT}/my-products`} variant="outline" size="sm" className="w-fit">
             <span aria-hidden="true" className="rtl:rotate-180">←</span>
             {t("showroomProducts.backToList")}
-          </Link>
+          </ButtonLink>
         }
       />
       {Number(sp.imagesFailed) > 0 ? (
@@ -79,21 +80,27 @@ export default async function ShowroomEditProductPage({
           {getMessages(locale).marketplaceSeller.form.unitsFailed}
         </p>
       ) : null}
+      {sp.colorsFailed ? (
+        <p role="alert" className="rounded-sm border border-warning/40 bg-warning/10 px-md py-2 text-body text-fg-secondary">
+          {getMessages(locale).marketplaceSeller.form.colorsFailed}
+        </p>
+      ) : null}
       {sp.audiencesFailed ? (
         <p role="alert" className="rounded-sm border border-warning/40 bg-warning/10 px-md py-2 text-body text-warning">{t("showroomProducts.audience.saveFailed")}</p>
       ) : null}
-      {link ? <ProductLinkField code={link.code} /> : null}
       <ProductForm
         unified
         key={product.id}
         organizationId={org.organizationId}
         schemas={schemas}
         product={product}
+        linkCode={link?.code}
         units={units}
         audiences={audiences}
+        colors={colors}
+        video={videos ? { current: videos[0][0] ?? null, gallery: videos[1], position: videos[2] } : null}
         notice={sp.created ? getMessages(locale).marketplaceSeller.created : undefined}
       />
-      {videos ? <ProductVideoSection productId={product.id} current={videos[0][0] ?? null} gallery={videos[1]} /> : null}
     </div>
   );
 }

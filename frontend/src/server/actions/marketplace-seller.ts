@@ -10,6 +10,8 @@ import { authorizeMediaUpload, removeMedia, resolveMedia, verifyPendingMedia } f
 import type { Json } from "@/types/database.types";
 import { imageMaxBytes, uploadMaxBytes } from "@/server/media/limits";
 import { marketplacePrivateImageUrls } from "@/server/media/marketplace-public-images";
+import { listMarketplaceGalleryVideos, type ManagedVideo } from "@/server/queries/videos";
+import { videoEnabled } from "@/server/video/playback";
 
 /**
  * Marketplace seller writers. Thin wrappers over the trusted SECURITY DEFINER
@@ -96,7 +98,8 @@ export async function adjustStockAction(input: {
   });
   if (error || !data) return { ok: false, ...fail(error) };
   const r = data as { applied: boolean; on_hand: number; reserved: number; available: number };
-  revalidatePath(PRODUCTS_PATH);
+  // No revalidatePath: the pages read the database on every request (nothing is cached), and a revalidation makes the
+  // action re-render the page before it answers, which is what made each tap on + / - slow.
   return { ok: true, applied: r.applied, onHand: r.on_hand, reserved: r.reserved, available: r.available };
 }
 
@@ -286,12 +289,14 @@ export async function listGalleryAction(
   query: string,
   offset: number,
   kind: "image" | "pdf" = "image",
+  /** How many files one page holds (1-48). The picker asks for a small page and loads more on scroll. */
+  limit = 48,
 ): Promise<SellerResult<{ total: number; items: GalleryItem[] }>> {
   const supabase = await getServerSupabase();
   const { data, error } = await supabase.rpc("marketplace_seller_gallery_list", {
     p_organization_id: organizationId,
     p_query: query.trim().slice(0, 100) || undefined,
-    p_limit: 48,
+    p_limit: Math.min(48, Math.max(1, Math.floor(limit) || 48)),
     p_offset: Math.max(0, Math.floor(offset)),
     p_kind: kind,
   });
@@ -319,6 +324,12 @@ export async function listGalleryAction(
       url: cards.get(i.object_key) ?? null,
     })),
   };
+}
+
+/** The showroom's videos (the video side of the gallery), newest first, as the picker lists them. */
+export async function listGalleryVideosAction(organizationId: string): Promise<SellerResult<{ videos: ManagedVideo[] }>> {
+  if (!videoEnabled()) return { ok: true, videos: [] };
+  return { ok: true, videos: await listMarketplaceGalleryVideos(organizationId) };
 }
 
 /** Names (or, with a blank name, un-names) a gallery file; every product showing it gets the name. */
@@ -453,6 +464,15 @@ export async function setProductAudiencesAction(productId: string, audiences: st
   return { ok: true };
 }
 
+/** The product's colours (library or custom value, up to 12), saved after the product itself. */
+export async function setProductColorsAction(productId: string, colors: { name: string; hex: string | null; code?: string }[]): Promise<SellerResult<Record<never, never>>> {
+  const supabase = await getServerSupabase();
+  const { error } = await supabase.rpc("marketplace_seller_product_colors_set", { p_product_id: productId, p_colors: colors });
+  if (error) return { ok: false, ...fail(error) };
+  revalidatePath(PRODUCTS_PATH);
+  return { ok: true };
+}
+
 export async function setProductUnitsAction(productId: string, units: Record<string, string>): Promise<SellerResult<Record<never, never>>> {
   const supabase = await getServerSupabase();
   const { error } = await supabase.rpc("marketplace_seller_units_set", { p_product_id: productId, p_units: units });
@@ -503,6 +523,15 @@ export async function setProductVideoAction(productId: string, videoId: string):
   if (error) return { ok: false, ...fail(error) };
   revalidatePath(PRODUCTS_PATH);
   revalidatePath(GALLERY_PATH);
+  return { ok: true };
+}
+
+/** Where the video sits among the product's images (0-based). */
+export async function setProductVideoPositionAction(productId: string, position: number): Promise<SellerResult<Record<never, never>>> {
+  const supabase = await getServerSupabase();
+  const { error } = await supabase.rpc("marketplace_product_video_position_set", { p_product_id: productId, p_position: position });
+  if (error) return { ok: false, ...fail(error) };
+  revalidatePath(PRODUCTS_PATH);
   return { ok: true };
 }
 

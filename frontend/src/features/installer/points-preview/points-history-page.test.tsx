@@ -5,7 +5,7 @@ import { renderWithI18n } from "@/test/render";
 import { PointsHistoryPage } from "./points-history-page";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/preview/installer-points/history",
+  usePathname: () => "/preview/installer-points/history", useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock("@/server/actions/auth", () => ({ signOut: vi.fn() }));

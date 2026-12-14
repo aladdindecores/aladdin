@@ -5,7 +5,7 @@ import { renderWithI18n } from "@/test/render";
 import { InstallerPointsPreview } from "./installer-points-preview";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/preview/installer-points",
+  usePathname: () => "/preview/installer-points", useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock("@/server/actions/auth", () => ({ signOut: vi.fn() }));

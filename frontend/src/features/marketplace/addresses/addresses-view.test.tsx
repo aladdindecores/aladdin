@@ -120,9 +120,9 @@ describe("addresses view", () => {
     await waitFor(() => expect(screen.getByText("Location saved")).toBeTruthy());
     // the numbers themselves are never printed
     expect(document.body.textContent).not.toContain("30.0444");
-    expect(document.querySelector('label[for="addr-street"]')?.textContent).toContain("optional");
+    expect(document.querySelector('label[for="addr-street"]')?.textContent).not.toContain("optional");
     for (const id of ["addr-building", "addr-floor", "addr-apartment", "addr-landmark"]) {
-      expect(document.querySelector(`label[for="${id}"]`)?.textContent).toContain("optional");
+      expect(document.querySelector(`label[for="${id}"]`)?.textContent).not.toContain("optional");
     }
     fireEvent.click(screen.getByRole("button", { name: "Remove the location" }));
     for (const id of ["addr-street", "addr-building", "addr-floor", "addr-apartment", "addr-landmark"]) {

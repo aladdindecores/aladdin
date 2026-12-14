@@ -584,7 +584,7 @@ describe("verifyPasswordSignUp — no username claim (P1 PR-2)", () => {
 
   it.each([["a legacy staged username", "legacy_staged_name"], ["a NULL staged username", null]])("%s is ignored: the account type is applied and profile_set_username is never called", async (_l, staged) => {
     stage({ data: null, error: null }, staged);
-    await expect(verify()).rejects.toThrow(/^REDIRECT:\/onboarding/);
+    await expect(verify()).rejects.toThrow(/^REDIRECT:\/b2b/);
     expect(rpc).toHaveBeenCalledWith("onboarding_select_account_type", { p_track: "professional", p_account_type: "installer_technician" });
     expect(rpc).not.toHaveBeenCalledWith("profile_set_username", expect.anything());
   });
@@ -600,7 +600,7 @@ describe("verifyPasswordSignUp — no username claim (P1 PR-2)", () => {
   it("never writes a birth date even if legacy metadata carries one", async () => {
     verifyOtp.mockResolvedValueOnce({ error: null, data: { user: { id: "u1", email: "person@example.test", user_metadata: { display_name: "Mona Adel", birth_date: "1990-05-17" } } } });
     rpc.mockImplementation(async (fn: string) => (fn === "my_registration_state" ? { data: "access_ready", error: null } : { data: null, error: null }));
-    await expect(verify()).rejects.toThrow(/^REDIRECT:\/onboarding/);
+    await expect(verify()).rejects.toThrow(/^REDIRECT:\/b2b/);
     expect(JSON.stringify(rpc.mock.calls)).not.toMatch(/birth|1990/);
   });
 });
@@ -676,7 +676,7 @@ describe("verifyPasswordSignUp — confirms the Full Name from the VERIFIED user
 
   it("calls profile_set_display_name with the trimmed metadata name after the OTP succeeds", async () => {
     stage({ display_name: "  Mona Adel " });
-    await expect(verify()).rejects.toThrow(/^REDIRECT:\/onboarding/);
+    await expect(verify()).rejects.toThrow(/^REDIRECT:\/b2b/);
     expect(rpc).toHaveBeenCalledWith("profile_set_display_name", { p_display_name: "Mona Adel" });
   });
 
@@ -695,14 +695,14 @@ describe("verifyPasswordSignUp — confirms the Full Name from the VERIFIED user
     ["a blank value", { display_name: "   " }],
   ])("skips the confirmation for %s — the trigger-seeded profile name stays the fallback", async (_label, metadata) => {
     stage(metadata);
-    await expect(verify()).rejects.toThrow(/^REDIRECT:\/onboarding/);
+    await expect(verify()).rejects.toThrow(/^REDIRECT:\/b2b/);
     expect(rpc).not.toHaveBeenCalledWith("profile_set_display_name", expect.anything());
   });
 
   it("an RPC failure logs only the error code and never destroys the verified session", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     stage({ display_name: "Mona Adel" }, { data: null, error: { code: "P0002", message: "profile not found for Mona Adel" } });
-    await expect(verify()).rejects.toThrow(/^REDIRECT:\/onboarding/);
+    await expect(verify()).rejects.toThrow(/^REDIRECT:\/b2b/);
     expect(log).toHaveBeenCalledTimes(1);
     const line = String(log.mock.calls[0]![0]);
     expect(line).toContain("display_name");
@@ -719,6 +719,7 @@ describe("verifyPasswordSignUp — applies the staged account type through the a
   it.each([
     ["persona_type", "installer_technician", "professional"],
     ["persona_type", "sales", "professional"],
+    ["persona_type", "end_consumer", "consumer"],
     ["organization_type", "importer", "business"],
   ])("%s=%s → onboarding_select_account_type(%s) ", async (audienceKind, audienceValue, track) => {
     verifyOtp.mockResolvedValueOnce({ error: null, data: { user: { id: "u1", email: "person@example.test" } } });

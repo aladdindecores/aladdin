@@ -3,7 +3,7 @@
 import type { Locale } from "@/lib/i18n/locales";
 import { applyThemePreference, type ThemePreference } from "@/lib/theme/config";
 import { useThemeState } from "@/lib/theme/use-theme";
-import { setTheme } from "@/server/actions/preferences";
+import { setTheme } from "@/lib/preferences/client";
 import styles from "./landing-brand-theme.module.css";
 
 const LABEL: Record<Locale, string> = { ar: "الوضع الداكن", en: "Dark mode" };

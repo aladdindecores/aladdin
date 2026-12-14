@@ -13,7 +13,7 @@ import { LandingHeader } from "./landing-header";
 import { REGISTRATION_CHOICE_ORDER } from "@/lib/onboarding/account-types";
 
 // The language switch calls a Server Action module; the landing render never invokes it.
-vi.mock("@/server/actions/preferences", () => ({ setLocale: vi.fn(), setTheme: vi.fn() }));
+vi.mock("@/lib/preferences/client", () => ({ setLocale: vi.fn(), setTheme: vi.fn() }));
 
 function landing() {
   return (

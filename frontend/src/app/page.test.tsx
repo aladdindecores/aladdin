@@ -5,7 +5,7 @@ import RootPage from "./page";
 
 const state = vi.hoisted(() => ({ site: { hero: null, cards: null } as { hero: unknown; cards: unknown }, open: false, ordering: false, signedIn: false, items: [] as unknown[], locale: undefined as string | undefined }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => (state.locale ? { value: state.locale } : undefined) }) }));
-vi.mock("@/server/actions/preferences", () => ({ setLocale: vi.fn(), setTheme: vi.fn() }));
+vi.mock("@/lib/preferences/client", () => ({ setLocale: vi.fn(), setTheme: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/server/auth/session", () => ({ getSessionIdentity: async () => (state.signedIn ? { id: "u1" } : null) }));
 vi.mock("@/lib/env", () => ({ isMarketplacePreviewEnabled: () => state.open, isMarketplaceDemoEnabled: () => false, isMarketplaceOrderingEnabled: () => state.ordering }));

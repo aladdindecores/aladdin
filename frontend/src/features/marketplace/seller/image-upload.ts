@@ -48,6 +48,7 @@ export async function uploadProductImages(
   productId: string,
   files: File[],
   onProgress?: (name: string | null) => void,
+  onPercent?: (file: File, percent: number) => void,
 ): Promise<UploadFailure[]> {
   const failures: UploadFailure[] = [];
   await loadMediaLimitHints();
@@ -66,7 +67,7 @@ export async function uploadProductImages(
       break;
     }
     try {
-      await uploadWithGrant(ticket.grant, file, { namespace: "marketplace", key: ticket.objectKey });
+      await uploadWithGrant(ticket.grant, file, { namespace: "marketplace", key: ticket.objectKey }, onPercent ? (percent) => onPercent(file, percent) : undefined);
     } catch {
       failures.push({ name: file.name, code: "upload_failed" });
       await removeImageAction(ticket.imageId);
@@ -91,6 +92,8 @@ export async function uploadGalleryImages(
   files: File[],
   onProgress?: (name: string | null) => void,
   onPercent?: (percent: number) => void,
+  /** Called with the gallery id of each file that made it, so the caller can offer to take it back. */
+  onUploaded?: (file: File, fileId: string) => void,
 ): Promise<UploadFailure[]> {
   const failures: UploadFailure[] = [];
   await loadMediaLimitHints();
@@ -116,6 +119,7 @@ export async function uploadGalleryImages(
     }
     const confirmed = await confirmGalleryUploadAction(ticket.fileId, file.name);
     if (!confirmed.ok) failures.push({ name: file.name, code: confirmed.code });
+    else onUploaded?.(file, ticket.fileId);
   }
   onProgress?.(null);
   return failures;
@@ -209,6 +213,7 @@ export async function uploadMediaBatch(
   files: File[],
   onProgress?: (name: string | null) => void,
   deps: MediaBatchDeps = { images: uploadProductImages, video: uploadProductVideo },
+  onPercent?: (file: File, percent: number) => void,
 ): Promise<UploadFailure[]> {
   await loadMediaLimitHints(); // the stored limits are the authority; this only lets the page answer without a round trip
   const { accepted: all, rejected } = partitionUploadBatch(files, { image: imageHintBytes("marketplace"), video: videoHintBytes("product") });
@@ -220,7 +225,7 @@ export async function uploadMediaBatch(
   const images = accepted.filter((a) => a.kind === "image").map((a) => a.file);
   const videos = accepted.filter((a) => a.kind === "video").map((a) => a.file);
   const results = await Promise.all([
-    images.length > 0 ? deps.images(productId, images, onProgress) : Promise.resolve<UploadFailure[]>([]),
+    images.length > 0 ? deps.images(productId, images, onProgress, onPercent) : Promise.resolve<UploadFailure[]>([]),
     ...videos.map(async (file) => {
       const code = await deps.video(productId, file);
       return code ? [{ name: file.name, code }] : [];

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { renderWithI18n } from "@/test/render";
 import { InstallerProfileCompletionPreview } from "./profile-completion-preview";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/preview/installer-account", useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/preview/installer-account", useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/server/actions/auth", () => ({ signOut: vi.fn() }));
 vi.mock("next/image", () => ({
   default: ({ fill: _fill, priority: _priority, sizes: _sizes, unoptimized: _unoptimized, ...props }: ImgHTMLAttributes<HTMLImageElement> & { fill?: boolean; priority?: boolean; sizes?: string; unoptimized?: boolean }) => {

@@ -3,7 +3,7 @@
 import { Suspense, useState, type ReactNode } from "react";
 import type { SidebarMode } from "@/lib/ui/sidebar-mode";
 import { INSTALLER_CONTENT_FRAME_CLASS, INSTALLER_SHELL_GUTTER_CLASS } from "@/features/installer/dashboard-preview/installer-layout";
-import { ShowroomSidebar } from "./sidebar";
+import { ShowroomSectionedSidebar } from "./showroom-sectioned-sidebar";
 import { ShowroomTopbar } from "./topbar";
 
 /** Isolated composition of the production craftsman frame; no alternate theme. */
@@ -24,7 +24,7 @@ export function ShowroomShell({ children, theme, sidebarMode, displayName, locat
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   return (
     <div className="installer-surface flex min-h-dvh bg-workspace">
-      <ShowroomSidebar initialMode={sidebarMode} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} capabilities={capabilities} />
+      <ShowroomSectionedSidebar initialMode={sidebarMode} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} capabilities={capabilities} />
       <div className={`${INSTALLER_SHELL_GUTTER_CLASS} flex min-w-0 flex-1 flex-col tablet:gap-6 tablet:pb-10 tablet:pt-6 desktop:pt-8`}>
         <ShowroomTopbar theme={theme} onMenuClick={() => setMobileNavOpen(true)} displayName={displayName} location={location} capabilities={capabilities} workspaceSwitch={workspaceSwitch} notifications={notifications} chat={chat} branchSwitch={branchSwitch} />
         {/* The boundary lets the page suspend during hydration (its code still loading) without React replaying

@@ -16,12 +16,12 @@ import { MANDATORY_BUSINESS_SETUP_PATH } from "@/lib/onboarding/mandatory-busine
 import { loadIsSalesPersona } from "@/server/queries/sales-persona";
 import { loadPersonalHome } from "@/server/queries/personal-home";
 import { personalNavKeys, personalMobileNavKeys } from "@/lib/nav/personal-modules";
-import { PersonalNavPanel, PersonalMobileNav } from "@/components/layout/personal-nav";
+import { PersonalMobileNav } from "@/components/layout/personal-nav";
+import { PersonalKeysSidebar } from "@/components/layout/personal-keys-sidebar";
 import { PERSONAL_CONTEXT, personalEntry } from "@/lib/workspace/model";
 import { showsGenericWorkspaceSwitcher } from "@/lib/workspace/entitlements";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppShell } from "@/components/layout/app-shell";
-import { SidebarShell } from "@/components/layout/sidebar-shell";
 import { WorkspaceSwitcher } from "@/components/layout/workspace-switcher";
 import { SIDEBAR_MODE_COOKIE, resolveSidebarMode } from "@/lib/ui/sidebar-mode";
 import { THEME_COOKIE, resolveTheme, resolveThemePreference } from "@/lib/theme/config";
@@ -208,17 +208,7 @@ export default async function HomeLayout({ children }: { children: ReactNode }) 
       <AppShell
         nav={
           navKeys.length > 0 ? (
-            <SidebarShell
-              mode={sidebarMode}
-              appName={m.common.appName}
-              nav={<PersonalNavPanel keys={navKeys} />}
-              /* No separate Settings/Upgrade footer block. Settings is a real
-                 route now (`/home/settings`, Increment 14), but it is a normal
-                 row inside `personalNavKeys`' own "account" group rather than
-                 pinned chrome — "upgrade your plan" is a business concept this
-                 surface has no equivalent of. */
-              footer="none"
-            />
+            <PersonalKeysSidebar initialMode={sidebarMode} keys={navKeys} />
           ) : undefined
         }
         header={

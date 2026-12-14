@@ -1,0 +1,5 @@
+.icon { display: block; flex-shrink: 0; }
+.sheet { fill: #fbf3e6; stroke: #d8c7a6; stroke-width: 2.5; stroke-linejoin: round; }
+.fold { fill: #ecdcc0; stroke: #d8c7a6; stroke-width: 2.5; stroke-linejoin: round; }
+.band { fill: #b96f52; }
+.label { fill: #f2e9d8; font: 800 17px system-ui, sans-serif; letter-spacing: 0.5px; }

@@ -9,8 +9,8 @@ import { WorkplaceSwitcher } from "@/components/layout/workplace-switcher";
 import { showsGenericWorkspaceSwitcher } from "@/lib/workspace/entitlements";
 import { personalEntry } from "@/lib/workspace/model";
 import { AppHeader, HeaderSeparator } from "@/components/layout/app-header";
-import { WorkspaceNavPanel, MobileNav } from "@/components/layout/workspace-nav";
-import { SidebarShell } from "@/components/layout/sidebar-shell";
+import { MobileNav } from "@/components/layout/workspace-nav";
+import { B2BSectionedSidebar } from "@/components/layout/b2b-sectioned-sidebar";
 import { AppShell } from "@/components/layout/app-shell";
 import { SalesRealtime } from "@/features/sales/sales-realtime";
 import { SIDEBAR_MODE_COOKIE, resolveSidebarMode } from "@/lib/ui/sidebar-mode";
@@ -88,11 +88,7 @@ export async function WorkspaceShell({
            carve; `Sidebar` supplies the modules. The shell asks only for a
            renderer and hands back its live display state — see `SidebarShell`'s
            `nav` prop for why that indirection exists. */
-        <SidebarShell
-          mode={sidebarMode}
-          appName={m.common.appName}
-          nav={<WorkspaceNavPanel allowed={navCapabilities} stance={stance} />}
-        />
+        <B2BSectionedSidebar initialMode={sidebarMode} allowed={navCapabilities} stance={stance} />
       }
       header={
         <AppHeader

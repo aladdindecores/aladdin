@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { anchorVisible } from "@/components/ui/anchor-visible";
 import { cn } from "@/lib/ui/cn";
 import { useI18n } from "@/lib/i18n/context";
 import { menuSurfaceClass } from "@/components/ui/menu";
 import { Button, Input } from "@/components/ui/controls";
+import { ChevronDown } from "lucide-react";
 import { PlusIcon, XIcon } from "@/components/ui/icons";
 import { PRODUCT_LIMITS } from "@/features/commerce/constants";
 import { colorDisplayName, colorFromLibrary, customColor, isAutoCustomName, normalizeColorItems, normalizeHex, type ProductColor } from "./color-items";
@@ -200,10 +202,19 @@ export function ColorField({
   colors,
   onChange,
   error,
+  icon,
+  compact = false,
+  boxClassName,
 }: {
   colors: ProductColor[];
   onChange: (next: ProductColor[]) => void;
   error?: string;
+  /** A small icon before the label (the unified form puts one before every field name). */
+  icon?: ReactNode;
+  /** No explanatory lines: only the label, the swatches and the add button. */
+  compact?: boolean;
+  /** With `compact`: the class that draws the select-like box (the form passes the same look as its other fields). */
+  boxClassName?: string;
 }) {
   const { t, locale } = useI18n();
   const nameOf = useColorName();
@@ -257,6 +268,17 @@ export function ColorField({
     return () => document.removeEventListener("pointerdown", onPointer, true);
   }, [open]);
 
+  // Like every menu: it follows its field while the page scrolls, and closes when the field leaves the visible area.
+  useEffect(() => {
+    if (!open) return;
+    const onScroll = (e: Event) => {
+      if (e.target instanceof Node && popRef.current?.contains(e.target)) return;
+      if (wrapRef.current && !anchorVisible(wrapRef.current)) setEditing(-1);
+    };
+    document.addEventListener("scroll", onScroll, true);
+    return () => document.removeEventListener("scroll", onScroll, true);
+  }, [open]);
+
   const chooseLibrary = (lib: LibraryColor) => {
     setPicked(lib);
     setQuery(libraryColorName(lib, locale));
@@ -302,30 +324,52 @@ export function ColorField({
 
   return (
     <div ref={wrapRef} className="relative flex min-w-0 flex-col gap-1.5" data-testid="color-field">
-      <span className="text-label font-medium text-fg-secondary" id={`${popId}-label`}>
-        {t("showroomProducts.fields.colors")} <span className="font-normal text-fg-muted">({t("showroomProducts.fields.optional")})</span>
+      <span className="flex min-h-6 items-center gap-1.5 text-label font-medium text-fg-secondary" id={`${popId}-label`}>
+        {icon ? <span aria-hidden="true" className="text-accent">{icon}</span> : null}
+        <span>{t("showroomProducts.fields.colors")}</span>
       </span>
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-labelledby={`${popId}-label`}>
-        {colors.map((c, i) => (
-          <Swatch key={`${c.code ?? ""}|${c.name}`} color={c} pressed={editing === i} controls={editing === i ? popId : undefined} onClick={() => (editing === i ? close(false) : begin(i))} />
-        ))}
-        <Button
-          ref={addRef}
-          type="button"
-          variant="outline"
-          className="shrink-0 whitespace-nowrap"
-          disabled={full && !open}
-          aria-expanded={adding}
-          aria-controls={adding ? popId : undefined}
-          onClick={() => (adding ? close(false) : begin(colors.length))}
-          data-testid="add-color"
-        >
-          <PlusIcon size={16} />
-          {t("showroomProducts.fields.addColor")}
-        </Button>
-      </div>
-      {colors.length === 0 ? <p className="text-label text-fg-muted">{t("showroomProducts.fields.colorsEmpty")}</p> : null}
-      <p className="text-label text-fg-muted">{t("showroomProducts.fields.colorsHint")}</p>
+      {compact ? (
+        <div className={cn("flex min-h-11 flex-wrap items-center gap-2 px-3", boxClassName)} role="group" aria-labelledby={`${popId}-label`}>
+          {colors.map((c, i) => (
+            <Swatch key={`${c.code ?? ""}|${c.name}`} color={c} pressed={editing === i} controls={editing === i ? popId : undefined} onClick={() => (editing === i ? close(false) : begin(i))} />
+          ))}
+          <button
+            ref={addRef}
+            type="button"
+            disabled={full && !open}
+            aria-expanded={adding}
+            aria-controls={adding ? popId : undefined}
+            onClick={() => (adding ? close(false) : begin(colors.length))}
+            data-testid="add-color"
+            className="flex min-h-9 min-w-24 flex-1 items-center justify-between gap-2 bg-transparent text-body text-fg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          >
+            <span>{colors.length === 0 ? t("showroomProducts.fields.addColor") : ""}</span>
+            <ChevronDown size={16} aria-hidden="true" className="shrink-0" />
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-labelledby={`${popId}-label`}>
+          {colors.map((c, i) => (
+            <Swatch key={`${c.code ?? ""}|${c.name}`} color={c} pressed={editing === i} controls={editing === i ? popId : undefined} onClick={() => (editing === i ? close(false) : begin(i))} />
+          ))}
+          <Button
+            ref={addRef}
+            type="button"
+            variant="outline"
+            className="shrink-0 whitespace-nowrap"
+            disabled={full && !open}
+            aria-expanded={adding}
+            aria-controls={adding ? popId : undefined}
+            onClick={() => (adding ? close(false) : begin(colors.length))}
+            data-testid="add-color"
+          >
+            <PlusIcon size={16} />
+            {t("showroomProducts.fields.addColor")}
+          </Button>
+        </div>
+      )}
+      {!compact && colors.length === 0 ? <p className="text-label text-fg-muted">{t("showroomProducts.fields.colorsEmpty")}</p> : null}
+      {compact ? null : <p className="text-label text-fg-muted">{t("showroomProducts.fields.colorsHint")}</p>}
       {error ? <p role="alert" className="text-label text-danger">{error}</p> : null}
       <input type="hidden" name="colorItems" value={JSON.stringify(colors)} />
 
@@ -345,7 +389,7 @@ export function ColorField({
               save();
             }
           }}
-          className={cn(menuSurfaceClass, "absolute start-0 top-full z-popover mt-1 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-sm p-sm text-start")}
+          className={cn(menuSurfaceClass, "absolute start-0 top-full z-popover mt-1 flex w-full min-w-72 max-w-[calc(100vw-2rem)] flex-col gap-sm p-sm text-start")}
         >
           <p className="text-label font-semibold text-fg">{adding ? t("showroomProducts.fields.colorAddTitle") : t("showroomProducts.fields.colorEditTitle")}</p>
           <div className="flex flex-col gap-1 text-label text-fg-secondary">

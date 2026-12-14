@@ -1,22 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { useRef, useState, type ComponentType, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useI18n } from "@/lib/i18n/context";
 import {
   SIDEBAR_MODE_COOKIE,
-  SIDEBAR_MODES,
   sidebarModeLabelKey,
   type SidebarMode,
 } from "@/lib/ui/sidebar-mode";
 import { cn } from "@/lib/ui/cn";
+import { swapSidebar } from "@/lib/ui/sidebar-swap";
 import { Brand } from "@/components/layout/brand";
 import { ShellAtmosphere } from "@/components/layout/shell-atmosphere";
 import {
-  CheckIcon,
   LogOutIcon,
   PanelIcon,
   XIcon,
@@ -27,7 +25,6 @@ import { useMobileNav } from "./mobile-nav-context";
 import { signOut } from "@/server/actions/auth";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
-const MENU_HOVER_DELAY_MS = 350;
 
 /**
  * The craftsman's own navigation on the writing direction's start edge.
@@ -79,10 +76,24 @@ export function ShowroomSidebar({
   const open = mode === "expanded" || (mode === "hover" && revealed) || peeking;
   const hoverMode = mode === "hover";
 
+  const swap = swapSidebar;
+
   const chooseMode = (next: SidebarMode) => {
-    setMode(next);
-    setRevealed(false);
     document.cookie = `${SIDEBAR_MODE_COOKIE}=${next}; path=/; max-age=${ONE_YEAR}; samesite=lax`;
+    swap(() => {
+      setMode(next);
+      setRevealed(false);
+    });
+  };
+  const widen = (update: () => void) => swap(update);
+  // Opening waits a beat: a pointer only crossing the edge on its way elsewhere must not re-flow the whole page (that was the stutter).
+  const intent = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelIntent = () => { if (intent.current) { clearTimeout(intent.current); intent.current = null; } };
+  const openSoon = (update: () => void) => { cancelIntent(); intent.current = setTimeout(() => { intent.current = null; widen(update); }, 90); };
+  const closeHover = () => {
+    cancelIntent();
+    // Leaving the sidebar is only a change when something was open; a plain leave must not start a transition.
+    if (revealed || peeking) swap(() => { setRevealed(false); setPeeking(false); });
   };
 
   function Body({ mobile = false }: { mobile?: boolean }) {
@@ -91,14 +102,14 @@ export function ShowroomSidebar({
 
     return (
       <div
-        onMouseEnter={!mobile && hoverMode ? () => setRevealed(true) : undefined}
-        onMouseLeave={mobile ? undefined : () => { setRevealed(false); setPeeking(false); }}
-        onKeyDown={mobile ? undefined : (event) => { if (event.key === "Escape") setPeeking(false); }}
-        onFocusCapture={!mobile && hoverMode ? () => setRevealed(true) : undefined}
+        onMouseEnter={!mobile && hoverMode ? () => { if (!revealed) openSoon(() => setRevealed(true)); } : undefined}
+        onMouseLeave={mobile ? undefined : closeHover}
+        onKeyDown={mobile ? undefined : (event) => { if (event.key === "Escape" && peeking) widen(() => setPeeking(false)); }}
+        onFocusCapture={!mobile && hoverMode ? () => { if (!revealed) widen(() => setRevealed(true)); } : undefined}
         onBlurCapture={
           !mobile && hoverMode
             ? (event) => {
-                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setRevealed(false);
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null) && revealed) widen(() => setRevealed(false));
               }
             : undefined
         }
@@ -110,7 +121,7 @@ export function ShowroomSidebar({
             narrow ? "justify-center px-2" : "justify-between px-5",
           )}
         >
-          {narrow ? null : <Link href="/"><Brand name={t("common.appName")} size="sm" tone="shell" wordmark /></Link>}
+          {narrow ? null : <Link href="/" className="sidebar-reveal"><Brand name={t("common.appName")} size="sm" tone="shell" wordmark /></Link>}
           {mobile ? (
             <button
               type="button"
@@ -125,7 +136,7 @@ export function ShowroomSidebar({
           )}
         </div>
 
-        <div className={cn("flex min-h-0 flex-1", framed && "items-stretch gap-2 px-2.5")}>
+        <div key={narrow ? "nav-narrow" : "nav-open"} className={cn("sidebar-reveal flex min-h-0 flex-1", framed && "items-stretch gap-2 px-2.5")}>
         {framed ? rail : null}
         <nav
           aria-label={locale === "ar" ? "التنقل الرئيسي" : "Primary navigation"}
@@ -135,7 +146,7 @@ export function ShowroomSidebar({
           )}
         >
           {renderNav ? (
-            <div onClick={mobile ? (event) => { if ((event.target as HTMLElement).closest("a")) onCloseMobile(); } : undefined}>{renderNav(narrow, () => setPeeking(true))}</div>
+            <div onClick={mobile ? (event) => { if ((event.target as HTMLElement).closest("a")) onCloseMobile(); } : undefined}>{renderNav(narrow, () => { if (!peeking) openSoon(() => setPeeking(true)); })}</div>
           ) : (() => {
             const groups = customGroups ?? showroomNavigation(capabilities);
             const current = activeShowroomItem(pathname, search, groups.flatMap((group) => group.items));
@@ -151,7 +162,7 @@ export function ShowroomSidebar({
         </nav>
         </div>
 
-        <div className={cn("shrink-0 pb-2.5 pt-2", narrow ? "px-2" : "px-3")}>
+        <div key={narrow ? "foot-narrow" : "foot-open"} className={cn("sidebar-reveal shrink-0 pb-2.5 pt-2", narrow ? "px-2" : "px-3")}>
           {footerCard !== undefined ? (narrow ? null : footerCard) : (
           <Link
               href={pointsHref}
@@ -193,13 +204,20 @@ export function ShowroomSidebar({
         data-sidebar-mode={mode}
         data-sidebar-open={open ? "true" : "false"}
         className={cn(
-          "sticky top-0 z-drawer hidden shrink-0 overflow-hidden bg-shell transition-[width] duration-base ease-out-expo desktop:block",
+          "sticky top-0 z-drawer hidden shrink-0 transition-[width] duration-[420ms] ease-[cubic-bezier(0.65,0,0.35,1)] desktop:block",
           open ? (rail !== undefined ? "w-[19rem]" : "w-60") : "w-14",
         )}
         style={{ height: "100dvh" }}
       >
-        <ShellAtmosphere />
-        {Body({})}
+        <div
+          className={cn(
+            "absolute inset-y-0 start-0 overflow-hidden bg-shell transition-[width] duration-[420ms] ease-[cubic-bezier(0.65,0,0.35,1)]",
+            open ? (rail !== undefined ? "w-[19rem]" : "w-60") : "w-14",
+          )}
+        >
+          <ShellAtmosphere />
+          {Body({})}
+        </div>
       </div>
 
       <div
@@ -232,94 +250,16 @@ export function ShowroomSidebar({
   );
 }
 
+/** One button: expand or collapse the sidebar. There is no mode menu any more. */
 function SidebarModeControl({ mode, onPick }: { mode: SidebarMode; onPick: (mode: SidebarMode) => void }) {
   const { t } = useI18n();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [menuPosition, setMenuPosition] = useState<{ top: number; insetInlineStart: number } | null>(null);
-  const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
-
-  const clearOpenTimer = useCallback(() => {
-    if (openTimer.current) clearTimeout(openTimer.current);
-    openTimer.current = null;
-  }, []);
-  const clearCloseTimer = useCallback(() => {
-    if (closeTimer.current) clearTimeout(closeTimer.current);
-    closeTimer.current = null;
-  }, []);
-  const scheduleOpen = useCallback(() => {
-    clearCloseTimer();
-    clearOpenTimer();
-    openTimer.current = setTimeout(() => setMenuOpen(true), MENU_HOVER_DELAY_MS);
-  }, [clearCloseTimer, clearOpenTimer]);
-  const scheduleClose = useCallback(() => {
-    clearOpenTimer();
-    clearCloseTimer();
-    closeTimer.current = setTimeout(() => setMenuOpen(false), 140);
-  }, [clearCloseTimer, clearOpenTimer]);
-  const closeNow = useCallback(() => {
-    clearOpenTimer();
-    clearCloseTimer();
-    setMenuOpen(false);
-  }, [clearCloseTimer, clearOpenTimer]);
-
-  useEffect(
-    () => () => {
-      clearOpenTimer();
-      clearCloseTimer();
-    },
-    [clearCloseTimer, clearOpenTimer],
-  );
-
-  useEffect(() => {
-    if (!menuOpen || !trigger.current) return;
-    const place = () => {
-      if (!trigger.current) return;
-      const rect = trigger.current.getBoundingClientRect();
-      const rtl = getComputedStyle(document.documentElement).direction === "rtl";
-      setMenuPosition({ top: rect.bottom + 4, insetInlineStart: rtl ? window.innerWidth - rect.right : rect.left });
-    };
-    place();
-    window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
-  }, [menuOpen]);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const inside = (node: Node | null) =>
-      Boolean(trigger.current?.contains(node)) || Boolean(menu.current?.contains(node));
-    const onPointer = (event: MouseEvent) => {
-      if (!inside(event.target as Node)) closeNow();
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeNow();
-    };
-    document.addEventListener("mousedown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [closeNow, menuOpen]);
-
   const label = `${t("nav.sidebar.control")}: ${t(sidebarModeLabelKey(mode))}`;
 
   return (
     <div className="relative shrink-0">
       <button
-        ref={trigger}
         type="button"
-        onClick={() => {
-          closeNow();
-          onPick(mode === "expanded" ? "collapsed" : "expanded");
-        }}
-        onMouseEnter={scheduleOpen}
-        onMouseLeave={scheduleClose}
-        onFocus={() => setMenuOpen(true)}
-        aria-haspopup="menu"
-        aria-expanded={menuOpen}
+        onClick={() => onPick(mode === "expanded" ? "collapsed" : "expanded")}
         aria-label={label}
         data-testid="showroom-sidebar-control"
         className={cn(
@@ -330,45 +270,6 @@ function SidebarModeControl({ mode, onPick }: { mode: SidebarMode; onPick: (mode
       >
         <PanelIcon size={17} />
       </button>
-
-      {menuOpen && menuPosition
-        ? createPortal(
-            <div
-              ref={menu}
-              role="menu"
-              data-testid="showroom-sidebar-menu"
-              onMouseEnter={clearCloseTimer}
-              onMouseLeave={scheduleClose}
-              className="installer-surface fixed z-popover w-44 overflow-hidden rounded-md border bg-surface py-1 shadow-lg"
-              style={{ top: menuPosition.top, insetInlineStart: menuPosition.insetInlineStart }}
-            >
-              {SIDEBAR_MODES.map((value) => {
-                const selected = value === mode;
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      closeNow();
-                      onPick(value);
-                    }}
-                    aria-current={selected ? "true" : undefined}
-                    data-testid={`showroom-sidebar-mode-${value}`}
-                    className={cn(
-                      "flex w-full items-center gap-2 px-3 py-2 text-label font-medium transition-colors",
-                      selected ? "text-fg" : "text-fg-secondary hover:bg-surface-2 hover:text-fg",
-                    )}
-                  >
-                    <span className="truncate">{t(sidebarModeLabelKey(value))}</span>
-                    {selected ? <CheckIcon size={14} className="ms-auto shrink-0 text-accent" /> : null}
-                  </button>
-                );
-              })}
-            </div>,
-            document.body,
-          )
-        : null}
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { renderWithI18n } from "@/test/render";
 import { InstallerJobOpportunitiesPreview } from "./installer-job-opportunities-preview";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/preview/installer-job-opportunities",
+  usePathname: () => "/preview/installer-job-opportunities", useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock("@/server/actions/auth", () => ({ signOut: vi.fn() }));

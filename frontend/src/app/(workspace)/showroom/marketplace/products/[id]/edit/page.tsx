@@ -6,8 +6,6 @@ import { StorefrontIcon } from "@/components/ui/icons";
 import { requireApprovedSeller } from "@/features/marketplace/seller/seller-gate";
 import { ProductForm } from "@/features/marketplace/seller/product-form";
 import { ReturnabilityToggle } from "@/features/marketplace/returns/returnability-toggle";
-import { ProductLinkField } from "@/features/marketplace/seller/product-link-field";
-import { ProductVideoSection } from "@/features/marketplace/seller/product-video-section";
 import { listMarketplaceGalleryVideos, listMarketplaceVideos } from "@/server/queries/videos";
 import { videoEnabled } from "@/server/video/playback";
 import { loadProductTypeSchemas, loadSellerProduct, loadSellerProductLink, loadSellerProductUnits, loadStoreSetup } from "@/server/queries/marketplace-seller-catalog";
@@ -63,18 +61,18 @@ export default async function EditMarketplaceProductPage({
           {t.form.unitsFailed}
         </p>
       ) : null}
-      {link ? <ProductLinkField code={link.code} /> : null}
       <ProductForm
         key={product.id}
         organizationId={org.organizationId}
         schemas={schemas}
         product={product}
+        linkCode={link?.code}
         units={units}
         storeSetup={storeSetup}
+        video={videos ? { current: videos[0][0] ?? null, gallery: videos[1] } : null}
         notice={sp.created ? t.created : undefined}
         beforeActions={<ReturnabilityToggle key={`returns-${product.id}`} organizationId={org.organizationId} productId={product.id} initial={product.nonReturnable === true} locale={locale} />}
       />
-      {videos ? <ProductVideoSection productId={product.id} current={videos[0][0] ?? null} gallery={videos[1]} /> : null}
     </div>
   );
 }

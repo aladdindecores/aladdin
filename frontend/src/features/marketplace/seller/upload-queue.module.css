@@ -1,0 +1,14 @@
+/* The upload queue takes its text colour from the surface around it, so one set of rules serves the light card and the dark dialog. */
+.panel { border: 1px solid color-mix(in srgb, currentColor 14%, transparent); background: color-mix(in srgb, currentColor 4%, transparent); }
+.row { border: 1px solid color-mix(in srgb, currentColor 10%, transparent); background: color-mix(in srgb, currentColor 5%, transparent); }
+.glyph { background: color-mix(in srgb, var(--muted-terracotta, #b96f52) 16%, transparent); color: var(--muted-terracotta, #b96f52); }
+.accent { color: var(--muted-terracotta, #b96f52); }
+.track { background: color-mix(in srgb, currentColor 16%, transparent); }
+.fill { background: linear-gradient(90deg, var(--muted-terracotta, #b96f52), var(--warm-sand, #d8c7a6)); }
+.ok { color: var(--basalt, #071a2d); }
+:global(.dark) .ok { color: var(--warm-sand, #d8c7a6); }
+.err { color: #b3402a; }
+:global(.dark) .err { color: #f0a58a; }
+.failed { border-color: #b3402a; }
+.dismiss { color: inherit; opacity: 0.7; }
+.dismiss:hover:not(:disabled) { opacity: 1; background: color-mix(in srgb, currentColor 10%, transparent); }

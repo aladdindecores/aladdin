@@ -81,7 +81,6 @@ describe("no page hand-rolls a floating surface any more", () => {
 
   it("the installer menus that used to repeat the recipe now use the shared one (the surface, or the floating component that carries it)", () => {
     for (const rel of [
-      "features/installer/dashboard-preview/installer-sidebar.tsx",
       "features/installer/dashboard-preview/installer-topbar-core.tsx",
       "features/installer/job-opportunities-preview/opportunity-filters.tsx",
       "features/installer/my-work-preview/installer-my-work-view.tsx",
@@ -101,12 +100,6 @@ describe("no page hand-rolls a floating surface any more", () => {
       .filter((file) => /className=[^\n]*\babsolute\b[^\n]*\bz-popover\b|className=[^\n]*\bz-popover\b[^\n]*\babsolute\b/.test(readFileSync(file, "utf8")))
       .map((f) => path.relative(SRC, f));
     expect(offenders).toEqual([]);
-  });
-
-  it("the sidebar's mode menu, which keeps its own hover logic, is still a portal with fixed positioning — never an in-flow absolute box", () => {
-    const text = read("features/installer/dashboard-preview/installer-sidebar.tsx");
-    expect(text).toMatch(/createPortal\(/);
-    expect(text).toMatch(/"fixed z-popover/);
   });
 
   it("uses Floating UI for positioning: flip, shift, size and autoUpdate are configured once, in the shared component", () => {

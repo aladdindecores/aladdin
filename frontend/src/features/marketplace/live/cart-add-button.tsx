@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { useIsOwnShowroom } from "./viewer-context";
 import { liveCartCopy } from "./live-cart-copy";
 import { useLiveCart } from "./live-cart-store";
+import { useCartLimit } from "./use-cart-limit";
 import { liveCopy } from "./live-copy";
 import v2 from "../marketplace-v2.module.css";
 
@@ -93,6 +94,8 @@ function QuickAdd({ slug, sku }: { slug: string; sku: string }) {
   const c = liveCartCopy[locale];
   const cart = useLiveCart();
   const qty = cart.ready ? (cart.lines.find((l) => l.slug === slug && l.sku === sku)?.qty ?? 0) : 0;
+  const available = useCartLimit(slug, sku, qty > 0);
+  const atLimit = available !== null && qty >= available;
   const [open, setOpen] = useState(false);
   const [held, setHeld] = useState(false);
   const [full, setFull] = useState(false);
@@ -129,7 +132,7 @@ function QuickAdd({ slug, sku }: { slug: string; sku: string }) {
           {qty <= 1 ? <TrashIcon size={20} aria-hidden="true" /> : <MinusIcon size={20} aria-hidden="true" />}
         </button>
         <span key={shown} className={v2.stepCount} style={roll} role="status" aria-live="polite">{shown}</span>
-        <button type="button" className={v2.stepBtn} tabIndex={face === "steps" ? 0 : -1} aria-label={c.increaseQty} onClick={() => { setWait(2500); cart.add(slug, sku); }}>
+        <button type="button" className={v2.stepBtn} tabIndex={face === "steps" ? 0 : -1} aria-label={c.increaseQty} disabled={atLimit} onClick={() => { if (atLimit) return; setWait(2500); cart.add(slug, sku); }}>
           <PlusIcon size={20} aria-hidden="true" />
         </button>
       </div>

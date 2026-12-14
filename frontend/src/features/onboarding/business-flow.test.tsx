@@ -104,13 +104,13 @@ describe("BusinessFlow — acceptance gates", () => {
     await waitFor(() => expect(screen.getByText(en.onboarding.business.type.title)).toBeInTheDocument());
   });
 
-  it("marks the legal name as required (no Optional marker) while the description stays optional", () => {
+  it("marks the legal name as required (no Optional marker anywhere)", () => {
     renderWithI18n(<BusinessFlow answers={emptyAnswers} presetOrgType={null} draftId={null} />, "en");
     const labelText = (labelMatcher: string) =>
       (screen.getByLabelText(starts(labelMatcher)) as HTMLInputElement).labels?.[0]?.textContent ?? "";
     expect(labelText(label.legalNameLabel)).not.toMatch(/optional/i);
     expect(labelText(label.displayNameLabel)).not.toMatch(/optional/i);
-    expect(labelText(label.descriptionLabel)).toMatch(/optional/i);
+    expect(labelText(label.descriptionLabel)).not.toMatch(/optional/i);
   });
 
   it("labels the two names distinctly in English and Arabic", () => {
