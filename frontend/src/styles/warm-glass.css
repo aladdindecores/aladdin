@@ -1,0 +1,29 @@
+/* Warm-glass palette: the seller product page look (sand, terracotta, basalt navy, cream paper), now also the field and button look of the workspace.
+ * Canonical values: design/tokens/warm-glass.json. Components consume these variables; never write the hex again. */
+:root {
+  --wg-black: #000;
+  --wg-cream: #f2e9d8;
+  --wg-danger: #b3402a;
+  --wg-ink: #2b2118;
+  --wg-navy: #071a2d;
+  --wg-navy-2: #16385a;
+  --wg-navy-3: #0d2238;
+  --wg-navy-4: #0b1e32;
+  --wg-navy-5: #1b3550;
+  --wg-navy-deep: #06121f;
+  --wg-paper-1: #fffaf1;
+  --wg-paper-2: #f6ecdb;
+  --wg-paper-3: #fff6e8;
+  --wg-paper-4: #f1dcc0;
+  --wg-paper-5: #fffdf8;
+  --wg-paper-6: #fbf3e6;
+  --wg-paper-7: #f3e6d1;
+  --wg-paper-8: #f1e4cf;
+  --wg-paper-9: #ecdcc0;
+  --wg-sand: #d8c7a6;
+  --wg-terracotta: #b96f52;
+  --wg-terracotta-glow: #f0a58a;
+  --wg-terracotta-light: #c98466;
+  --wg-umber: #140e08;
+  --wg-white: #fff;
+}

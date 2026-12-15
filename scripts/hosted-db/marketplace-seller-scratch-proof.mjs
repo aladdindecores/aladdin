@@ -17,6 +17,8 @@ const P = PLANS["prod-marketplace-seller"];
 const here = dirname(fileURLToPath(import.meta.url));
 const fingerprint = readFileSync(join(here, "catalog-fingerprint.sql"), "utf8");
 const fix = readFileSync(join(here, FORWARD_FIX[P.fixes[0]].file), "utf8");
+// The seller product page's own forward-fix runs first (recovery order): it takes the colour and video-position objects away again.
+const fixMedia = readFileSync(join(here, FORWARD_FIX["marketplace-media-colors"].file), "utf8");
 
 const psql = (sql) => {
   const r = spawnSync("docker", ["exec", "-i", C, "psql", "-X", "-qAt", "-U", "supabase_admin", "-d", "postgres", "-v", "ON_ERROR_STOP=1"], { input: sql, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
@@ -47,6 +49,16 @@ try {
 const done = `${P.applied + P.pending.length}|${P.pending.at(-1)}`;
 if (state() !== done) throw new Error(`after migration up the container is at ${state()}, expected ${done}`);
 report("pre -> post: exactly the plan's list", checkExpected(diff(pre, catalog()).touched, P.changed));
+
+{
+  // Recovery order: the seller fix refuses while the colour column is still there, so the media-colors fix runs first.
+  const early = psql(fix);
+  report("the seller forward-fix refuses until the media-colors forward-fix has run", !early.ok && early.err.includes("run the marketplace-media-colors forward-fix first") ? [] : [early.ok ? "it ran" : early.err]);
+}
+{
+  const m = psql(fixMedia);
+  report("the media-colors forward-fix runs on a database with no colour and no video position saved", m.ok ? [] : [m.err]);
+}
 
 // A row without an organization (FK triggers off for this one insert).
 must("set session_replication_role = replica; insert into public.organization_images (organization_id, object_key, content_type, state, created_by, kind) values ('00000000-0000-4000-8000-00000000c0fe', '00000000-0000-4000-8000-00000000c0fe/00000000-0000-4000-8000-00000000c0ff.jpg', 'image/jpeg', 'pending', gen_random_uuid(), 'cover');");
