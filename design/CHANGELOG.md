@@ -9,6 +9,19 @@ Each entry uses: Added · Changed · Fixed · Deprecated · Removed · Migration
 
 ---
 
+## Unreleased — 2026-12-15 — Warm-glass tokens (seller product page)
+
+Added: `design/tokens/warm-glass.json` and `frontend/src/styles/warm-glass.css` — the sand / terracotta / basalt-navy / cream-paper palette of the seller product
+page as `--wg-*` variables (22 colours). Translucent shades are `color-mix()` of these tokens.
+
+Changed: the four seller stylesheets (`product-media`, `gallery-dialog`, `upload-queue`, `pdf-icon`) and the workspace field/button block in `globals.css` consume
+the tokens instead of hex and rgb literals. No rendered colour changes.
+
+Migration notes: pixel sizes in those stylesheets (radii, paddings) are not tokenized yet; they still follow the page design. DESIGN.md frontmatter and
+tailwind.config.ts do not mirror this scoped palette (same precedent as `engineer.json`).
+
+---
+
 ## Unreleased — 2026-10-25 — Engineer RFQ page composition
 
 Changed: owner-reference compact architectural hero, four task benefits,

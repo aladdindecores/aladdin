@@ -166,12 +166,12 @@ test.describe("Pilot UAT round 1 — business owners", () => {
     await expect(page.getByText(/you'll be the owner of this business/i)).toBeVisible();
     await page.getByRole("button", { name: /create business/i }).click();
 
-    await page.waitForURL(/\/b2b(\/|$)/, { waitUntil: "commit" });
+    await page.waitForURL(/\/(b2b|showroom\/home)(\/|$)/, { waitUntil: "commit" });
     await expect(page.getByText("Giza Showroom", { exact: true }).first()).toBeAttached();
 
     // Surface isolation: a business owner cannot open the Admin console.
     await page.goto("/admin");
-    await page.waitForURL(/\/b2b(\/|$)/, { waitUntil: "commit" });
+    await page.waitForURL(/\/(b2b|showroom\/home)(\/|$)/, { waitUntil: "commit" });
     await expect(page.getByText("Pilot overview")).toHaveCount(0);
   });
 
@@ -254,7 +254,7 @@ test.describe("Pilot UAT round 1 — Admin console", () => {
 
     // The pending organization's owner can already use their workspace — BEFORE
     // any Admin decision exists. Activation was never gated on approval.
-    await signIn(page, request, "tarek@example.test", /\/b2b(\/|$)/);
+    await signIn(page, request, "tarek@example.test", /\/(b2b|showroom\/home)(\/|$)/);
     await expect(page.getByText("Egypt Marble Manufacturing", { exact: true }).first()).toBeAttached();
     await page.getByRole("button", { name: /sign out/i }).click();
     await page.waitForURL(/\/auth\/sign-in/, { waitUntil: "commit" });
