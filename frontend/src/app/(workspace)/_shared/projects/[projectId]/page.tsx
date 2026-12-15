@@ -4,6 +4,7 @@ import { getProject, getProjectDisplay } from "@/server/queries/execution";
 import { BackLink, FlashSuccess } from "@/features/sales/page-parts";
 import { getMessages } from "@/lib/i18n/translate";
 import { ProjectDetail } from "@/features/execution/project-detail";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,7 @@ export default async function ProjectDetailPage({
   params: Promise<{ projectId: string }>;
   searchParams: Promise<{ created?: string }>;
 }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;
@@ -33,7 +35,7 @@ export default async function ProjectDetailPage({
 
   return (
     <div className="pb-16 tablet:pb-0">
-      <BackLink href="/b2b/projects">{m.execution.project.title}</BackLink>
+      <BackLink href={`${b2b}/projects`}>{m.execution.project.title}</BackLink>
       {sp.created ? <FlashSuccess messageKey="execution.flash.projectCreated" /> : null}
       <ProjectDetail
         project={project}

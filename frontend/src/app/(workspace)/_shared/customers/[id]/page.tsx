@@ -20,6 +20,7 @@ import { ActivityTimeline } from "@/features/sales/activity-timeline";
 import { ArchiveCustomerButton } from "@/features/sales/customer-actions";
 import { LeadActivityForm } from "@/features/sales/lead-activity-form";
 import { InlineFollowUpForm } from "@/features/sales/follow-up-inline";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export default async function CustomerDetailPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ created?: string; updated?: string; archived?: string }>;
 }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;
@@ -41,7 +43,7 @@ export default async function CustomerDetailPage({
   if (!customer) {
     return (
       <div className="pb-16 tablet:pb-0">
-        <BackLink href="/b2b/customers">{m.customers.title}</BackLink>
+        <BackLink href={`${b2b}/customers`}>{m.customers.title}</BackLink>
         <StatePanel title={m.states.notFoundTitle} body={m.states.notFoundBody} />
       </div>
     );
@@ -66,7 +68,7 @@ export default async function CustomerDetailPage({
   return (
     <div className="flex flex-col gap-lg pb-16 tablet:pb-0">
       <div>
-        <BackLink href="/b2b/customers">{m.customers.title}</BackLink>
+        <BackLink href={`${b2b}/customers`}>{m.customers.title}</BackLink>
         {created ? <FlashSuccess messageKey="customers.created" /> : null}
         {updated ? <FlashSuccess messageKey="customers.updated" /> : null}
         {archived ? <FlashSuccess messageKey="customers.archived" /> : null}
@@ -100,13 +102,13 @@ export default async function CustomerDetailPage({
           {writable && isActive ? (
             <div className="mt-md flex flex-wrap gap-sm">
               <Link
-                href={`/b2b/customers/${customer.id}/edit`}
+                href={`${b2b}/customers/${customer.id}/edit`}
                 className="inline-flex min-h-9 items-center rounded-sm border border-strong px-md py-1.5 text-label font-medium text-fg hover:bg-surface-2"
               >
                 {m.customers.edit}
               </Link>
               <Link
-                href={`/b2b/leads/new?customer=${customer.id}`}
+                href={`${b2b}/leads/new?customer=${customer.id}`}
                 className="inline-flex min-h-9 items-center rounded-sm border border-strong px-md py-1.5 text-label font-medium text-fg hover:bg-surface-2"
               >
                 + {m.leads.new}
@@ -125,7 +127,7 @@ export default async function CustomerDetailPage({
               <ul className="flex flex-col divide-y">
                 {leads.map((l) => (
                   <li key={l.id} className="flex items-center justify-between gap-md py-2">
-                    <Link href={`/b2b/leads/${l.id}`} className="min-w-0 flex-1 truncate text-body-lg text-fg hover:text-accent">
+                    <Link href={`${b2b}/leads/${l.id}`} className="min-w-0 flex-1 truncate text-body-lg text-fg hover:text-accent">
                       {l.title}
                     </Link>
                     <span className="flex shrink-0 items-center gap-1">
@@ -175,7 +177,7 @@ export default async function CustomerDetailPage({
                       <span className="flex shrink-0 items-center gap-sm">
                         <FollowUpStatusBadge status={f.status} />
                         {writable ? (
-                          <Link href={`/b2b/follow-ups/${f.id}/edit`} className="text-label text-accent hover:underline">
+                          <Link href={`${b2b}/follow-ups/${f.id}/edit`} className="text-label text-accent hover:underline">
                             {m.followUps.edit}
                           </Link>
                         ) : null}

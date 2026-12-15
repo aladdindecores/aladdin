@@ -65,6 +65,7 @@ import {
   formatRelativeTime,
 } from "@/lib/ui/format";
 import { supplyVoice } from "@/lib/workspace/supply-side";
+import { moduleBase } from "@/lib/workspace/module-base";
 import {
   DemandIcon,
   FileTextIcon,
@@ -138,6 +139,7 @@ export async function SupplyDashboard({
   /** The incoming-demand board's "Today" header toggle. */
   demandWindow?: string;
 }) {
+  const b2b = await moduleBase();
   const { supabase, org, locale } = ctx;
   const m = getMessages(locale);
   const voice = supplyVoice(org.orgType);
@@ -300,7 +302,7 @@ export async function SupplyDashboard({
       tone: "accent",
       delta: movement(p?.current.demand ?? 0, p?.previous.demand ?? 0),
       foot: m.supply.tile.demandInHint,
-      href: "/b2b/rfqs",
+      href: `${b2b}/rfqs`,
     });
     kpis.push({
       label: m.supply.tile.quotationsOut,
@@ -313,7 +315,7 @@ export async function SupplyDashboard({
       tone: "neutral",
       delta: movement(p?.current.quotations ?? 0, p?.previous.quotations ?? 0),
       foot: m.supply.tile.quotationsOutHint,
-      href: "/b2b/quotations",
+      href: `${b2b}/quotations`,
     });
     kpis.push({
       label: m.supply.tile.ordersWon,
@@ -322,7 +324,7 @@ export async function SupplyDashboard({
       tone: "info",
       delta: movement(p?.current.orders ?? 0, p?.previous.orders ?? 0),
       foot: m.supply.tile.ordersWonHint,
-      href: "/b2b/orders",
+      href: `${b2b}/orders`,
     });
     kpis.push({
       label: m.supply.tile.orderValue,
@@ -340,7 +342,7 @@ export async function SupplyDashboard({
       tone: "info",
       delta: movement(p?.current.orderValue ?? 0, p?.previous.orderValue ?? 0),
       foot: m.supply.tile.orderValueHint,
-      href: "/b2b/reports",
+      href: `${b2b}/reports`,
     });
     kpis.push({
       label: m.supply.tile.awaitingResponse,
@@ -348,7 +350,7 @@ export async function SupplyDashboard({
       Icon: AlertIcon,
       tone: supply.awaitingResponse > 0 ? "danger" : "neutral",
       foot: m.supply.tile.awaitingResponseHint,
-      href: "/b2b/rfqs",
+      href: `${b2b}/rfqs`,
     });
   } else if (managesCatalog) {
     // A catalogue-only seat (no pricing rights) still needs an instrument panel;
@@ -420,7 +422,7 @@ export async function SupplyDashboard({
         tone: "danger",
         dateLabel: at.date.required,
         date: r.required_date,
-        href: `/b2b/rfqs/${r.id}`,
+        href: `${b2b}/rfqs/${r.id}`,
         cta: at.cta.price,
       }),
     ),
@@ -436,7 +438,7 @@ export async function SupplyDashboard({
         date: q.validity_date,
         amount: money(q.total),
         amountLabel: at.amount,
-        href: `/b2b/quotations/${q.id}`,
+        href: `${b2b}/quotations/${q.id}`,
         cta: at.cta.chase,
       }),
     ),
@@ -452,7 +454,7 @@ export async function SupplyDashboard({
         date: q.decided_at,
         amount: money(q.total),
         amountLabel: at.amount,
-        href: `/b2b/quotations/${q.id}`,
+        href: `${b2b}/quotations/${q.id}`,
         cta: at.cta.order,
       }),
     ),
@@ -471,7 +473,7 @@ export async function SupplyDashboard({
         date: o.confirmed_at,
         amount: money(o.total),
         amountLabel: at.amount,
-        href: `/b2b/orders/${o.id}`,
+        href: `${b2b}/orders/${o.id}`,
         cta: at.cta.fulfil,
       }),
     ),
@@ -534,7 +536,7 @@ export async function SupplyDashboard({
           label: m.supply.flow.incoming,
           value: supply.demand.submitted ?? 0,
           tone: "danger",
-          href: "/b2b/rfqs",
+          href: `${b2b}/rfqs`,
         },
         {
           key: "quoted",
@@ -546,21 +548,21 @@ export async function SupplyDashboard({
              its neighbour three inches away calls it something else is how a
              reader learns that colour means nothing here. */
           tone: "warning",
-          href: "/b2b/quotations",
+          href: `${b2b}/quotations`,
         },
         {
           key: "accepted",
           label: m.supply.flow.accepted,
           value: supply.quotations.accepted ?? 0,
           tone: "success",
-          href: "/b2b/quotations",
+          href: `${b2b}/quotations`,
         },
         {
           key: "ordered",
           label: m.supply.flow.ordered,
           value: supply.orders.confirmed ?? 0,
           tone: "info",
-          href: "/b2b/orders",
+          href: `${b2b}/orders`,
         },
         {
           key: "running",
@@ -569,7 +571,7 @@ export async function SupplyDashboard({
           /* Blue, matching `orderTone` above. The flow panel and the attention
              queue count the same orders and must not colour them differently. */
           tone: "info",
-          href: "/b2b/orders",
+          href: `${b2b}/orders`,
         },
       ]
     : [];
@@ -702,7 +704,7 @@ export async function SupplyDashboard({
        this column and largely a restatement of the product name one line above. */
     meta: formatRelativeTime(line.createdAt, locale),
     imageRef: line.imageRef,
-    href: `/b2b/rfqs/${line.rfqId}`,
+    href: `${b2b}/rfqs/${line.rfqId}`,
     open: true,
   }));
 
@@ -792,7 +794,7 @@ export async function SupplyDashboard({
                 {m.commerce.products.new}
               </PrimaryAction>
             ) : null}
-            <SecondaryAction href="/b2b/reports">
+            <SecondaryAction href={`${b2b}/reports`}>
               <BarChartIcon size={16} />
               {m.home.openReports}
             </SecondaryAction>
@@ -842,7 +844,7 @@ export async function SupplyDashboard({
           </span>
           <PeriodSelect
             value={period}
-            basePath="/b2b"
+            basePath={b2b}
             label={m.supply.period.scope}
             options={PERIOD_ORDER.map((k) => ({ value: k, label: m.supply.period[k] }))}
           />
@@ -878,7 +880,7 @@ export async function SupplyDashboard({
                 <>
                   <StageSelect
                     value={stage}
-                    basePath="/b2b"
+                    basePath={b2b}
                     label={at.stage.all}
                     allLabel={at.typeFilter}
                     options={stageCounts.map((s) => ({ key: s.key, label: s.label }))}
@@ -888,17 +890,17 @@ export async function SupplyDashboard({
                     Icon={CalendarIcon}
                     label={sortDue ? at.dueDateSorted : at.dueDateLabel}
                     active={sortDue}
-                    href={toggleHref("/b2b", carry, "sort", sortDue, "due")}
+                    href={toggleHref(b2b, carry, "sort", sortDue, "due")}
                   />
                   <BoardMenu
                     label={m.supply.section.attention}
                     refreshLabel={m.common.refresh}
                     viewAllLabel={at.viewAll}
-                    viewAllHref={stageHref(stage)}
+                    viewAllHref={stageHref(b2b, stage)}
                   />
                 </>
               }
-              footer={<BoardOut href={stageHref(stage)} label={m.supply.attention.viewAll} />}
+              footer={<BoardOut href={stageHref(b2b, stage)} label={m.supply.attention.viewAll} />}
             >
               {/* The filter sits inside the board, directly under its header. It
                   is a control over the list, and a control that appears after
@@ -910,7 +912,7 @@ export async function SupplyDashboard({
                 <AttentionFilter
                   stages={stageCounts}
                   active={stage}
-                  basePath="/b2b"
+                  basePath={b2b}
                   locale={locale}
                   allLabel={at.stage.all}
                   query={carry}
@@ -947,17 +949,17 @@ export async function SupplyDashboard({
                     Icon={CalendarIcon}
                     label={m.supply.demand.today}
                     active={demandToday}
-                    href={toggleHref("/b2b", carry, "demandWindow", demandToday, "today")}
+                    href={toggleHref(b2b, carry, "demandWindow", demandToday, "today")}
                   />
                   <BoardMenu
                     label={m.supply.demand.title}
                     refreshLabel={m.common.refresh}
                     viewAllLabel={m.supply.demand.viewAll}
-                    viewAllHref="/b2b/rfqs"
+                    viewAllHref={`${b2b}/rfqs`}
                   />
                 </>
               }
-              footer={<BoardOut href="/b2b/rfqs" label={m.supply.demand.viewAll} />}
+              footer={<BoardOut href={`${b2b}/rfqs`} label={m.supply.demand.viewAll} />}
             >
               <IncomingRail
                 rows={incomingRows}
@@ -979,7 +981,7 @@ export async function SupplyDashboard({
             <Board
               title={m.supply.market.title}
               Icon={BarChartIcon}
-              footer={<BoardOut href="/b2b/reports" label={m.supply.market.viewAll} />}
+              footer={<BoardOut href={`${b2b}/reports`} label={m.supply.market.viewAll} />}
             >
               <MovingBoard
                 rows={movingRows}
@@ -1013,7 +1015,7 @@ export async function SupplyDashboard({
             <Board
               title={m.supply.pipeline.title}
               Icon={ActivityIcon}
-              footer={<BoardOut href="/b2b/orders" label={m.supply.pipeline.viewAll} />}
+              footer={<BoardOut href={`${b2b}/orders`} label={m.supply.pipeline.viewAll} />}
             >
               <PipelineTrack stages={pipelineStages} />
               <div className="border-t border-workspace-line px-4 pt-3 tablet:px-5">
@@ -1120,10 +1122,10 @@ function resolveStage(raw: string | undefined): AttentionKind | null {
  * no single one of them is "more", so it falls back to the requests module —
  * the first stage, and the one a seller is most often behind on.
  */
-function stageHref(stage: AttentionKind | null): string {
-  if (stage === "chase" || stage === "order") return "/b2b/quotations";
-  if (stage === "fulfil") return "/b2b/orders";
-  return "/b2b/rfqs";
+function stageHref(base: string, stage: AttentionKind | null): string {
+  if (stage === "chase" || stage === "order") return `${base}/quotations`;
+  if (stage === "fulfil") return `${base}/orders`;
+  return `${base}/rfqs`;
 }
 
 function sumOf(rec: Record<string, number>) {

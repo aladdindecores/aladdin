@@ -12,11 +12,14 @@ function dateDaysAgo(today: string, days: number): string {
 }
 
 export function ActivityFilterBar({
+  base,
   filters,
   before,
   locale,
   now,
 }: {
+  /** The caller's module root: "/showroom", "/supplier", ... */
+  base: string;
   filters: ActivityFilters;
   before?: string;
   locale: Locale;
@@ -36,7 +39,7 @@ export function ActivityFilterBar({
       <div className="flex flex-wrap items-center justify-between gap-sm">
         <h2 className="text-title font-semibold text-fg">{m.title}</h2>
         {filters.family || filters.from || filters.to ? (
-          <ButtonLink href="/b2b/activity" variant="ghost" size="sm">
+          <ButtonLink href={`${base}/activity`} variant="ghost" size="sm">
             {m.clear}
           </ButtonLink>
         ) : null}
@@ -46,7 +49,7 @@ export function ActivityFilterBar({
         <p className="text-label font-medium text-fg-secondary">{m.family}</p>
         <div className="flex flex-wrap gap-xs">
           <ButtonLink
-            href={activityFilterHref(current, { family: undefined })}
+            href={activityFilterHref(base, current, { family: undefined })}
             variant={!filters.family ? "accent" : "outline"}
             size="sm"
           >
@@ -55,7 +58,7 @@ export function ActivityFilterBar({
           {ACTIVITY_EVENT_FAMILIES.map((family) => (
             <ButtonLink
               key={family}
-              href={activityFilterHref(current, { family })}
+              href={activityFilterHref(base, current, { family })}
               variant={filters.family === family ? "accent" : "outline"}
               size="sm"
             >
@@ -69,7 +72,7 @@ export function ActivityFilterBar({
         <p className="text-label font-medium text-fg-secondary">{m.dateRange}</p>
         <div className="flex flex-wrap gap-xs">
           <ButtonLink
-            href={activityFilterHref(current, { from: undefined, to: undefined })}
+            href={activityFilterHref(base, current, { from: undefined, to: undefined })}
             variant={!filters.from && !filters.to ? "accent" : "outline"}
             size="sm"
           >
@@ -78,7 +81,7 @@ export function ActivityFilterBar({
           {ranges.map((range) => (
             <ButtonLink
               key={range.from}
-              href={activityFilterHref(current, { from: range.from, to: range.to })}
+              href={activityFilterHref(base, current, { from: range.from, to: range.to })}
               variant={
                 filters.from === range.from && filters.to === range.to ? "accent" : "outline"
               }

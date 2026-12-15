@@ -9,6 +9,7 @@ import {
 import { BackLink, FlashSuccess } from "@/features/sales/page-parts";
 import { getMessages } from "@/lib/i18n/translate";
 import { OrderDetail } from "@/features/execution/order-detail";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ export default async function OrderDetailPage({
   params: Promise<{ orderId: string }>;
   searchParams: Promise<{ created?: string }>;
 }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;
@@ -41,7 +43,7 @@ export default async function OrderDetailPage({
 
   return (
     <div className="pb-16 tablet:pb-0">
-      <BackLink href="/b2b/orders">{m.execution.order.title}</BackLink>
+      <BackLink href={`${b2b}/orders`}>{m.execution.order.title}</BackLink>
       {sp.created ? <FlashSuccess messageKey="execution.flash.orderCreated" /> : null}
       <OrderDetail
         order={order}

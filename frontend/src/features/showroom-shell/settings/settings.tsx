@@ -32,6 +32,7 @@ import { setOrganizationActivitiesAction } from "@/server/actions/activities";
 import { BadgeCheckIcon, BuildingIcon, LayersIcon, MapPinIcon, PhoneIcon, SettingsIcon, ShieldIcon, TagIcon, UsersIcon, UserIcon, HelpIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/ui/cn";
 import { SHOWROOM_ROOT } from "@/features/showroom-shell/navigation";
+import { moduleBase } from "@/lib/workspace/module-base";
 import type { requireShowroomContext } from "../context";
 
 type Ctx = Awaited<ReturnType<typeof requireShowroomContext>>;
@@ -61,6 +62,7 @@ const buttonLink = "inline-flex min-h-9 w-fit items-center gap-2 rounded-sm bord
  */
 export async function ShowroomSettings({ ctx, locale, section: rawSection }: { ctx: Ctx; locale: Locale; section?: string }) {
   const { org } = ctx;
+  const base = await moduleBase();
   const m = getMessages(locale);
   const t = createTranslator(locale);
   const caps = org.capabilities;
@@ -109,7 +111,7 @@ export async function ShowroomSettings({ ctx, locale, section: rawSection }: { c
           {section === "business" ? <BusinessSection ctx={ctx} locale={locale} canManageOrg={canManageOrg} /> : null}
           {section === "activities" ? <ActivitiesSection ctx={ctx} locale={locale} /> : null}
           {section === "branches" ? <BranchesSection ctx={ctx} locale={locale} canManageBranches={canManageBranches} /> : null}
-          {section === "access" ? <AccessSection ctx={ctx} locale={locale} canManagePeople={canManagePeople} /> : null}
+          {section === "access" ? <AccessSection base={base} ctx={ctx} locale={locale} canManagePeople={canManagePeople} /> : null}
           {section === "account" ? <AccountSection locale={locale} /> : null}
           {section === "appearance" ? <AppearanceSection locale={locale} /> : null}
           {section === "support" ? (
@@ -294,7 +296,7 @@ async function BranchesSection({ ctx, locale, canManageBranches }: { ctx: Ctx; l
   );
 }
 
-function AccessSection({ ctx, locale, canManagePeople }: { ctx: Ctx; locale: Locale; canManagePeople: boolean }) {
+function AccessSection({ ctx, locale, canManagePeople, base }: { ctx: Ctx; locale: Locale; canManagePeople: boolean; base: string }) {
   const m = getMessages(locale);
   const t = createTranslator(locale);
   const reachable = allowedNavKeys(ctx.org.capabilities).filter((k) => k !== "home" && k !== "settings");
@@ -309,7 +311,7 @@ function AccessSection({ ctx, locale, canManagePeople }: { ctx: Ctx; locale: Loc
             {reachable.length === 0 ? <li className="text-body text-fg-muted">{m.settings.noCapabilities}</li> : reachable.map((k) => <li key={k}><Badge tone="neutral">{m.nav[k]}</Badge></li>)}
           </ul>
         </div>
-        {canManagePeople ? <Link href="/b2b/organization" className={buttonLink}><UsersIcon size={16} />{t("showroomSettings.manageTeam")}</Link> : null}
+        {canManagePeople ? <Link href={`${base}/organization`} className={buttonLink}><UsersIcon size={16} />{t("showroomSettings.manageTeam")}</Link> : null}
         <p className="border-t pt-sm text-label text-fg-muted">{m.settings.accessNote}</p>
         <p className="text-label text-fg-muted" data-testid="members-privacy-note">{t("showroomSettings.privacy.membersBody")}</p>
       </div>

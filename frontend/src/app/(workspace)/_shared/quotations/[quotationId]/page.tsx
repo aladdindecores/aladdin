@@ -9,6 +9,7 @@ import {
 import { getOrderForQuotation } from "@/server/queries/execution";
 import { BackLink, FlashSuccess } from "@/features/sales/page-parts";
 import { QuotationDetail } from "@/features/commerce/quotation-detail";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ export default async function QuotationDetailPage({
   params: Promise<{ quotationId: string }>;
   searchParams: Promise<{ created?: string }>;
 }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;
@@ -47,7 +49,7 @@ export default async function QuotationDetailPage({
 
   return (
     <div className="pb-16 tablet:pb-0">
-      <BackLink href="/b2b/quotations">{m.commerce.quotation.title}</BackLink>
+      <BackLink href={`${b2b}/quotations`}>{m.commerce.quotation.title}</BackLink>
       {sp.created ? <FlashSuccess messageKey="commerce.flash.quotationCreated" /> : null}
       <QuotationDetail
         quotation={quotation}

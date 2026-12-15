@@ -6,6 +6,7 @@ import { StatePanel } from "@/components/ui/primitives";
 import { UsersIcon } from "@/components/ui/icons";
 import { CustomersTable } from "@/features/sales/customers-table";
 import { CustomerFilters } from "@/features/sales/customer-filters";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,7 @@ export default async function CustomersPage({
 }: {
   searchParams: Promise<{ q?: string; status?: string; branch?: string }>;
 }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;
@@ -47,7 +49,7 @@ export default async function CustomersPage({
         title={m.customers.title}
         subtitle={m.customers.subtitle}
         count={customers.length}
-        action={canWrite ? { href: "/b2b/customers/new", label: m.customers.new } : undefined}
+        action={canWrite ? { href: `${b2b}/customers/new`, label: m.customers.new } : undefined}
       />
 
       <CustomerFilters

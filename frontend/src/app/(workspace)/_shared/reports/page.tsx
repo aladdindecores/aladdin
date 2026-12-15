@@ -21,6 +21,7 @@ import { orderCountLabel } from "@/features/directory/directory-tables";
 import { TrendLine, DonutSplit, RankedBars, Funnel } from "@/components/ui/charts";
 import { formatMoney, PRODUCT_CATEGORIES } from "@/features/commerce/constants";
 import { formatMonth, formatCompactMoney, formatPercent } from "@/lib/ui/format";
+import { moduleBase } from "@/lib/workspace/module-base";
 import {
   ShoppingBagIcon,
   InboxIcon,
@@ -86,6 +87,7 @@ export default async function ReportsPage({
 }: {
   searchParams: Promise<{ period?: string; branch?: string; category?: string }>;
 }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;
@@ -148,7 +150,7 @@ export default async function ReportsPage({
       <PageHeader locale={locale} Icon={BarChartIcon} title={m.reports.title} subtitle={m.reports.subtitle} />
 
       <FilterBar
-        basePath="/b2b/reports"
+        basePath={`${b2b}/reports`}
         clearLabel={m.reports.filters.clear}
         selects={[
           {
@@ -188,7 +190,7 @@ export default async function ReportsPage({
       {/* The supply-side analytics lead for a seller, and are absent entirely for
           a buyer — not rendered empty, not rendered with zeros. */}
       {supply ? (
-        <SupplyReport supply={supply} voice={supplyVoice(org.orgType)} m={m} locale={locale} />
+        <SupplyReport base={b2b} supply={supply} voice={supplyVoice(org.orgType)} m={m} locale={locale} />
       ) : null}
 
       {/* For a seller the tiles below are the PURCHASING figures, not the page
@@ -208,11 +210,11 @@ export default async function ReportsPage({
             tone: "accent",
             hint: m.reports.stat.spendHint,
           },
-          { label: m.reports.stat.requests, value: totalRequests, Icon: ShoppingBagIcon, href: "/b2b/rfqs" },
-          { label: m.reports.stat.offers, value: totalOffers, Icon: InboxIcon, tone: "info", href: "/b2b/quotations" },
-          { label: m.reports.stat.orders, value: totalOrders, Icon: ClipboardIcon, tone: "success", href: "/b2b/orders" },
-          { label: m.reports.stat.projects, value: totalProjects, Icon: LayersIcon, href: "/b2b/projects" },
-          { label: m.reports.stat.saved, value: sum(saved), Icon: BookmarkIcon, href: "/b2b/saved" },
+          { label: m.reports.stat.requests, value: totalRequests, Icon: ShoppingBagIcon, href: `${b2b}/rfqs` },
+          { label: m.reports.stat.offers, value: totalOffers, Icon: InboxIcon, tone: "info", href: `${b2b}/quotations` },
+          { label: m.reports.stat.orders, value: totalOrders, Icon: ClipboardIcon, tone: "success", href: `${b2b}/orders` },
+          { label: m.reports.stat.projects, value: totalProjects, Icon: LayersIcon, href: `${b2b}/projects` },
+          { label: m.reports.stat.saved, value: sum(saved), Icon: BookmarkIcon, href: `${b2b}/saved` },
         ]}
         /* HISTORY, because this cell has moved twice.
            Six tiles across a laptop width once squeezed the committed-spend

@@ -12,6 +12,7 @@ import { formatDate, formatMoney } from "@/lib/ui/format";
 import { BriefcaseIcon, UsersIcon, CheckIcon, FileTextIcon } from "@/components/ui/icons";
 import type { JobListRow } from "@/server/queries/jobs";
 import { placeLabel } from "@/lib/installer/opportunity-location";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,7 @@ export default async function JobsPage({
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;
@@ -75,7 +77,7 @@ export default async function JobsPage({
       cell: (j) => (
         <RecordCell
           title={j.title}
-          href={`/b2b/jobs/${j.id}`}
+          href={`${b2b}/jobs/${j.id}`}
           meta={j.tradeKey ? tradeLabel(t, j.tradeKey) : undefined}
         />
       ),
@@ -120,7 +122,7 @@ export default async function JobsPage({
         count={all.length}
         toolbar={
           canPost ? (
-            <ButtonLink href="/b2b/jobs/new" variant="accent" size="sm">
+            <ButtonLink href={`${b2b}/jobs/new`} variant="accent" size="sm">
               {m.jobs.new}
             </ButtonLink>
           ) : undefined
@@ -145,7 +147,7 @@ export default async function JobsPage({
       <WorkPane>
         <TabLinks
           locale={locale}
-          basePath="/b2b/jobs"
+          basePath={`${b2b}/jobs`}
           param="status"
           current={filter ?? ""}
           label={m.jobs.filter.label}

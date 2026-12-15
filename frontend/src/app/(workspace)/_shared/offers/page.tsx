@@ -6,6 +6,7 @@ import { listOfferCategoryOptions, listOffersPage, signOfferImages } from "@/ser
 import { PageHeader } from "@/components/ui/workspace-layout";
 import { TagIcon } from "@/components/ui/icons";
 import { OffersFeedView } from "@/features/offers/offers-feed-view";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,7 @@ export const dynamic = "force-dynamic";
  * database decides which offers this business type may see; the feed itself is features/offers.
  */
 export default async function B2BOffersPage() {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;
@@ -32,7 +34,7 @@ export default async function B2BOffersPage() {
         orgId={org.organizationId}
         locale={locale}
         initialView={resolveCatalogView(store.get(CATALOG_VIEW_COOKIE)?.value)}
-        detailBase="/b2b/offers"
+        detailBase={`${b2b}/offers`}
       />
     </div>
   );

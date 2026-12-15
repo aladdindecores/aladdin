@@ -7,6 +7,7 @@ import { SearchIcon, BadgeCheckIcon } from "@/components/ui/icons";
 import { SaveProductButton } from "@/features/commerce/save-product-button";
 import { ProductMedia } from "@/features/commerce/product-media";
 import type { CatalogRow } from "@/server/queries/commerce";
+import { useNavBase } from "@/components/layout/workspace-nav";
 
 /**
  * Responsive product-card grid for the professional B2B catalog.
@@ -32,6 +33,7 @@ export function CatalogGrid({
   /** Product ids already on this organization's shortlist. */
   savedIds: string[];
 }) {
+  const b2b = useNavBase();
   const { t } = useI18n();
   const saved = new Set(savedIds);
 
@@ -64,7 +66,7 @@ export function CatalogGrid({
               ) : null}
             </div>
 
-            <Link href={`/b2b/catalog/${p.id}`} className="flex min-w-0 flex-1 flex-col">
+            <Link href={`${b2b}/catalog/${p.id}`} className="flex min-w-0 flex-1 flex-col">
               <div className="min-w-0 flex-1">
                 <h3 className="line-clamp-2 font-medium text-fg group-hover:text-accent">{p.name}</h3>
                 {p.brand ? <p className="mt-0.5 text-label text-fg-muted">{p.brand}</p> : null}

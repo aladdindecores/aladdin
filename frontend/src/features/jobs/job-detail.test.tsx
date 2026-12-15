@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithI18n } from "@/test/render";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => "/b2b/jobs/j1" }));
 vi.mock("@/server/actions/job-forms", () => ({
   publishJobAction: async () => ({ ok: true }),
   closeJobAction: async () => ({ ok: true }),

@@ -11,6 +11,7 @@ import { WorkPane, Panel, PanelRow } from "@/components/ui/workspace-layout";
 import { DonutSplit } from "@/components/ui/charts";
 import { QuotationTable } from "@/features/commerce/commerce-lists";
 import { InboxIcon, ClockIcon, CheckIcon, XIcon, MoneyIcon, FileTextIcon } from "@/components/ui/icons";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +45,7 @@ export default async function QuotationsPage({
 }: {
   searchParams: Promise<{ view?: string }>;
 }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;
@@ -84,7 +86,7 @@ export default async function QuotationsPage({
         count={rows.length}
         toolbar={
           <Link
-            href="/b2b/reports"
+            href={`${b2b}/reports`}
             className="text-label font-medium text-accent hover:underline"
           >
             {m.home.openReports} →
@@ -180,7 +182,7 @@ export default async function QuotationsPage({
         {canQuote ? (
           <TabLinks
             locale={locale}
-            basePath="/b2b/quotations"
+            basePath={`${b2b}/quotations`}
             param="view"
             current={view === defaultView ? "" : otherView}
             label={m.commerce.quotation.title}
@@ -192,6 +194,7 @@ export default async function QuotationsPage({
         ) : null}
 
         <QuotationTable
+          base={b2b}
           quotations={rows}
           perspective={onSent ? "supplier" : "requester"}
           locale={locale}

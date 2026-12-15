@@ -11,6 +11,7 @@ import { parseShowroomCatalogParams } from "@/features/showroom-shell/catalog/ca
 import { loadUnifiedCatalogBatch } from "@/features/showroom-shell/catalog/unified-catalog-data";
 import { UnifiedCatalogResults } from "@/features/showroom-shell/catalog/unified-catalog-results";
 import { loadB2bSavedBatchAction } from "@/server/actions/b2b-unified-feed";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,7 @@ export const dynamic = "force-dynamic";
  * purchasing in a business is a team activity. A saved product that stops being visible to B2B drops out of the list.
  */
 export default async function SavedProductsPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;
@@ -37,7 +39,7 @@ export default async function SavedProductsPage({ searchParams }: { searchParams
           icon={<BookmarkIcon size={22} />}
           title={m.saved.emptyTitle}
           body={m.saved.emptyBody}
-          action={<Link href="/b2b/catalog" className="text-label font-medium text-accent hover:underline">{m.saved.browse}</Link>}
+          action={<Link href={`${b2b}/catalog`} className="text-label font-medium text-accent hover:underline">{m.saved.browse}</Link>}
         />
       ) : (
         <UnifiedCatalogResults
@@ -50,7 +52,7 @@ export default async function SavedProductsPage({ searchParams }: { searchParams
           savedIds={batch.savedIds}
           initialView={view}
           imageUrls={batch.imageUrls}
-          detailBase="/b2b/catalog"
+          detailBase={`${b2b}/catalog`}
           loadMore={loadB2bSavedBatchAction}
         />
       )}

@@ -12,6 +12,7 @@ import { parseShowroomCatalogParams } from "@/features/showroom-shell/catalog/ca
 import { loadUnifiedCatalogBatch } from "@/features/showroom-shell/catalog/unified-catalog-data";
 import { UnifiedCatalogResults } from "@/features/showroom-shell/catalog/unified-catalog-results";
 import { loadB2bCatalogBatchAction } from "@/server/actions/b2b-unified-feed";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,7 @@ export default async function CatalogPage({
 }: {
   searchParams: Promise<{ q?: string; category?: string; supplier?: string }>;
 }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;
@@ -44,7 +46,7 @@ export default async function CatalogPage({
     <div className="pb-16 tablet:pb-0">
       <PageHeader locale={locale} Icon={SearchIcon} title={m.commerce.catalog.title} subtitle={supplierName ?? m.commerce.catalog.subtitle} count={batch.total} />
       <FilterBar
-        basePath="/b2b/catalog"
+        basePath={`${b2b}/catalog`}
         search={{ name: "q", value: params.q ?? "", placeholder: m.commerce.catalog.searchPlaceholder }}
         selects={[
           {
@@ -68,7 +70,7 @@ export default async function CatalogPage({
           savedIds={batch.savedIds}
           initialView={view}
           imageUrls={batch.imageUrls}
-          detailBase="/b2b/catalog"
+          detailBase={`${b2b}/catalog`}
           loadMore={loadB2bCatalogBatchAction}
         />
       )}

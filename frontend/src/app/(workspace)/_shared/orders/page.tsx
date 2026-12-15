@@ -10,6 +10,7 @@ import { OrderTable } from "@/features/execution/execution-lists";
 import { ClipboardIcon, ActivityIcon, CheckIcon, MoneyIcon } from "@/components/ui/icons";
 import { commerceStance } from "@/lib/workspace/supply-side";
 import { formatPercent, formatCompactMoney, formatNumber } from "@/lib/ui/format";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,7 @@ export default async function OrdersPage({
 }: {
   searchParams: Promise<{ view?: string }>;
 }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;
@@ -73,7 +75,7 @@ export default async function OrdersPage({
         subtitle={leadsWithReceived ? m.supply.orders.subtitle : m.execution.order.subtitle}
         count={rows.length}
         toolbar={
-          <Link href="/b2b/projects" className="text-label font-medium text-accent hover:underline">
+          <Link href={`${b2b}/projects`} className="text-label font-medium text-accent hover:underline">
             {m.nav.projects} →
           </Link>
         }
@@ -118,7 +120,7 @@ export default async function OrdersPage({
         {showSellSide ? (
           <TabLinks
             locale={locale}
-            basePath="/b2b/orders"
+            basePath={`${b2b}/orders`}
             param="view"
             current={view === defaultView ? "" : otherView}
             label={m.execution.order.title}
@@ -130,6 +132,7 @@ export default async function OrdersPage({
         ) : null}
 
         <OrderTable
+          base={b2b}
           orders={rows}
           perspective={view === "placed" ? "requester" : "supplier"}
           locale={locale}

@@ -10,6 +10,7 @@ import {
 } from "@/server/queries/commerce";
 import { BackLink, FlashSuccess } from "@/features/sales/page-parts";
 import { RfqDetail } from "@/features/commerce/rfq-detail";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,7 @@ export default async function RfqDetailPage({
   params: Promise<{ rfqId: string }>;
   searchParams: Promise<{ created?: string }>;
 }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;
@@ -55,7 +57,7 @@ export default async function RfqDetailPage({
 
   return (
     <div className="pb-16 tablet:pb-0">
-      <BackLink href="/b2b/rfqs">{m.commerce.rfq.title}</BackLink>
+      <BackLink href={`${b2b}/rfqs`}>{m.commerce.rfq.title}</BackLink>
       {/* `?created=1` stays in the URL after sending, so the draft instructions also need the draft status. */}
       {sp.created && rfq.status === "draft" ? <FlashSuccess messageKey="commerce.flash.rfqCreated" /> : null}
       <RfqDetail

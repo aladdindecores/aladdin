@@ -6,6 +6,7 @@ import { getOfferDetail, listRelatedOffers, signOfferImages } from "@/server/que
 import { StatePanel } from "@/components/ui/primitives";
 import { TagIcon } from "@/components/ui/icons";
 import { OfferDetailView } from "@/features/offers/offer-detail-view";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** One offer for a business workspace: offer_detail returns it only while this business type may see it. */
 export default async function B2BOfferDetailPage({ params }: { params: Promise<{ offerId: string }> }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;
@@ -27,7 +29,7 @@ export default async function B2BOfferDetailPage({ params }: { params: Promise<{
         icon={<TagIcon size={22} />}
         title={t("showroomOffers.detail.notAvailableTitle")}
         body={t("showroomOffers.detail.notAvailableBody")}
-        action={<Link href="/b2b/offers" className="text-label font-medium text-accent hover:underline">{t("showroomOffers.detail.back")}</Link>}
+        action={<Link href={`${b2b}/offers`} className="text-label font-medium text-accent hover:underline">{t("showroomOffers.detail.back")}</Link>}
       />
     );
   }
@@ -43,10 +45,10 @@ export default async function B2BOfferDetailPage({ params }: { params: Promise<{
       t={t}
       canRfq={canRfq}
       orgId={org.organizationId}
-      rfqHref={`/b2b/rfqs/new?product=${offer.items[0]!.productId}`}
-      backHref="/b2b/offers"
-      feedHref="/b2b/offers"
-      detailBase="/b2b/offers"
+      rfqHref={`${b2b}/rfqs/new?product=${offer.items[0]!.productId}`}
+      backHref={`${b2b}/offers`}
+      feedHref={`${b2b}/offers`}
+      detailBase={`${b2b}/offers`}
     />
   );
 }

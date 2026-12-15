@@ -7,6 +7,7 @@ import { StatePanel } from "@/components/ui/primitives";
 import { BackLink, FlashSuccess } from "@/features/sales/page-parts";
 import { ApplicantsList } from "@/features/jobs/applicants-list";
 import { UsersIcon } from "@/components/ui/icons";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export default async function JobApplicantsPage({
   params: Promise<{ jobId: string }>;
   searchParams: Promise<{ rejected?: string }>;
 }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;
@@ -48,7 +50,7 @@ export default async function JobApplicantsPage({
   if (job.status === "draft") {
     return (
       <div className="pb-16 tablet:pb-0">
-        <BackLink href={`/b2b/jobs/${job.id}`}>{job.title}</BackLink>
+        <BackLink href={`${b2b}/jobs/${job.id}`}>{job.title}</BackLink>
         <PageHeader locale={locale} Icon={UsersIcon} title={m.jobs.applicants.title} />
         <StatePanel
           title={m.jobs.applicants.notPublishedTitle}
@@ -62,7 +64,7 @@ export default async function JobApplicantsPage({
 
   return (
     <div className="pb-16 tablet:pb-0">
-      <BackLink href={`/b2b/jobs/${job.id}`}>{job.title}</BackLink>
+      <BackLink href={`${b2b}/jobs/${job.id}`}>{job.title}</BackLink>
       {sp.rejected ? <FlashSuccess messageKey="jobs.flash.rejected" /> : null}
       <PageHeader
         locale={locale}

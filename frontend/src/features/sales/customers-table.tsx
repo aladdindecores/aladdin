@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useI18n } from "@/lib/i18n/context";
 import { CustomerStatusBadge } from "@/features/sales/badges";
 import type { CustomerRow } from "@/server/queries/sales";
+import { useNavBase } from "@/components/layout/workspace-nav";
 
 /**
  * Responsive customers list: a semantic table on tablet+, stacked cards on
@@ -18,6 +19,7 @@ export function CustomersTable({
   branchNames: Record<string, string>;
   memberNames: Record<string, string>;
 }) {
+  const b2b = useNavBase();
   const { t } = useI18n();
 
   return (
@@ -27,7 +29,7 @@ export function CustomersTable({
         {customers.map((c) => (
           <li key={c.id}>
             <Link
-              href={`/b2b/customers/${c.id}`}
+              href={`${b2b}/customers/${c.id}`}
               className="block rounded-md border bg-surface p-md hover:border-strong"
             >
               <div className="flex items-center justify-between gap-md">
@@ -60,7 +62,7 @@ export function CustomersTable({
             {customers.map((c) => (
               <tr key={c.id} className="border-b hover:bg-surface-2">
                 <td className="px-3 py-2">
-                  <Link href={`/b2b/customers/${c.id}`} className="text-fg hover:text-accent">
+                  <Link href={`${b2b}/customers/${c.id}`} className="text-fg hover:text-accent">
                     {c.display_name}
                   </Link>
                 </td>

@@ -20,6 +20,7 @@ import { OpenConversationButton } from "@/features/chat/open-conversation-button
 import { formatDate, formatDateTime } from "@/lib/ui/format";
 import { formatQuantity } from "@/features/commerce/constants";
 import type { RfqRow, RfqItemRow } from "@/server/queries/commerce";
+import { useNavBase } from "@/components/layout/workspace-nav";
 
 const initial: FormState = { ok: false };
 
@@ -49,6 +50,7 @@ export function RfqDetail({
   liveQuotation: { id: string; status: string } | null;
   locale: Locale;
 }) {
+  const b2b = useNavBase();
   const { t } = useI18n();
   const isDraft = rfq.status === "draft";
   const editable = isDraft && role.isRequester && role.canRfq;
@@ -159,7 +161,7 @@ export function RfqDetail({
           <SectionTitle icon={<FileTextIcon size={18} />}>{t("commerce.quotation.supplierActions")}</SectionTitle>
           <div className="mt-md">
             {liveQuotation ? (
-              <Link href={`/b2b/quotations/${liveQuotation.id}`}>
+              <Link href={`${b2b}/quotations/${liveQuotation.id}`}>
                 <Button variant="outline">{t("commerce.quotation.openQuotation")}</Button>
               </Link>
             ) : rfq.status === "closed" || rfq.status === "cancelled" ? (

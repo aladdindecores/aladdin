@@ -12,6 +12,7 @@ import { FilterBar } from "@/components/ui/filter-bar";
 import { StatTiles, TabLinks } from "@/components/ui/stat-tiles";
 import { ProfessionalDirectoryTable } from "@/features/directory/directory-tables";
 import { WrenchIcon, UsersIcon, BadgeCheckIcon } from "@/components/ui/icons";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +45,7 @@ export default async function TechniciansPage({
 }: {
   searchParams: Promise<{ q?: string; group?: string; persona?: string }>;
 }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, locale } = ctx;
@@ -91,7 +93,7 @@ export default async function TechniciansPage({
       <div>
         <TabLinks
           locale={locale}
-          basePath="/b2b/technicians"
+          basePath={`${b2b}/technicians`}
           param="group"
           current={group}
           label={m.technicians.title}
@@ -101,7 +103,7 @@ export default async function TechniciansPage({
           ]}
         />
         <FilterBar
-          basePath="/b2b/technicians"
+          basePath={`${b2b}/technicians`}
           clearLabel={m.reports.filters.clear}
           search={{ name: "q", value: sp.q ?? "", placeholder: m.technicians.searchPlaceholder }}
           selects={[

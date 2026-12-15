@@ -6,6 +6,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { isAdminPaletteRoute, requestAdminPalette } from "@/lib/admin/palette-bridge";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/ui/cn";
+import { useNavBase, withNavBase } from "@/components/layout/workspace-nav";
 import { allowedNavSections, navLabelKey, type NavKey } from "@/lib/nav/modules";
 import type { CommerceStance } from "@/lib/workspace/supply-side";
 import { searchWorkspace } from "@/server/actions/search";
@@ -218,6 +219,7 @@ export function GlobalSearch({
   canAdmin?: boolean;
 }) {
   const { t, dir } = useI18n();
+  const navBase = useNavBase();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -269,11 +271,11 @@ export function GlobalSearch({
         id: `nav-${key}`,
         title: t(navLabelKey(key, stance, `nav.${key}`)),
         description: t(descKey(key, stance)),
-        href: NAV_HREFS[key],
+        href: withNavBase(NAV_HREFS[key], navBase),
         Icon: (stance === "seller" ? SELLER_NAV_ICONS[key] : undefined) ?? NAV_ICONS[key],
         groupLabel: label,
       }));
-  }, [capabilities, stance, hasWorkspace, t]);
+  }, [capabilities, stance, hasWorkspace, t, navBase]);
 
   const adminEntries = useMemo<Entry[]>(() => {
     if (!canAdmin) return [];

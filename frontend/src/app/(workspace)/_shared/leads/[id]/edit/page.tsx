@@ -7,10 +7,12 @@ import { BackLink } from "@/features/sales/page-parts";
 import { Card, StatePanel } from "@/components/ui/primitives";
 import { LeadEditForm } from "@/features/sales/lead-edit-form";
 import { LeadSourceBranchForm } from "@/features/sales/lead-source-branch-form";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
 export default async function LeadEditPage({ params }: { params: Promise<{ id: string }> }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;
@@ -21,7 +23,7 @@ export default async function LeadEditPage({ params }: { params: Promise<{ id: s
   if (!lead) {
     return (
       <div className="pb-16 tablet:pb-0">
-        <BackLink href="/b2b/leads">{m.leads.title}</BackLink>
+        <BackLink href={`${b2b}/leads`}>{m.leads.title}</BackLink>
         <StatePanel title={m.states.notFoundTitle} body={m.states.notFoundBody} />
       </div>
     );
@@ -29,7 +31,7 @@ export default async function LeadEditPage({ params }: { params: Promise<{ id: s
   if (!canWrite(org)) {
     return (
       <div className="pb-16 tablet:pb-0">
-        <BackLink href={`/b2b/leads/${id}`}>{lead.title}</BackLink>
+        <BackLink href={`${b2b}/leads/${id}`}>{lead.title}</BackLink>
         <StatePanel title={m.states.permissionTitle} body={m.states.permissionBody} />
       </div>
     );
@@ -60,7 +62,7 @@ export default async function LeadEditPage({ params }: { params: Promise<{ id: s
   return (
     <div className="flex flex-col gap-lg pb-16 tablet:pb-0">
       <div>
-        <BackLink href={`/b2b/leads/${id}`}>{lead.title}</BackLink>
+        <BackLink href={`${b2b}/leads/${id}`}>{lead.title}</BackLink>
         <PageHeader locale={locale} title={m.leads.editTitle} />
       </div>
       <LeadEditForm lead={lead} />

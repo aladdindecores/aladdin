@@ -6,6 +6,7 @@ import { TabLinks, StatTiles } from "@/components/ui/stat-tiles";
 import { ProjectTable } from "@/features/execution/execution-lists";
 import { formatCompactMoney } from "@/lib/ui/format";
 import { LayersIcon, ActivityIcon, CheckIcon, AlertIcon, MoneyIcon } from "@/components/ui/icons";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,7 @@ export default async function ProjectsPage({
 }: {
   searchParams: Promise<{ view?: string }>;
 }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;
@@ -85,7 +87,7 @@ export default async function ProjectsPage({
         {showIncoming ? (
           <TabLinks
             locale={locale}
-            basePath="/b2b/projects"
+            basePath={`${b2b}/projects`}
             param="view"
             current={view === "executing" ? "" : "incoming"}
             label={m.execution.project.title}
@@ -97,6 +99,7 @@ export default async function ProjectsPage({
         ) : null}
 
         <ProjectTable
+          base={b2b}
           projects={rows}
           perspective={view === "executing" ? "executing" : "requester"}
           locale={locale}

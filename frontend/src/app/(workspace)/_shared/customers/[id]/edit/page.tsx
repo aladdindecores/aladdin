@@ -7,10 +7,12 @@ import { BackLink } from "@/features/sales/page-parts";
 import { Card, StatePanel } from "@/components/ui/primitives";
 import { CustomerEditForm } from "@/features/sales/customer-edit-form";
 import { CustomerOwnershipForm } from "@/features/sales/customer-ownership-form";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
 export default async function CustomerEditPage({ params }: { params: Promise<{ id: string }> }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;
@@ -21,7 +23,7 @@ export default async function CustomerEditPage({ params }: { params: Promise<{ i
   if (!customer) {
     return (
       <div className="pb-16 tablet:pb-0">
-        <BackLink href="/b2b/customers">{m.customers.title}</BackLink>
+        <BackLink href={`${b2b}/customers`}>{m.customers.title}</BackLink>
         <StatePanel title={m.states.notFoundTitle} body={m.states.notFoundBody} />
       </div>
     );
@@ -29,7 +31,7 @@ export default async function CustomerEditPage({ params }: { params: Promise<{ i
   if (!canWrite(org)) {
     return (
       <div className="pb-16 tablet:pb-0">
-        <BackLink href={`/b2b/customers/${id}`}>{customer.display_name}</BackLink>
+        <BackLink href={`${b2b}/customers/${id}`}>{customer.display_name}</BackLink>
         <StatePanel title={m.states.permissionTitle} body={m.states.permissionBody} />
       </div>
     );
@@ -62,7 +64,7 @@ export default async function CustomerEditPage({ params }: { params: Promise<{ i
   return (
     <div className="flex flex-col gap-lg pb-16 tablet:pb-0">
       <div>
-        <BackLink href={`/b2b/customers/${id}`}>{customer.display_name}</BackLink>
+        <BackLink href={`${b2b}/customers/${id}`}>{customer.display_name}</BackLink>
         <PageHeader locale={locale} title={m.customers.editTitle} />
       </div>
       <CustomerEditForm customer={customer} branchName={branchName} assigneeName={assigneeName} />

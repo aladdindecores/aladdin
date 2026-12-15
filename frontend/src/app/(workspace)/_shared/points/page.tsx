@@ -6,6 +6,7 @@ import { GaugeIcon } from "@/components/ui/icons";
 import { loadPointsPage } from "@/features/points/points-page";
 import { PointsBalance } from "@/features/points/points-balance";
 import { PointsHistory } from "@/features/points/points-history";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,7 @@ export default async function PointsPage({
 }: {
   searchParams: Promise<{ show?: string | string[] }>;
 }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const m = getMessages(ctx.locale);
@@ -59,7 +61,7 @@ export default async function PointsPage({
     show,
     locale: ctx.locale,
     t,
-    basePath: "/b2b/points",
+    basePath: `${b2b}/points`,
   });
 
   if (!data.ok) {

@@ -19,6 +19,7 @@ import { OpenConversationButton } from "@/features/chat/open-conversation-button
 import { formatDate, formatDateTime } from "@/lib/ui/format";
 import { formatMoney, formatQuantity } from "@/features/commerce/constants";
 import type { QuotationRow, QuotationItemRow } from "@/server/queries/commerce";
+import { useNavBase } from "@/components/layout/workspace-nav";
 
 const initial: FormState = { ok: false };
 
@@ -51,6 +52,7 @@ export function QuotationDetail({
   orderId: string | null;
   locale: Locale;
 }) {
+  const b2b = useNavBase();
   const { t } = useI18n();
   const isDraft = quotation.status === "draft";
   const supplierEditing = isDraft && role.isSupplier && role.canRespond;
@@ -68,7 +70,7 @@ export function QuotationDetail({
               <QuotationStatusBadge status={quotation.status} />
               {quotation.status === "accepted" ? <ReadyForOrderBadge /> : null}
             </div>
-            <Link href={`/b2b/rfqs/${rfqId}`} className="text-label text-fg-secondary hover:text-fg">
+            <Link href={`${b2b}/rfqs/${rfqId}`} className="text-label text-fg-secondary hover:text-fg">
               {t("commerce.quotation.viewRfq")}
             </Link>
           </div>
@@ -98,7 +100,7 @@ export function QuotationDetail({
             <p className="mt-1 text-body text-fg-secondary">{t("commerce.readyForOrderBody")}</p>
           </div>
           {orderId ? (
-            <Link href={`/b2b/orders/${orderId}`}>
+            <Link href={`${b2b}/orders/${orderId}`}>
               <Button variant="accent">{t("commerce.viewOrder")}</Button>
             </Link>
           ) : role.isRequester && role.canCreateOrder ? (

@@ -21,6 +21,7 @@ import { LeadActions } from "@/features/sales/lead-actions";
 import { LeadActivityForm } from "@/features/sales/lead-activity-form";
 import { InlineFollowUpForm } from "@/features/sales/follow-up-inline";
 import { FollowUpRowActions } from "@/features/sales/follow-up-row-actions";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,7 @@ export default async function LeadDetailPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ created?: string; updated?: string }>;
 }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;
@@ -42,7 +44,7 @@ export default async function LeadDetailPage({
   if (!lead) {
     return (
       <div className="pb-16 tablet:pb-0">
-        <BackLink href="/b2b/leads">{m.leads.title}</BackLink>
+        <BackLink href={`${b2b}/leads`}>{m.leads.title}</BackLink>
         <StatePanel title={m.states.notFoundTitle} body={m.states.notFoundBody} />
       </div>
     );
@@ -67,7 +69,7 @@ export default async function LeadDetailPage({
   return (
     <div className="flex flex-col gap-lg pb-16 tablet:pb-0">
       <div>
-        <BackLink href="/b2b/leads">{m.leads.title}</BackLink>
+        <BackLink href={`${b2b}/leads`}>{m.leads.title}</BackLink>
         {created ? <FlashSuccess messageKey="leads.created" /> : null}
         {updated ? <FlashSuccess messageKey="leads.updated" /> : null}
         <PageHeader locale={locale} title={lead.title} />
@@ -85,7 +87,7 @@ export default async function LeadDetailPage({
             <div className="mb-md flex items-center justify-between gap-md">
               <SectionTitle>{m.leads.detailsTitle}</SectionTitle>
               {writable && lead.status !== "archived" ? (
-                <Link href={`/b2b/leads/${lead.id}/edit`} className="text-label text-accent hover:underline">
+                <Link href={`${b2b}/leads/${lead.id}/edit`} className="text-label text-accent hover:underline">
                   {m.leads.editDetails}
                 </Link>
               ) : null}

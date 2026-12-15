@@ -104,7 +104,7 @@ const SELLER_ICONS: Partial<Record<NavKey, ComponentType<{ size?: number }>>> = 
 
 /** The address prefix of the module the caller is in: a Supplier, Manufacturer or Importer works under its own module (ADR-0045), every other business still under /b2b. */
 export function useNavBase(): "/b2b" | "/showroom" | OwnModulePrefix {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
   const modules: readonly string[] = ["/showroom", ...OWN_MODULE_PREFIXES];
   return (modules.find((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)) as "/showroom" | OwnModulePrefix | undefined) ?? "/b2b";
 }

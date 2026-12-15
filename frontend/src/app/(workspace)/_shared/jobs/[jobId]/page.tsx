@@ -11,6 +11,7 @@ import { listProgressUpdates } from "@/server/queries/job-assignments";
 import { loadAssignmentReview } from "@/server/queries/reviews";
 import { BackLink, FlashSuccess } from "@/features/sales/page-parts";
 import { JobDetail } from "@/features/jobs/job-detail";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export default async function JobDetailPage({
   params: Promise<{ jobId: string }>;
   searchParams: Promise<{ created?: string; saved?: string; awarded?: string }>;
 }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;
@@ -81,7 +83,7 @@ export default async function JobDetailPage({
 
   return (
     <div className="pb-16 tablet:pb-0">
-      <BackLink href="/b2b/jobs">{m.jobs.title}</BackLink>
+      <BackLink href={`${b2b}/jobs`}>{m.jobs.title}</BackLink>
       {sp.created ? <FlashSuccess messageKey="jobs.flash.created" /> : null}
       {sp.saved ? <FlashSuccess messageKey="jobs.flash.updated" /> : null}
       {sp.awarded ? <FlashSuccess messageKey="jobs.flash.awarded" /> : null}

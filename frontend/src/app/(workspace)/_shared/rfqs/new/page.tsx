@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/ui/workspace-layout";
 import { BackLink } from "@/features/sales/page-parts";
 import { StatePanel } from "@/components/ui/primitives";
 import { RfqForm } from "@/features/commerce/rfq-form";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,7 @@ export default async function NewRfqPage({
 }: {
   searchParams: Promise<{ product?: string }>;
 }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;
@@ -24,7 +26,7 @@ export default async function NewRfqPage({
   if (!sp.product) {
     return (
       <div className="pb-16 tablet:pb-0">
-        <BackLink href="/b2b/catalog">{m.commerce.catalog.title}</BackLink>
+        <BackLink href={`${b2b}/catalog`}>{m.commerce.catalog.title}</BackLink>
         <PageHeader locale={locale} title={m.commerce.rfq.newTitle} />
         <StatePanel title={m.commerce.rfq.startFromCatalogTitle} body={m.commerce.rfq.startFromCatalogBody} />
       </div>
@@ -47,7 +49,7 @@ export default async function NewRfqPage({
 
   return (
     <div className="pb-16 tablet:pb-0">
-      <BackLink href={u && org.orgType === "showroom_dealer" ? `/showroom/catalog/${product.id}` : `/b2b/catalog/${product.id}`}>{product.name}</BackLink>
+      <BackLink href={u && org.orgType === "showroom_dealer" ? `/showroom/catalog/${product.id}` : `${b2b}/catalog/${product.id}`}>{product.name}</BackLink>
       <PageHeader locale={locale} title={m.commerce.rfq.newTitle} subtitle={m.commerce.rfq.newSubtitle} />
       {isOwnOrg ? (
         <StatePanel title={m.commerce.rfq.selfRfqTitle} body={m.commerce.rfq.selfRfqBody} />

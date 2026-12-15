@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useI18n } from "@/lib/i18n/context";
 import { SubmitButton } from "@/components/ui/controls";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useNavBase } from "@/components/layout/workspace-nav";
 import {
   completeFollowUpAction,
   reopenFollowUpAction,
@@ -30,6 +31,7 @@ export function FollowUpRowActions({
   customerId?: string | null;
   canEdit: boolean;
 }) {
+  const b2b = useNavBase();
   const { t } = useI18n();
   if (!canEdit) return null;
 
@@ -44,7 +46,7 @@ export function FollowUpRowActions({
   if (status === "open") {
     return (
       <span className="flex flex-wrap items-center gap-sm">
-        <Link href={`/b2b/follow-ups/${id}/edit`} className="text-label text-accent hover:underline">
+        <Link href={`${b2b}/follow-ups/${id}/edit`} className="text-label text-accent hover:underline">
           {t("followUps.edit")}
         </Link>
         <form action={completeFollowUpAction}>

@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/ui/workspace-layout";
 import { StatePanel } from "@/components/ui/primitives";
 import { BackLink } from "@/features/sales/page-parts";
 import { JobForm } from "@/features/jobs/job-form";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,7 @@ export const dynamic = "force-dynamic";
  * "save" would make both of those a side effect of filling in a form.
  */
 export default async function NewJobPage() {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { org, locale } = ctx;
@@ -30,7 +32,7 @@ export default async function NewJobPage() {
 
   return (
     <div className="pb-16 tablet:pb-0">
-      <BackLink href="/b2b/jobs">{m.jobs.title}</BackLink>
+      <BackLink href={`${b2b}/jobs`}>{m.jobs.title}</BackLink>
       <PageHeader locale={locale} title={m.jobs.newTitle} subtitle={m.jobs.newSubtitle} />
       {canPost ? (
         <JobForm

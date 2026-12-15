@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/ui/workspace-layout";
 import { StatePanel } from "@/components/ui/primitives";
 import { TargetIcon } from "@/components/ui/icons";
 import { LeadsView } from "@/features/sales/leads-view";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,7 @@ export default async function LeadsPage({
     assignee?: string;
   }>;
 }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;
@@ -53,7 +55,7 @@ export default async function LeadsPage({
         title={m.leads.title}
         subtitle={m.leads.subtitle}
         count={leads.length}
-        action={canWrite(org) ? { href: "/b2b/leads/new", label: m.leads.new } : undefined}
+        action={canWrite(org) ? { href: `${b2b}/leads/new`, label: m.leads.new } : undefined}
       />
 
       {leads.length === 0 && !sp.stage && !sp.status ? (

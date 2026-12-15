@@ -26,6 +26,7 @@ import { IdentityCard } from "@/features/settings/identity-card";
 import { loadOrganizationActivities, loadOrganizationActivityCatalog } from "@/server/queries/activities";
 import { loadMyIdentity } from "@/server/queries/profile-identity";
 import { setOrganizationActivitiesAction } from "@/server/actions/activities";
+import { moduleBase } from "@/lib/workspace/module-base";
 import {
   BuildingIcon,
   SettingsIcon,
@@ -59,6 +60,7 @@ export const dynamic = "force-dynamic";
  * placeholders tells a client the product is further along than it is.
  */
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ section?: string }> }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   // A Showroom's Settings is the sectioned V2 page (same governance backend); this route keeps old links working.
@@ -339,7 +341,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </div>
             {canManagePeople ? (
               <Link
-                href="/b2b/organization"
+                href={`${b2b}/organization`}
                 className="inline-flex min-h-9 w-fit items-center gap-2 rounded-sm border border-strong px-md py-1.5 text-label font-medium text-fg hover:bg-surface-2"
               >
                 <UsersIcon size={16} />

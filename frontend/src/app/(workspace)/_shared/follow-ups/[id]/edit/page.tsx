@@ -8,10 +8,12 @@ import { BackLink } from "@/features/sales/page-parts";
 import { StatePanel, SectionTitle } from "@/components/ui/primitives";
 import { FollowUpEditForm } from "@/features/sales/follow-up-edit-form";
 import { ReassignFollowUpForm } from "@/features/sales/reassign-follow-up-form";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
 export default async function FollowUpEditPage({ params }: { params: Promise<{ id: string }> }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;
@@ -22,7 +24,7 @@ export default async function FollowUpEditPage({ params }: { params: Promise<{ i
   if (!followUp) {
     return (
       <div className="pb-16 tablet:pb-0">
-        <BackLink href="/b2b/follow-ups">{m.followUps.title}</BackLink>
+        <BackLink href={`${b2b}/follow-ups`}>{m.followUps.title}</BackLink>
         <StatePanel title={m.states.notFoundTitle} body={m.states.notFoundBody} />
       </div>
     );
@@ -30,7 +32,7 @@ export default async function FollowUpEditPage({ params }: { params: Promise<{ i
   if (!canWrite(org)) {
     return (
       <div className="pb-16 tablet:pb-0">
-        <BackLink href="/b2b/follow-ups">{m.followUps.title}</BackLink>
+        <BackLink href={`${b2b}/follow-ups`}>{m.followUps.title}</BackLink>
         <StatePanel title={m.states.permissionTitle} body={m.states.permissionBody} />
       </div>
     );
@@ -44,7 +46,7 @@ export default async function FollowUpEditPage({ params }: { params: Promise<{ i
   return (
     <div className="flex flex-col gap-lg pb-16 tablet:pb-0">
       <div>
-        <BackLink href="/b2b/follow-ups">{m.followUps.title}</BackLink>
+        <BackLink href={`${b2b}/follow-ups`}>{m.followUps.title}</BackLink>
         <PageHeader locale={locale} title={m.followUps.editTitle} />
       </div>
       {followUp.status === "open" ? (
@@ -69,7 +71,7 @@ export default async function FollowUpEditPage({ params }: { params: Promise<{ i
           title={m.followUps.notOpen}
           body={m.states.followUpNotOpen}
           action={
-            <Link href="/b2b/follow-ups" className="text-label text-accent hover:underline">
+            <Link href={`${b2b}/follow-ups`} className="text-label text-accent hover:underline">
               {m.followUps.title} →
             </Link>
           }

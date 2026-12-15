@@ -7,6 +7,7 @@ import { Select } from "@/components/ui/controls";
 import { formatDate, LEAD_STAGES, PRIORITIES } from "@/lib/ui/format";
 import { StageBadge, StatusBadge, PriorityBadge } from "@/features/sales/badges";
 import type { LeadRow } from "@/server/queries/sales";
+import { useNavBase } from "@/components/layout/workspace-nav";
 
 type Names = Record<string, string>;
 
@@ -24,6 +25,7 @@ export function LeadsView({
   branches: { id: string; name: string }[];
   defaults: { view: "list" | "pipeline"; stage: string; status: string; branch: string; priority: string };
 }) {
+  const b2b = useNavBase();
   const { t, locale } = useI18n();
   const router = useRouter();
   const params = useSearchParams();
@@ -34,7 +36,7 @@ export function LeadsView({
       if (v) next.set(k, v);
       else next.delete(k);
     }
-    router.push(`/b2b/leads?${next.toString()}`);
+    router.push(`${b2b}/leads?${next.toString()}`);
   };
 
   const isPipeline = defaults.view === "pipeline";
@@ -134,7 +136,7 @@ export function LeadsView({
         <ul className="flex flex-col gap-sm tablet:hidden">
           {leads.map((l) => (
             <li key={l.id}>
-              <Link href={`/b2b/leads/${l.id}`} className="block rounded-md border bg-surface p-md hover:border-strong">
+              <Link href={`${b2b}/leads/${l.id}`} className="block rounded-md border bg-surface p-md hover:border-strong">
                 <div className="flex items-center justify-between gap-md">
                   <span className="min-w-0 flex-1 truncate text-body-lg font-medium text-fg">{l.title}</span>
                   <StatusBadge status={l.status} />
@@ -166,7 +168,7 @@ export function LeadsView({
               {leads.map((l) => (
                 <tr key={l.id} className="border-b hover:bg-surface-2">
                   <td className="px-3 py-2">
-                    <Link href={`/b2b/leads/${l.id}`} className="text-fg hover:text-accent">{l.title}</Link>
+                    <Link href={`${b2b}/leads/${l.id}`} className="text-fg hover:text-accent">{l.title}</Link>
                   </td>
                   <td className="px-3 py-2 text-fg-secondary">{l.customer_id ? customerNames[l.customer_id] ?? "—" : "—"}</td>
                   <td className="px-3 py-2"><StageBadge stage={l.stage} /></td>
@@ -196,7 +198,7 @@ export function LeadsView({
                 <span className="font-mono text-fg-muted">{col.length}</span>
               </h3>
               {col.map((l) => (
-                <Link key={l.id} href={`/b2b/leads/${l.id}`} className="block rounded-sm border bg-surface p-sm hover:border-strong">
+                <Link key={l.id} href={`${b2b}/leads/${l.id}`} className="block rounded-sm border bg-surface p-sm hover:border-strong">
                   <span className="block truncate text-body text-fg">{l.title}</span>
                   <span className="mt-0.5 flex items-center gap-1 text-label text-fg-muted">
                     <PriorityBadge priority={l.priority} />

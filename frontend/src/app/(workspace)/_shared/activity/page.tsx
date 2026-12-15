@@ -3,6 +3,7 @@ import { ActivityIcon } from "@/components/ui/icons";
 import { StatePanel } from "@/components/ui/primitives";
 import { PageHeader } from "@/components/ui/workspace-layout";
 import { normalizeActivityFilters } from "@/lib/activity";
+import { moduleBase } from "@/lib/workspace/module-base";
 import { getMessages } from "@/lib/i18n/translate";
 import { organizationActivity } from "@/server/queries/activity";
 import { getPageContext } from "@/server/queries/page-context";
@@ -35,6 +36,7 @@ export default async function ActivityPage({
   if (!ctx) return null;
 
   const { supabase, org, locale } = ctx;
+  const base = await moduleBase();
   const m = getMessages(locale);
   const canRead = org.capabilities.includes("activity.read");
   const header = (
@@ -77,6 +79,7 @@ export default async function ActivityPage({
       <div className="flex flex-col gap-lg pb-16 tablet:pb-0">
         {header}
         <ActivityFeed
+          base={base}
           page={page}
           filters={filters}
           before={before}

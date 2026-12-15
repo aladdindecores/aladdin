@@ -9,6 +9,7 @@ import { WorkPane, Panel } from "@/components/ui/workspace-layout";
 import { DonutSplit } from "@/components/ui/charts";
 import { formatPercent, formatNumber } from "@/lib/ui/format";
 import { RfqTable } from "@/features/commerce/commerce-lists";
+import { moduleBase } from "@/lib/workspace/module-base";
 import {
   ShoppingBagIcon,
   ClockIcon,
@@ -58,6 +59,7 @@ export default async function PurchaseRequestsPage({
 }: {
   searchParams: Promise<{ view?: string }>;
 }) {
+  const b2b = await moduleBase();
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;
@@ -106,7 +108,7 @@ export default async function PurchaseRequestsPage({
         }
         count={rows.length}
         toolbar={
-          <Link href="/b2b/quotations" className="text-label font-medium text-accent hover:underline">
+          <Link href={`${b2b}/quotations`} className="text-label font-medium text-accent hover:underline">
             {leadsWithDemand ? m.supply.quotations.title : m.commerce.quotation.title} →
           </Link>
         }
@@ -180,7 +182,7 @@ export default async function PurchaseRequestsPage({
                 <p className="text-label text-fg-secondary">{m.supply.action.quotationsBody}</p>
                 <div className="mt-sm flex flex-col gap-1 border-t pt-sm">
                   <Link
-                    href="/b2b/quotations"
+                    href={`${b2b}/quotations`}
                     className="text-label font-medium text-accent hover:underline"
                   >
                     {m.supply.quotations.title} →
@@ -200,7 +202,7 @@ export default async function PurchaseRequestsPage({
         {canRespond ? (
           <TabLinks
             locale={locale}
-            basePath="/b2b/rfqs"
+            basePath={`${b2b}/rfqs`}
             param="view"
             current={view === defaultView ? "" : otherView}
             label={m.commerce.rfq.title}
@@ -211,7 +213,7 @@ export default async function PurchaseRequestsPage({
           />
         ) : null}
 
-        <RfqTable rfqs={rows} perspective={onDemand ? "supplier" : "requester"} locale={locale} m={m} />
+        <RfqTable base={b2b} rfqs={rows} perspective={onDemand ? "supplier" : "requester"} locale={locale} m={m} />
       </WorkPane>
     </div>
   );
