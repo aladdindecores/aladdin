@@ -227,7 +227,7 @@ test.describe("branch-limited salesperson — scope enforcement", () => {
     desktopOnly();
     // Karim also holds a personal persona, so sign-in may land on either surface; the check below must run inside his
     // business workspace, so /b2b/leads has to stay on /b2b/leads.
-    await signIn(page, request, IDENTITIES.branchLimited, /\/(b2b|home)(\/|$)/);
+    await signIn(page, request, IDENTITIES.branchLimited, /\/(b2b|supplier|home)(\/|$)/);
 
     await page.goto("/b2b/leads");
     await expect(page).toHaveURL(/\/b2b\/leads$/);
