@@ -9336,3 +9336,7 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 
 - Production 312 -> 315 (`production-apply.sh`, PASS, from `c735ec0b`). Personal Account registration is open; stored PDF limit still 10 MiB.
 - `Cloudflare production` `frontend-upload` (run 49110710553) uploaded `02c328ca-36e8-4d1d-9df3-ba87a34da125`; live then was `e5077f27-09aa-4ccf-934c-9e75e20ea2b6`. Not promoted by this session.
+
+## 2026-12-15 - warm-glass palette recorded (PR #437)
+
+- DESIGN.md and UI_UX_SYSTEM_GUIDE.md now record the `--wg-*` family as tints and shades of the four brand colours, workspace-wide, approved by the founder's Brand Colors plate. No new hue; no per-account exception.

@@ -1,4 +1,5 @@
 @import "../styles/tokens.css";
+@import "../styles/warm-glass.css";
 @import "../styles/installer-theme.css";
 
 /* ------------------------------------------------------------------
@@ -758,14 +759,14 @@ html[data-sidebar-swap] [data-preview-sidebar] { transition: none; }
 /* ── Site-wide field + button look (born on the seller product page, now the default for all workspace content) ──
    Warm-glass fields, pill buttons, terracotta hover/focus. Sidebar and header sit outside `.workspace-body`, and
    search inputs are excluded so the shell keeps its own look. `data-variant` comes from the shared Button. */
-.workspace-body { --ui-sand: var(--warm-sand, #d8c7a6); --ui-terra: var(--muted-terracotta, #b96f52); --ui-ink: #2b2118; --ui-tint: rgb(255 255 255 / 0.6); --ui-edge: rgb(43 33 24 / 0.1); --ui-deep: var(--basalt, #071a2d); }
-.dark .workspace-body { --ui-ink: #f2e9d8; --ui-tint: rgb(255 255 255 / 0.03); --ui-edge: rgb(255 255 255 / 0.1); }
+.workspace-body { --ui-sand: var(--warm-sand, var(--wg-sand)); --ui-terra: var(--muted-terracotta, var(--wg-terracotta)); --ui-ink: var(--wg-ink); --ui-tint: color-mix(in srgb, var(--wg-white) 60%, transparent); --ui-edge: color-mix(in srgb, var(--wg-ink) 10%, transparent); --ui-deep: var(--basalt, var(--wg-navy)); }
+.dark .workspace-body { --ui-ink: var(--wg-cream); --ui-tint: color-mix(in srgb, var(--wg-white) 3%, transparent); --ui-edge: color-mix(in srgb, var(--wg-white) 10%, transparent); }
 .workspace-body :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="range"], [type="search"]), textarea, button[aria-haspopup="listbox"]) {
   border-color: var(--ui-edge);
   border-radius: 14px;
   background: var(--ui-tint);
   color: var(--ui-ink);
-  box-shadow: inset 0 1px 2px rgb(43 33 24 / 0.04);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--wg-ink) 4%, transparent);
 }
 .dark .workspace-body :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="range"], [type="search"]), textarea, button[aria-haspopup="listbox"]) { box-shadow: none; }
 .workspace-body :is(input, textarea)::placeholder { color: color-mix(in srgb, var(--ui-ink) 45%, transparent); }
@@ -781,16 +782,16 @@ html[data-sidebar-swap] [data-preview-sidebar] { transition: none; }
 .workspace-body :is(button, a)[data-variant="primary"],
 .workspace-body :is(button, a)[data-variant="accent"] {
   border-radius: 9999px;
-  background: linear-gradient(135deg, var(--basalt-3, #16385a), var(--ui-deep));
-  color: #f2e9d8;
-  box-shadow: 0 8px 20px rgb(7 26 45 / 0.25);
+  background: linear-gradient(135deg, var(--basalt-3, var(--wg-navy-2)), var(--ui-deep));
+  color: var(--wg-cream);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--wg-navy) 25%, transparent);
   padding-inline: 1.25rem;
 }
 .dark .workspace-body :is(button, a)[data-variant="primary"],
 .dark .workspace-body :is(button, a)[data-variant="accent"] {
   background: linear-gradient(135deg, var(--ui-sand), var(--ui-terra));
-  color: #071a2d;
-  box-shadow: 0 8px 20px rgb(0 0 0 / 0.3);
+  color: var(--wg-navy);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--wg-black) 30%, transparent);
 }
 .workspace-body :is(button, a)[data-variant="outline"] {
   border: 1px solid color-mix(in srgb, var(--ui-ink) 35%, transparent);
