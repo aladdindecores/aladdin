@@ -54,6 +54,8 @@ export function isPrefetchRequest(method: string, headers: Headers): boolean {
 export function isAuthRequiredPath(path: string): boolean {
   return (
     path.startsWith("/b2b") ||
+    // A Supplier works under /supplier (ADR-0045): the same sign-in return and suspended-account / revoked-session handling as /b2b.
+    /^\/supplier(\/|$)/.test(path) ||
     path.startsWith("/admin") ||
     path.startsWith("/home") ||
     path.startsWith("/onboarding")
