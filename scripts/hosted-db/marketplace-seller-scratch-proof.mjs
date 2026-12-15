@@ -50,16 +50,22 @@ const done = `${P.applied + P.pending.length}|${P.pending.at(-1)}`;
 if (state() !== done) throw new Error(`after migration up the container is at ${state()}, expected ${done}`);
 report("pre -> post: exactly the plan's list", checkExpected(diff(pre, catalog()).touched, P.changed));
 
+{
+  // Recovery order: the seller fix refuses while the colour column is still there, so the media-colors fix runs first.
+  const early = psql(fix);
+  report("the seller forward-fix refuses until the media-colors forward-fix has run", !early.ok && early.err.includes("run the marketplace-media-colors forward-fix first") ? [] : [early.ok ? "it ran" : early.err]);
+}
+{
+  const m = psql(fixMedia);
+  report("the media-colors forward-fix runs on a database with no colour and no video position saved", m.ok ? [] : [m.err]);
+}
+
 // A row without an organization (FK triggers off for this one insert).
 must("set session_replication_role = replica; insert into public.organization_images (organization_id, object_key, content_type, state, created_by, kind) values ('00000000-0000-4000-8000-00000000c0fe', '00000000-0000-4000-8000-00000000c0fe/00000000-0000-4000-8000-00000000c0ff.jpg', 'image/jpeg', 'pending', gen_random_uuid(), 'cover');");
 const refused = psql(fix);
 report("forward-fix refuses while a cover image row exists", !refused.ok && refused.err.includes("forward-fix refused") ? [] : [refused.ok ? "it ran" : refused.err]);
 must("delete from public.organization_images where object_key = '00000000-0000-4000-8000-00000000c0fe/00000000-0000-4000-8000-00000000c0ff.jpg';");
 
-{
-  const m = psql(fixMedia);
-  report("the media-colors forward-fix runs on a database with no colour and no video position saved", m.ok ? [] : [m.err]);
-}
 for (const name of ["the forward-fix gives back the pre-state catalog", "running it a second time changes nothing"]) {
   const r = psql(fix);
   report(name, r.ok ? diff(pre, catalog()).lines : [r.err]);

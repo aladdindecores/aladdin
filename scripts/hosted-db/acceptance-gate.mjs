@@ -1479,7 +1479,7 @@ export const FORWARD_FIX = {
   "marketplace-media-colors": { file: "forward-fix/marketplace-media-colors-restore-previous.sql", sha256: "f00924e7e094a5db63fcc6c48f081523dcbba367130aecbdc84465bdf5cb387c" },
   // marketplace-seller: restores the seller read and the media resolver, drops the cover and contact RPCs, the trigger and the two columns. Refuses (RAISE, nothing
   // changed) after a later migration or once a cover image exists.
-  "marketplace-seller": { file: "forward-fix/marketplace-seller-restore-previous.sql", sha256: "50d1d4c0e5acd5addbd9878dbdf2ffbe2021ecf2e11ee962548840deb15e83d9" },
+  "marketplace-seller": { file: "forward-fix/marketplace-seller-restore-previous.sql", sha256: "d170f8a95ebf2f58e15783270833854da1e5b7e5a08316f665de5ef5cf8d33eb" },
   // personal-open: closes Personal registration again, drops the two project RPCs and the projects table only while empty. Refuses after a later migration.
   "personal-open": { file: "forward-fix/personal-open-restore-previous.sql", sha256: "a959b216c0427039de8e069ea765494fbeb71f1c60aabd50a0c7061734c204e9" },
   // pdf-ceiling: puts the product PDF ceiling back to 25 MiB (two functions and one CHECK). Refuses (RAISE, nothing changed) after a later migration or while a stored PDF limit is above 25 MiB.
