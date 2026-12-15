@@ -75,6 +75,11 @@
     "production": {
       "name": "aladdin-frontend-production",
       "workers_dev": false,
+      // Wrangler 4.150+ uploads source maps by default and Cloudflare refuses a version whose maps total over 60 MiB (code 10021).
+      // The preview build of the stack with the own business modules reached 67.6 MiB (Workers Builds 68dd8a77), so the next
+      // production upload would fail the same way. Off until the bundle is split or the limit is raised; error stacks in
+      // Workers Logs then show the bundled code.
+      "upload_source_maps": false,
       // No preview URLs either: wrangler otherwise reports its default (true) as the local value.
       "preview_urls": false,
       "services": [
