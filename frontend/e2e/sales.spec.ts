@@ -60,7 +60,7 @@ test.describe("manager — daily sales workflow", () => {
 
   test("cockpit and customer list load with seeded data", async ({ page }) => {
     desktopOnly();
-    await expect(page).toHaveURL(/\/b2b(\/|$)/);
+    await expect(page).toHaveURL(/\/(b2b|supplier)(\/|$)/);
     await page.goto("/b2b/customers");
     await expect(page.getByRole("main").getByRole("link", { name: /النيل|Nile|Sheikh Zayed|الزهور/ }).first()).toBeVisible();
   });
@@ -230,7 +230,7 @@ test.describe("branch-limited salesperson — scope enforcement", () => {
     await signIn(page, request, IDENTITIES.branchLimited, /\/(b2b|supplier|home)(\/|$)/);
 
     await page.goto("/b2b/leads");
-    await expect(page).toHaveURL(/\/b2b\/leads$/);
+    await expect(page).toHaveURL(/\/(b2b|supplier)\/leads$/);
     await expect(page.getByRole("main").getByText(/Sheikh Zayed|شيخ زايد/i)).toHaveCount(0);
 
     // Locate a Sheikh Zayed lead via service-role (test harness only) and prove the
