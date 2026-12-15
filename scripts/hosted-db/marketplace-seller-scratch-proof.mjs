@@ -17,6 +17,8 @@ const P = PLANS["prod-marketplace-seller"];
 const here = dirname(fileURLToPath(import.meta.url));
 const fingerprint = readFileSync(join(here, "catalog-fingerprint.sql"), "utf8");
 const fix = readFileSync(join(here, FORWARD_FIX[P.fixes[0]].file), "utf8");
+// The seller product page's own forward-fix runs first (recovery order): it takes the colour and video-position objects away again.
+const fixMedia = readFileSync(join(here, FORWARD_FIX["marketplace-media-colors"].file), "utf8");
 
 const psql = (sql) => {
   const r = spawnSync("docker", ["exec", "-i", C, "psql", "-X", "-qAt", "-U", "supabase_admin", "-d", "postgres", "-v", "ON_ERROR_STOP=1"], { input: sql, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
@@ -54,6 +56,10 @@ const refused = psql(fix);
 report("forward-fix refuses while a cover image row exists", !refused.ok && refused.err.includes("forward-fix refused") ? [] : [refused.ok ? "it ran" : refused.err]);
 must("delete from public.organization_images where object_key = '00000000-0000-4000-8000-00000000c0fe/00000000-0000-4000-8000-00000000c0ff.jpg';");
 
+{
+  const m = psql(fixMedia);
+  report("the media-colors forward-fix runs on a database with no colour and no video position saved", m.ok ? [] : [m.err]);
+}
 for (const name of ["the forward-fix gives back the pre-state catalog", "running it a second time changes nothing"]) {
   const r = psql(fix);
   report(name, r.ok ? diff(pre, catalog()).lines : [r.err]);
