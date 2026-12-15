@@ -20,7 +20,7 @@ export default async function B2BNotFound() {
       <p className="text-body text-fg-secondary">{m.states.notFoundBody}</p>
       <div>
         <Link
-          href="/b2b"
+          href="/home"
           className="inline-flex min-h-9 items-center rounded-sm bg-primary px-md py-1.5 text-label font-medium text-primary-foreground hover:opacity-90"
         >
           {m.nav.home}

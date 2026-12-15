@@ -8,6 +8,7 @@ import { Card, Badge, InlineError, InlineSuccess, SectionTitle } from "@/compone
 import { Button, Input, LabeledField } from "@/components/ui/controls";
 import { BuildingIcon, PlusIcon } from "@/components/ui/icons";
 import { APPLICATION_ORG_TYPES } from "@/lib/onboarding/account-types";
+import { businessHomeFor } from "@/lib/workspace/model";
 import {
   blockedReasonKey,
   slotAllowsNewApplication,
@@ -140,7 +141,7 @@ function ApprovedCard({ row }: { row: ApplicationRow }) {
           onClick={() =>
             start(async () => {
               await selectWorkspace(row.organizationId);
-              router.push("/b2b");
+              router.push(businessHomeFor(row.orgType));
             })
           }
         >

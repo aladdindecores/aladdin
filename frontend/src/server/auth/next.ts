@@ -41,7 +41,8 @@ export function sanitizeNext(value: unknown): string {
  */
 export function postAuthDestination(next: string, landing: string): string {
   if (landing.startsWith("/onboarding")) return next === landing || next.startsWith(`${landing}/`) ? next : landing;
-  if (next === landing || next.startsWith(`${landing}/`) || isMarketplaceReturn(next)) return next;
-  if (ACCOUNT_PAGE.test(next) || (landing === "/b2b" && SHOWROOM_PAGE.test(next))) return next;
+  // A Showroom's landing is /showroom/home, but its surface is the whole /showroom tree.
+  if (next === landing || next.startsWith(`${landing}/`) || isMarketplaceReturn(next) || (landing === "/showroom/home" && next.startsWith("/b2b/"))) return next;
+  if (ACCOUNT_PAGE.test(next) || ((landing === "/b2b" || landing === "/showroom/home") && SHOWROOM_PAGE.test(next))) return next;
   return landing;
 }

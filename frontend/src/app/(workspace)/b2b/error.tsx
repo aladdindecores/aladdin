@@ -54,7 +54,7 @@ export default function B2BError({ error, reset }: { error: Error; reset: () => 
           {t.retry}
         </button>
         <a
-          href="/b2b"
+          href="/home"
           className="inline-flex min-h-9 items-center rounded-sm border border-strong px-md py-1.5 text-label font-medium text-fg hover:bg-surface-2"
         >
           {t.home}

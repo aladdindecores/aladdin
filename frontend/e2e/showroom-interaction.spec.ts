@@ -58,7 +58,7 @@ test.describe("Workspace sidebar display modes", () => {
   }) => {
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b");
+    await page.goto("/showroom/home");
 
     /* REACHABILITY IS A SET OF ROUTES, NOT A COUNT OF ANCHORS.
        This used to compare `links.count()` across the three modes, which was a
@@ -142,7 +142,7 @@ test.describe("Workspace sidebar display modes", () => {
   }) => {
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b");
+    await page.goto("/showroom/home");
     await setMode(page, "hover");
     // Park the pointer off the panel; choosing the mode left it hovering there,
     // which is a real reveal and would make the assertion below vacuous.
@@ -179,7 +179,7 @@ test.describe("Workspace sidebar display modes", () => {
   test("a keyboard alone can reveal and use the hover sidebar", async ({ page, request }) => {
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b");
+    await page.goto("/showroom/home");
     await setMode(page, "hover");
     // Choosing the mode leaves the pointer sitting on the panel, and in hover
     // mode that is a legitimate reveal — park the pointer over the page first so
@@ -200,7 +200,7 @@ test.describe("Workspace sidebar display modes", () => {
   }) => {
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b");
+    await page.goto("/showroom/home");
     await setMode(page, "collapsed");
     const narrow = await restingWidth(page);
 
@@ -221,7 +221,7 @@ test.describe("Workspace sidebar display modes", () => {
   test("Arabic reveals inward from the correct edge", async ({ page, request }) => {
     await prefs(page, "ar");
     await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b");
+    await page.goto("/showroom/home");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 
     // RTL puts the sidebar on the RIGHT: its right edge hugs the viewport.
@@ -252,7 +252,7 @@ test.describe("Horizontal card rails", () => {
   }) => {
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b");
+    await page.goto("/showroom/home");
 
     // Scope to ONE rail: the dashboard has two (tiles and the action ramp), and
     // an unscoped `rail-next` could pair one rail's scroller with the other's arrow.
@@ -324,7 +324,7 @@ test.describe("Horizontal card rails", () => {
   }) => {
     await prefs(page, "ar");
     await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b");
+    await page.goto("/showroom/home");
 
     const root = page.getByTestId("card-rail").first();
     const rail = root.getByRole("group");
@@ -374,7 +374,7 @@ test.describe("Responsive shell", () => {
     test.skip(!isMobile, "Mobile-only assertion.");
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b");
+    await page.goto("/showroom/home");
 
     // The three desktop modes must not leak onto the phone.
     await expect(sidebar(page)).toBeHidden();
@@ -387,7 +387,7 @@ test.describe("Responsive shell", () => {
     await page.setViewportSize({ width: 820, height: 1000 });
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b");
+    await page.goto("/showroom/home");
 
     await expect(sidebar(page)).toBeVisible();
     await expectNoPageOverflow(page);

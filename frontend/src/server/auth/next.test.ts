@@ -63,4 +63,10 @@ describe("Marketplace return after sign-in", () => {
     expect(postAuthDestination("/b2b/leads", "/home")).toBe("/home");
     expect(postAuthDestination("/b2b", "/b2b")).toBe("/b2b");
   });
+
+  it("keeps a Showroom's deep links, and never sends it to the /b2b root", () => {
+    expect(postAuthDestination("/showroom/my-products", "/showroom/home")).toBe("/showroom/my-products");
+    expect(postAuthDestination("/b2b/rfqs", "/showroom/home")).toBe("/b2b/rfqs");
+    expect(postAuthDestination("/b2b", "/showroom/home")).toBe("/showroom/home");
+  });
 });

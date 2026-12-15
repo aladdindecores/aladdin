@@ -90,9 +90,15 @@ export function resolveWorkContext(
 export function landingFor(
   context: WorkContext | null,
   isPlatformStaff: boolean,
-): "/admin" | "/b2b" | "/home" {
+  orgType: string | null = null,
+): "/admin" | "/b2b" | "/showroom/home" | "/home" {
   if (isPlatformStaff) return "/admin";
-  return context?.kind === "business" ? "/b2b" : "/home";
+  return context?.kind === "business" ? businessHomeFor(orgType) : "/home";
+}
+
+/** Where a business workspace opens: a Showroom has its own Home, every other business type the /b2b dashboard. */
+export function businessHomeFor(orgType: string | null | undefined): "/b2b" | "/showroom/home" {
+  return orgType === "showroom_dealer" ? "/showroom/home" : "/b2b";
 }
 
 /**

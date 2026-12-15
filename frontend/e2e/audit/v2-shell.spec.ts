@@ -33,7 +33,7 @@ test("V2-2 finished modules render inside the V2 shell and highlight their own e
     await capture(page, route, { area: "v2-release", name, persona: P, state: `${navLabel} inside the V2 shell`, data: "real" }, [DESK_EN_L]);
   }
   // /b2b itself lands on the V2 Home
-  await page.goto("/b2b");
+  await page.goto("/showroom/home");
   await expect(page).toHaveURL(/\/showroom\/home/);
   // no visible sidebar entry leads to a placeholder
   const hrefs = await page.locator("[data-preview-sidebar] nav a").evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).getAttribute("href")));

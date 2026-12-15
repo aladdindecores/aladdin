@@ -5,11 +5,11 @@ import type { Database } from "@/types/database.types";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { loadIsAdminStaff } from "@/server/queries/platform";
 import { loadWorkspaces } from "@/server/queries/workspace";
-import { landingFor } from "@/lib/workspace/model";
+import { businessEntries, landingFor } from "@/lib/workspace/model";
 import { computeMandatoryBusinessSetup } from "@/server/queries/business-setup";
 import { MANDATORY_BUSINESS_SETUP_PATH } from "@/lib/onboarding/mandatory-business-setup";
 
-export type ActiveLanding = "/admin" | "/b2b" | "/home" | typeof MANDATORY_BUSINESS_SETUP_PATH;
+export type ActiveLanding = "/admin" | "/b2b" | "/showroom/home" | "/home" | typeof MANDATORY_BUSINESS_SETUP_PATH;
 
 /**
  * Where an ACTIVE ("active_personal") caller belongs. Landing is DERIVED from the
@@ -43,8 +43,9 @@ export async function resolveActiveLanding(
 
   if ((await computeMandatoryBusinessSetup(supabase)).required) return MANDATORY_BUSINESS_SETUP_PATH;
 
-  const { context } = await loadWorkspaces(supabase);
-  return landingFor(context, false);
+  const { context, entries } = await loadWorkspaces(supabase);
+  const active = context?.kind === "business" ? businessEntries(entries).find((e) => e.organizationId === context.organizationId) : undefined;
+  return landingFor(context, false, active?.orgType ?? null);
 }
 
 /** Convenience for route handlers: resolve the active caller's landing path. */
