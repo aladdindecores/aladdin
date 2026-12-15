@@ -9,8 +9,16 @@ do $guard$
 declare
   n bigint := 0;
 begin
-  select count(*) into n from supabase_migrations.schema_migrations where version > '20261213130001';
-  if n <> 0 then raise exception 'marketplace-seller forward-fix refused: % later migration(s) are applied', n; end if;
+  select count(*) into n from supabase_migrations.schema_migrations where version > '20261213130001' and version not in ('20261214100001', '20261214110001');
+  -- The marketplace-media-colors forward-fix is itself a new migration. It must run FIRST (its columns are still there until it does),
+  -- and it is the only later migration this fix accepts: one extra migration, and only once both media migrations are in the ledger
+  -- and the colour column is gone.
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'marketplace_products' and column_name = 'color_items') then
+    raise exception 'marketplace-seller forward-fix refused: run the marketplace-media-colors forward-fix first';
+  end if;
+  if n > 1 or (n = 1 and (select count(*) from supabase_migrations.schema_migrations where version in ('20261214100001', '20261214110001')) <> 2) then
+    raise exception 'marketplace-seller forward-fix refused: % later migration(s) are applied', n;
+  end if;
   if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'organization_images' and column_name = 'kind') then
     execute $q$select count(*) from public.organization_images where kind = 'cover'$q$ into n;
     if n <> 0 then raise exception 'marketplace-seller forward-fix refused: % cover image row(s) exist', n; end if;

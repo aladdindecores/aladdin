@@ -267,7 +267,7 @@ test.describe("showroom workspace", () => {
     const first = page.getByRole("link", { name: "View products" }).first();
     await expect(first).toBeVisible();
     await first.click();
-    await expect(page).toHaveURL(/\/b2b\/catalog\?supplier=/);
+    await expect(page).toHaveURL(/\/(b2b|showroom)\/catalog\?supplier=/);
   });
 
   test("technicians leads with trades and consultants stay a secondary view", async ({

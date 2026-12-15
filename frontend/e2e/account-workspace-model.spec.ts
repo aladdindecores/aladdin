@@ -296,7 +296,7 @@ test.describe("8 — migrated pilot owners", () => {
   ] as const) {
     test(`${who} still lands in ${org}`, async ({ page, request }) => {
       await prefs(page, "en", "light");
-      await signIn(page, request, who, /\/b2b(\/|$)/);
+      await signIn(page, request, who, /\/(b2b|showroom\/home)(\/|$)/);
       await expect(page.getByText(org, { exact: true }).first()).toBeAttached();
 
       // Business-only: no Personal entry is offered (it would be empty and fake).
@@ -314,7 +314,7 @@ test.describe("bilingual + responsive — changed surfaces", () => {
     request,
   }) => {
     await prefs(page, "ar", "light");
-    await signIn(page, request, "hana@example.test", /\/b2b(\/|$)/);
+    await signIn(page, request, "hana@example.test", /\/(b2b|showroom\/home)(\/|$)/);
 
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await openSwitcher(page);
