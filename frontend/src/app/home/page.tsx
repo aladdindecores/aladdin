@@ -6,7 +6,7 @@ import { cookies } from "next/headers";
 import { getRegistrationState, hasAppAccess } from "@/server/queries/registration";
 import { loadIsAdminStaff } from "@/server/queries/platform";
 import { loadWorkspaces } from "@/server/queries/workspace";
-import { personalEntry, businessEntries } from "@/lib/workspace/model";
+import { personalEntry, businessEntries, businessHomeFor } from "@/lib/workspace/model";
 import { loadPersonalHome } from "@/server/queries/personal-home";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { NoPersonalWorkspace } from "@/features/home/no-personal-workspace";
@@ -87,9 +87,13 @@ export default async function PersonalHomePage() {
   const completion = await loadMyProfileCompletion();
   const completionCard = completion ? <CompleteProfileCard completion={completion} /> : null;
 
-  const { entries } = await loadWorkspaces(supabase);
+  const { entries, context } = await loadWorkspaces(supabase);
   if (!personalEntry(entries)) {
-    if (businessEntries(entries).length > 0) redirect("/b2b");
+    const businesses = businessEntries(entries);
+    if (businesses.length > 0) {
+      const active = (context?.kind === "business" ? businesses.find((e) => e.organizationId === context.organizationId) : undefined) ?? businesses[0]!;
+      redirect(businessHomeFor(active.orgType));
+    }
     // An account with neither a personal persona nor an organization that is NOT a business registration (a business
     // registration whose first business is outstanding never reaches this page: `app/home/layout.tsx` routes it to the
     // mandatory business setup). E.g. someone whose only membership was revoked. It gets NO membership or /b2b access,

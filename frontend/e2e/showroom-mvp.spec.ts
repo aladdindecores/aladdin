@@ -96,7 +96,7 @@ test.describe("showroom workspace", () => {
     test.skip(testInfo.project.name === "chromium-mobile", "grouped rail is tablet-and-up chrome");
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b");
+    await page.goto("/showroom/home");
 
     // The sectioned sidebar (features/showroom-shell/showroom-sectioned-sidebar.tsx): Home, one section per group
     // (a section with a single page is that page), Settings last. Only the picked section lists its pages.
@@ -169,7 +169,7 @@ test.describe("showroom workspace", () => {
   test("the dashboard shows real purchasing data, not an empty shell", async ({ page, request }) => {
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b");
+    await page.goto("/showroom/home");
     await page.waitForURL(/\/showroom\/home$/);
     await expect(page.locator("main h1")).toHaveText("Welcome to your showroom");
 
@@ -416,7 +416,7 @@ test.describe("showroom workspace", () => {
     test.skip(testInfo.project.name !== "chromium-mobile", "mobile chrome only");
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b");
+    await page.goto("/showroom/home");
 
     const bar = page.getByRole("navigation", { name: "Workspace" });
     await expect(bar.getByRole("listitem")).toHaveCount(5);
@@ -441,7 +441,7 @@ test.describe("showroom workspace", () => {
   test("the language control flips the workspace to RTL", async ({ page, request }) => {
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b");
+    await page.goto("/showroom/home");
 
     // RC2: the Showroom top bar carries the language toggle (named "Language", showing ع) next to the theme
     // switch; Settings > Appearance & language has the same control.
@@ -480,7 +480,7 @@ test.describe("showroom workspace", () => {
       await expectNoHorizontalOverflow(page);
     }
 
-    await page.goto("/b2b");
+    await page.goto("/showroom/home");
     const nav = page.getByRole("navigation", { name: "التنقل الرئيسي" }).first();
     const navText = (await nav.innerText()).trim();
     // Any run of three or more Latin letters in the Arabic sidebar is a leak.

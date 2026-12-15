@@ -39,12 +39,12 @@ const personal: Row = {
   relationship: null,
   is_approved: true,
 };
-const business = (id: string, name: string): Row => ({
+const business = (id: string, name: string, orgType = "supplier"): Row => ({
   kind: "business",
   organization_id: id,
   name,
   persona: null,
-  org_type: "showroom_dealer",
+  org_type: orgType,
   relationship: "owner",
   is_approved: true,
 });
@@ -96,6 +96,11 @@ describe("resolveActiveLanding", () => {
       business("org-ok", "Cairo Ceramics"),
     ]);
     await expect(resolveActiveLanding(client)).resolves.toBe("/b2b");
+  });
+
+  it("opens a Showroom on its own Home, never on /b2b", async () => {
+    const { client } = clientWithWorkspaces([business("org-1", "Nile Showroom", "showroom_dealer")]);
+    await expect(resolveActiveLanding(client)).resolves.toBe("/showroom/home");
   });
 
   it("routes a personal-only identity to /home", async () => {

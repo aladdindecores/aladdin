@@ -179,7 +179,7 @@ test.describe("shared shell regression (Showroom)", () => {
     await signIn(page, request, IDENTITIES.showroom);
     // The buyer dashboard, where a rail of peer entry-ramp cards is still the
     // right shape — the seller surfaces moved their KPI groups to the strip.
-    await page.goto("/b2b");
+    await page.goto("/showroom/home");
 
     const rail = page.getByTestId("card-rail").first();
     await expect(rail).toBeVisible();
@@ -229,7 +229,7 @@ test.describe("shared shell regression (Showroom)", () => {
     test.skip(Boolean(test.info().project.use.isMobile), "arrows are a pointer/keyboard control");
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b");
+    await page.goto("/showroom/home");
 
     const rail = page.getByTestId("card-rail").first();
     const track = rail.getByRole("group");
@@ -325,7 +325,7 @@ test.describe("shared shell regression (Showroom)", () => {
       test.skip(Boolean(test.info().project.use.isMobile), "the rail is tablet-and-up");
       await prefs(page, locale);
       await signIn(page, request, IDENTITIES.showroom);
-      await page.goto("/b2b");
+      await page.goto("/showroom/home");
 
       for (const mode of ["expanded", "collapsed", "hover"] as const) {
         await setSidebarMode(page, mode);
@@ -390,7 +390,7 @@ test.describe("shared shell regression (Showroom)", () => {
   test("the header theme switch drives the one existing preference", async ({ page, request }) => {
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b");
+    await page.goto("/showroom/home");
 
     const html = page.locator("html");
     const themeSwitch = page.getByTestId("theme-switch");

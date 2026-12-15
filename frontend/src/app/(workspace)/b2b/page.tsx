@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-import { SHOWROOM_ROOT } from "@/features/showroom-shell/navigation";
+import { notFound } from "next/navigation";
 import { getPageContext } from "@/server/queries/page-context";
 import { commerceStance } from "@/lib/workspace/supply-side";
 import { BuyerDashboard } from "@/features/home/buyer-dashboard";
@@ -43,13 +42,8 @@ export default async function B2BHomePage({
   // buyer/seller composition below, not a fork of either. Checked before the
   // generic buyer/seller stance so a showroom, which IS buyer-stance under
   // `commerceStance`, does not fall through to the generic buyer dashboard.
-  if (ctx.org.orgType === "showroom_dealer") {
-    // The Showroom's Home is the V2 Home (the same shell now frames this whole workspace). Links that still
-    // point at /b2b land there, with their period.
-    const keep = new URLSearchParams();
-    for (const key of ["period", "from", "to"] as const) { const v = one(params[key]); if (v) keep.set(key, v); }
-    redirect(`${SHOWROOM_ROOT}/home${keep.size ? `?${keep}` : ""}`);
-  }
+  // The Showroom's Home is /showroom/home (landing and every link go there); /b2b itself does not exist for it.
+  if (ctx.org.orgType === "showroom_dealer") notFound();
 
   return commerceStance(ctx.org.orgType) === "seller" ? (
     <SupplyDashboard
