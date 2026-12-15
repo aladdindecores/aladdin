@@ -44,6 +44,7 @@ import {
 import type { NavKey, NavSection } from "@/lib/nav/modules";
 import { allowedNavSections, navLabelKey } from "@/lib/nav/modules";
 import type { CommerceStance } from "@/lib/workspace/supply-side";
+import { OWN_MODULE_PREFIXES, type OwnModulePrefix } from "@/lib/workspace/showroom-routes";
 
 /**
  * Primary workspace navigation — the implemented modules (no dead links). A
@@ -105,9 +106,10 @@ const SELLER_ICONS: Partial<Record<NavKey, ComponentType<{ size?: number }>>> = 
   offers: FileTextIcon,
 };
 
-/** The address prefix of the module the caller is in: a Supplier works under /supplier (ADR-0045), every other business still under /b2b. */
-export function useNavBase(): "/b2b" | "/supplier" {
-  return usePathname().startsWith("/supplier") ? "/supplier" : "/b2b";
+/** The address prefix of the module the caller is in: a Supplier, Manufacturer or Importer works under its own module (ADR-0045), every other business still under /b2b. */
+export function useNavBase(): "/b2b" | OwnModulePrefix {
+  const pathname = usePathname();
+  return OWN_MODULE_PREFIXES.find((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)) ?? "/b2b";
 }
 
 export const withNavBase = (href: string, base: string) => (base === "/b2b" ? href : href.replace(/^\/b2b(?=\/|$)/, base));

@@ -9345,3 +9345,7 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 ## 2026-12-15 - Supplier module (ADR-0045, stage 3)
 
 - `/supplier/*` serves every `/b2b` page (re-exports) under a layout that admits only `supplier` organizations; other types are sent to their own home. `/b2b` (template, header `x-aladdin-path`) forwards a Supplier to the same `/supplier` address; the Showroom redirect moved from the layout to the template so it runs on every navigation. Workspace navigation derives its base from the path; `businessHomeFor('supplier')` is `/supplier`. e2e specs that assert `/b2b` URLs for Supplier accounts were not run locally (CI only).
+
+## 2026-12-15 - Manufacturer and Importer modules (ADR-0045, stage 3)
+
+- `/manufacturer/*` and `/importer/*` mirror `/supplier/*` (re-exported pages, `features/workspace/module-layout.tsx` guard, `/b2b` template forwards by organization type via `OWN_MODULES`, nav base from the path, landing `/manufacturer`, `/importer`). Only stage 4 (deleting `/b2b`, rewriting the `/b2b` literals) and the `buyers`/`institutions`/`material-requests` decision remain.

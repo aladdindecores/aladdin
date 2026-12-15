@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { showroomAddressOf, supplierAddressOf } from "./showroom-routes";
+import { moduleAddressOf, ownAddressOf, showroomAddressOf, supplierAddressOf } from "./showroom-routes";
 
 describe("supplierAddressOf", () => {
   it("maps every /b2b address, the dashboard included", () => {
@@ -7,6 +7,9 @@ describe("supplierAddressOf", () => {
     expect(supplierAddressOf("/b2b/catalog/5?x=1")).toBe("/supplier/catalog/5?x=1");
     expect(supplierAddressOf("/b2bx")).toBeNull();
     expect(supplierAddressOf("/supplier")).toBeNull();
+    expect(moduleAddressOf("/importer", "/b2b/orders/3")).toBe("/importer/orders/3");
+    expect(ownAddressOf("manufacturer", "/b2b")).toBe("/manufacturer");
+    expect(ownAddressOf("design_office", "/b2b")).toBeNull();
   });
 });
 

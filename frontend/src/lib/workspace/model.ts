@@ -1,3 +1,5 @@
+import { ownModuleOf, type OwnModulePrefix } from "@/lib/workspace/showroom-routes";
+
 /**
  * The WORK CONTEXT model — "where am I working", never "who am I".
  *
@@ -91,14 +93,15 @@ export function landingFor(
   context: WorkContext | null,
   isPlatformStaff: boolean,
   orgType: string | null = null,
-): "/admin" | "/b2b" | "/showroom/home" | "/supplier" | "/home" {
+): "/admin" | "/b2b" | "/showroom/home" | OwnModulePrefix | "/home" {
   if (isPlatformStaff) return "/admin";
   return context?.kind === "business" ? businessHomeFor(orgType) : "/home";
 }
 
-/** Where a business workspace opens: a Showroom and a Supplier each have their own module (ADR-0045), every other business type the /b2b dashboard. */
-export function businessHomeFor(orgType: string | null | undefined): "/b2b" | "/showroom/home" | "/supplier" {
-  if (orgType === "supplier") return "/supplier";
+/** Where a business workspace opens: a Showroom, Supplier, Manufacturer and Importer each have their own module (ADR-0045), every other business type the /b2b dashboard. */
+export function businessHomeFor(orgType: string | null | undefined): "/b2b" | "/showroom/home" | OwnModulePrefix {
+  const own = ownModuleOf(orgType);
+  if (own) return own;
   return orgType === "showroom_dealer" ? "/showroom/home" : "/b2b";
 }
 

@@ -1,10 +1,14 @@
+import { OWN_MODULE_PREFIXES } from "@/lib/workspace/showroom-routes";
+
+const isOwnModule = (landing: string) => (OWN_MODULE_PREFIXES as readonly string[]).includes(landing);
+
 /**
  * Allowlist for post-auth redirect targets. Only internal app paths under a known
  * prefix are honored — never an absolute URL or a protocol-relative `//host` (open
  * redirect). Anything else falls back to the workspace; the post-auth action
  * then replaces that fallback with the caller's canonical derived surface.
  */
-const ALLOWED_PREFIXES = ["/admin", "/b2b", "/supplier", "/home", "/onboarding", "/auth/invite/", "/auth/staff-invitation", "/settings/contact-email/"] as const;
+const ALLOWED_PREFIXES = ["/admin", "/b2b", ...OWN_MODULE_PREFIXES, "/home", "/onboarding", "/auth/invite/", "/auth/staff-invitation", "/settings/contact-email/"] as const;
 
 /**
  * Marketplace buyer pages a visitor is sent to sign in from (the cart, checkout, their orders and returns). They belong to
@@ -42,7 +46,7 @@ export function sanitizeNext(value: unknown): string {
 export function postAuthDestination(next: string, landing: string): string {
   if (landing.startsWith("/onboarding")) return next === landing || next.startsWith(`${landing}/`) ? next : landing;
   // A Showroom's landing is /showroom/home, but its surface is the whole /showroom tree.
-  if (next === landing || next.startsWith(`${landing}/`) || isMarketplaceReturn(next) || ((landing === "/showroom/home" || landing === "/supplier") && next.startsWith("/b2b/"))) return next;
-  if (ACCOUNT_PAGE.test(next) || ((landing === "/b2b" || landing === "/showroom/home" || landing === "/supplier") && SHOWROOM_PAGE.test(next))) return next;
+  if (next === landing || next.startsWith(`${landing}/`) || isMarketplaceReturn(next) || ((landing === "/showroom/home" || isOwnModule(landing)) && next.startsWith("/b2b/"))) return next;
+  if (ACCOUNT_PAGE.test(next) || ((landing === "/b2b" || landing === "/showroom/home" || isOwnModule(landing)) && SHOWROOM_PAGE.test(next))) return next;
   return landing;
 }
