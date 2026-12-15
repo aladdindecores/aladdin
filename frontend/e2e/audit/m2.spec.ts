@@ -46,7 +46,7 @@ test("M2-2 a new Engineer: operating-model choice, form steps, pending applicati
   createSyntheticUser(NEW, "engineer");
   await prefs(page, { locale: "en", theme: "light" });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await signIn(page, request, NEW, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, NEW, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   const errors = guardConsole(page);
 
   await capture(page, "/home", { area: AREA, name: "02-personal-home-no-org", persona: "Engineer (personal, no organization)", state: "Personal home before any organization", data: "real" }, [DESK_EN_L]);
@@ -100,7 +100,7 @@ test("M2-3 Needs Changes", async ({ page, request }) => {
   const org = await submitViaRpc(NC, `Aud NC Office ${run}`, "engineer");
   await adminDecide(q(`select id from public.verifications where organization_id = '${org}' and status = 'submitted'`), "changes");
   await prefs(page, { locale: "en", theme: "light" });
-  await signIn(page, request, NC, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, NC, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   const fp = await capture(page, "/business/applications", { area: AREA, name: "11-application-needs-changes", persona: "Engineer, needs-changes application", state: "Needs Changes with reviewer note and resubmit action", data: "real" }, [DESK_EN_L, MOB_AR_D]);
   console.log("NC_FINAL_PATH", fp);
 });
@@ -111,7 +111,7 @@ test("M2-4 Rejected, abandon confirmation, abandoned history, replacement allowe
   await adminDecide(q(`select id from public.verifications where organization_id = '${org}' and status = 'submitted'`), "reject");
   await prefs(page, { locale: "en", theme: "light" });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await signIn(page, request, FLOW, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, FLOW, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   await page.goto("/business/applications");
   await expect(page.getByTestId("application-rejected")).toBeVisible();
   await shot(page, { area: AREA, name: "12-application-rejected", locale: "en", theme: "light", persona: "Engineer, rejected first application", state: "Rejected with reviewer reason; replacement blocked until abandon", data: "real" });
@@ -125,9 +125,9 @@ test("M2-4 Rejected, abandon confirmation, abandoned history, replacement allowe
 test("M2-5 Approved organizations + additional application + workspace switcher (multi-org owner)", async ({ page, request }) => {
   await prefs(page, { locale: "en", theme: "light" });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await signIn(page, request, "reg-multi@example.test", /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, "reg-multi@example.test", /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   await capture(page, "/business/applications", { area: AREA, name: "15-applications-multi-org", persona: "Engineer with 2 approved orgs + 1 pending", state: "Approved + pending lists, additional application", data: "real" }, [DESK_EN_L, { ...MOB_AR_D, fullPage: true }]);
-  await capture(page, "/b2b", { area: AREA, name: "16-workspace-switcher", persona: "multi-org owner", state: "Workspace switcher open: only approved orgs + personal; pending never listed", data: "real" }, [DESK_EN_L], async (p) => {
+  await capture(page, "/showroom", { area: AREA, name: "16-workspace-switcher", persona: "multi-org owner", state: "Workspace switcher open: only approved orgs + personal; pending never listed", data: "real" }, [DESK_EN_L], async (p) => {
     const trigger = p.getByTestId("workspace-switcher").or(p.getByRole("button", { name: /workspace|switch/i })).first();
     if (await trigger.count()) await trigger.click().catch(() => undefined);
     await p.waitForTimeout(300);
@@ -137,7 +137,7 @@ test("M2-5 Approved organizations + additional application + workspace switcher 
 test("M2-6 an individual consumer: no organization, add-a-business entry", async ({ page, request }) => {
   await prefs(page, { locale: "en", theme: "light" });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await signIn(page, request, "consumer@example.test", /\/(home|b2b|onboarding)(\/|$)/);
+  await signIn(page, request, "consumer@example.test", /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor|onboarding)(\/|$)/);
   await capture(page, "/business/new", { area: AREA, name: "17-consumer-business-new", persona: "Personal consumer", state: "What a consumer sees at /business/new", data: "real" }, [DESK_EN_L]);
   await capture(page, "/home", { area: AREA, name: "18-consumer-home", persona: "Personal consumer", state: "Personal home", data: "real" }, [DESK_EN_L, MOB_AR_D]);
 });

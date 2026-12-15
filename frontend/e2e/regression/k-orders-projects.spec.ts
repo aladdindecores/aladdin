@@ -33,7 +33,7 @@ async function switchUser(page: import("@playwright/test").Page, request: import
 /** Buyer creates the order from an accepted quotation through the UI. Returns the order id. */
 async function orderFromUi(page: import("@playwright/test").Page, request: import("@playwright/test").APIRequestContext, qid: string): Promise<string> {
   await signIn(page, request, IDENTITIES.showroom);
-  await open(page, `/b2b/quotations/${qid}`);
+  await open(page, `/showroom/quotations/${qid}`);
   await page.getByRole("button", { name: "Create order" }).click();
   await expect.poll(() => q(`select count(*) from public.orders where quotation_id = '${qid}'`), { timeout: 20_000 }).toBe("1");
   return orderOf(qid);
@@ -52,7 +52,7 @@ test.describe("orders and projects", () => {
     expect(audit(orderId, "order.created")).toBe(1);
 
     // BUYER view of a confirmed order: may cancel, may not start or create a project; sees the confirmed timeline.
-    await open(page, `/b2b/orders/${orderId}`);
+    await open(page, `/showroom/orders/${orderId}`);
     await expect(page.getByRole("button", { name: "Start order" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Cancel order" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Create project" })).toHaveCount(0);
@@ -66,7 +66,7 @@ test.describe("orders and projects", () => {
 
     // SELLER starts it.
     await switchUser(page, request, IDENTITIES.distributor);
-    await open(page, `/b2b/orders/${orderId}`);
+    await open(page, `/supplier/orders/${orderId}`);
     await expect(page.getByRole("button", { name: "Start order" })).toBeVisible();
     await page.getByRole("button", { name: "Start order" }).click();
     await expect.poll(() => orderStatus(orderId), { timeout: 20_000 }).toBe("in_progress");
@@ -77,7 +77,7 @@ test.describe("orders and projects", () => {
     // SELLER creates the project from the started order.
     await page.getByLabel(/Project title|Title/i).first().fill("K1 Villa execution");
     await page.getByRole("button", { name: "Create project" }).click();
-    await expect(page).toHaveURL(/\/b2b\/projects\/[0-9a-f-]{36}/, { timeout: 30_000 });
+    await expect(page).toHaveURL(/\/supplier\/projects\/[0-9a-f-]{36}/, { timeout: 30_000 });
     const projectId = page.url().match(/projects\/([0-9a-f-]{36})/)![1]!;
     expect(projectStatus(projectId)).toBe("planned");
     await page.waitForLoadState("networkidle");
@@ -95,7 +95,7 @@ test.describe("orders and projects", () => {
 
     // BUYER sees the finished project read-only: no lifecycle buttons.
     await switchUser(page, request, IDENTITIES.showroom);
-    await open(page, `/b2b/projects/${projectId}`);
+    await open(page, `/showroom/projects/${projectId}`);
     await expect(page.getByRole("button", { name: /Activate project|Mark project completed/ })).toHaveCount(0);
 
     // HISTORY preserved: the quotation snapshot lines and the order lines are still there, the accepted quotation unchanged.
@@ -145,7 +145,7 @@ test.describe("orders and projects", () => {
     test.setTimeout(240_000);
     const { quotationId } = await acceptedQuotation();
     const orderId = await orderFromUi(page, request, quotationId);
-    await open(page, `/b2b/orders/${orderId}`);
+    await open(page, `/showroom/orders/${orderId}`);
     await page.getByRole("button", { name: "Cancel order" }).click();
     await expect.poll(() => orderStatus(orderId), { timeout: 20_000 }).toBe("cancelled");
     expect(audit(orderId, "order.cancelled")).toBe(1);
@@ -157,7 +157,7 @@ test.describe("orders and projects", () => {
     const v = Number(q(`select version from public.orders where id = '${orderId}'`));
     expect((await rania.rpc("start_order", { p_order_id: orderId, p_expected_version: v })).error?.message).toMatch(/only a confirmed order can be started/i);
     // the order list shows it as cancelled
-    await open(page, "/b2b/orders");
+    await open(page, "/supplier/orders");
     await expect(page.getByText(/cancelled/i).first()).toBeVisible();
   });
 
@@ -168,7 +168,7 @@ test.describe("orders and projects", () => {
     const created = await ok(hana.rpc("create_order_from_quotation", { p_quotation_id: quotationId }), "create order");
     const orderId = typeof created === "string" ? created : (created as { id: string }).id;
     await signIn(page, request, IDENTITIES.distributor);
-    await open(page, `/b2b/orders/${orderId}`);
+    await open(page, `/supplier/orders/${orderId}`);
     q(`update public.orders set version = version + 1 where id = '${orderId}'`); // a concurrent change after the page loaded
     const t0 = Date.now();
     await page.getByRole("button", { name: "Start order" }).click();
@@ -204,8 +204,8 @@ test.describe("orders and projects", () => {
     expect(orderStatus(orderId)).toBe("in_progress");
 
     // the same refusal in the browser: the page is not found, no data leaks
-    await signIn(page, request, REG.multiEmail, /\/(home|b2b|preview)/);
-    for (const route of [`/b2b/orders/${orderId}`, `/b2b/projects/${projectId}`]) {
+    await signIn(page, request, REG.multiEmail, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor|preview)/);
+    for (const route of [`/supplier/orders/${orderId}`, `/supplier/projects/${projectId}`]) {
       await page.goto(route);
       await page.waitForLoadState("networkidle");
       await expect(page.getByText("K5 project")).toHaveCount(0);

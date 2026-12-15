@@ -55,23 +55,23 @@ for (const locale of locales) {
     });
 
     test("organization owner lands on B2B", async ({ page, request }) => {
-      await signIn(page, request, IDENTITIES.manager, /\/b2b(\/|$)/);
+      await signIn(page, request, IDENTITIES.manager, /\/supplier(\/|$)/);
 
-      await expect(page).toHaveURL(/\/b2b(\/|$)/);
+      await expect(page).toHaveURL(/\/supplier(\/|$)/);
       await expect(page.getByRole("main").getByRole("heading").first()).toBeVisible();
       await expectDirection(page, locale);
     });
 
     test("ordinary B2B salesperson lands on B2B and is denied Admin", async ({ page, request }) => {
-      await signIn(page, request, IDENTITIES.salesperson, /\/b2b(\/|$)/);
+      await signIn(page, request, IDENTITIES.salesperson, /\/supplier(\/|$)/);
 
-      await expect(page).toHaveURL(/\/b2b(\/|$)/);
+      await expect(page).toHaveURL(/\/supplier(\/|$)/);
       await expect(page.getByRole("main").getByRole("heading").first()).toBeVisible();
       await expectDirection(page, locale);
 
       await page.goto("/admin");
-      await page.waitForURL(/\/b2b(\/|$)/, { waitUntil: "commit" });
-      await expect(page).toHaveURL(/\/b2b(\/|$)/);
+      await page.waitForURL(/\/supplier(\/|$)/, { waitUntil: "commit" });
+      await expect(page).toHaveURL(/\/supplier(\/|$)/);
       await expect(page.getByText("Pilot overview")).toHaveCount(0);
     });
   });

@@ -62,16 +62,16 @@ test.beforeAll(async () => {
 
 test("M3-1 Organization settings: verified identity + branches before any change", async ({ page, request }) => {
   await prefs(page, { locale: "en", theme: "light" });
-  await signIn(page, request, OWNER, /\/(home|b2b)(\/|$)/);
-  await capture(page, "/b2b/settings", { area: AREA, name: "01-settings-initial", persona: "Org owner (approved Showroom/Dealer)", state: "Organization settings: verified identity panel + branch list (founding branch only)", data: "real" }, M);
-  await capture(page, "/b2b/organization", { area: AREA, name: "02-organization-people", persona: "Org owner", state: "Organization page: people + join requests", data: "real" }, [DESK_EN_L]);
+  await signIn(page, request, OWNER, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
+  await capture(page, "/showroom/settings", { area: AREA, name: "01-settings-initial", persona: "Org owner (approved Showroom/Dealer)", state: "Organization settings: verified identity panel + branch list (founding branch only)", data: "real" }, M);
+  await capture(page, "/showroom/organization", { area: AREA, name: "02-organization-people", persona: "Org owner", state: "Organization page: people + join requests", data: "real" }, [DESK_EN_L]);
 });
 
 test("M3-2 Rename request: pending - the approved name stays", async ({ page, request }) => {
   await prefs(page, { locale: "en", theme: "light" });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await signIn(page, request, OWNER, /\/(home|b2b)(\/|$)/);
-  await page.goto("/b2b/settings");
+  await signIn(page, request, OWNER, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
+  await page.goto("/showroom/settings");
   const panel = page.getByTestId("identity-panel");
   await panel.getByRole("button", { name: "Request a name change" }).click();
   await shot(page, { area: AREA, name: "03-rename-dialog", locale: "en", theme: "light", persona: "Org owner", state: "Request-a-name-change dialog", data: "real" });
@@ -79,23 +79,23 @@ test("M3-2 Rename request: pending - the approved name stays", async ({ page, re
   await page.getByRole("button", { name: "Send for review" }).click();
   await expect(panel.getByText("Awaiting review")).toBeVisible({ timeout: 20_000 });
   expect(q(`select name from public.organizations where id = '${orgId}'`)).toBe(ORG);
-  await capture(page, "/b2b/settings", { area: AREA, name: "04-rename-pending", persona: "Org owner", state: "Name change Awaiting review; approved name still current", data: "real" }, M);
-  await reset(page, "/b2b/settings");
+  await capture(page, "/showroom/settings", { area: AREA, name: "04-rename-pending", persona: "Org owner", state: "Name change Awaiting review; approved name still current", data: "real" }, M);
+  await reset(page, "/showroom/settings");
   await decide(vid("organization_identity"), "reject", "Name does not match the licence.");
-  await capture(page, "/b2b/settings", { area: AREA, name: "05-rename-rejected", persona: "Org owner", state: "Name change Not approved with reviewer reason", data: "real" }, [DESK_EN_L]);
+  await capture(page, "/showroom/settings", { area: AREA, name: "05-rename-rejected", persona: "Org owner", state: "Name change Not approved with reviewer reason", data: "real" }, [DESK_EN_L]);
   await page.getByTestId("identity-panel").getByRole("button", { name: "Send a corrected request" }).click();
   await page.getByLabel("Registered name").fill(RENAMED);
   await page.getByRole("button", { name: "Send for review" }).click();
   await expect(page.getByTestId("identity-panel").getByText("Awaiting review")).toBeVisible({ timeout: 20_000 });
   await decide(vid("organization_identity"), "approve");
-  await capture(page, "/b2b/settings", { area: AREA, name: "06-rename-approved", persona: "Org owner", state: "Name change approved and applied", data: "real" }, [DESK_EN_L]);
+  await capture(page, "/showroom/settings", { area: AREA, name: "06-rename-approved", persona: "Org owner", state: "Name change approved and applied", data: "real" }, [DESK_EN_L]);
 });
 
 test("M3-3 Branches: internal, verification pending, verified, unreviewed edit, rejected amendment", async ({ page, request }) => {
   await prefs(page, { locale: "en", theme: "light" });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await signIn(page, request, OWNER, /\/(home|b2b)(\/|$)/);
-  await page.goto("/b2b/settings");
+  await signIn(page, request, OWNER, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
+  await page.goto("/showroom/settings");
   await page.getByRole("button", { name: "Add branch" }).click();
   await shot(page, { area: AREA, name: "07-add-branch-dialog", locale: "en", theme: "light", persona: "Org owner", state: "Add internal branch dialog", data: "real" });
   await page.getByLabel("Branch name").fill(BRANCH);
@@ -112,8 +112,8 @@ test("M3-3 Branches: internal, verification pending, verified, unreviewed edit, 
   await shot(page, { area: AREA, name: "10-branch-pending", locale: "en", theme: "light", persona: "Org owner", state: "Branch verification pending", data: "real" });
 
   await decide(vid("branch_location"), "approve");
-  await capture(page, "/b2b/settings", { area: AREA, name: "11-branch-verified", persona: "Org owner", state: "Verified branch location", data: "real" }, M);
-  await reset(page, "/b2b/settings");
+  await capture(page, "/showroom/settings", { area: AREA, name: "11-branch-verified", persona: "Org owner", state: "Verified branch location", data: "real" }, M);
+  await reset(page, "/showroom/settings");
 
   row = page.getByTestId("branch-verified").filter({ hasText: BRANCH });
   await row.getByRole("button", { name: "Edit" }).click();
@@ -125,13 +125,13 @@ test("M3-3 Branches: internal, verification pending, verified, unreviewed edit, 
   await page.getByRole("button", { name: "Send for verification" }).click();
   await expect(page.getByTestId("branch-pending_review").filter({ hasText: BRANCH })).toBeVisible({ timeout: 20_000 });
   await decide(vid("branch_location"), "reject", "Address could not be confirmed.");
-  await capture(page, "/b2b/settings", { area: AREA, name: "13-branch-amendment-rejected", persona: "Org owner", state: "Amendment rejected with reason; approved record unchanged", data: "real" }, [DESK_EN_L]);
+  await capture(page, "/showroom/settings", { area: AREA, name: "13-branch-amendment-rejected", persona: "Org owner", state: "Amendment rejected with reason; approved record unchanged", data: "real" }, [DESK_EN_L]);
 });
 
 test("M3-4 Co-owner request and verified state", async ({ page, request }) => {
   await prefs(page, { locale: "en", theme: "light" });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await signIn(page, request, COOWNER, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, COOWNER, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   await page.goto("/business/applications");
   const section = page.getByTestId("co-owner-section");
   await shot(page, { area: AREA, name: "14-coowner-member", locale: "en", theme: "light", persona: "Member with org.manage (not a verified co-owner)", state: "Membership is not ownership: Request co-owner verification offered", data: "real", fullPage: true });
@@ -150,8 +150,8 @@ test("M3-4 Co-owner request and verified state", async ({ page, request }) => {
 test("M3-5 Sales member: no governance controls", async ({ page, request }) => {
   await prefs(page, { locale: "en", theme: "light" });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await signIn(page, request, SALESMEMBER, /\/(home|b2b)(\/|$)/);
-  await capture(page, "/b2b/settings", { area: AREA, name: "19-settings-sales-member", persona: "Sales member of the org", state: "Settings without governance controls", data: "real" }, [DESK_EN_L]);
+  await signIn(page, request, SALESMEMBER, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
+  await capture(page, "/showroom/settings", { area: AREA, name: "19-settings-sales-member", persona: "Sales member of the org", state: "Settings without governance controls", data: "real" }, [DESK_EN_L]);
 });
 
 test("M3-6 Public branch listing: only the approved verified branch is selectable by an affiliating sales person", async ({ page, request }) => {
@@ -165,7 +165,7 @@ test("M3-6 Public branch listing: only the approved verified branch is selectabl
 
   await prefs(page, { locale: "en", theme: "light" });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await signIn(page, request, AFFIL, /\/(home|b2b|onboarding)(\/|$)/);
+  await signIn(page, request, AFFIL, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor|onboarding)(\/|$)/);
   await page.goto("/home/showroom");
   await page.waitForLoadState("load");
   await shot(page, { area: AREA, name: "20-showroom-connect", locale: "en", theme: "light", persona: "Sales person (affiliating)", state: "Showroom search/connect screen", data: "real" });

@@ -14,7 +14,7 @@ import { signIn, IDENTITIES } from "./helpers/auth";
  * page. `setTheme` used to end in `revalidatePath("/", "layout")`, and the write
  * was wrapped in `useTransition`, so the control stayed disabled until the whole
  * route had been rebuilt server-side. On a Personal home that was survivable; on
- * a Supplier's `/b2b` — workspace context, the header's identity/notification/
+ * a Supplier's module — workspace context, the header's identity/notification/
  * chat fan-out, the dashboard's own queries — it never came back inside 30s, and
  * one press killed the toggle for the rest of the session.
  *
@@ -27,9 +27,9 @@ import { signIn, IDENTITIES } from "./helpers/auth";
  */
 
 const ACCOUNTS = [
-  { name: "supplier · fady (importer)", email: IDENTITIES.importer, landing: /\/b2b(\/|$)/ },
-  { name: "supplier · a-owner", email: IDENTITIES.manager, landing: /\/b2b(\/|$)/ },
-  { name: "buyer · hana (showroom)", email: IDENTITIES.showroom, landing: /\/b2b(\/|$)/ },
+  { name: "supplier · fady (importer)", email: IDENTITIES.importer, landing: /\/(showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/ },
+  { name: "supplier · a-owner", email: IDENTITIES.manager, landing: /\/(showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/ },
+  { name: "buyer · hana (showroom)", email: IDENTITIES.showroom, landing: /\/(showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/ },
   { name: "admin console", email: IDENTITIES.admin, landing: /\/admin(\/|$)/, menu: true },
   { name: "consumer · personal", email: IDENTITIES.consumer, landing: /\/home(\/|$)/ },
 ] as const;

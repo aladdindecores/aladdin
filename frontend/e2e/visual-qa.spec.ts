@@ -23,12 +23,12 @@ const SEED_LEAD = "1ead0001-0000-4000-8000-000000000001";
 const SEED_CUST = "d0000001-0000-4000-8000-000000000001";
 const SEED_SZ_LEAD = "1ead0003-0000-4000-8000-000000000003"; // Sheikh-Zayed lead (out of Cairo-rep scope)
 const AUTHED_ROUTES = [
-  "/b2b",
-  "/b2b/customers",
-  "/b2b/leads",
-  `/b2b/leads/${SEED_LEAD}`,
-  "/b2b/follow-ups",
-  `/b2b/customers/${SEED_CUST}/edit`,
+  "/supplier",
+  "/supplier/customers",
+  "/supplier/leads",
+  `/supplier/leads/${SEED_LEAD}`,
+  "/supplier/follow-ups",
+  `/supplier/customers/${SEED_CUST}/edit`,
 ];
 
 async function setPrefs(page: Page, locale: string, theme: string) {
@@ -66,7 +66,7 @@ test.describe("visual QA matrix", () => {
             await assertNoOverflow(page, `${vp.name}/${locale}/${theme} ${route}`);
           }
           // One evidence screenshot per matrix cell (the cockpit).
-          await page.goto("/b2b", { waitUntil: "networkidle" });
+          await page.goto("/supplier", { waitUntil: "networkidle" });
           await page.screenshot({
             path: `test-results/vqa/cockpit-${vp.name}-${locale}-${theme}.png`,
             fullPage: false,
@@ -82,12 +82,12 @@ test.describe("visual QA matrix", () => {
     // The rep can create/edit within Cairo but not reassign; the seeded Cairo
     // customer/lead detail + edit are in scope.
     const repRoutes = [
-      "/b2b",
-      "/b2b/customers",
-      `/b2b/customers/${SEED_CUST}`,
-      `/b2b/customers/${SEED_CUST}/edit`,
-      "/b2b/leads",
-      "/b2b/follow-ups",
+      "/supplier",
+      "/supplier/customers",
+      `/supplier/customers/${SEED_CUST}`,
+      `/supplier/customers/${SEED_CUST}/edit`,
+      "/supplier/leads",
+      "/supplier/follow-ups",
     ];
     for (const vp of VIEWPORTS) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
@@ -105,10 +105,10 @@ test.describe("visual QA matrix", () => {
           }
           // Out-of-scope direct URL: the Cairo rep opening a Sheikh-Zayed record
           // must get the not-found/permission state (no leaked data).
-          await page.goto(`/b2b/leads/${SEED_SZ_LEAD}`, { waitUntil: "networkidle" });
+          await page.goto(`/supplier/leads/${SEED_SZ_LEAD}`, { waitUntil: "networkidle" });
           await expect(page.getByText(/not found|permission|غير موجود|صلاحية/i).first()).toBeVisible();
           await assertNoOverflow(page, `rep out-of-scope ${vp.name}/${locale}/${theme}`);
-          await page.goto("/b2b", { waitUntil: "networkidle" });
+          await page.goto("/supplier", { waitUntil: "networkidle" });
           await page.screenshot({ path: `test-results/vqa/rep-cockpit-${vp.name}-${locale}-${theme}.png` });
         }
       }
@@ -152,7 +152,7 @@ test.describe("visual QA matrix", () => {
         const tag = `${vp.name}-${locale}-${theme}`;
 
         // Customer ownership confirmation dialog + focus management.
-        await page.goto(`/b2b/customers/${SEED_CUST}/edit`, { waitUntil: "networkidle" });
+        await page.goto(`/supplier/customers/${SEED_CUST}/edit`, { waitUntil: "networkidle" });
         const ownTrigger = page.getByRole("button", { name: /branch & salesperson|الفرع ومندوب/i });
         await ownTrigger.click();
         await dialogFits("customer-ownership");
@@ -168,34 +168,34 @@ test.describe("visual QA matrix", () => {
         await expect(ownTrigger).toBeFocused(); // focus returns to the trigger
 
         // Lead source/branch confirmation dialog.
-        await page.goto(`/b2b/leads/${SEED_LEAD}/edit`, { waitUntil: "networkidle" });
+        await page.goto(`/supplier/leads/${SEED_LEAD}/edit`, { waitUntil: "networkidle" });
         await page.getByRole("button", { name: /source & branch|المصدر والفرع/i }).click();
         await dialogFits("lead-source-branch");
         await page.screenshot({ path: `test-results/vqa/dialog-lead-source-branch-${tag}.png` });
         await page.keyboard.press("Escape");
 
         // Follow-up edit + reassign form (reach via the board's first Edit link).
-        await page.goto("/b2b/follow-ups", { waitUntil: "networkidle" });
+        await page.goto("/supplier/follow-ups", { waitUntil: "networkidle" });
         await page.getByRole("link", { name: /^(edit|تعديل)$/i }).first().click();
-        await page.waitForURL(/\/b2b\/follow-ups\/[0-9a-f-]{36}\/edit/, { waitUntil: "commit" });
+        await page.waitForURL(/\/supplier\/follow-ups\/[0-9a-f-]{36}\/edit/, { waitUntil: "commit" });
         await assertNoOverflow(page, `follow-up-edit ${tag}`);
         await page.screenshot({ path: `test-results/vqa/followup-edit-${tag}.png` });
 
         // Validation error state (submit the new-customer form with no name).
-        await page.goto("/b2b/customers/new", { waitUntil: "networkidle" });
+        await page.goto("/supplier/customers/new", { waitUntil: "networkidle" });
         await page.getByRole("button", { name: /create|إضافة|حفظ/i }).click();
         await expect(page.getByRole("alert").first()).toBeVisible();
         await assertNoOverflow(page, `validation-error ${tag}`);
         await page.screenshot({ path: `test-results/vqa/state-validation-${tag}.png` });
 
         // Not-found state.
-        await page.goto("/b2b/customers/00000000-0000-4000-8000-000000000000", { waitUntil: "networkidle" });
+        await page.goto("/supplier/customers/00000000-0000-4000-8000-000000000000", { waitUntil: "networkidle" });
         await expect(page.getByText(/not found|غير موجود/i).first()).toBeVisible();
         await assertNoOverflow(page, `not-found ${tag}`);
         await page.screenshot({ path: `test-results/vqa/state-not-found-${tag}.png` });
 
         // Empty state (search that matches nothing).
-        await page.goto("/b2b/customers?search=zzq-no-match-xyz", { waitUntil: "networkidle" });
+        await page.goto("/supplier/customers?search=zzq-no-match-xyz", { waitUntil: "networkidle" });
         await assertNoOverflow(page, `empty ${tag}`);
         await page.screenshot({ path: `test-results/vqa/state-empty-${tag}.png` });
       }

@@ -22,16 +22,16 @@ const SHOTS = "test-results/supply";
 /**
  * Any authenticated landing counts as signed in.
  *
- * The helper's default insists on `/b2b`, which makes every test here depend on
+ * The helper's default insists on the module root, which makes every test here depend on
  * where the app chooses to route a user immediately after sign-in — a decision
  * this spec is not testing and does not own. When that redirect went through
  * `/onboarding` on a cold run, the sign-in helper timed out before the dashboard
  * was ever loaded, reporting a dashboard failure for something that had nothing
- * to do with the dashboard. Each test navigates to `/b2b` explicitly straight
+ * to do with the dashboard. Each test navigates to the module root explicitly straight
  * afterwards, so if a seat genuinely cannot reach the dashboard the module
  * assertions still fail — and they fail pointing at the real cause.
  */
-const LANDED = /\/(b2b|home|onboarding)(\/|$)/;
+const LANDED = /\/(showroom|supplier|manufacturer|importer|engineer|contractor|home|onboarding)(\/|$)/;
 
 async function setPrefs(page: Page, locale: "ar" | "en", theme: "light" | "dark") {
   await page.context().addCookies([
@@ -136,7 +136,7 @@ test.describe("supply dashboard — shared implementation, three seats", () => {
 
     for (const theme of ["light", "dark"] as const) {
       await setPrefs(page, "ar", theme);
-      await page.goto("/b2b", { waitUntil: "networkidle" });
+      await page.goto("/supplier", { waitUntil: "networkidle" });
 
       const html = page.locator("html");
       await expect(html).toHaveAttribute("dir", "rtl");
@@ -157,7 +157,7 @@ test.describe("supply dashboard — shared implementation, three seats", () => {
 
     await signIn(page, request, IDENTITIES.manufacturer, LANDED);
     await setPrefs(page, "en", "light");
-    await page.goto("/b2b", { waitUntil: "networkidle" });
+    await page.goto("/manufacturer", { waitUntil: "networkidle" });
 
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
     await assertModules(page, "en");
@@ -173,7 +173,7 @@ test.describe("supply dashboard — shared implementation, three seats", () => {
 
     await signIn(page, request, IDENTITIES.importer, LANDED);
     await setPrefs(page, "ar", "light");
-    await page.goto("/b2b", { waitUntil: "networkidle" });
+    await page.goto("/importer", { waitUntil: "networkidle" });
 
     await assertModules(page, "ar");
     await assertNoOverflow(page, "importer/ar/light");
@@ -217,7 +217,7 @@ test.describe("supply dashboard — shared implementation, three seats", () => {
 
     await signIn(page, request, IDENTITIES.distributor, LANDED);
     await setPrefs(page, "en", "light");
-    await page.goto("/b2b", { waitUntil: "networkidle" });
+    await page.goto("/supplier", { waitUntil: "networkidle" });
 
     // The default period carries no parameter, so a plain dashboard link is clean.
     expect(new URL(page.url()).searchParams.get("period")).toBeNull();
@@ -225,7 +225,7 @@ test.describe("supply dashboard — shared implementation, three seats", () => {
 
     // Every chip must carry the CURRENT period forward, or filtering the queue
     // would silently snap the figures above it back to 30 days.
-    await page.goto("/b2b?period=90d", { waitUntil: "networkidle" });
+    await page.goto("/supplier?period=90d", { waitUntil: "networkidle" });
     await expectPeriod(page, /Last 90 days/);
     for (const [name, stage] of [
       [/to price/i, "price"],
@@ -234,16 +234,16 @@ test.describe("supply dashboard — shared implementation, three seats", () => {
     ] as const) {
       await expect(page.getByRole("link", { name })).toHaveAttribute(
         "href",
-        `/b2b?period=90d&stage=${stage}`,
+        `/supplier?period=90d&stage=${stage}`,
       );
     }
     // …and "All" must clear the stage while keeping the period.
-    await expect(page.getByRole("link", { name: /^all/i })).toHaveAttribute("href", "/b2b?period=90d");
+    await expect(page.getByRole("link", { name: /^all/i })).toHaveAttribute("href", "/supplier?period=90d");
 
     // Both parameters together: the strip stays scoped and the queue narrows to
     // one stage. Every row in a price-filtered queue offers the price verb, and
     // none offers a later stage's verb.
-    await page.goto("/b2b?period=90d&stage=price", { waitUntil: "networkidle" });
+    await page.goto("/supplier?period=90d&stage=price", { waitUntil: "networkidle" });
     await expectPeriod(page, /Last 90 days/);
 
     const queue = page.getByTestId("attention-queue");
@@ -263,7 +263,7 @@ test.describe("supply dashboard — shared implementation, three seats", () => {
 
     await signIn(page, request, IDENTITIES.distributor, LANDED);
     await setPrefs(page, "ar", "light");
-    await page.goto("/b2b", { waitUntil: "networkidle" });
+    await page.goto("/supplier", { waitUntil: "networkidle" });
 
     await assertModules(page, "ar");
     await assertNoOverflow(page, "distributor/ar/mobile");

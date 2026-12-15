@@ -37,7 +37,7 @@ test.afterAll(() => setGate(false));
 test("M4a-1 can-request state and the request dialog; pending state", async ({ page, request }) => {
   await prefs(page, { locale: "en", theme: "light" });
   await pubUi(page);
-  await signIn(page, request, PRO, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, PRO, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   await capture(page, "/home", { area: AREA, name: "01-contractor-home", persona: "Independent Contractor (personal, no org)", state: "Personal home: is there any path to independent publishing?", data: "real" }, [DESK_EN_L]);
   const links = await page.locator("a[href*='independent-publishing']").count();
   console.log("LINKS_TO_INDEPENDENT_PUBLISHING_FROM_HOME", links);
@@ -56,7 +56,7 @@ test("M4a-2 approved: empty products, add product dialog, draft, published", asy
   publisherId = q(`select id from public.publishers where user_id = (select id from auth.users where email = '${PRO}')`);
   await prefs(page, { locale: "en", theme: "light" });
   await pubUi(page);
-  await signIn(page, request, PRO, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, PRO, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   await capture(page, "/home/independent-publishing", { area: AREA, name: "05-approved-empty", persona: "Approved independent Contractor", state: "Approved, no products, 'not shown to other people yet' note", data: "real" }, [DESK_EN_L, DESK_AR_D]);
   await prefs(page, { locale: "en", theme: "light" });
   await pubUi(page);
@@ -86,8 +86,8 @@ test("M4a-2 approved: empty products, add product dialog, draft, published", asy
 test("M4a-3 where does an independent professional land in the existing product / offer management screens?", async ({ page, request }) => {
   await prefs(page, { locale: "en", theme: "light" });
   await pubUi(page);
-  await signIn(page, request, PRO, /\/(home|b2b)(\/|$)/);
-  for (const [i, route] of ["/b2b/offers", `${SUITE}/my-products`, `${SUITE}/my-offers`, `${SUITE}/my-offers/new`, "/b2b/rfqs", "/b2b/orders", "/b2b/quotations"].entries()) {
+  await signIn(page, request, PRO, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
+  for (const [i, route] of ["/showroom/offers", `${SUITE}/my-products`, `${SUITE}/my-offers`, `${SUITE}/my-offers/new`, "/showroom/rfqs", "/showroom/orders", "/showroom/quotations"].entries()) {
     const res = await page.goto(route, { waitUntil: "domcontentloaded" });
     await page.waitForLoadState("load");
     const fp = new URL(page.url()).pathname;
@@ -116,7 +116,7 @@ test("M4a-5 suspended and revoked states", async ({ page, request }) => {
   expect((await admin.rpc("publisher_suspend", { p_publisher_id: publisherId, p_reason: "Under investigation" })).error).toBeNull();
   await prefs(page, { locale: "en", theme: "light" });
   await pubUi(page);
-  await signIn(page, request, PRO, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, PRO, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   await capture(page, "/home/independent-publishing", { area: AREA, name: "14-suspended", persona: "Suspended independent Contractor", state: "Suspended: reason shown, no write controls, product list hidden", data: "real" }, [DESK_EN_L, MOB_AR_D]);
   expect((await admin.rpc("publisher_revoke", { p_publisher_id: publisherId, p_reason: "Fraud" })).error).toBeNull();
   await capture(page, "/home/independent-publishing", { area: AREA, name: "15-revoked", persona: "Revoked independent Contractor", state: "Revoked: reason shown, may request again", data: "real" }, [DESK_EN_L]);
@@ -125,14 +125,14 @@ test("M4a-5 suspended and revoked states", async ({ page, request }) => {
 test("M4a-6 Engineer eligibility and non-eligible persona", async ({ page, request }) => {
   await prefs(page, { locale: "en", theme: "light" });
   await pubUi(page);
-  await signIn(page, request, ENG, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, ENG, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   await capture(page, "/home/independent-publishing", { area: AREA, name: "16-engineer-can-request", persona: "Independent Engineer", state: "Engineer persona can request publishing approval", data: "real" }, [DESK_EN_L]);
 });
 
 test("M4a-7 a personal consumer has no independent publishing", async ({ page, request }) => {
   await prefs(page, { locale: "en", theme: "light" });
   await pubUi(page);
-  await signIn(page, request, "consumer@example.test", /\/(home|b2b|onboarding)(\/|$)/);
+  await signIn(page, request, "consumer@example.test", /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor|onboarding)(\/|$)/);
   await capture(page, "/home/independent-publishing", { area: AREA, name: "17-consumer-not-eligible", persona: "Personal consumer", state: "Direct visit by a non-eligible persona", data: "empty-state" }, [DESK_EN_L]);
   void MOB_EN_L;
 });

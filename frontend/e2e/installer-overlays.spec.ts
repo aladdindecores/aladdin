@@ -196,8 +196,8 @@ commit;
 test.describe("overlays outside the installer surfaces (shared Select / Listbox)", () => {
   test("poster job form: Trade and Governorate keep the same behaviour", async ({ page, request }) => {
     await setLocale(page, "en");
-    await signIn(page, request, POSTER, /\/(home|b2b)/);
-    await page.goto("/b2b/jobs/new");
+    await signIn(page, request, POSTER, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)/);
+    await page.goto("/contractor/jobs/new");
     const trade = page.getByRole("button", { name: /^Trade/ });
     const tradeList = page.getByRole("listbox", { name: "Trade" });
     await exerciseMenu({ page, trigger: trade, popup: tradeList, items: tradeList.getByRole("option") });

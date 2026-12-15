@@ -59,12 +59,12 @@ test.describe("showroom product form", () => {
 test.describe("workspace switching (two approved organizations, one pending application)", () => {
   test.beforeEach(async ({ page, request }) => {
     await prefs(page, { locale: "en" });
-    await signIn(page, request, REG.multiEmail, /\/(b2b|home)(\/|$)/);
+    await signIn(page, request, REG.multiEmail, /\/(showroom|supplier|manufacturer|importer|engineer|contractor|home)(\/|$)/);
   });
 
   test("B4 the switcher lists approved organizations and the pending one (a limited workspace), with a link to the applications page", async ({ page }) => {
     const errors = guardConsole(page);
-    await open(page, "/b2b");
+    await open(page, "/showroom/home");
     await page.getByTestId("workspace-switcher").first().click();
     const menu = page.getByRole("menu").first();
     await expect(menu).toContainText("REG Engineering Office");
@@ -90,10 +90,10 @@ test.describe("workspace switching (two approved organizations, one pending appl
     const pendingId = psql(`select id from public.organizations where name = 'REG Pending Supply' limit 1`).trim();
     await context.addCookies([{ name: "aladdin-org", value: pendingId, url: "http://127.0.0.1" }]);
     const errors = guardConsole(page);
-    await open(page, "/b2b");
+    await open(page, "/showroom/home");
     expect(await page.locator("header").first().innerText()).toContain("REG Pending Supply");
     await context.addCookies([{ name: "aladdin-org", value: "00000000-0000-4000-8000-0000000000ff", url: "http://127.0.0.1" }]);
-    await open(page, "/b2b");
+    await open(page, "/showroom/home");
     const header = await page.locator("header").first().innerText();
     expect(header).not.toContain("REG Pending Supply");
     expect(header).toMatch(/REG (Engineering Office|Import House)/);
@@ -101,7 +101,7 @@ test.describe("workspace switching (two approved organizations, one pending appl
   });
 
   test("B7 switching to the second approved organization changes the active workspace", async ({ page }) => {
-    await open(page, "/b2b");
+    await open(page, "/showroom/home");
     await page.getByTestId("workspace-switcher").first().click();
     await page.getByRole("menuitem", { name: /REG Import House/ }).click();
     await expect(page.locator("header").first()).toContainText("REG Import House", { timeout: 20_000 });

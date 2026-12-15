@@ -3,7 +3,7 @@ import { IDENTITIES, signIn } from "./helpers/auth";
 
 /**
  * The Showroom sidebar must stay MOUNTED while a link moves between the two route trees it points into
- * (`/showroom/*` and `/b2b/*`). See ADR-0025.
+ * (`/showroom/*` and `/showroom/*`). See ADR-0025.
  *
  * Before the `(workspace)` route group, each tree owned its own layout, so a link that crossed from one to the
  * other tore the whole shell down and built it again: the sidebar's scroll position reset and every shell query
@@ -36,7 +36,7 @@ async function followSidebarLink(page: Page, href: string) {
   await page.locator(`[data-preview-sidebar] a[href="${href}"]`).first().evaluate((link: HTMLElement) => link.click());
 }
 
-test.describe("Showroom shell persists across /showroom and /b2b", () => {
+test.describe("Showroom shell persists across /showroom and /showroom/home", () => {
   test("the same sidebar element and scroll position survive crossing from one tree to the other and back", async ({ page, request }) => {
     await page.setViewportSize({ width: 1440, height: 520 });
     await signIn(page, request, IDENTITIES.showroom);
@@ -48,13 +48,13 @@ test.describe("Showroom shell persists across /showroom and /b2b", () => {
     expect(before.scrollable, "the navigation must overflow at this height for the scroll check to mean anything").toBe(true);
     expect(before.scrollTop).toBeGreaterThan(0);
 
-    // /showroom/* -> /b2b/*
-    await followSidebarLink(page, "/b2b/rfqs");
-    await page.waitForURL(/\/b2b\/rfqs/);
+    // /showroom/* -> /showroom/*
+    await followSidebarLink(page, "/showroom/rfqs");
+    await page.waitForURL(/\/showroom\/rfqs/);
     await expect(page.locator("main#top")).toBeVisible();
     expect(await readNav(page)).toEqual({ kept: "same-element", scrollTop: before.scrollTop, scrollable: true });
 
-    // /b2b/* -> /showroom/*
+    // /showroom/* -> /showroom/*
     await followSidebarLink(page, "/showroom/catalog");
     await page.waitForURL(/\/showroom\/catalog/);
     expect(await readNav(page)).toEqual({ kept: "same-element", scrollTop: before.scrollTop, scrollable: true });
@@ -62,7 +62,7 @@ test.describe("Showroom shell persists across /showroom and /b2b", () => {
 
   test("only one shell is ever drawn for a dealer", async ({ page, request }) => {
     await signIn(page, request, IDENTITIES.showroom);
-    for (const path of ["/b2b/rfqs", "/showroom/home"]) {
+    for (const path of ["/showroom/rfqs", "/showroom/home"]) {
       await page.goto(path);
       await expect(page.locator("[data-preview-sidebar]")).toHaveCount(1);
       await expect(page.locator("main#top")).toHaveCount(1);

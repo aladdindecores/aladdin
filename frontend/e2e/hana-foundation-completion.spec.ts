@@ -247,7 +247,7 @@ test.describe("Hana Showroom dashboard — Foundation completion pass", () => {
 
   test("organization settings — truthful default timezone wording", async ({ page }) => {
     await setLocale(page, "en");
-    await page.goto("/b2b/settings", { waitUntil: "networkidle" });
+    await page.goto("/showroom/settings", { waitUntil: "networkidle" });
 
     // G. Organization has no explicit override in the seed — must read
     // "Default: Africa/Cairo", never a bare "Not set" while that default is
@@ -259,7 +259,7 @@ test.describe("Hana Showroom dashboard — Foundation completion pass", () => {
 
   test("branch settings — truthful inherited timezone wording", async ({ page }) => {
     await setLocale(page, "en");
-    await page.goto("/b2b/settings", { waitUntil: "networkidle" });
+    await page.goto("/showroom/settings", { waitUntil: "networkidle" });
 
     // G. The branch also has no override — it inherits the organization's
     // own (defaulted) zone, and the copy must say so rather than "Not set".
