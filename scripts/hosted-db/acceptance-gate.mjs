@@ -1464,7 +1464,25 @@ PLANS["prod-marketplace-seller"] = { target: "production", fixes: ["marketplace-
     "public.organization_images.organization_images_kind_check",
   ] };
 
+// prod-marketplace-media-colors: the seller product page (video placed among the images, product colours). Runs AFTER prod-marketplace-seller: Production is at 318.
+// Two expand-only migrations: four new authenticated-only RPCs, two nullable/defaulted columns, two CHECK constraints. No stored value is rewritten, so no fresh backup is required.
+// Recovery: the pinned "marketplace-media-colors" forward-fix.
+export const MARKETPLACE_MEDIA_COLORS_PENDING = ["20261214100001", "20261214110001"];
+PLANS["prod-marketplace-media-colors"] = { target: "production", fixes: ["marketplace-media-colors"], recovery: "forward-fix", applied: 318, latest: MARKETPLACE_SELLER_PENDING.at(-1),
+  pending: MARKETPLACE_MEDIA_COLORS_PENDING, preContract: MARKETPLACE_SELLER_PENDING.at(-1), postContract: MARKETPLACE_MEDIA_COLORS_PENDING.at(-1), changed: [
+    "public.marketplace_product_video_position_set",
+    "public.marketplace_product_video_position",
+    "public.marketplace_seller_product_colors_set",
+    "public.marketplace_seller_product_colors_get",
+    "public.marketplace_product_videos.position*",
+    "public.marketplace_product_videos.ck_marketplace_product_videos_position",
+    "public.marketplace_products.color_items*",
+    "public.marketplace_products.ck_marketplace_products_color_items",
+  ] };
+
 export const FORWARD_FIX = {
+  // marketplace-media-colors: drops the four RPCs, the two CHECKs and the two columns. Refuses (RAISE, nothing changed) after a later migration, once a colour is saved or a video is placed.
+  "marketplace-media-colors": { file: "forward-fix/marketplace-media-colors-restore-previous.sql", sha256: "f00924e7e094a5db63fcc6c48f081523dcbba367130aecbdc84465bdf5cb387c" },
   // marketplace-seller: restores the seller read and the media resolver, drops the cover and contact RPCs, the trigger and the two columns. Refuses (RAISE, nothing
   // changed) after a later migration or once a cover image exists.
   "marketplace-seller": { file: "forward-fix/marketplace-seller-restore-previous.sql", sha256: "de4c73149acc95476c62c1c124b71bcb0101e7739aa4269bb92ce53c21d0261f" },
