@@ -214,7 +214,7 @@ async function multiOrgUser(): Promise<void> {
   };
 
   // The slot rule forces this order: the first must be approved before the next may open.
-  await ensure("REG Engineering Office", "design_office", true);
+  await ensure("REG Engineering Office", "engineer", true);
   await ensure("REG Import House", "importer", true);
   await ensure("REG Pending Supply", "supplier", false);
 }

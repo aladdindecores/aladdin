@@ -55,7 +55,7 @@ on conflict (user_id) do update
 select is(
   (select count(*)::int from unnest(enum_range(null::public.persona_type)) e
    where e::text in ('showroom_dealer','supplier','manufacturer','importer',
-                     'contractor_company','design_office')),
+                     'contractor','engineer')),
   0, '1: persona_type contains NO business classification');
 select is(
   (select count(*)::int from unnest(enum_range(null::public.organization_type)) e
@@ -74,7 +74,7 @@ select is(
   5, '1: persona_type holds exactly the five personal personas (no interior_designer / trainer / trainee)');
 select ok(
   (select bool_and(v = any (enum_range(null::public.organization_type)::text[]))
-   from unnest(array['showroom_dealer','supplier','manufacturer','importer','contractor_company','design_office']) v),
+   from unnest(array['showroom_dealer','supplier','manufacturer','importer','contractor','engineer']) v),
   '2: every supported business classification is preserved');
 select is(
   (select count(*)::int from unnest(enum_range(null::public.organization_type))),
@@ -111,10 +111,10 @@ select is(
 -- its branch — only the label changed.
 select is(
   (select o.org_type::text from public.organizations o where o.slug = 'horizon-contracting'),
-  'contractor_company', '3: the contracting business kept its row, reclassified');
+  'contractor', '3: the contracting business kept its row, reclassified');
 select is(
   (select o.org_type::text from public.organizations o where o.slug = 'delta-interiors'),
-  'design_office', '3: the design studio kept its row, reclassified');
+  'engineer', '3: the design studio kept its row, reclassified');
 select is(
   (select count(distinct o.id)::int from public.organizations o
    join public.memberships m on m.organization_id = o.id and m.status = 'active'

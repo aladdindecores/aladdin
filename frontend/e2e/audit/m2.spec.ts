@@ -97,7 +97,7 @@ test("M2-2 a new Engineer: operating-model choice, form steps, pending applicati
 
 test("M2-3 Needs Changes", async ({ page, request }) => {
   createSyntheticUser(NC, "engineer");
-  const org = await submitViaRpc(NC, `Aud NC Office ${run}`, "design_office");
+  const org = await submitViaRpc(NC, `Aud NC Office ${run}`, "engineer");
   await adminDecide(q(`select id from public.verifications where organization_id = '${org}' and status = 'submitted'`), "changes");
   await prefs(page, { locale: "en", theme: "light" });
   await signIn(page, request, NC, /\/(home|b2b)(\/|$)/);
@@ -107,7 +107,7 @@ test("M2-3 Needs Changes", async ({ page, request }) => {
 
 test("M2-4 Rejected, abandon confirmation, abandoned history, replacement allowed", async ({ page, request }) => {
   createSyntheticUser(FLOW, "engineer");
-  const org = await submitViaRpc(FLOW, `Aud Flow Office ${run}`, "design_office");
+  const org = await submitViaRpc(FLOW, `Aud Flow Office ${run}`, "engineer");
   await adminDecide(q(`select id from public.verifications where organization_id = '${org}' and status = 'submitted'`), "reject");
   await prefs(page, { locale: "en", theme: "light" });
   await page.setViewportSize({ width: 1440, height: 900 });

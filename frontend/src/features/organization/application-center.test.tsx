@@ -25,7 +25,7 @@ import { ApplicationCenter } from "./application-center";
 const row = (over: Partial<ApplicationRow>): ApplicationRow => ({
   organizationId: "o1",
   name: "Nile Office",
-  orgType: "design_office",
+  orgType: "engineer",
   status: "draft",
   reason: null,
   submittedAt: null,

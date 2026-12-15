@@ -155,7 +155,7 @@ test.describe("showroom workspace", () => {
     for (const route of ["/b2b", "/b2b/saved", "/b2b/reports", "/b2b/catalog"]) {
       await page.goto(route);
       const text = await page.locator("main").innerText();
-      expect(text, `raw org_type on ${route}`).not.toMatch(/\b(showroom_dealer|design_office|contractor_company)\b/);
+      expect(text, `raw org_type on ${route}`).not.toMatch(/\b(showroom_dealer|engineer|contractor)\b/);
     }
   });
 

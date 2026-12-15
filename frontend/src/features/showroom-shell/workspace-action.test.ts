@@ -27,7 +27,7 @@ describe("showroom switch authority", () => {
     expect(state.set).not.toHaveBeenCalled();
     expect(state.remove).not.toHaveBeenCalled();
   });
-  it.each(["showroom_dealer", "supplier", "manufacturer", "importer", "design_office"])("switches an actual %s membership and clears branch context", async (orgType) => {
+  it.each(["showroom_dealer", "supplier", "manufacturer", "importer", "engineer"])("switches an actual %s membership and clears branch context", async (orgType) => {
     state.entries = [{ kind: "business", organizationId: id, name: "Business", orgType, relationship: "member" }];
     await expect(selectShowroomWorkspace(id)).rejects.toThrow("redirect:/showroom/home");
     expect(state.set).toHaveBeenCalledWith("aladdin-org", id, expect.objectContaining({ path: "/", sameSite: "lax" }));

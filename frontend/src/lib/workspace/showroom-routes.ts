@@ -4,8 +4,8 @@ export const OWN_MODULES = {
   manufacturer: "/manufacturer",
   importer: "/importer",
   // The business workspaces behind the Engineer and the Contractor accounts.
-  design_office: "/engineer",
-  contractor_company: "/contractor",
+  engineer: "/engineer",
+  contractor: "/contractor",
 } as const;
 export type OwnModulePrefix = (typeof OWN_MODULES)[keyof typeof OWN_MODULES];
 export const OWN_MODULE_PREFIXES: readonly OwnModulePrefix[] = Object.values(OWN_MODULES);

@@ -71,7 +71,7 @@ export function BusinessFlow({
   answers,
   presetOrgType,
   draftId: initialDraftId,
-  typeChoices = APPLICATION_ORG_TYPES.filter((k) => k !== "contractor_company"),
+  typeChoices = APPLICATION_ORG_TYPES.filter((k) => k !== "contractor"),
   basics = null,
 }: {
   answers: BusinessAnswers;

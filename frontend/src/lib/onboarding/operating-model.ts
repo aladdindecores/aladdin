@@ -5,7 +5,7 @@
  *   Engineer    ->  Independent Engineer        | Engineering Office
  *
  * These are OPERATING MODELS, not accounts. The internal organization types behind the
- * organization models (`contractor_company`, `design_office`) are never offered as separate
+ * organization models (`contractor`, `engineer`) are never offered as separate
  * public accounts, and choosing an organization never discards the individual identity: the
  * person keeps one login and may later apply for an organization, which still needs Admin approval.
  *
@@ -20,8 +20,8 @@ export function hasOperatingModels(persona: string | null | undefined): persona 
 }
 
 /** The organization type an applicant for the organization model applies for. */
-export function organizationTypeFor(persona: OperatingModelPersona): "contractor_company" | "design_office" {
-  return persona === "contractor" ? "contractor_company" : "design_office";
+export function organizationTypeFor(persona: OperatingModelPersona): "contractor" | "engineer" {
+  return persona === "contractor" ? "contractor" : "engineer";
 }
 
 /**
@@ -32,6 +32,6 @@ export function organizationTypeFor(persona: OperatingModelPersona): "contractor
 export function applicationTypesFor<T extends string>(
   persona: string | null | undefined,
   approved: readonly T[],
-): readonly (T | "contractor_company")[] {
-  return persona === "contractor" ? ["contractor_company"] : approved;
+): readonly (T | "contractor")[] {
+  return persona === "contractor" ? ["contractor"] : approved;
 }

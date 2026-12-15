@@ -40,7 +40,7 @@ describe("ShowroomDealerFrame (the (workspace) group layout)", () => {
     expect(screen.getByText("page")).toBeInTheDocument();
   });
 
-  it.each(["supplier", "manufacturer", "importer", "design_office", "contractor_company", null])(
+  it.each(["supplier", "manufacturer", "importer", "engineer", "contractor", null])(
     "does not frame %s - that type keeps the shell its own tree already draws",
     async (orgType) => {
       state.workspace = { active: { orgType } };
@@ -71,7 +71,7 @@ describe("/showroom layout (guard + shell for the non-dealer types)", () => {
     expect(screen.getByText("page")).toBeInTheDocument();
   });
 
-  it.each(["supplier", "manufacturer", "importer", "design_office"])(
+  it.each(["supplier", "manufacturer", "importer", "engineer"])(
     "still frames %s on /showroom, exactly as before",
     async (orgType) => {
       guard.org = { orgType };

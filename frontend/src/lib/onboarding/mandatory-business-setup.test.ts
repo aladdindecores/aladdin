@@ -47,7 +47,7 @@ describe("mandatory first business", () => {
   });
 
   it("requires an APPROVED business type: a legacy wholesaler intent, a persona key, or nothing is not enough", () => {
-    for (const selectedOrgType of ["wholesaler", "installer_technician", "sales", "engineer", "", null, undefined]) {
+    for (const selectedOrgType of ["wholesaler", "installer_technician", "sales", "contractor", "", null, undefined]) {
       expect(decideMandatoryBusinessSetup(registrant({ selectedOrgType })).required, String(selectedOrgType)).toBe(false);
     }
   });

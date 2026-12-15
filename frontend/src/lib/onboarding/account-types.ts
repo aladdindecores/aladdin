@@ -65,9 +65,9 @@ export const INVITED_EMPLOYEE_KEY = "invited_employee";
  */
 /**
  * The business `org_type` values a new registration may create: the four public
- * businesses plus `design_office`, the business behind the Engineer account.
+ * businesses plus `engineer`, the business behind the Engineer account.
  * `wholesaler` is a Supplier SUBTYPE (`public.activities`), not an organization
- * type, and `contractor_company` is the internal business behind the Contractor
+ * type, and `contractor` is the internal business behind the Contractor
  * account, never a registration choice. Read from the canonical taxonomy.
  */
 export const BUSINESS_ORG_TYPES = REGISTERABLE_BUSINESS_ORG_TYPES;
@@ -79,11 +79,11 @@ export function isBusinessOrgType(value: string | null | undefined): value is Bu
 
 /**
  * The org_types an ORGANIZATION APPLICATION may name: the registerable businesses plus
- * `contractor_company`, which is reached ONLY through an application by a Contractor (it is
+ * `contractor`, which is reached ONLY through an application by a Contractor (it is
  * the Contractor's organization operating model, never a registration choice or a tenth
  * account). The database is the authority; this list is the shape check and the UI source.
  */
-export const APPLICATION_ORG_TYPES = [...BUSINESS_ORG_TYPES, "contractor_company"] as const;
+export const APPLICATION_ORG_TYPES = [...BUSINESS_ORG_TYPES, "contractor"] as const;
 export type ApplicationOrgType = (typeof APPLICATION_ORG_TYPES)[number];
 
 export function applicationOrgTypeFrom(value: string | null | undefined): ApplicationOrgType | null {

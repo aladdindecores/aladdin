@@ -47,7 +47,7 @@ describe("canCreateBusiness — an entitlement of the account type, never of a m
     for (const orgType of ["showroom_dealer", "supplier", "manufacturer", "importer"]) {
       expect(canCreateBusiness({ persona: null, entries: [biz(orgType, "owner")] }), orgType).toBe(true);
     }
-    expect(canCreateBusiness({ persona: null, entries: [biz("contractor_company", "owner")] })).toBe(false);
+    expect(canCreateBusiness({ persona: null, entries: [biz("contractor", "owner")] })).toBe(false);
   });
 
   it("never lets a salesperson or craftsman create, even as owner of an approved-type org", () => {

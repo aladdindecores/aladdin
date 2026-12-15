@@ -69,7 +69,7 @@ describe("/b2b layout - callers without an active workspace", () => {
   });
 
   it("every other organization type still gets the workspace shell, unchanged", async () => {
-    for (const orgType of ["supplier", "manufacturer", "importer", "design_office", null]) {
+    for (const orgType of ["supplier", "manufacturer", "importer", "engineer", null]) {
       state.workspace = { active: { ...active, orgType }, entries: [] };
       const { unmount } = render(await B2BLayout({ children: <p>page</p> }));
       expect(screen.getByTestId("shell")).toBeInTheDocument();

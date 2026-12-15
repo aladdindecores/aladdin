@@ -9362,3 +9362,8 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 
 - Deleted `app/(workspace)/b2b`, `ownAddressOf`/`moduleAddressOf`/`showroomAddressOf`/`SHOWROOM_MODULES`. `sanitizeNext` default is `DEFAULT_NEXT = "/home"`; `isAuthRequiredPath` uses `OWN_MODULE_PREFIXES`; `CompleteProfileCard` takes `moduleRoot`; nav templates use `{module}`.
 - Unfinished: `frontend/e2e/**` still asserts `/b2b` URLs (about 150 occurrences) and must be re-pointed per account (`/showroom`, `/supplier`, ...) from the CI run; not run locally.
+
+## 2026-12-15 - organization types engineer/contractor prepared (PR from `feat/org-type-engineer-contractor`)
+
+- Migration `20261215100001_org_type_engineer_contractor.sql`, permission contract copy, pgTAP `486_*`, forward-fix `org-type-engineer-contractor-restore-previous.sql`, plan doc. Code, seeds, existing pgTAP tests and e2e literals renamed; `OWN_MODULES` now `engineer`/`contractor`.
+- NOT applied anywhere; NOT run against a database (no Docker). Unfinished: `PLANS`/`FORWARD_FIX` entry in `acceptance-gate.mjs` (needs the CI-measured `changed` list and the pinned sha256), e2e re-pointing.

@@ -60,14 +60,14 @@ describe("the canonical account taxonomy", () => {
     expect(audienceFor("supplier", "sales")).toBe("supplier");
     expect(audienceFor(null, "sales")).toBeNull();
     expect(audienceFor(null, "engineer")).toBe("engineer");
-    expect(audienceFor("design_office", null)).toBe("engineer");
-    expect(audienceFor("contractor_company", null)).toBe("contractor");
+    expect(audienceFor("engineer", null)).toBe("engineer");
+    expect(audienceFor("contractor", null)).toBe("contractor");
     expect(audienceFor(null, "interior_designer")).toBeNull();
   });
 
   it("resolves internal identifiers to their public account", () => {
-    expect(accountForOrgType("contractor_company")?.id).toBe("contractor");
-    expect(accountForOrgType("design_office")?.id).toBe("engineer");
+    expect(accountForOrgType("contractor")?.id).toBe("contractor");
+    expect(accountForOrgType("engineer")?.id).toBe("engineer");
     expect(accountForPersona("installer_technician")?.id).toBe("craftsman");
     expect(accountForPersona("trainer")).toBeNull();
   });
@@ -96,8 +96,8 @@ describe("registration and labels follow the canonical taxonomy", () => {
   });
 
   it("registers businesses only as the four public types plus the Engineer business", () => {
-    expect([...BUSINESS_ORG_TYPES]).toEqual(["showroom_dealer", "supplier", "manufacturer", "importer", "design_office"]);
-    expect(BUSINESS_ORG_TYPES as readonly string[]).not.toContain("contractor_company");
+    expect([...BUSINESS_ORG_TYPES]).toEqual(["showroom_dealer", "supplier", "manufacturer", "importer", "engineer"]);
+    expect(BUSINESS_ORG_TYPES as readonly string[]).not.toContain("contractor");
   });
 
   it("labels each account identically wherever it is named, in both languages", () => {
@@ -115,7 +115,7 @@ describe("registration and labels follow the canonical taxonomy", () => {
       expect((en.accountType as Record<string, string>)[key]).toBe(e);
       expect((ar.accountType as Record<string, string>)[key]).toBe(a);
     }
-    for (const [key, [e, a]] of [["showroom_dealer", ["Showroom", "المعرض"]], ["supplier", ["Supplier", "المورد"]], ["manufacturer", ["Manufacturer", "المصنع"]], ["importer", ["Importer", "المستورد"]], ["contractor_company", ["Contractor", "المقاول"]], ["design_office", ["Engineer", "المهندس"]]] as const) {
+    for (const [key, [e, a]] of [["showroom_dealer", ["Showroom", "المعرض"]], ["supplier", ["Supplier", "المورد"]], ["manufacturer", ["Manufacturer", "المصنع"]], ["importer", ["Importer", "المستورد"]], ["contractor", ["Contractor", "المقاول"]], ["engineer", ["Engineer", "المهندس"]]] as const) {
       expect((en.orgType as Record<string, string>)[key]).toBe(e);
       expect((ar.orgType as Record<string, string>)[key]).toBe(a);
       expect((en.directory.orgType as Record<string, string>)[key]).toBe(e);

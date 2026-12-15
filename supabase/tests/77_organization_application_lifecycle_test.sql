@@ -49,7 +49,7 @@ set local role authenticated;
 set local request.jwt.claims = :'u1';
 
 select is(public.my_organization_application_slot(), 'first_available', 'A1: a new applicant may open the first application');
-select isnt(public.business_draft_save(p_legal_name => 'Nile Office LLC', p_display_name => 'Nile Office', p_org_type => 'design_office'), null,
+select isnt(public.business_draft_save(p_legal_name => 'Nile Office LLC', p_display_name => 'Nile Office', p_org_type => 'engineer'), null,
   'A2: the first application opens');
 insert into _ids select 'o1', public.business_draft_submit(
   (select id from public.business_creation_drafts where user_id = '77000001-0000-4000-8000-000000000077' and completed_at is null));
@@ -66,7 +66,7 @@ select is((select application_status from public.my_organization_applications() 
 select is((select can_abandon from public.my_organization_applications() where organization_id = (select id from _ids where k = 'o1')),
   true, 'A7: and may abandon it');
 select is(public.my_organization_application_slot(), 'first_rejected', 'A8: the slot reads first_rejected (not a second org)');
-select throws_ok($$ select public.business_draft_save(p_legal_name => 'Replacement LLC', p_display_name => 'Replacement', p_org_type => 'design_office') $$,
+select throws_ok($$ select public.business_draft_save(p_legal_name => 'Replacement LLC', p_display_name => 'Replacement', p_org_type => 'engineer') $$,
   '42501', 'an organization application is not available right now',
   'A9: a replacement cannot be opened until the rejected one is abandoned');
 select throws_ok(format($q$select public.organization_application_submit(%L)$q$, (select id from _ids where k = 'o1')),
@@ -103,7 +103,7 @@ select throws_ok(format($q$select public.organization_application_submit(%L)$q$,
   '22023', null, 'A23: an abandoned application cannot be submitted');
 select is(public.my_organization_application_slot(), 'first_available', 'A24: the first-application slot is free again');
 
-select isnt(public.business_draft_save(p_legal_name => 'Nile Office (new) LLC', p_display_name => 'Nile Office (new)', p_org_type => 'design_office'), null,
+select isnt(public.business_draft_save(p_legal_name => 'Nile Office (new) LLC', p_display_name => 'Nile Office (new)', p_org_type => 'engineer'), null,
   'A25: a replacement FIRST application opens');
 insert into _ids select 'o1b', public.business_draft_submit(
   (select id from public.business_creation_drafts where user_id = '77000001-0000-4000-8000-000000000077' and completed_at is null));
@@ -130,7 +130,7 @@ select is((select status::text from public.organizations where id = (select id f
 -- ===========================================================================
 set local role authenticated;
 set local request.jwt.claims = :'u2';
-select isnt(public.business_draft_save(p_legal_name => 'Second Office LLC', p_display_name => 'Second Office', p_org_type => 'design_office'), null, 'B0: u2 opens a first application');
+select isnt(public.business_draft_save(p_legal_name => 'Second Office LLC', p_display_name => 'Second Office', p_org_type => 'engineer'), null, 'B0: u2 opens a first application');
 insert into _ids select 'o2', public.business_draft_submit(
   (select id from public.business_creation_drafts where user_id = '77000002-0000-4000-8000-000000000077' and completed_at is null));
 insert into _ids select 'a2', public.organization_application_submit((select id from _ids where k = 'o2'));
@@ -215,19 +215,19 @@ select throws_ok(format($q$update public.organizations set org_type = 'supplier'
   '42501', null, 'C1: an owner cannot retype an APPROVED organization to take another audience');
 select throws_ok(format($q$update public.organizations set org_type = 'showroom_dealer' where id = %L$q$, (select id from _ids where k = 'o4')),
   '42501', null, 'C2: nor a pending one');
-select throws_ok($$ insert into public.organizations (name, org_type) values ('Evil', 'contractor_company') $$,
-  '42501', null, 'C3: a client cannot insert a contractor_company');
+select throws_ok($$ insert into public.organizations (name, org_type) values ('Evil', 'contractor') $$,
+  '42501', null, 'C3: a client cannot insert a contractor');
 select throws_ok(format($q$update public.organizations set deleted_at = now() where id = %L$q$, (select id from _ids where k = 'o4')),
   '42501', null, 'C3b: an owner cannot soft-delete an application to free the one-open slot');
 select lives_ok($$ select set_config('app.org_application', 'on', false) $$, 'C4: a client can set an arbitrary session setting...');
-select throws_ok($$ select public.business_draft_save(p_legal_name => 'Evil LLC', p_display_name => 'Evil', p_org_type => 'contractor_company') $$,
+select throws_ok($$ select public.business_draft_save(p_legal_name => 'Evil LLC', p_display_name => 'Evil', p_org_type => 'contractor') $$,
   '42501', 'this organization type cannot be self-assigned', 'C5: ...and it grants nothing (the guard does not trust it)');
 
 -- ===========================================================================
 -- D. Contractor / Engineer operating models
 -- ===========================================================================
 set local request.jwt.claims = :'u3';
-select isnt(public.business_draft_save(p_legal_name => 'Horizon Contracting LLC', p_display_name => 'Horizon Contracting', p_org_type => 'contractor_company'), null,
+select isnt(public.business_draft_save(p_legal_name => 'Horizon Contracting LLC', p_display_name => 'Horizon Contracting', p_org_type => 'contractor'), null,
   'D1: a Contractor can apply for a Contractor Organization');
 insert into _ids select 'o6', public.business_draft_submit(
   (select id from public.business_creation_drafts where user_id = '77000003-0000-4000-8000-000000000077' and completed_at is null));
@@ -239,18 +239,18 @@ select public.review_approve((select id from _ids where k = 'a6'), false);
 select is(app.org_product_audience((select id from _ids where k = 'o6')), 'contractor', 'D3: once approved it carries the Contractor audience');
 
 set local request.jwt.claims = :'u4';
-select throws_ok($$ select public.onboarding_select_account_type('business', 'contractor_company') $$,
+select throws_ok($$ select public.onboarding_select_account_type('business', 'contractor') $$,
   '22023', 'this account type is not available yet', 'D4: registering a new Contractor Organization stays Coming Soon');
-select lives_ok($$ select public.onboarding_select_account_type('business', 'design_office') $$,
+select lives_ok($$ select public.onboarding_select_account_type('business', 'engineer') $$,
   'D5: registering a new Engineering Office is open with the Engineer account (20261205150007)');
 select lives_ok($$ select public.onboarding_select_account_type('business', 'showroom_dealer') $$, 'D6: other business types register as before');
 set local request.jwt.claims = :'u6';
-select lives_ok($$ select public.onboarding_select_account_type('business', 'contractor_company') $$,
+select lives_ok($$ select public.onboarding_select_account_type('business', 'contractor') $$,
   'D7: an existing Contractor may choose the organization operating model');
 set local request.jwt.claims = :'u5';
-select lives_ok($$ select public.onboarding_select_account_type('business', 'design_office') $$,
+select lives_ok($$ select public.onboarding_select_account_type('business', 'engineer') $$,
   'D8: an existing Engineer may choose the Engineering Office operating model');
-select throws_ok($$ select public.business_draft_save(p_legal_name => 'Cheat LLC', p_display_name => 'Cheat', p_org_type => 'contractor_company') $$,
+select throws_ok($$ select public.business_draft_save(p_legal_name => 'Cheat LLC', p_display_name => 'Cheat', p_org_type => 'contractor') $$,
   '42501', null, 'D9: an Engineer cannot take a contractor company');
 
 -- ===========================================================================

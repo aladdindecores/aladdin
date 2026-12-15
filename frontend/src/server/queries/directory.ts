@@ -38,7 +38,7 @@ export const SUPPLIER_ORG_TYPES: OrgType[] = ["supplier", "manufacturer", "impor
  * partners with, or executes projects alongside, as distinct from the suppliers it
  * buys materials from.
  */
-export const INSTITUTION_ORG_TYPES: OrgType[] = ["contractor_company", "design_office", "showroom_dealer"];
+export const INSTITUTION_ORG_TYPES: OrgType[] = ["contractor", "engineer", "showroom_dealer"];
 
 /** On-site trades — الصنايعية. */
 export const TECHNICIAN_PERSONAS: PersonaType[] = ["installer_technician"];
@@ -361,4 +361,4 @@ export async function customerOrganizations(
 }
 
 /** The org types that BUY from the supply side — the "find new customers" set. */
-export const BUYER_ORG_TYPES: OrgType[] = ["showroom_dealer", "contractor_company", "design_office"];
+export const BUYER_ORG_TYPES: OrgType[] = ["showroom_dealer", "contractor", "engineer"];
