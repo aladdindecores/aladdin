@@ -1,6 +1,6 @@
 # Product video position and product colours: Acceptance apply plan - 2026-12-15
 
-Status: **not applied** to Acceptance or Production. Three migrations are pending on both: `20261214100001`, `20261214110001` and the audit-action fix `20261215090001` (PR #444). Every step that writes needs the owner's own GO.
+Status: **applied to Acceptance on 2026-12-15** (318 -> 321, by SQL with the history rows; details in `RUNTIME_STATE.md`). Not applied to Production (still 318); the three migrations are pending there. Every step that writes to Production needs the owner's own GO.
 
 Read-only check on 2026-12-15 (Supabase connector): Acceptance (`nxossqhdfltcqdwvbewi`) and Production (`kkpkgjrweysgvhvkhzun`) both end at
 history `20261213130001`. Two migrations in `main` are on neither:

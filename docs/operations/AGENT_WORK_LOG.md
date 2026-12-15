@@ -9340,3 +9340,12 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 ## 2026-12-15 - warm-glass palette recorded (PR #437)
 
 - DESIGN.md and UI_UX_SYSTEM_GUIDE.md now record the `--wg-*` family as tints and shades of the four brand colours, workspace-wide, approved by the founder's Brand Colors plate. No new hue; no per-account exception.
+
+## 2026-12-15 - product colours and video position applied to Acceptance (321)
+
+- PRs #444 (audit action `product.colors_set`, migration `20261215090001`, pgTAP fixture exclusion) and #446 (no source maps for the production Worker) merged. The ADR-0045 chain #441 -> #442 -> #443 -> #445 -> #447 is still open; #440 merged.
+- Acceptance 318 -> 321 by SQL (see `RUNTIME_STATE.md`). Production stays at 318.
+- Found: Production was never at 315 (another agent's note was wrong); the plan `prod-marketplace-seller` still assumes 315.
+- Open: rework `prod-marketplace-seller` (applied 318, pending `20261214100001`, `20261214110001`, `20261215090001`, the forward-fix guard moves to `20261215090001`); browser check of colours and video position as a seller on Acceptance; PR #244 needs a new migration number (its `20261123090001` is taken).
+- Source maps total 67.6 MiB (#442) and 71.6 MiB (#447) against the 60 MiB Cloudflare limit; the preview and production envs disable the upload until the bundle is split.
+
