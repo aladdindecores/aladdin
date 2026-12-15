@@ -1446,8 +1446,18 @@ PLANS["prod-pdf-ceiling"] = { target: "production", fixes: ["pdf-ceiling", "pers
 // one replaced read, one replaced resolver, six new RPCs, one guard trigger, two new columns. No stored value is rewritten, so no fresh backup is required.
 // Recovery: the pinned "marketplace-seller" forward-fix. "changed" is proved by marketplace-seller-scratch-proof.mjs (workflow marketplace-seller-apply-proof).
 export const MARKETPLACE_SELLER_PENDING = ["20261213110001", "20261213120001", "20261213130001"];
-PLANS["prod-marketplace-seller"] = { target: "production", fixes: ["marketplace-seller"], recovery: "forward-fix", applied: 315, latest: PERSONAL_PENDING.at(-1),
-  pending: MARKETPLACE_SELLER_PENDING, preContract: PERSONAL_PENDING[0], postContract: MARKETPLACE_SELLER_PENDING.at(-1), changed: [
+// The seller product page (video position, product colours), PR #436: pushed together with the three above, because `db push` cannot split what main has pending.
+export const MARKETPLACE_MEDIA_COLORS_PENDING = ["20261214100001", "20261214110001"];
+PLANS["prod-marketplace-seller"] = { target: "production", fixes: ["marketplace-seller", "marketplace-media-colors"], recovery: "forward-fix", applied: 315, latest: PERSONAL_PENDING.at(-1),
+  pending: [...MARKETPLACE_SELLER_PENDING, ...MARKETPLACE_MEDIA_COLORS_PENDING], preContract: PERSONAL_PENDING[0], postContract: MARKETPLACE_MEDIA_COLORS_PENDING.at(-1), changed: [
+    "public.marketplace_product_video_position_set",
+    "public.marketplace_product_video_position",
+    "public.marketplace_seller_product_colors_set",
+    "public.marketplace_seller_product_colors_get",
+    "public.marketplace_product_videos.position*",
+    "public.marketplace_product_videos.ck_marketplace_product_videos_position",
+    "public.marketplace_products.color_items*",
+    "public.marketplace_products.ck_marketplace_products_color_items",
     "public.marketplace_public_seller",
     "public.organization_media_resolve",
     "public.organization_cover_request_upload",
@@ -1464,28 +1474,12 @@ PLANS["prod-marketplace-seller"] = { target: "production", fixes: ["marketplace-
     "public.organization_images.organization_images_kind_check",
   ] };
 
-// prod-marketplace-media-colors: the seller product page (video placed among the images, product colours). Runs AFTER prod-marketplace-seller: Production is at 318.
-// Two expand-only migrations: four new authenticated-only RPCs, two nullable/defaulted columns, two CHECK constraints. No stored value is rewritten, so no fresh backup is required.
-// Recovery: the pinned "marketplace-media-colors" forward-fix.
-export const MARKETPLACE_MEDIA_COLORS_PENDING = ["20261214100001", "20261214110001"];
-PLANS["prod-marketplace-media-colors"] = { target: "production", fixes: ["marketplace-media-colors"], recovery: "forward-fix", applied: 318, latest: MARKETPLACE_SELLER_PENDING.at(-1),
-  pending: MARKETPLACE_MEDIA_COLORS_PENDING, preContract: MARKETPLACE_SELLER_PENDING.at(-1), postContract: MARKETPLACE_MEDIA_COLORS_PENDING.at(-1), changed: [
-    "public.marketplace_product_video_position_set",
-    "public.marketplace_product_video_position",
-    "public.marketplace_seller_product_colors_set",
-    "public.marketplace_seller_product_colors_get",
-    "public.marketplace_product_videos.position*",
-    "public.marketplace_product_videos.ck_marketplace_product_videos_position",
-    "public.marketplace_products.color_items*",
-    "public.marketplace_products.ck_marketplace_products_color_items",
-  ] };
-
 export const FORWARD_FIX = {
-  // marketplace-media-colors: drops the four RPCs, the two CHECKs and the two columns. Refuses (RAISE, nothing changed) after a later migration, once a colour is saved or a video is placed.
+  // marketplace-media-colors: drops the four RPCs, the two CHECKs and the two columns. Run it BEFORE marketplace-seller. Refuses (RAISE, nothing changed) after a later migration, once a colour is saved or a video is placed.
   "marketplace-media-colors": { file: "forward-fix/marketplace-media-colors-restore-previous.sql", sha256: "f00924e7e094a5db63fcc6c48f081523dcbba367130aecbdc84465bdf5cb387c" },
   // marketplace-seller: restores the seller read and the media resolver, drops the cover and contact RPCs, the trigger and the two columns. Refuses (RAISE, nothing
   // changed) after a later migration or once a cover image exists.
-  "marketplace-seller": { file: "forward-fix/marketplace-seller-restore-previous.sql", sha256: "de4c73149acc95476c62c1c124b71bcb0101e7739aa4269bb92ce53c21d0261f" },
+  "marketplace-seller": { file: "forward-fix/marketplace-seller-restore-previous.sql", sha256: "50d1d4c0e5acd5addbd9878dbdf2ffbe2021ecf2e11ee962548840deb15e83d9" },
   // personal-open: closes Personal registration again, drops the two project RPCs and the projects table only while empty. Refuses after a later migration.
   "personal-open": { file: "forward-fix/personal-open-restore-previous.sql", sha256: "a959b216c0427039de8e069ea765494fbeb71f1c60aabd50a0c7061734c204e9" },
   // pdf-ceiling: puts the product PDF ceiling back to 25 MiB (two functions and one CHECK). Refuses (RAISE, nothing changed) after a later migration or while a stored PDF limit is above 25 MiB.

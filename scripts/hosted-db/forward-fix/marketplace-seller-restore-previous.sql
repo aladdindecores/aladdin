@@ -9,7 +9,7 @@ do $guard$
 declare
   n bigint := 0;
 begin
-  select count(*) into n from supabase_migrations.schema_migrations where version > '20261213130001';
+  select count(*) into n from supabase_migrations.schema_migrations where version > '20261213130001' and version not in ('20261214100001', '20261214110001');
   if n <> 0 then raise exception 'marketplace-seller forward-fix refused: % later migration(s) are applied', n; end if;
   if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'organization_images' and column_name = 'kind') then
     execute $q$select count(*) from public.organization_images where kind = 'cover'$q$ into n;
