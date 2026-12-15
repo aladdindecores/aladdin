@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { showroomAddressOf } from "./showroom-routes";
+import { showroomAddressOf, supplierAddressOf } from "./showroom-routes";
+
+describe("supplierAddressOf", () => {
+  it("maps every /b2b address, the dashboard included", () => {
+    expect(supplierAddressOf("/b2b")).toBe("/supplier");
+    expect(supplierAddressOf("/b2b/catalog/5?x=1")).toBe("/supplier/catalog/5?x=1");
+    expect(supplierAddressOf("/b2bx")).toBeNull();
+    expect(supplierAddressOf("/supplier")).toBeNull();
+  });
+});
 
 describe("showroomAddressOf", () => {
   it("moves a module page, its detail pages and its query to /showroom", () => {

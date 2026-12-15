@@ -105,11 +105,19 @@ const SELLER_ICONS: Partial<Record<NavKey, ComponentType<{ size?: number }>>> = 
   offers: FileTextIcon,
 };
 
-export function itemFor(key: NavKey, stance: CommerceStance): Item {
+/** The address prefix of the module the caller is in: a Supplier works under /supplier (ADR-0045), every other business still under /b2b. */
+export function useNavBase(): "/b2b" | "/supplier" {
+  return usePathname().startsWith("/supplier") ? "/supplier" : "/b2b";
+}
+
+export const withNavBase = (href: string, base: string) => (base === "/b2b" ? href : href.replace(/^\/b2b(?=\/|$)/, base));
+
+export function itemFor(key: NavKey, stance: CommerceStance, navBase: string = "/b2b"): Item {
   const base = ITEMS[key];
-  if (stance !== "seller") return base;
+  const own = { ...base, href: withNavBase(base.href, navBase) };
+  if (stance !== "seller") return own;
   const Icon = SELLER_ICONS[key] ?? base.Icon;
-  return { ...base, key: navLabelKey(key, stance, base.key), Icon };
+  return { ...own, key: navLabelKey(key, stance, base.key), Icon };
 }
 
 /**
@@ -225,6 +233,7 @@ export function Sidebar({
   const { t } = useI18n();
   const reduced = useReducedMotion();
   const isActive = useActive();
+  const navBase = useNavBase();
   /* SETTINGS IS NEVER IN THIS LIST. It would otherwise appear twice — once
      here, grouped under Business, and again as the fixed bottom action
      `SidebarShell` always renders. One Settings entry, and the fixed one wins:
@@ -269,7 +278,7 @@ export function Sidebar({
   const [narrowOpenSection, setNarrowOpenSection] = useState<NavSection | null>(() => {
     const active = sections.slice(2).find(({ keys }) =>
       keys.some((k) => {
-        const item = itemFor(k, stance);
+        const item = itemFor(k, stance, navBase);
         return isActive(item.href, item.exact);
       }),
     );
@@ -305,7 +314,7 @@ export function Sidebar({
         // the carve inside it would be a worse defect than the feature is
         // worth.
         const containsActive = keys.some((k) => {
-          const item = itemFor(k, stance);
+          const item = itemFor(k, stance, navBase);
           return isActive(item.href, item.exact);
         });
         /* THE FIRST TWO SECTIONS ARE QUICK ACCESS, NEVER A GROUP.
@@ -427,7 +436,7 @@ export function Sidebar({
                   transition={{ duration: reduced ? 0 : 0.18, ease: "easeOut" }}
                 >
                   {keys.map((k) => {
-                    const item = itemFor(k, stance);
+                    const item = itemFor(k, stance, navBase);
                     return (
                       // A SMALL, DELIBERATE INDENT FOR GROUPED CHILDREN ONLY.
                       // Quick access and the narrow rail keep every icon on
@@ -481,7 +490,7 @@ export function Sidebar({
                 <div className="flex flex-col items-center gap-0.5">
                   <NavLink
                     item={{
-                      href: itemFor(keys[0]!, stance).href,
+                      href: itemFor(keys[0]!, stance, navBase).href,
                       key: labelKey!,
                       exact: false,
                       Icon: GROUP_ICON[section] ?? MenuIcon,
@@ -526,7 +535,7 @@ export function Sidebar({
                       transition={{ duration: reduced ? 0 : 0.18, ease: "easeOut" }}
                     >
                       {keys.map((k) => {
-                        const item = itemFor(k, stance);
+                        const item = itemFor(k, stance, navBase);
                         return (
                           <NavLink
                             key={k}
@@ -543,7 +552,7 @@ export function Sidebar({
               ) : (
                 <div className="flex flex-col gap-0.5">
                   {keys.map((k) => {
-                    const item = itemFor(k, stance);
+                    const item = itemFor(k, stance, navBase);
                     return (
                       <NavLink
                         key={k}
@@ -585,6 +594,7 @@ export function MobileNav({
 }) {
   const { t } = useI18n();
   const isActive = useActive();
+  const navBase = useNavBase();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -638,7 +648,7 @@ export function MobileNav({
                     ) : null}
                     <div className="flex flex-col gap-0.5">
                       {shown.map((k) => {
-                        const item = itemFor(k, stance);
+                        const item = itemFor(k, stance, navBase);
                         return (
                           <NavLink
                             key={k}
@@ -668,7 +678,7 @@ export function MobileNav({
           style={{ gridTemplateColumns: `repeat(${Math.max(columns, 1)}, minmax(0, 1fr))` }}
         >
           {primary.map((k) => {
-            const { href, key, exact, Icon } = itemFor(k, stance);
+            const { href, key, exact, Icon } = itemFor(k, stance, navBase);
             const active = isActive(href, exact);
             return (
               <li key={k}>
@@ -696,7 +706,7 @@ export function MobileNav({
                 className={cn(
                   "flex min-h-14 w-full flex-col items-center justify-center gap-1 py-1.5 text-[0.6875rem] font-medium transition-colors",
                   // The sheet holds the active module when it is not one of the four.
-                  open || overflow.some((k) => isActive(ITEMS[k].href, ITEMS[k].exact))
+                  open || overflow.some((k) => isActive(withNavBase(ITEMS[k].href, navBase), ITEMS[k].exact))
                     ? "text-accent"
                     : "text-fg-secondary",
                 )}

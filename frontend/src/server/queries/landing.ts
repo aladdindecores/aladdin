@@ -9,7 +9,7 @@ import { businessEntries, landingFor } from "@/lib/workspace/model";
 import { computeMandatoryBusinessSetup } from "@/server/queries/business-setup";
 import { MANDATORY_BUSINESS_SETUP_PATH } from "@/lib/onboarding/mandatory-business-setup";
 
-export type ActiveLanding = "/admin" | "/b2b" | "/showroom/home" | "/home" | typeof MANDATORY_BUSINESS_SETUP_PATH;
+export type ActiveLanding = "/admin" | "/b2b" | "/showroom/home" | "/supplier" | "/home" | typeof MANDATORY_BUSINESS_SETUP_PATH;
 
 /**
  * Where an ACTIVE ("active_personal") caller belongs. Landing is DERIVED from the

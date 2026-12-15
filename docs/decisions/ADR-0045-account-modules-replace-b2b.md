@@ -1,6 +1,6 @@
 # ADR-0045 — Four account modules replace the shared /b2b module
 
-- Status: Accepted (owner decision, 2026-12-15). **Stage 1 and 2 implemented** (Showroom). Stages 3 and 4 not started.
+- Status: Accepted (owner decision, 2026-12-15). **Stages 1 and 2 (Showroom) and the Supplier part of stage 3 implemented.** Manufacturer, Importer and stage 4 not started.
 
 ## Purpose
 
@@ -20,7 +20,7 @@ A Showroom that reaches the `/b2b` address of one of these (an old link, a redir
 
 1. This ADR and the route map.
 2. Showroom: `/showroom/*` addresses and the redirect (done).
-3. Supplier, then Manufacturer, then Importer: each gets its module and its own copy of the pages, links and server-action redirects.
+3. Supplier (done as for the Showroom: `/supplier/*` serves every page of `/b2b`, the layout admits only Suppliers, `/b2b` forwards a Supplier to the same `/supplier` address, the navigation and the landing use `/supplier`), then Manufacturer, then Importer. Each module still shares the page files until the last one has moved.
 4. Delete `/b2b` after the last module has moved.
 
 ## What is deferred
