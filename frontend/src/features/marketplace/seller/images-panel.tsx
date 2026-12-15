@@ -59,6 +59,9 @@ export function ImagesPanel({
   const router = useRouter();
   const [items, setItems] = useState<Arranged[]>(images.filter((i) => i.uploadState === "confirmed"));
   const [dirty, setDirty] = useState(false);
+  // Bumped by every edit, so a save that finishes after a newer edit does not clear it.
+  const revision = useRef(0);
+  const touch = () => { revision.current += 1; setDirty(true); };
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: "error" | "ok"; text: string } | null>(null);
   const replaceRef = useRef<HTMLInputElement>(null);
@@ -151,7 +154,7 @@ export function ImagesPanel({
     if (target < 0 || target >= next.length) return;
     [next[index], next[target]] = [next[target]!, next[index]!];
     setItems(next);
-    setDirty(true);
+    touch();
   };
 
   const [dragId, setDragId] = useState<string | null>(null);
@@ -170,20 +173,21 @@ export function ImagesPanel({
     const byId = new Map(items.map((i) => [i.id, i]));
     setItems(keys.filter((k) => k !== "video").map((k) => byId.get(k)!));
     if (video) setVideoPos(keys.indexOf("video"));
-    setDirty(true);
+    touch();
   };
 
   const setVariant = (id: string, variantId: string) => {
     setItems((prev) =>
       prev.map((i) => (i.id === id ? { ...i, variantId: variantId || null, isPrimary: variantId ? false : i.isPrimary } : i)),
     );
-    setDirty(true);
+    touch();
   };
 
   const saveArrangement = () => {
     setMessage(null);
     // The order is the priority: the first image of the product itself is its main image.
     const firstMain = items.find((i) => !i.variantId)?.id;
+    const savedRevision = revision.current;
     startTransition(async () => {
       const r = await updateImagesAction(
         productId,
@@ -194,7 +198,7 @@ export function ImagesPanel({
         const p = await setProductVideoPositionAction(productId, Math.min(videoPos ?? items.length, items.length));
         if (!p.ok) return setMessage({ tone: "error", text: t(errorKey(p.code)) });
       }
-      setDirty(false);
+      if (revision.current === savedRevision) setDirty(false);
       router.refresh();
     });
   };

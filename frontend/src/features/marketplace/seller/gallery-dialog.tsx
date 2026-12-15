@@ -145,7 +145,7 @@ export function GalleryDialog({
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
   }, [preview, ar]);
-  const hasMore = showImages && items.length < total && !needle;
+  const hasMore = showImages && items.length < total && loadedQuery === query;
 
   // The next page loads when the end of the list scrolls into view.
   useEffect(() => {

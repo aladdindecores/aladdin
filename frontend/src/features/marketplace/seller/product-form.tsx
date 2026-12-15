@@ -293,7 +293,12 @@ export function ProductForm({
     }
     setAction(mode);
     startTransition(async () => {
-      const r = await saveSellerProductAction(toSavePayload(draft, schema));
+      // The publication gate reads the variant colour: an option left without one takes the product's first colour.
+      const firstColor = colors[0]?.name;
+      const payloadDraft = firstColor
+        ? { ...draft, variants: draft.variants.map((v) => (v.attributes.color ? v : { ...v, attributes: { ...v.attributes, color: firstColor } })) }
+        : draft;
+      const r = await saveSellerProductAction(toSavePayload(payloadDraft, schema));
       if (!r.ok) {
         setError(describe(r.code, r.detail));
         setAction(null);
