@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithI18n } from "@/test/render";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => "/b2b/jobs/j1" }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => "/supplier/jobs/j1" }));
 vi.mock("@/server/actions/job-forms", () => ({
   publishJobAction: async () => ({ ok: true }),
   closeJobAction: async () => ({ ok: true }),
@@ -147,7 +147,7 @@ describe("JobDetail", () => {
     );
     expect(screen.queryByRole("button", { name: "Publish" })).toBeNull();
     expect(screen.getByText(/needs to be verified/i)).toBeTruthy();
-    expect(container.querySelector('a[href="/b2b/organization"]')).toBeTruthy();
+    expect(container.querySelector('a[href="/supplier/organization"]')).toBeTruthy();
   });
 
   it("warns that the offer freezes on the first application, before publishing", () => {
@@ -251,7 +251,7 @@ describe("JobDetail", () => {
       />,
       "en",
     );
-    expect(container.querySelector('a[href="/b2b/jobs/j1/applicants"]')).toBeTruthy();
+    expect(container.querySelector('a[href="/supplier/jobs/j1/applicants"]')).toBeTruthy();
   });
 
   it("offers no applicants link on a draft, which cannot have any", () => {
@@ -259,7 +259,7 @@ describe("JobDetail", () => {
       <JobDetail {...base} job={job()} role={poster} />,
       "en",
     );
-    expect(container.querySelector('a[href="/b2b/jobs/j1/applicants"]')).toBeNull();
+    expect(container.querySelector('a[href="/supplier/jobs/j1/applicants"]')).toBeNull();
   });
 
   // ---- i18n --------------------------------------------------------------

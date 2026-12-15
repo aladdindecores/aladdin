@@ -33,3 +33,7 @@ A Showroom that reaches the `/b2b` address of one of these (an old link, a redir
 ## Deferred: organization type names
 
 The owner wants the Engineer account linked to an organization type `engineer` and the Contractor account to `contractor`, instead of `design_office` and `contractor_company`. That is a database change (the `organization_type` enum, every function and policy that names the old values, the permission contracts, pgTAP tests and hosted environments) and is not part of this ADR's code change. The module prefixes are derived from one map (`OWN_MODULES` in `lib/workspace/showroom-routes.ts`), so the rename later changes that map and nothing else in the routing.
+
+## Update 2026-12-15: the `/b2b` address is gone
+
+The forwarding handler `/b2b/[[...path]]` was deleted (owner decision). Nothing in the code builds a `/b2b` address any more: links, redirects and cache paths come from `moduleBase()` / `useNavBase()` (or a `base` prop), navigation templates are written `{module}/rfqs`, `sanitizeNext` falls back to `/home` (`DEFAULT_NEXT`), and the profile checklist's organization steps open `{moduleRoot}/settings`. An old `/b2b/...` link, e-mail or bookmark now answers 404. A caller with no business gets `/home` from `moduleBase()`.

@@ -40,7 +40,7 @@ describe("isPrefetchRequest", () => {
 
 describe("route classes", () => {
   it("keeps the existing auth-required and product surfaces", () => {
-    expect(["/b2b", "/admin/x", "/home", "/onboarding/a"].every(isAuthRequiredPath)).toBe(true);
+    expect(["/supplier", "/admin/x", "/home", "/onboarding/a"].every(isAuthRequiredPath)).toBe(true);
     expect(["/supplier", "/supplier/rfqs", "/manufacturer/orders", "/importer/"].every(isAuthRequiredPath)).toBe(true);
     expect(["/suppliers", "/importers-list", "/manufacturerx"].some(isAuthRequiredPath)).toBe(false);
     expect(["/settings/x", "/business/new", "/home"].every(isProductSurfacePath)).toBe(true);

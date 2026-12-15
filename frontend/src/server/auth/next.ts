@@ -8,7 +8,7 @@ const isOwnModule = (landing: string) => (OWN_MODULE_PREFIXES as readonly string
  * redirect). Anything else falls back to the workspace; the post-auth action
  * then replaces that fallback with the caller's canonical derived surface.
  */
-const ALLOWED_PREFIXES = ["/admin", "/b2b", ...OWN_MODULE_PREFIXES, "/home", "/onboarding", "/auth/invite/", "/auth/staff-invitation", "/settings/contact-email/"] as const;
+const ALLOWED_PREFIXES = ["/admin", ...OWN_MODULE_PREFIXES, "/home", "/onboarding", "/auth/invite/", "/auth/staff-invitation", "/settings/contact-email/"] as const;
 
 /**
  * Marketplace buyer pages a visitor is sent to sign in from (the cart, checkout, their orders and returns). They belong to
@@ -22,19 +22,22 @@ const MARKETPLACE_PAGE = /^\/market(\/(sellers\/[a-z0-9-]{1,120}|(?!cart|checkou
 /** Account pages every signed-in caller has, whatever their landing surface. */
 const ACCOUNT_PAGE = /^\/(settings|business)\//;
 
-/** The Showroom workspace: a second surface of a business caller, whose landing is /b2b. */
+/** The Showroom workspace: a second surface of a business caller, whose landing is /showroom/home. */
 const SHOWROOM_PAGE = /^\/showroom(\/|\?|$)/;
 
 export function isMarketplaceReturn(value: string): boolean {
   return MARKETPLACE_RETURN.test(value) || MARKETPLACE_PAGE.test(value);
 }
 
+/** What `sanitizeNext` yields for "no usable next": the post-auth step then replaces it with the caller's landing. */
+export const DEFAULT_NEXT = "/home";
+
 export function sanitizeNext(value: unknown): string {
   if (typeof value === "string" && value.startsWith("/") && !value.startsWith("//")) {
     if (ALLOWED_PREFIXES.some((p) => value === p || value.startsWith(p))) return value;
     if (isMarketplaceReturn(value) || ACCOUNT_PAGE.test(value) || SHOWROOM_PAGE.test(value)) return value;
   }
-  return "/b2b";
+  return DEFAULT_NEXT;
 }
 
 /**
@@ -46,7 +49,7 @@ export function sanitizeNext(value: unknown): string {
 export function postAuthDestination(next: string, landing: string): string {
   if (landing.startsWith("/onboarding")) return next === landing || next.startsWith(`${landing}/`) ? next : landing;
   // A Showroom's landing is /showroom/home, but its surface is the whole /showroom tree.
-  if (next === landing || next.startsWith(`${landing}/`) || isMarketplaceReturn(next) || ((landing === "/showroom/home" || isOwnModule(landing)) && next.startsWith("/b2b/"))) return next;
+  if (next === landing || next.startsWith(`${landing}/`) || isMarketplaceReturn(next)) return next;
   if (ACCOUNT_PAGE.test(next) || ((landing === "/showroom/home" || isOwnModule(landing)) && SHOWROOM_PAGE.test(next))) return next;
   return landing;
 }

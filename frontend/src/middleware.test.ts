@@ -113,7 +113,7 @@ describe("middleware — account suspension", () => {
     claims = SIGNED_IN;
     networkUser = { id: "u1" };
     accountStatus = { status: "suspended", suspended: true };
-    for (const path of ["/home", "/b2b/leads", "/admin/users", "/settings/profile", "/business/new", "/onboarding"]) {
+    for (const path of ["/home", "/supplier/leads", "/admin/users", "/settings/profile", "/business/new", "/onboarding"]) {
       expect(pathOf(await at(path)), path).toBe("/auth/suspended");
     }
     expect(rpc).toHaveBeenCalledWith("my_account_status");
@@ -147,7 +147,7 @@ describe("middleware — account suspension", () => {
   it("still checks a suspended account's Server Action POST (never treated as a prefetch)", async () => {
     claims = SIGNED_IN;
     accountStatus = { status: "suspended", suspended: true };
-    const res = await at("/b2b/leads", { method: "POST", headers: { "next-action": "abc", "next-router-prefetch": "1" } });
+    const res = await at("/supplier/leads", { method: "POST", headers: { "next-action": "abc", "next-router-prefetch": "1" } });
     expect(pathOf(res)).toBe("/auth/suspended");
     expect(rpc).toHaveBeenCalledTimes(1);
   });
@@ -157,9 +157,9 @@ describe("middleware — revoked session", () => {
   it("clears the cookies of a session revoked elsewhere and sends it to sign in", async () => {
     claims = SIGNED_IN;
     accountStatus = { status: "active", suspended: false, session_active: false };
-    const res = await at("/b2b/leads?tab=new");
+    const res = await at("/supplier/leads?tab=new");
     expect(pathOf(res)).toBe("/auth/sign-in");
-    expect(location(res)?.searchParams.get("next")).toBe("/b2b/leads?tab=new");
+    expect(location(res)?.searchParams.get("next")).toBe("/supplier/leads?tab=new");
     expect(signOut).toHaveBeenCalledWith({ scope: "local" });
     expect(res.headers.get("set-cookie")).toContain("sb-test-auth-token=;");
   });
@@ -173,7 +173,7 @@ describe("middleware — revoked session", () => {
   it("leaves a live session alone", async () => {
     claims = SIGNED_IN;
     accountStatus = { status: "active", suspended: false, session_active: true };
-    expect(pathOf(await at("/b2b/leads"))).toBeNull();
+    expect(pathOf(await at("/supplier/leads"))).toBeNull();
     expect(signOut).not.toHaveBeenCalled();
   });
 });
@@ -182,15 +182,15 @@ describe("middleware — session read (getClaims, no Auth request)", () => {
   it("verifies the session locally on non-admin surfaces and never calls getUser()", async () => {
     claims = SIGNED_IN;
     accountStatus = { status: "active", suspended: false };
-    for (const path of ["/", "/home", "/b2b/leads", "/settings/profile", "/p/abc"]) await at(path);
+    for (const path of ["/", "/home", "/supplier/leads", "/settings/profile", "/p/abc"]) await at(path);
     expect(getClaims).toHaveBeenCalledTimes(5);
     expect(getUser).not.toHaveBeenCalled();
   });
 
   it("redirects a missing session to sign-in with the destination preserved", async () => {
-    const url = location(await at("/b2b/leads?tab=open"));
+    const url = location(await at("/supplier/leads?tab=open"));
     expect(url?.pathname).toBe("/auth/sign-in");
-    expect(url?.searchParams.get("next")).toBe("/b2b/leads?tab=open");
+    expect(url?.searchParams.get("next")).toBe("/supplier/leads?tab=open");
   });
 
   it("treats an invalid / forged / expired JWT as signed out", async () => {
@@ -201,7 +201,7 @@ describe("middleware — session read (getClaims, no Auth request)", () => {
 
   it("fails closed when verification throws (e.g. the key set cannot be fetched)", async () => {
     claimsThrows = true;
-    expect(pathOf(await at("/b2b"))).toBe("/auth/sign-in");
+    expect(pathOf(await at("/supplier"))).toBe("/auth/sign-in");
   });
 
   it("does not accept a token that is not a signed-in user's (anon / service role / no subject)", async () => {
@@ -276,11 +276,11 @@ describe("middleware — prefetch", () => {
   it("skips only the status RPC for a router prefetch of a product surface", async () => {
     claims = SIGNED_IN;
     accountStatus = { status: "suspended", suspended: true };
-    const res = await at("/b2b/leads", PREFETCH);
+    const res = await at("/supplier/leads", PREFETCH);
     expect(pathOf(res)).toBeNull();
     expect(rpc).not.toHaveBeenCalled();
     // The real navigation that follows is checked.
-    expect(pathOf(await at("/b2b/leads"))).toBe("/auth/suspended");
+    expect(pathOf(await at("/supplier/leads"))).toBe("/auth/suspended");
   });
 
   it("recognises browser speculative loads too", async () => {
@@ -321,7 +321,7 @@ describe("middleware — matcher", () => {
   });
 
   it("still runs on pages, Server Actions and other routes", () => {
-    for (const path of ["/", "/home", "/b2b/leads", "/admin/users", "/auth/sign-in", "/p/abc", "/api/other", "/p/mediakit"]) {
+    for (const path of ["/", "/home", "/supplier/leads", "/admin/users", "/auth/sign-in", "/p/abc", "/api/other", "/p/mediakit"]) {
       expect(matcher.test(path), path).toBe(true);
     }
   });

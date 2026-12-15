@@ -8,7 +8,7 @@ import { allowedNavKeys } from "@/lib/nav/modules";
 import { SIDEBAR_MODE_COOKIE } from "@/lib/ui/sidebar-mode";
 import { NAV_ICON_HOVER_CLASS, NAV_ICON_SELF_HOVER_CLASS } from "@/lib/ui/nav-geometry";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/b2b/catalog" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/supplier/catalog" }));
 
 // A showroom owner — the manual-UAT account's shape, so the assertions below are
 // about the rail a real acceptance user actually sees.
@@ -459,7 +459,7 @@ describe("SidebarShell display modes", () => {
       expect(wrappers.length, "expected at least one collapsible group").toBeGreaterThan(0);
       // Groups start CLOSED except quick access and whichever holds the route,
       // so at least one wrapper must be carrying the attribute.
-      // Every group starts closed here: the mocked route (`/b2b/catalog`) is in
+      // Every group starts closed here: the mocked route (`/supplier/catalog`) is in
       // QUICK ACCESS for this stance, so no group is forced open.
       expect(wrappers.every((el) => el.hasAttribute("inert"))).toBe(true);
     });

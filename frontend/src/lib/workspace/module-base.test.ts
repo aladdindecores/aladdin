@@ -12,9 +12,9 @@ describe("moduleBase", () => {
       expect(await moduleBase()).toBe(base);
     }
   });
-  it("falls back to the forwarding address for a caller with no business", async () => {
+  it("falls back to /home for a caller with no business", async () => {
     const { moduleBase } = await vi.importActual<typeof import("./module-base")>("./module-base");
     state.orgType = null;
-    expect(await moduleBase()).toBe("/b2b");
+    expect(await moduleBase()).toBe("/home");
   });
 });

@@ -75,15 +75,15 @@ describe("canonical /auth/* routes render the tested password flow", () => {
   it("/auth/sign-up carries ONLY an employee-invitation return path", async () => {
     const invite = element(await SignUpPage(params({ next: "/auth/invite/abc123def456ghi789jkl012" })));
     expect(invite.props.next).toBe("/auth/invite/abc123def456ghi789jkl012");
-    for (const hostile of ["https://evil.example/x", "//evil.example", "/b2b/leads", "/admin"]) {
+    for (const hostile of ["https://evil.example/x", "//evil.example", "/supplier/leads", "/admin"]) {
       expect(element(await SignUpPage(params({ next: hostile }))).props.next).toBeUndefined();
     }
   });
 
   it("/auth/sign-in → PasswordSignInForm with a sanitized next", async () => {
-    const safe = element(await SignInPage(params({ next: "/b2b/leads" })));
+    const safe = element(await SignInPage(params({ next: "/supplier/leads" })));
     expect(safe.type).toBe(PasswordSignInForm);
-    expect(safe.props.next).toBe("/b2b/leads");
+    expect(safe.props.next).toBe("/supplier/leads");
     const hostile = element(await SignInPage(params({ next: "https://evil.example/steal" })));
     expect(hostile.props.next).not.toContain("evil");
   });
@@ -151,8 +151,8 @@ describe("legacy /preview/auth-password/* URLs are server-side redirects to /aut
   });
 
   it("sign-in preserves a safe next", async () => {
-    await expect(LegacySignIn(params({ next: "/b2b/leads?tab=open" }))).rejects.toThrow(
-      `REDIRECT:/auth/sign-in?next=${encodeURIComponent("/b2b/leads?tab=open")}`,
+    await expect(LegacySignIn(params({ next: "/supplier/leads?tab=open" }))).rejects.toThrow(
+      `REDIRECT:/auth/sign-in?next=${encodeURIComponent("/supplier/leads?tab=open")}`,
     );
   });
 

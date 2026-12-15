@@ -68,8 +68,8 @@ describe("completeEntryOAuth", () => {
 
   it("signs an existing account straight in, keeping its own deep link", async () => {
     database("access_ready");
-    mocks.landing.mockResolvedValue("/b2b");
-    expect((await call({ next: "/b2b/products" })).path).toBe("/b2b/products");
+    mocks.landing.mockResolvedValue("/supplier");
+    expect((await call({ next: "/supplier/products" })).path).toBe("/supplier/products");
     expect(mocks.rpc.mock.calls.map(([name]) => name)).not.toContain("record_consent");
   });
 
@@ -109,7 +109,7 @@ describe("entryCallbackUrl", () => {
   });
 
   it("carries only an allow-listed next and an open account type", () => {
-    expect(entryCallbackUrl("https://aladdindecore.com", "/b2b/products", "supplier")).toBe("https://aladdindecore.com/auth/callback?next=%2Fb2b%2Fproducts&type=supplier");
+    expect(entryCallbackUrl("https://aladdindecore.com", "/supplier/products", "supplier")).toBe("https://aladdindecore.com/auth/callback?next=%2Fsupplier%2Fproducts&type=supplier");
     expect(entryCallbackUrl("https://aladdindecore.com", "https://evil.test", "admin")).toBe("https://aladdindecore.com/auth/callback");
   });
 });

@@ -9357,3 +9357,8 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 ## 2026-12-15 - /b2b retired (ADR-0045, stage 4)
 
 - Pages moved to `app/(workspace)/_shared/`; trees `/showroom`, `/supplier`, `/manufacturer`, `/importer`, `/engineer`, `/contractor` re-export them. `/b2b/[[...path]]` is a redirect handler only. `businessHomeFor` returns the module (or `/home` for an unknown type). Unused `buyers`/`institutions` i18n keys removed. e2e specs that assert `/b2b` URLs were not run locally. The organization type rename (`design_office` -> `engineer`, `contractor_company` -> `contractor`) is a separate database task, not done.
+
+## 2026-12-15 - /b2b handler deleted (ADR-0045 follow-up)
+
+- Deleted `app/(workspace)/b2b`, `ownAddressOf`/`moduleAddressOf`/`showroomAddressOf`/`SHOWROOM_MODULES`. `sanitizeNext` default is `DEFAULT_NEXT = "/home"`; `isAuthRequiredPath` uses `OWN_MODULE_PREFIXES`; `CompleteProfileCard` takes `moduleRoot`; nav templates use `{module}`.
+- Unfinished: `frontend/e2e/**` still asserts `/b2b` URLs (about 150 occurrences) and must be re-pointed per account (`/showroom`, `/supplier`, ...) from the CI run; not run locally.

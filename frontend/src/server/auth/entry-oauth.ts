@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { readPublicEnv } from "@/lib/env";
 import { CHOICES_BY_KEY } from "@/lib/onboarding/account-types";
 import { displayNameSchema } from "@/features/auth/password-preview/password-policy";
-import { sanitizeNext } from "@/server/auth/next";
+import { DEFAULT_NEXT, sanitizeNext } from "@/server/auth/next";
 import { entryLandingPath } from "@/server/auth/landing-path";
 import type { Database } from "@/types/database.types";
 
@@ -46,7 +46,7 @@ export function openAccountType(value: unknown): string | null {
 export function entryCallbackUrl(origin: string, next: unknown, accountType?: unknown): string {
   const url = new URL(ENTRY_CALLBACK_PATH, origin);
   const safeNext = sanitizeNext(next);
-  if (safeNext !== "/b2b") url.searchParams.set("next", safeNext);
+  if (safeNext !== DEFAULT_NEXT) url.searchParams.set("next", safeNext);
   const type = openAccountType(accountType);
   if (type) url.searchParams.set("type", type);
   return url.toString();

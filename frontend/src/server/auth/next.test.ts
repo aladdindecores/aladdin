@@ -17,7 +17,7 @@ describe("Marketplace return after sign-in", () => {
     for (const path of ["/market/cart/x", "/market/cart?next=//evil.example", "/market/cartx", "/market/checkoutx", "/market/orders/not-a-uuid",
       "/market/orders/../admin", "/market/checkout?next=//evil.example", "//market/checkout", "https://x.test/market/checkout"]) {
       expect(isMarketplaceReturn(path)).toBe(false);
-      expect(sanitizeNext(path)).toBe("/b2b");
+      expect(sanitizeNext(path)).toBe("/home");
     }
   });
 
@@ -26,7 +26,7 @@ describe("Marketplace return after sign-in", () => {
       expect(sanitizeNext(path)).toBe(path);
       expect(postAuthDestination(path, "/home")).toBe(path);
     }
-    expect(sanitizeNext("/market?next=//evil.example")).toBe("/b2b");
+    expect(sanitizeNext("/market?next=//evil.example")).toBe("/home");
     expect(postAuthDestination("/market/corner_trim", "/onboarding/business")).toBe("/onboarding/business");
   });
 
@@ -35,17 +35,17 @@ describe("Marketplace return after sign-in", () => {
       expect(sanitizeNext(path)).toBe(path);
       expect(postAuthDestination(path, "/home")).toBe(path);
     }
-    expect(sanitizeNext("/market/returns/not-a-uuid")).toBe("/b2b");
-    expect(sanitizeNext("/market/returnsx")).toBe("/b2b");
+    expect(sanitizeNext("/market/returns/not-a-uuid")).toBe("/home");
+    expect(sanitizeNext("/market/returnsx")).toBe("/home");
   });
 
   it("returns to an account page whatever the landing surface", () => {
     for (const path of ["/settings/profile", "/settings/addresses", "/business/applications", "/business/new"]) {
       expect(sanitizeNext(path)).toBe(path);
-      for (const landing of ["/home", "/b2b", "/admin"]) expect(postAuthDestination(path, landing)).toBe(path);
+      for (const landing of ["/home", "/supplier", "/admin"]) expect(postAuthDestination(path, landing)).toBe(path);
       expect(postAuthDestination(path, "/onboarding/business")).toBe("/onboarding/business");
     }
-    expect(sanitizeNext("/business-verification/file/x")).toBe("/b2b");
+    expect(sanitizeNext("/business-verification/file/x")).toBe("/home");
   });
 
   it("returns a business caller to the Showroom page they opened, and nobody else", () => {
@@ -55,19 +55,20 @@ describe("Marketplace return after sign-in", () => {
       expect(postAuthDestination(path, "/home")).toBe("/home");
       expect(postAuthDestination(path, "/admin")).toBe("/admin");
     }
-    expect(sanitizeNext("/showroomx")).toBe("/b2b");
+    expect(sanitizeNext("/showroomx")).toBe("/home");
   });
 
   it("leaves the workspace rule unchanged: a deep link survives only inside the caller's landing surface", () => {
     expect(postAuthDestination("/home/jobs", "/home")).toBe("/home/jobs");
-    expect(postAuthDestination("/b2b/leads", "/home")).toBe("/home");
-    expect(postAuthDestination("/b2b", "/b2b")).toBe("/b2b");
+    expect(postAuthDestination("/supplier/leads", "/home")).toBe("/home");
+    expect(postAuthDestination("/supplier", "/supplier")).toBe("/supplier");
+    expect(postAuthDestination("/supplier/leads", "/supplier")).toBe("/supplier/leads");
   });
 
-  it("keeps a Showroom's deep links, and never sends it to the /b2b root", () => {
+  it("keeps a Showroom's deep links and sends any other module's address to the landing", () => {
     expect(postAuthDestination("/showroom/my-products", "/showroom/home")).toBe("/showroom/my-products");
-    expect(postAuthDestination("/b2b/rfqs", "/showroom/home")).toBe("/b2b/rfqs");
-    expect(postAuthDestination("/b2b", "/showroom/home")).toBe("/showroom/home");
+    expect(postAuthDestination("/showroom/rfqs", "/showroom/home")).toBe("/showroom/rfqs");
+    expect(postAuthDestination("/supplier/rfqs", "/showroom/home")).toBe("/showroom/home");
   });
 
   it("keeps a business account's deep links inside its own module and its Showroom pages", () => {

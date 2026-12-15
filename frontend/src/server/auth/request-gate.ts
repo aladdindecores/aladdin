@@ -1,3 +1,4 @@
+import { OWN_MODULE_PREFIXES } from "@/lib/workspace/showroom-routes";
 /**
  * Pure decisions shared by the middleware and the per-request session helpers.
  * No I/O and no `server-only` import, so the middleware (and unit tests) can use
@@ -53,10 +54,8 @@ export function isPrefetchRequest(method: string, headers: Headers): boolean {
 /** Surfaces that require a session (others render signed-out). */
 export function isAuthRequiredPath(path: string): boolean {
   return (
-    path.startsWith("/b2b") ||
-    // The business modules that left /b2b for their own address (ADR-0045) keep its sign-in return and
-    // suspended-account / revoked-session handling.
-    /^\/(supplier|manufacturer|importer)(\/|$)/.test(path) ||
+    // The business modules (ADR-0045) keep the sign-in return and suspended-account / revoked-session handling.
+    OWN_MODULE_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`)) ||
     path.startsWith("/admin") ||
     path.startsWith("/home") ||
     path.startsWith("/onboarding")
