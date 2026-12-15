@@ -67,11 +67,9 @@ const ROUTES = [
   "/b2b/rfqs",
   "/b2b/quotations",
   "/b2b/orders",
-  "/b2b/buyers",
   "/b2b/projects",
   "/b2b/catalog",
   "/b2b/suppliers",
-  "/b2b/institutions",
   "/b2b/organization",
   "/b2b/reports",
   "/b2b/settings",
@@ -221,22 +219,6 @@ for (const account of ACCOUNTS) {
       await expect(visibleText(page, "Your top customers")).toBeVisible();
     });
 
-    test("the customer network shows relationships, not a public directory", async ({
-      page,
-      request,
-    }) => {
-      await prefs(page, "en");
-      await signIn(page, request, account.email);
-      await page.goto("/b2b/buyers");
-
-      await expect(page.locator("main h1")).toHaveText("Customers & showrooms");
-      // Seeded: each supply-side org now trades with more than one business.
-      await expect(visibleText(page, "Customers")).toBeVisible();
-      await expect(page.locator("main")).toContainText("EGP");
-      // The privacy boundary is stated on the page, not just in the query.
-      await expect(visibleText(page, /Nothing private about the other business/)).toBeVisible();
-    });
-
     test("reports lead with supply-side analytics and keep the purchasing report", async ({
       page,
       request,
@@ -267,7 +249,7 @@ for (const account of ACCOUNTS) {
 
       // Terminology is a COPY rule: `supplier` survives in URLs, query params and
       // DOM ids, which is why this reads rendered text, not markup.
-      for (const route of ["/b2b", "/b2b/rfqs", "/b2b/quotations", "/b2b/buyers", "/b2b/reports"]) {
+      for (const route of ["/b2b", "/b2b/rfqs", "/b2b/quotations", "/b2b/reports"]) {
         await page.goto(route);
         const text = await page.locator("main").innerText();
         expect(text, `"Supplier" leaked on ${route}`).not.toMatch(/\bSupplier/i);
@@ -287,9 +269,6 @@ for (const account of ACCOUNTS) {
 
       await page.goto("/b2b/rfqs");
       await expect(page.locator("main h1")).toHaveText("الطلبات الواردة");
-
-      await page.goto("/b2b/buyers");
-      await expect(page.locator("main h1")).toHaveText("العملاء والمعارض");
 
     });
   });

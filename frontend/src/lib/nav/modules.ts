@@ -53,13 +53,11 @@ export type NavKey =
   | "saved"
   // Network — who this business works with
   | "suppliers"
-  | "buyers"
   | "technicians"
   // Openings this organization posts for individual professionals. Sits beside
   // the Technicians DIRECTORY deliberately: that list is who we could hire, this
   // module is the work we are hiring for. Same subject, two verbs.
   | "jobs"
-  | "institutions"
   // The sales pipeline this business runs for its own customers
   | "customers"
   | "leads"
@@ -149,8 +147,6 @@ export const NAV_CAPS: Record<NavKey, string[] | null> = {
   // there is no action behind them that could dead-end.
   suppliers: null,
   technicians: null,
-  buyers: null,
-  institutions: null,
 
   // NOT null. The directories above are read-only public information with no
   // action behind them, so no capability could gate them. Jobs is a write
@@ -196,18 +192,13 @@ const EXACT_CAPABILITY_NAV_KEYS: ReadonlySet<NavKey> = new Set(["activity", "mar
 /**
  * Canonical order within each section, per stance; sections render in this order.
  *
- * The two arrays hold the SAME keys with two exceptions, and both are deliberate:
- *   - `buyers` (the customer/showroom network) appears only in the seller layout.
- *     A buyer-stance workspace already has its own customers under Selling; a
- *     second directory of the same idea would be two doors to one room.
- *   - `products` sits under Supply for a seller (it is the core module of the
- *     workspace) and under Selling for a buyer (a showroom's own shelf, secondary
- *     to its purchasing).
+ * The two arrays hold the SAME keys with one deliberate exception: `products` sits under Supply for a seller (it is the
+ * core module of the workspace) and under Selling for a buyer (a showroom's own shelf, secondary to its purchasing).
  */
 const BUYER_SECTIONS: { section: NavSection; keys: NavKey[] }[] = [
   { section: "overview", keys: ["home"] },
   { section: "buying", keys: ["purchaseRequests", "offers", "orders", "productOffers", "catalog", "saved"] },
-  { section: "network", keys: ["suppliers", "technicians", "jobs", "institutions"] },
+  { section: "network", keys: ["suppliers", "technicians", "jobs"] },
   { section: "selling", keys: ["customers", "leads", "followUps", "products"] },
   // B2C — only ever reachable with the admin-granted seller entitlement, and only
   // a showroom (buyer stance) can be approved, so the seller layout has no copy.
@@ -218,7 +209,7 @@ const BUYER_SECTIONS: { section: NavSection; keys: NavKey[] }[] = [
 const SELLER_SECTIONS: { section: NavSection; keys: NavKey[] }[] = [
   { section: "overview", keys: ["home"] },
   { section: "supply", keys: ["purchaseRequests", "offers", "orders", "products"] },
-  { section: "network", keys: ["buyers", "suppliers", "technicians", "jobs", "institutions"] },
+  { section: "network", keys: ["suppliers", "technicians", "jobs"] },
   { section: "selling", keys: ["customers", "leads", "followUps"] },
   // Still present, deliberately last: a distributor buys raw materials too.
   { section: "buying", keys: ["productOffers", "catalog", "saved"] },
@@ -260,8 +251,7 @@ export function navOrder(stance: CommerceStance = "buyer"): NavKey[] {
  * The buyer layout's canonical order.
  *
  * Kept as a named constant because it is the order the workspace has shipped in
- * since Sprint 14 and is pinned by tests. Note it does NOT list every NavKey:
- * `buyers` exists only in the seller layout, by design (see the section arrays).
+ * since Sprint 14 and is pinned by tests. Note it does NOT list every NavKey (see the section arrays).
  */
 export const NAV_ORDER: NavKey[] = navOrder("buyer");
 
