@@ -213,6 +213,25 @@ export function ProductForm({
   const setUnit = (key: string, code: string) => setDraft((d) => ({ ...d, units: { ...d.units, [key]: code } }));
 
   const set = <K extends keyof ProductDraft>(key: K, value: ProductDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
+  /** An option's colour as a swatch: the product's stored colour of that name (it carries the value), else the bare name. */
+  const optionColor = (v: VariantDraft): ProductColor[] => {
+    const name = typeof v.attributes.color === "string" ? v.attributes.color : "";
+    if (!name) return [];
+    return [colors.find((x) => x.name === name) ?? { name, hex: null }];
+  };
+  const setOptionColor = (uid: string, color: ProductColor | undefined) => {
+    const variants = draft.variants.map((v) => (v.uid === uid ? { ...v, attributes: { ...v.attributes, color: color?.name ?? "" } } : v));
+    setDraft((d) => ({ ...d, variants }));
+    // The product keeps the colours its options use, with their values (the option itself stores the name).
+    const pool = color ? [...colors, color] : colors;
+    const used = new Map<string, ProductColor>();
+    for (const v of variants) {
+      const name = typeof v.attributes.color === "string" ? v.attributes.color : "";
+      const known = pool.find((x) => x.name === name);
+      if (name && known && !used.has(name)) used.set(name, known);
+    }
+    setColors([...used.values()]);
+  };
   const setVariant = (uid: string, patch: Partial<VariantDraft>) =>
     setDraft((d) => ({ ...d, variants: d.variants.map((v) => (v.uid === uid ? { ...v, ...patch } : v)) }));
 
@@ -248,7 +267,6 @@ export function ProductForm({
   const issues = useMemo(
     () => {
       const found = requiredIssues(draft, schema, { storedStock, hasImage, unified });
-      if (unified) for (const k of [...found]) if (k.endsWith(":color") && k.startsWith("v:")) found.delete(k);
       // Who may see the product in B2B is a classification B2B buyers use: at least one audience.
       if (unified && audiences.length === 0) found.add("audiences");
       return found;
@@ -293,12 +311,7 @@ export function ProductForm({
     }
     setAction(mode);
     startTransition(async () => {
-      // The publication gate reads the variant colour: an option left without one takes the product's first colour.
-      const firstColor = colors[0]?.name;
-      const payloadDraft = firstColor
-        ? { ...draft, variants: draft.variants.map((v) => (v.attributes.color ? v : { ...v, attributes: { ...v.attributes, color: firstColor } })) }
-        : draft;
-      const r = await saveSellerProductAction(toSavePayload(payloadDraft, schema));
+      const r = await saveSellerProductAction(toSavePayload(draft, schema));
       if (!r.ok) {
         setError(describe(r.code, r.detail));
         setAction(null);
@@ -570,8 +583,18 @@ export function ProductForm({
                     </Select>
                   </LabeledField>
                   {variantFields.map((f) => unified && f.key === "color" ? (
-                    // The product's colours (library or custom, up to 12) take the place of the single colour choice, in every option (the list is the product's, shared by its options).
-                    <div key={f.key} className="min-w-0"><ColorField compact boxClassName={mediaCss.fieldBox} colors={colors} onChange={setColors} icon={<Palette size={15} />} /></div>
+                    // Each option has its own colour (library or custom); the product keeps the list of the colours its options use.
+                    <Req key={f.key} invalid={bad(`v:${v.uid}:color`)}>
+                      <ColorField
+                        single
+                        compact
+                        boxClassName={mediaCss.fieldBox}
+                        colors={optionColor(v)}
+                        onChange={(next) => setOptionColor(v.uid, next[0])}
+                        icon={<Palette size={15} />}
+                        required={f.required ? t("marketplaceSeller.form.required") : undefined}
+                      />
+                    </Req>
                   ) : (
                     <AttributeInput
                       key={f.key}

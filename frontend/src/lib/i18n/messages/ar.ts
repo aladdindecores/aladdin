@@ -4342,6 +4342,7 @@ export const ar: Messages = {
       unitSuggested: "مقترح:",
       brand: "العلامة التجارية",
       description: "الوصف",
+      color: "اللون",
       colors: "الألوان",
       colorsHint: "اختر اللون بالاسم من القائمة، أو أدخل كوده وسمّه إن أردت — حتى 12 لونًا.",
       colorPlaceholder: "مثال: أبيض دافئ",

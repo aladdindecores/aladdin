@@ -154,7 +154,7 @@ describe("Marketplace group in the showroom account", () => {
   it("highlights the item that owns each seller page, including its sub-pages", () => {
     const visible = showroomNavigation(["org.manage", MARKETPLACE_SELL_ENTITLEMENT]).flatMap((g) => g.items);
     expect(activeShowroomItem("/showroom/marketplace/products", "", visible)?.id).toBe("marketplace-products");
-    expect(activeShowroomItem("/showroom/marketplace/products/new", "", visible)?.id).toBe("marketplace-products");
+    expect(activeShowroomItem("/showroom/marketplace/products/abc/edit", "", visible)?.id).toBe("marketplace-products");
     expect(activeShowroomItem("/showroom/marketplace/areas", "", visible)?.id).toBe("marketplace-areas");
     expect(activeShowroomItem("/showroom/marketplace/delivery", "", visible)?.id).toBe("marketplace-delivery");
   });

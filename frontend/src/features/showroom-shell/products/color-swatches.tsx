@@ -205,6 +205,8 @@ export function ColorField({
   icon,
   compact = false,
   boxClassName,
+  single = false,
+  required,
 }: {
   colors: ProductColor[];
   onChange: (next: ProductColor[]) => void;
@@ -215,6 +217,10 @@ export function ColorField({
   compact?: boolean;
   /** With `compact`: the class that draws the select-like box (the form passes the same look as its other fields). */
   boxClassName?: string;
+  /** One colour only (an option's colour): the add button edits it once chosen. */
+  single?: boolean;
+  /** A short "required" tag at the far end of the label row. */
+  required?: string;
 }) {
   const { t, locale } = useI18n();
   const nameOf = useColorName();
@@ -232,7 +238,8 @@ export function ColorField({
   const [problem, setProblem] = useState<string | null>(null);
   const adding = editing === colors.length;
   const open = editing >= 0;
-  const full = colors.length >= PRODUCT_LIMITS.colorsMax;
+  const full = single ? false : colors.length >= PRODUCT_LIMITS.colorsMax;
+  const addIndex = single && colors.length > 0 ? 0 : colors.length;
   const hex = normalizeHex(hexText);
 
   const begin = (index: number) => {
@@ -326,7 +333,8 @@ export function ColorField({
     <div ref={wrapRef} className="relative flex min-w-0 flex-col gap-1.5" data-testid="color-field">
       <span className="flex min-h-6 items-center gap-1.5 text-label font-medium text-fg-secondary" id={`${popId}-label`}>
         {icon ? <span aria-hidden="true" className="text-accent">{icon}</span> : null}
-        <span>{t("showroomProducts.fields.colors")}</span>
+        <span>{t(single ? "showroomProducts.fields.color" : "showroomProducts.fields.colors")}</span>
+        {required ? <span className="ms-auto rounded-pill bg-accent-solid/15 px-2.5 py-0.5 text-caption font-medium text-accent">{required}</span> : null}
       </span>
       {compact ? (
         <div className={cn("flex min-h-11 flex-wrap items-center gap-2 px-3", boxClassName)} role="group" aria-labelledby={`${popId}-label`}>
@@ -337,9 +345,9 @@ export function ColorField({
             ref={addRef}
             type="button"
             disabled={full && !open}
-            aria-expanded={adding}
-            aria-controls={adding ? popId : undefined}
-            onClick={() => (adding ? close(false) : begin(colors.length))}
+            aria-expanded={editing === addIndex}
+            aria-controls={editing === addIndex ? popId : undefined}
+            onClick={() => (editing === addIndex ? close(false) : begin(addIndex))}
             data-testid="add-color"
             className="flex min-h-9 min-w-24 flex-1 items-center justify-between gap-2 bg-transparent text-body text-fg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >

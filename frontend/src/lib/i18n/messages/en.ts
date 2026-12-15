@@ -4481,6 +4481,7 @@ export const en = {
       unitSuggested: "Suggested:",
       brand: "Brand",
       description: "Description",
+      color: "Color",
       colors: "Colors",
       colorsHint: "Pick a color by name from the list, or enter its code and name it if you like — up to 12 colors.",
       colorPlaceholder: "For example: warm white",

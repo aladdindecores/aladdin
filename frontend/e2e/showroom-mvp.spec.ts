@@ -101,7 +101,8 @@ test.describe("showroom workspace", () => {
     // The sectioned sidebar (features/showroom-shell/showroom-sectioned-sidebar.tsx): Home, one section per group
     // (a section with a single page is that page), Settings last. Only the picked section lists its pages.
     const nav = page.getByRole("navigation", { name: "Primary navigation" }).first();
-    const sections = ["Purchasing", "Sales", "Products", "Marketplace", "Network", "Business management"];
+    // "Marketplace" is only drawn for an organization a platform admin approved as a seller (or that may request it), so it is not asserted here.
+    const sections = ["Purchasing", "Sales", "Products", "Network", "Business management"];
     for (const group of sections) {
       await expect(nav.getByRole("button", { name: group, exact: true })).toBeVisible();
     }

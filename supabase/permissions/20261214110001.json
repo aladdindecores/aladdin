@@ -1,6 +1,6 @@
 {
   "version": "20261214110001",
-  "source": "Exact function permission contract after 20261214110001_marketplace_product_colors.sql: identical to 20261213130001 plus four SECURITY DEFINER, empty search_path, authenticated-only functions (video position set/get, seller colors set/get). Derived by hand; the CI supabase-rls gate is the authority.",
+  "source": "Exact function permission contract after 20261214110001_marketplace_product_colors.sql: identical to 20261214100001 plus the two authenticated-only SECURITY DEFINER seller colour functions (set, get). Derived by hand; the CI supabase-rls gate is the authority.",
   "publicRPCs": [
     "public.invitation_lookup(text)",
     "public.marketplace_public_browse(text,text,text,text,integer,integer,numeric,numeric,jsonb,boolean,integer,text,text,text,text[])",
