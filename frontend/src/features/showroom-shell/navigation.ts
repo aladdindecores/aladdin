@@ -3,8 +3,8 @@ import type { InstallerNavItem } from "@/features/installer/dashboard-preview/in
 import { MARKETPLACE_REQUEST_ENTITLEMENT, MARKETPLACE_SELL_ENTITLEMENT, NAV_CAPS } from "@/lib/nav/modules";
 
 export const SHOWROOM_ROOT = "/showroom";
-/** The completed commerce modules that still live under /b2b; the Showroom shell now frames them (see b2b/layout). */
-const LEGACY = "/b2b";
+/** The finished commerce modules a Showroom opens on its own /showroom address (ADR-0045); their pages are shared with the other business accounts. */
+const LEGACY = SHOWROOM_ROOT;
 
 export type ShowroomNavItem = InstallerNavItem & {
   href: string;

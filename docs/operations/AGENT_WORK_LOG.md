@@ -9349,3 +9349,7 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 - Open: rework `prod-marketplace-seller` (applied 318, pending `20261214100001`, `20261214110001`, `20261215090001`, the forward-fix guard moves to `20261215090001`); browser check of colours and video position as a seller on Acceptance; PR #244 needs a new migration number (its `20261123090001` is taken).
 - Source maps total 67.6 MiB (#442) and 71.6 MiB (#447) against the 60 MiB Cloudflare limit; the preview and production envs disable the upload until the bundle is split.
 
+## 2026-12-15 - Showroom module addresses (ADR-0045)
+
+- `/showroom/<module>` now serves rfqs, quotations, orders, customers, leads, follow-ups, suppliers, technicians, jobs, organization, projects, reports, activity and points (shared pages re-exported from `/b2b`). A Showroom on the `/b2b` address of one of them is redirected to `/showroom` by the `/b2b` layout (middleware header `x-aladdin-path`). Navigation, KPI links and Points use `/showroom/*`.
+- Not done: Supplier, Manufacturer, Importer modules and deleting `/b2b`; `/b2b` links inside shared pages and server actions are rewritten per module. `/b2b/catalog|offers|saved|settings|buyers|institutions|material-requests` need a decision each.

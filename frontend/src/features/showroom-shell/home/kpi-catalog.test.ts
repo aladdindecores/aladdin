@@ -84,14 +84,14 @@ describe("KPI destinations", () => {
   const period = { key: "30d" as const };
 
   it.each([
-    ["rfqs_sent", "/b2b/rfqs?period=30d"],
-    ["quotes_received", "/b2b/quotations?period=30d"],
-    ["orders_in_progress", "/b2b/orders?status=active"],
-    ["total_purchases", "/b2b/orders?period=30d"],
-    ["customer_rfqs_received", "/b2b/rfqs?view=received&period=30d"],
-    ["customer_quotes_sent", "/b2b/quotations?view=sent&period=30d"],
-    ["total_sales", "/b2b/reports?view=sales&period=30d"],
-    ["projects", "/b2b/projects?status=active"],
+    ["rfqs_sent", "/showroom/rfqs?period=30d"],
+    ["quotes_received", "/showroom/quotations?period=30d"],
+    ["orders_in_progress", "/showroom/orders?status=active"],
+    ["total_purchases", "/showroom/orders?period=30d"],
+    ["customer_rfqs_received", "/showroom/rfqs?view=received&period=30d"],
+    ["customer_quotes_sent", "/showroom/quotations?view=sent&period=30d"],
+    ["total_sales", "/showroom/reports?view=sales&period=30d"],
+    ["projects", "/showroom/projects?status=active"],
     ["saved_products", "/showroom/saved"],
   ] as const)("%s opens %s", (key, href) => {
     expect(showroomKpiHref(entry(key), period)).toBe(href);
@@ -99,8 +99,8 @@ describe("KPI destinations", () => {
 
   it("carries a custom range to period cards only", () => {
     const custom = { key: "custom" as const, from: "2026-01-01", to: "2026-01-31" };
-    expect(showroomKpiHref(entry("rfqs_sent"), custom)).toBe("/b2b/rfqs?period=custom&from=2026-01-01&to=2026-01-31");
-    expect(showroomKpiHref(entry("projects"), custom)).toBe("/b2b/projects?status=active");
+    expect(showroomKpiHref(entry("rfqs_sent"), custom)).toBe("/showroom/rfqs?period=custom&from=2026-01-01&to=2026-01-31");
+    expect(showroomKpiHref(entry("projects"), custom)).toBe("/showroom/projects?status=active");
   });
 
   it("never links to a hidden placeholder page", () => {

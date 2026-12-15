@@ -47,11 +47,11 @@ describe("no placeholder in primary navigation", () => {
   });
   it("highlights the item that owns the location, including detail pages and view filters", () => {
     const visible = showroomNavigation(["org.manage"]).flatMap((g) => g.items);
-    expect(activeShowroomItem("/b2b/rfqs", "", visible)?.id).toBe("pricing-requests-sent");
-    expect(activeShowroomItem("/b2b/rfqs/abc", "", visible)?.id).toBe("pricing-requests-sent");
-    expect(activeShowroomItem("/b2b/rfqs", "view=received", visible)?.id).toBe("customer-rfqs");
-    expect(activeShowroomItem("/b2b/quotations", "", visible)?.id).toBe("quotes-received");
-    expect(activeShowroomItem("/b2b/quotations", "view=sent", visible)?.id).toBe("customer-quotes");
+    expect(activeShowroomItem("/showroom/rfqs", "", visible)?.id).toBe("pricing-requests-sent");
+    expect(activeShowroomItem("/showroom/rfqs/abc", "", visible)?.id).toBe("pricing-requests-sent");
+    expect(activeShowroomItem("/showroom/rfqs", "view=received", visible)?.id).toBe("customer-rfqs");
+    expect(activeShowroomItem("/showroom/quotations", "", visible)?.id).toBe("quotes-received");
+    expect(activeShowroomItem("/showroom/quotations", "view=sent", visible)?.id).toBe("customer-quotes");
     expect(activeShowroomItem("/showroom/my-products/new", "", visible)?.id).toBe("my-products");
     expect(activeShowroomItem("/nowhere", "", visible)).toBeNull();
   });

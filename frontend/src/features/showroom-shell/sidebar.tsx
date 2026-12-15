@@ -38,7 +38,7 @@ export function ShowroomSidebar({
   onCloseMobile: onCloseMobileProp,
   capabilities = [],
   groups: customGroups,
-  pointsHref = "/b2b/points",
+  pointsHref = "/showroom/points",
   footerCard,
   rail,
   renderNav,

@@ -1,0 +1,30 @@
+# ADR-0045 — Four account modules replace the shared /b2b module
+
+- Status: Accepted (owner decision, 2026-12-15). **Stage 1 and 2 implemented** (Showroom). Stages 3 and 4 not started.
+
+## Purpose
+
+The business accounts share one route tree, `/b2b/*`. The owner wants four independent account modules and no `/b2b` application module after the migration.
+
+## Current decision
+
+The target routes are `/showroom/*`, `/supplier/*`, `/manufacturer/*` and `/importer/*`. Each module owns its pages, links, redirects and `revalidatePath` calls. `/b2b/*` is removed once every module has migrated.
+
+## Route map (Showroom, stage 2)
+
+`rfqs`, `quotations`, `orders`, `customers`, `leads`, `follow-ups`, `suppliers`, `technicians`, `jobs`, `organization`, `projects`, `reports`, `activity`, `points` (each with its detail, new and edit pages) now answer on `/showroom/<name>`. The pages are shared files re-exported from `/b2b` until the other modules are built, so no page was duplicated.
+
+A Showroom that reaches the `/b2b` address of one of these (an old link, a redirect after a form) is redirected by the `/b2b` layout to the `/showroom` address (`lib/workspace/showroom-routes.ts`; the middleware passes the requested path to the layout in `x-aladdin-path`). The Showroom navigation, the home KPI links and the Points link use `/showroom/*`.
+
+## Stages
+
+1. This ADR and the route map.
+2. Showroom: `/showroom/*` addresses and the redirect (done).
+3. Supplier, then Manufacturer, then Importer: each gets its module and its own copy of the pages, links and server-action redirects.
+4. Delete `/b2b` after the last module has moved.
+
+## What is deferred
+
+- `/b2b/catalog`, `offers`, `saved` and `settings` are the same pages as the Showroom suite's own `/showroom/catalog|offers|saved|settings` (owner, 2026-12-15): a Showroom is forwarded to them. `buyers`, `institutions` and `material-requests` have no Showroom page yet and still need a decision.
+- Links written as `/b2b/...` inside shared pages, components and server actions still work for a Showroom through the redirect (one extra hop); they are rewritten per module in stage 3.
+- Supplier, Manufacturer and Importer keep `/b2b/*` until their own stage.
