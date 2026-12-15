@@ -1,6 +1,6 @@
 # ADR-0045 — Four account modules replace the shared /b2b module
 
-- Status: Accepted (owner decision, 2026-12-15). **Stages 1 and 2 (Showroom) and stage 3 (Supplier, Manufacturer, Importer) implemented.** Stage 4 (deleting `/b2b`) not started.
+- Status: Accepted (owner decision, 2026-12-15). **All four stages implemented in code**; `/b2b` is no longer a module. Not applied to any hosted environment.
 
 ## Purpose
 
@@ -21,7 +21,7 @@ A Showroom that reaches the `/b2b` address of one of these (an old link, a redir
 1. This ADR and the route map.
 2. Showroom: `/showroom/*` addresses and the redirect (done).
 3. Supplier (done as for the Showroom: `/supplier/*` serves every page of `/b2b`, the layout admits only Suppliers, `/b2b` forwards a Supplier to the same `/supplier` address, the navigation and the landing use `/supplier`), then Manufacturer and Importer the same way (`/manufacturer/*`, `/importer/*`, one shared `ModuleLayout`). Each module still shares the page files until the last one has moved.
-4. Delete `/b2b` after the last module has moved.
+4. Retire `/b2b` (done): the page files moved to the private folder `app/(workspace)/_shared/` (not routable) and every module tree re-exports them; `/engineer/*` (organization type `design_office`) and `/contractor/*` (`contractor_company`) joined the other modules, so six trees exist: `/showroom`, `/supplier`, `/manufacturer`, `/importer`, `/engineer`, `/contractor`. `app/(workspace)/b2b/[[...path]]/route.ts` is the only thing left under `/b2b`: it redirects an old link, a bookmark or a `redirect("/b2b/...")` to the same page of the caller's module, answers 404 where the module has no such page and sends a caller without a business to `/home`. It renders nothing and can be deleted once the `/b2b` literals (about a thousand, in pages, components and server actions) have been rewritten.
 
 ## What is deferred
 
@@ -29,3 +29,7 @@ A Showroom that reaches the `/b2b` address of one of these (an old link, a redir
 - `buyers`, `institutions` and `material-requests` were deleted outright (owner, 2026-12-15): pages, navigation entries, search hits, quick action, dashboard and report links.
 - Links written as `/b2b/...` inside shared pages, components and server actions still work for a Showroom through the redirect (one extra hop); they are rewritten per module in stage 3.
 - Supplier, Manufacturer and Importer keep `/b2b/*` until their own stage.
+
+## Deferred: organization type names
+
+The owner wants the Engineer account linked to an organization type `engineer` and the Contractor account to `contractor`, instead of `design_office` and `contractor_company`. That is a database change (the `organization_type` enum, every function and policy that names the old values, the permission contracts, pgTAP tests and hosted environments) and is not part of this ADR's code change. The module prefixes are derived from one map (`OWN_MODULES` in `lib/workspace/showroom-routes.ts`), so the rename later changes that map and nothing else in the routing.

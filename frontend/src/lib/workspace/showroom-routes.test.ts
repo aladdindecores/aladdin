@@ -9,7 +9,10 @@ describe("supplierAddressOf", () => {
     expect(supplierAddressOf("/supplier")).toBeNull();
     expect(moduleAddressOf("/importer", "/b2b/orders/3")).toBe("/importer/orders/3");
     expect(ownAddressOf("manufacturer", "/b2b")).toBe("/manufacturer");
-    expect(ownAddressOf("design_office", "/b2b")).toBeNull();
+    expect(ownAddressOf("design_office", "/b2b")).toBe("/engineer");
+    expect(ownAddressOf("contractor_company", "/b2b/leads")).toBe("/contractor/leads");
+    expect(ownAddressOf("showroom_dealer", "/b2b")).toBe("/showroom/home");
+    expect(ownAddressOf(null, "/b2b")).toBeNull();
   });
 });
 

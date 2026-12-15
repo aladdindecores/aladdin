@@ -9353,3 +9353,7 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 ## 2026-12-15 - /b2b/buyers, /b2b/institutions, /b2b/material-requests deleted
 
 - Removed in every tree (b2b, supplier, manufacturer, importer), with the nav keys `buyers` and `institutions`, global-search entries, the Home quick action, the supply dashboard and report links, the RFQ-page link, the organization search hits for non-supply businesses, and the e2e cases. The `nav.buyers`, `nav.institutions` and `institutions.*` message keys are now unused.
+
+## 2026-12-15 - /b2b retired (ADR-0045, stage 4)
+
+- Pages moved to `app/(workspace)/_shared/`; trees `/showroom`, `/supplier`, `/manufacturer`, `/importer`, `/engineer`, `/contractor` re-export them. `/b2b/[[...path]]` is a redirect handler only. `businessHomeFor` returns the module (or `/home` for an unknown type). Unused `buyers`/`institutions` i18n keys removed. e2e specs that assert `/b2b` URLs were not run locally. The organization type rename (`design_office` -> `engineer`, `contractor_company` -> `contractor`) is a separate database task, not done.

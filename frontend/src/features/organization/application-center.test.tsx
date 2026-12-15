@@ -61,7 +61,7 @@ describe("ApplicationCenter", () => {
     renderWithI18n(<ApplicationCenter slot="additional_available" rows={[row({ organizationId: "a", status: "approved" })]} />, "en");
     fireEvent.click(screen.getByRole("button", { name: en.orgApplications.approved.open }));
     await waitFor(() => expect(selectWorkspace).toHaveBeenCalledWith("a"));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/b2b"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/engineer"));
   });
 
   it("explains why another application is blocked and offers no start link", () => {

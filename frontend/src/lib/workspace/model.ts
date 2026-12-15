@@ -93,16 +93,16 @@ export function landingFor(
   context: WorkContext | null,
   isPlatformStaff: boolean,
   orgType: string | null = null,
-): "/admin" | "/b2b" | "/showroom/home" | OwnModulePrefix | "/home" {
+): "/admin" | "/showroom/home" | OwnModulePrefix | "/home" {
   if (isPlatformStaff) return "/admin";
   return context?.kind === "business" ? businessHomeFor(orgType) : "/home";
 }
 
-/** Where a business workspace opens: a Showroom, Supplier, Manufacturer and Importer each have their own module (ADR-0045), every other business type the /b2b dashboard. */
-export function businessHomeFor(orgType: string | null | undefined): "/b2b" | "/showroom/home" | OwnModulePrefix {
+/** Where a business workspace opens: each business account has its own module (ADR-0045); an organization of no known type opens the account-safe /home. */
+export function businessHomeFor(orgType: string | null | undefined): "/showroom/home" | OwnModulePrefix | "/home" {
   const own = ownModuleOf(orgType);
   if (own) return own;
-  return orgType === "showroom_dealer" ? "/showroom/home" : "/b2b";
+  return orgType === "showroom_dealer" ? "/showroom/home" : "/home";
 }
 
 /**

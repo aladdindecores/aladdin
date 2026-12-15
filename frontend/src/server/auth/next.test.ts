@@ -51,7 +51,7 @@ describe("Marketplace return after sign-in", () => {
   it("returns a business caller to the Showroom page they opened, and nobody else", () => {
     for (const path of ["/showroom", "/showroom/home", "/showroom/marketplace/orders"]) {
       expect(sanitizeNext(path)).toBe(path);
-      expect(postAuthDestination(path, "/b2b")).toBe(path);
+      expect(postAuthDestination(path, "/supplier")).toBe(path);
       expect(postAuthDestination(path, "/home")).toBe("/home");
       expect(postAuthDestination(path, "/admin")).toBe("/admin");
     }
@@ -68,5 +68,11 @@ describe("Marketplace return after sign-in", () => {
     expect(postAuthDestination("/showroom/my-products", "/showroom/home")).toBe("/showroom/my-products");
     expect(postAuthDestination("/b2b/rfqs", "/showroom/home")).toBe("/b2b/rfqs");
     expect(postAuthDestination("/b2b", "/showroom/home")).toBe("/showroom/home");
+  });
+
+  it("keeps a business account's deep links inside its own module and its Showroom pages", () => {
+    expect(postAuthDestination("/supplier/rfqs", "/supplier")).toBe("/supplier/rfqs");
+    expect(postAuthDestination("/showroom/my-products", "/engineer")).toBe("/showroom/my-products");
+    expect(postAuthDestination("/supplier/rfqs", "/importer")).toBe("/importer");
   });
 });

@@ -30,6 +30,9 @@ export const OWN_MODULES = {
   supplier: "/supplier",
   manufacturer: "/manufacturer",
   importer: "/importer",
+  // The business workspaces behind the Engineer and the Contractor accounts.
+  design_office: "/engineer",
+  contractor_company: "/contractor",
 } as const;
 export type OwnModulePrefix = (typeof OWN_MODULES)[keyof typeof OWN_MODULES];
 export const OWN_MODULE_PREFIXES: readonly OwnModulePrefix[] = Object.values(OWN_MODULES);
@@ -51,9 +54,9 @@ export function moduleAddressOf(prefix: OwnModulePrefix, pathAndQuery: string | 
 
 export const supplierAddressOf = (pathAndQuery: string | null | undefined) => moduleAddressOf("/supplier", pathAndQuery);
 
-/** The address an account type owns for a /b2b address, or null when it has none (it stays on /b2b). */
+/** The address an account type owns for a /b2b address, or null when it has none. */
 export function ownAddressOf(orgType: string | null | undefined, pathAndQuery: string | null | undefined): string | null {
-  if (orgType === "showroom_dealer") return showroomAddressOf(pathAndQuery);
+  if (orgType === "showroom_dealer") return pathAndQuery?.replace(/[?#].*$/, "") === "/b2b" ? "/showroom/home" : showroomAddressOf(pathAndQuery);
   const prefix = ownModuleOf(orgType);
   return prefix ? moduleAddressOf(prefix, pathAndQuery) : null;
 }

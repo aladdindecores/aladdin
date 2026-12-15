@@ -61,7 +61,8 @@ describe("CompleteProfileCard", () => {
     // A route group such as `(workspace)` adds no URL segment, so a URL can live directly under `app/` or under a group.
     const roots = [appDir, ...readdirSync(appDir, { withFileTypes: true }).filter((e) => e.isDirectory() && /^\(.+\)$/.test(e.name)).map((e) => path.join(appDir, e.name))];
     for (const item of PROFILE_COMPLETION_ITEMS) {
-      const route = ITEM_HREF[item].split("#")[0] ?? "";
+      // `/b2b/...` is a forwarding address (the /b2b handler sends the caller to the same page of their own module).
+      const route = (ITEM_HREF[item].split("#")[0] ?? "").replace(/^\/b2b\//, "/supplier/");
       expect(roots.some((root) => existsSync(path.join(root, route, "page.tsx"))), `${item} -> ${route}`).toBe(true);
     }
   });

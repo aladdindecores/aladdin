@@ -1,4 +1,4 @@
-import Page from "@/app/(workspace)/b2b/rfqs/new/page";
+import Page from "@/app/(workspace)/_shared/rfqs/new/page";
 
 export const dynamic = "force-dynamic";
 

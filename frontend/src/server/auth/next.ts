@@ -47,6 +47,6 @@ export function postAuthDestination(next: string, landing: string): string {
   if (landing.startsWith("/onboarding")) return next === landing || next.startsWith(`${landing}/`) ? next : landing;
   // A Showroom's landing is /showroom/home, but its surface is the whole /showroom tree.
   if (next === landing || next.startsWith(`${landing}/`) || isMarketplaceReturn(next) || ((landing === "/showroom/home" || isOwnModule(landing)) && next.startsWith("/b2b/"))) return next;
-  if (ACCOUNT_PAGE.test(next) || ((landing === "/b2b" || landing === "/showroom/home" || isOwnModule(landing)) && SHOWROOM_PAGE.test(next))) return next;
+  if (ACCOUNT_PAGE.test(next) || ((landing === "/showroom/home" || isOwnModule(landing)) && SHOWROOM_PAGE.test(next))) return next;
   return landing;
 }
