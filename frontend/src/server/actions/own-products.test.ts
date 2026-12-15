@@ -103,7 +103,7 @@ describe("createOwnProductAction", () => {
       p_weight_kg: 3.5,
     });
     const paths = state.revalidate.mock.calls.map((c) => c[0]);
-    expect(paths).toEqual(expect.arrayContaining(["/showroom/my-products", "/showroom/catalog", "/b2b/products"]));
+    expect(paths).toEqual(expect.arrayContaining(["/showroom/my-products", "/showroom/catalog"]));
   });
 
   it("answers invalid input with field errors and never calls the database", async () => {

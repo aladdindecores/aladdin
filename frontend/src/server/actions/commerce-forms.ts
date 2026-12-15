@@ -5,8 +5,6 @@ import { redirect } from "next/navigation";
 import { getServerSupabase } from "@/lib/supabase/server";
 import * as commerce from "@/server/actions/commerce";
 import { mapCommerceError, isStaleVersion } from "@/server/actions/error-mapping";
-import type { Database } from "@/types/database.types";
-import { parseAudienceCodes } from "@/features/showroom-shell/products/product-audiences";
 
 /**
  * Server Actions the commerce forms bind to. They translate FormData → the typed
@@ -21,8 +19,6 @@ export type FormState = {
   fieldErrors?: Record<string, string>;
 };
 
-type ProductCategory = Database["public"]["Enums"]["product_category"];
-type ProductUnit = Database["public"]["Enums"]["product_unit"];
 
 function str(fd: FormData, key: string): string | undefined {
   const v = fd.get(key);
@@ -39,111 +35,6 @@ function optionalPatch(fd: FormData, key: string): { value?: string; clear?: boo
   const raw = fd.get(key);
   const trimmed = typeof raw === "string" ? raw.trim() : "";
   return trimmed === "" ? { clear: true } : { value: trimmed };
-}
-
-// ===========================================================================
-// Products
-// ===========================================================================
-export async function createProductAction(_p: FormState, fd: FormData): Promise<FormState> {
-  const orgId = str(fd, "orgId");
-  const name = str(fd, "name");
-  const category = str(fd, "category") as ProductCategory | undefined;
-  const unit = str(fd, "unit") as ProductUnit | undefined;
-  if (!orgId) return { ok: false, code: "states.genericRetry" };
-  const fieldErrors: Record<string, string> = {};
-  if (!name) fieldErrors.name = "commerce.validation.nameRequired";
-  if (!category) fieldErrors.category = "commerce.validation.categoryRequired";
-  if (!unit) fieldErrors.unit = "commerce.validation.unitRequired";
-  if (Object.keys(fieldErrors).length) return { ok: false, fieldErrors };
-
-  const audiences = parseAudienceCodes(fd.getAll("audience"));
-  if (!audiences.ok) return { ok: false, fieldErrors: { audiences: "showroomProducts.errors.invalid" } };
-
-  const supabase = await getServerSupabase();
-  let newId: string;
-  try {
-    newId = await commerce.createProduct(supabase, {
-      orgId,
-      name: name!,
-      category: category!,
-      unit: unit!,
-      sku: str(fd, "sku"),
-      brand: str(fd, "brand"),
-      shortDescription: str(fd, "shortDescription"),
-      imageRef: str(fd, "imageRef"),
-    });
-  } catch (e) {
-    return { ok: false, code: mapCommerceError(e) };
-  }
-  // The new product is a private draft; its audiences are saved right after (the database re-validates them).
-  if (audiences.codes.length > 0) {
-    await supabase.rpc("product_audiences_set", { p_product_id: newId, p_audiences: audiences.codes });
-  }
-  revalidatePath("/b2b/products");
-  redirect(`/b2b/products/${newId}?created=1`);
-}
-
-export async function updateProductAction(_p: FormState, fd: FormData): Promise<FormState> {
-  const id = str(fd, "productId");
-  const version = num(fd, "expectedVersion");
-  const name = str(fd, "name");
-  if (!id || version === undefined) return { ok: false, code: "states.genericRetry" };
-  if (!name) return { ok: false, fieldErrors: { name: "commerce.validation.nameRequired" } };
-
-  const sku = optionalPatch(fd, "sku");
-  const brand = optionalPatch(fd, "brand");
-  const desc = optionalPatch(fd, "shortDescription");
-  const audiences = parseAudienceCodes(fd.getAll("audience"));
-  if (!audiences.ok) return { ok: false, fieldErrors: { audiences: "showroomProducts.errors.invalid" } };
-  const supabase = await getServerSupabase();
-  // Audiences first: a published product cannot lose its last audience, and that refusal must stop the save.
-  const audienceResult = await supabase.rpc("product_audiences_set", { p_product_id: id, p_audiences: audiences.codes });
-  if (audienceResult.error) {
-    const refused = (audienceResult.error.message ?? "").toLowerCase().includes("at least one audience");
-    return refused
-      ? { ok: false, fieldErrors: { audiences: "showroomProducts.audience.required" } }
-      : { ok: false, code: mapCommerceError(audienceResult.error) };
-  }
-  try {
-    await commerce.updateProduct(supabase, id, version, {
-      name,
-      category: str(fd, "category") as ProductCategory | undefined,
-      unit: str(fd, "unit") as ProductUnit | undefined,
-      sku: sku.value,
-      clearSku: sku.clear,
-      brand: brand.value,
-      clearBrand: brand.clear,
-      shortDescription: desc.value,
-      clearDescription: desc.clear,
-    });
-  } catch (e) {
-    if (isStaleVersion(e)) return { ok: false, code: "commerce.errors.conflict" };
-    return { ok: false, code: mapCommerceError(e) };
-  }
-  revalidatePath(`/b2b/products/${id}`);
-  revalidatePath("/b2b/products");
-  redirect(`/b2b/products/${id}?updated=1`);
-}
-
-export async function toggleProductPublishAction(_p: FormState, fd: FormData): Promise<FormState> {
-  const id = str(fd, "productId");
-  const version = num(fd, "expectedVersion");
-  const publish = str(fd, "publish") === "true";
-  if (!id || version === undefined) return { ok: false, code: "states.genericRetry" };
-  const supabase = await getServerSupabase();
-  try {
-    await commerce.setProductPublished(supabase, id, publish, version);
-  } catch (e) {
-    if (isStaleVersion(e)) return { ok: false, code: "commerce.errors.conflict" };
-    if (((e as { message?: string })?.message ?? "").toLowerCase().includes("at least one audience")) {
-      return { ok: false, code: "showroomProducts.audience.required" };
-    }
-    return { ok: false, code: mapCommerceError(e) };
-  }
-  revalidatePath(`/b2b/products/${id}`);
-  revalidatePath("/b2b/products");
-  revalidatePath("/b2b/catalog");
-  return { ok: true, code: publish ? "commerce.flash.published" : "commerce.flash.unpublished" };
 }
 
 // ===========================================================================

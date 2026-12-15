@@ -51,7 +51,6 @@ function revalidateProduct(productId?: string) {
   revalidatePath(MY_PRODUCTS);
   revalidatePath(`${SHOWROOM_ROOT}/catalog`);
   revalidatePath(`${SHOWROOM_ROOT}/home`);
-  revalidatePath("/b2b/products");
   revalidatePath("/b2b/catalog");
   if (productId) {
     revalidatePath(`${MY_PRODUCTS}/${productId}/edit`);
