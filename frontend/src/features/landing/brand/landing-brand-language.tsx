@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { GlobeIcon } from "@/components/ui/icons";
 import type { Locale } from "@/lib/i18n/locales";
-import { setLocale } from "@/server/actions/preferences";
+import { setLocale } from "@/lib/preferences/client";
 import styles from "./landing-brand.module.css";
 
 /** Navbar language switch: names the language you would get. Writes the locale cookie and reloads, so the root `lang`/`dir` follow. */

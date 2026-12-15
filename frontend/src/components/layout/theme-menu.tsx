@@ -6,7 +6,7 @@ import { cn } from "@/lib/ui/cn";
 import { menuItemClass } from "@/components/ui/menu";
 import { FloatingMenu } from "@/components/ui/floating-menu";
 import { CheckIcon, MonitorIcon, MoonIcon, SunIcon } from "@/components/ui/icons";
-import { setTheme } from "@/server/actions/preferences";
+import { setTheme } from "@/lib/preferences/client";
 import { THEME_PREFERENCES, applyThemePreference, type ThemePreference } from "@/lib/theme/config";
 import { useThemeState } from "@/lib/theme/use-theme";
 

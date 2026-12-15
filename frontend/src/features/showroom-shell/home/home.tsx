@@ -1,3 +1,5 @@
+import hero from "./home-hero.module.css";
+import { cn } from "@/lib/ui/cn";
 import { getMessages, createTranslator } from "@/lib/i18n/translate";
 import type { Locale } from "@/lib/i18n/locales";
 import { resolveTimezone } from "@/lib/workspace/timezone";
@@ -13,11 +15,15 @@ import { orgBilingualNames } from "@/server/queries/organization-i18n";
 import { listCatalogImages, signProductImageUrls } from "@/server/queries/product-images";
 import {
   loadLatestIncomingQuotations,
+  loadLatestOrders,
+  loadPurchasingTrend,
   loadPurchasingByCategory,
   loadShowroomHomeMetrics,
   loadShowroomKpiLayout,
   loadShowroomOrderCounts,
   type CategorySpend,
+  type LatestOrder,
+  type TrendPoint,
   type IncomingQuotation,
 } from "@/server/queries/showroom-home";
 import { DashboardPeriodSelect } from "@/features/home/dashboard-period-select";
@@ -35,7 +41,7 @@ import {
   type ShowroomKpiKey,
 } from "./kpi-catalog";
 import {
-  CategoryDistribution, DiscoverRail, HomePanel, IncomingQuotations, KpiCards, ViewAllLink, trendFor,
+  CategoryDistribution, DiscoverRail, HomePanel, IncomingQuotations, KpiCards, LatestOrders, PurchasingTrend, ViewAllLink, trendFor,
   type DiscoverProduct, type KpiCardData,
 } from "./home-sections";
 import type { requireShowroomContext } from "../context";
@@ -95,7 +101,7 @@ export async function ShowroomHome({
   const needMetrics = available.length > 0;
   const needOrderCounts = available.some((entry) => entry.key === "completed_orders" || entry.key === "orders_awaiting_execution");
 
-  const [metrics, previousMetrics, orders, previousOrders, layout, catalog, quotations, spend] = await Promise.all([
+  const [metrics, previousMetrics, orders, previousOrders, layout, catalog, quotations, spend, trend, latestOrders] = await Promise.all([
     needMetrics ? loadShowroomHomeMetrics(supabase, org.organizationId, range, timezone) : Promise.resolve(null),
     needMetrics ? loadShowroomHomeMetrics(supabase, org.organizationId, previous, timezone) : Promise.resolve(null),
     needOrderCounts ? loadShowroomOrderCounts(supabase, org.organizationId, window) : Promise.resolve(NO_ORDER_COUNTS),
@@ -104,6 +110,8 @@ export async function ShowroomHome({
     canCatalog ? loadCatalogBatch(supabase, org.organizationId, {}, 0, DISCOVER_LIMIT) : Promise.resolve(null),
     canQuotes ? loadLatestIncomingQuotations(supabase, org.organizationId) : Promise.resolve([] as IncomingQuotation[]),
     canOrders ? loadPurchasingByCategory(supabase, org.organizationId, window) : Promise.resolve([] as CategorySpend[]),
+    canOrders ? loadPurchasingTrend(supabase, org.organizationId, window) : Promise.resolve([] as TrendPoint[]),
+    canOrders ? loadLatestOrders(supabase, org.organizationId) : Promise.resolve([] as LatestOrder[]),
   ]);
 
   // Thumbnails of the products on the latest quotations, through the same audience-checked signing as the catalog.
@@ -143,16 +151,19 @@ export async function ShowroomHome({
 
   return (
     <div className="flex flex-col gap-lg">
-      <div className="flex flex-wrap items-start justify-between gap-md">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-md bg-accent-solid/15 text-accent"><BarChartIcon size={24} /></span>
-          <div className="flex min-w-0 flex-col">
-            <h1 className="text-headline text-fg">{t("showroomHome.v3.title")}</h1>
-            <p className="text-label text-fg-muted">{t("showroomHome.v3.subtitle")}</p>
+      <div data-testid="showroom-hero" className={cn(hero.root, "relative flex flex-wrap items-center justify-between gap-md overflow-hidden rounded-lg p-md tablet:p-lg")}>
+        {/* The showroom photograph, washed into the Aladdin navy so the text stays readable in both themes. */}
+        <div aria-hidden="true" className={cn(hero.photo, "absolute inset-0")} />
+        <div aria-hidden="true" className={cn(hero.wash, "absolute inset-0")} />
+        <div className="relative flex min-w-0 items-center gap-4">
+          <span aria-hidden="true" className={cn(hero.bar, "h-14 w-1 shrink-0 rounded-pill")} />
+          <div className="flex min-w-0 flex-col gap-1">
+            <h1 className={cn(hero.title, "text-headline font-semibold")}>{t("showroomHome.v3.title")}</h1>
+            <p className={cn(hero.sub, "text-body")}>{t("showroomHome.v3.subtitle")}</p>
           </div>
         </div>
         {needMetrics ? (
-          <div className="flex items-center gap-1.5">
+          <div className="relative flex items-center gap-1.5">
             <KpiCustomizeDialog
               surface="showroom_suite"
               orgId={org.organizationId}
@@ -203,18 +214,7 @@ export async function ShowroomHome({
       ) : null}
 
       {canQuotes || canOrders ? (
-        <div className="grid gap-lg desktop:grid-cols-2 [&>*]:min-w-0">
-          {canQuotes ? (
-            <HomePanel
-              id="showroom-quotes-section"
-              Icon={FileTextIcon}
-              title={t("showroomHome.v3.quotes.title")}
-              subtitle={t("showroomHome.v3.quotes.subtitle")}
-              action={<ViewAllLink href={item("quotes-received").href} label={t("showroomHome.v3.quotes.viewAll")} />}
-            >
-              <IncomingQuotations rows={quotations} imageUrls={quoteImageUrls} locale={locale} t={t} href={(id) => `/b2b/quotations/${encodeURIComponent(id)}`} />
-            </HomePanel>
-          ) : null}
+        <div className="grid gap-lg desktop:grid-cols-3 [&>*]:min-w-0">
           {canOrders ? (
             <HomePanel
               id="showroom-category-section"
@@ -223,6 +223,38 @@ export async function ShowroomHome({
               subtitle={t("showroomHome.v3.category.subtitle", { period: periodLabel })}
             >
               <CategoryDistribution spend={spend} locale={locale} t={t} />
+            </HomePanel>
+          ) : null}
+          {canOrders ? (
+            <HomePanel
+              id="showroom-trend-section"
+              Icon={BarChartIcon}
+              title={t("showroomHome.v3.trend.title")}
+              subtitle={t("showroomHome.v3.category.subtitle", { period: periodLabel })}
+            >
+              <PurchasingTrend points={trend} locale={locale} t={t} />
+            </HomePanel>
+          ) : null}
+          {canOrders ? (
+            <HomePanel
+              id="showroom-orders-section"
+              Icon={PackageIcon}
+              title={t("showroomHome.v3.orders.title")}
+              action={<ViewAllLink href={item("purchase-orders").href} label={t("showroomHome.v3.orders.viewAll")} />}
+            >
+              <LatestOrders rows={latestOrders} locale={locale} t={t} href={(id) => `/b2b/orders/${encodeURIComponent(id)}`} />
+            </HomePanel>
+          ) : null}
+          {canQuotes ? (
+            <HomePanel
+              id="showroom-quotes-section"
+              Icon={FileTextIcon}
+              title={t("showroomHome.v3.quotes.title")}
+              subtitle={t("showroomHome.v3.quotes.subtitle")}
+              action={<ViewAllLink href={item("quotes-received").href} label={t("showroomHome.v3.quotes.viewAll")} />}
+              className="desktop:col-span-3"
+            >
+              <IncomingQuotations rows={quotations} imageUrls={quoteImageUrls} locale={locale} t={t} href={(id) => `/b2b/quotations/${encodeURIComponent(id)}`} />
             </HomePanel>
           ) : null}
         </div>

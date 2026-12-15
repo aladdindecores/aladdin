@@ -4,7 +4,7 @@ import { renderWithI18n } from "@/test/render";
 
 const setTheme = vi.fn<(theme: string) => Promise<void>>();
 
-vi.mock("@/server/actions/preferences", () => ({
+vi.mock("@/lib/preferences/client", () => ({
   setTheme: (theme: string) => setTheme(theme),
   setLocale: vi.fn(),
 }));

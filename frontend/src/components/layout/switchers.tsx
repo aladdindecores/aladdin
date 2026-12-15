@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/ui/cn";
-import { setLocale, setTheme } from "@/server/actions/preferences";
+import { setLocale, setTheme } from "@/lib/preferences/client";
 import { Button } from "@/components/ui/controls";
 import { SunIcon, MoonIcon, GlobeIcon } from "@/components/ui/icons";
 import { applyThemePreference } from "@/lib/theme/config";

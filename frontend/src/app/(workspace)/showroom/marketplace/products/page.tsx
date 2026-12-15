@@ -183,7 +183,7 @@ export default async function MarketplaceProductsPage({
               <UploadIcon size={16} />
               {t.bulkUpload}
             </ButtonLink>
-            <ButtonLink href="/showroom/marketplace/products/new" variant="accent">
+            <ButtonLink href="/showroom/my-products/new" variant="accent">
               <PlusIcon size={16} />
               {t.addProduct}
             </ButtonLink>

@@ -236,3 +236,48 @@ export async function loadPurchasingByCategory(supabase: DB, orgId: string, wind
   }
   return [...sums.entries()].map(([category, amount]) => ({ category, amount })).filter((s) => s.amount > 0).sort((a, b) => b.amount - a.amount);
 }
+
+export type TrendPoint = { from: string; amount: number };
+
+/**
+ * Committed purchasing over the period, in `buckets` equal slices (orders CONFIRMED in the window and not cancelled, the same basis as
+ * the Total purchases figure), for the bar chart. An empty slice is a real zero.
+ */
+export async function loadPurchasingTrend(supabase: DB, orgId: string, window: { start: string; end: string }, buckets = 8): Promise<TrendPoint[]> {
+  const { data, error } = await supabase
+    .from("order_list")
+    .select("total, confirmed_at")
+    .eq("requester_org_id", orgId)
+    .neq("status", "cancelled")
+    .gte("confirmed_at", window.start)
+    .lt("confirmed_at", window.end);
+  if (error) throw error;
+  const start = new Date(window.start).getTime();
+  const span = Math.max(1, new Date(window.end).getTime() - start);
+  const points: TrendPoint[] = Array.from({ length: buckets }, (_, i) => ({ from: new Date(start + (span * i) / buckets).toISOString(), amount: 0 }));
+  for (const row of data ?? []) {
+    if (!row.confirmed_at) continue;
+    const index = Math.min(buckets - 1, Math.max(0, Math.floor(((new Date(row.confirmed_at).getTime() - start) / span) * buckets)));
+    points[index]!.amount += Number(row.total ?? 0);
+  }
+  return points;
+}
+
+export type LatestOrder = { id: string; title: string; supplierName: string; status: string; total: number | null; createdAt: string };
+
+/** The organization's own most recent purchase orders (as the buyer), newest first. */
+export async function loadLatestOrders(supabase: DB, orgId: string, limit = 3): Promise<LatestOrder[]> {
+  const { data, error } = await supabase
+    .from("order_list")
+    .select("id, title, supplier_name, status, total, created_at")
+    .eq("requester_org_id", orgId)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: true })
+    .limit(limit);
+  if (error) throw error;
+  return (data ?? []).flatMap((o) =>
+    o.id && o.status && o.created_at
+      ? [{ id: o.id, title: o.title ?? "", supplierName: o.supplier_name ?? "", status: o.status, total: o.total === null ? null : Number(o.total), createdAt: o.created_at }]
+      : [],
+  );
+}

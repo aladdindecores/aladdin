@@ -1,10 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useI18n } from "@/lib/i18n/context";
-import { UploadIcon, XIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/ui/cn";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useI18n } from "@/lib/i18n/context";
+import { Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/controls";
+import css from "./product-media.module.css";
+import { MediaChips, MediaDropzone, MediaListBox } from "./media-card";
 import { errorKey } from "./errors";
+import { useFlip, blankDragImage } from "./use-flip";
 import { ACCEPTED_IMAGE_TYPES, MAX_IMAGES_PER_BATCH, imageFileProblem } from "./image-upload";
 
 /**
@@ -13,12 +17,12 @@ import { ACCEPTED_IMAGE_TYPES, MAX_IMAGES_PER_BATCH, imageFileProblem } from "./
  * the first save creates the product; the form then uploads them through the
  * same trusted workflow as the images panel. The first image is the cover.
  */
-export function QueuedImages({ files, onChange, disabled }: { files: File[]; onChange: (files: File[]) => void; disabled?: boolean }) {
-  const { t } = useI18n();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [dragOver, setDragOver] = useState(false);
+export function QueuedImages({ files, onChange, disabled, onGallery, galleryDisabled, extra, extraCount = 0, videoTile = null, videoCount = 0, onVideoFile, videoAccept = [] }: { files: File[]; onChange: (files: File[]) => void; disabled?: boolean; onGallery?: () => void; galleryDisabled?: boolean; /** Files already chosen from the gallery, listed with the others. */ extra?: ReactNode; extraCount?: number; /** The queued product video, as a tile of the same grid. */ videoTile?: ReactNode; videoCount?: number; /** A video dropped or chosen here (the form uploads it to the gallery). */ onVideoFile?: (file: File) => void; videoAccept?: string[] }) {
+  const { t, locale } = useI18n();
+  const [picked, setPicked] = useState<Set<File>>(new Set());
   const [message, setMessage] = useState<string | null>(null);
 
+  const listRef = useRef<HTMLUListElement>(null);
   const previews = useMemo(() => files.map((f) => ({ file: f, url: URL.createObjectURL(f) })), [files]);
   useEffect(() => () => previews.forEach((p) => URL.revokeObjectURL(p.url)), [previews]);
 
@@ -26,6 +30,11 @@ export function QueuedImages({ files, onChange, disabled }: { files: File[]; onC
     const next = [...files];
     const problems: string[] = [];
     for (const file of Array.from(list)) {
+      if (file.type.startsWith("video/")) {
+        if (onVideoFile) { onVideoFile(file); continue; }
+        problems.push(`${file.name}: ${t("marketplaceSeller.image.videosSaveFirst")}`);
+        continue;
+      }
       const problem = imageFileProblem(file);
       // Per file: a refused file is listed and skipped, the others still join the queue.
       if (problem) {
@@ -42,97 +51,89 @@ export function QueuedImages({ files, onChange, disabled }: { files: File[]; onC
     onChange(next);
   };
 
+  useFlip(listRef, files.map((f) => `${f.name}-${f.size}`).join("|"));
+  const hasList = files.length + extraCount + videoCount > 0;
+  const [dragFile, setDragFile] = useState<File | null>(null);
+  const lastMove = useRef(0);
+  const dropOn = (target: File) => {
+    if (!dragFile || dragFile === target) return;
+    const now = Date.now();
+    if (now - lastMove.current < 300) return;
+    lastMove.current = now;
+    const next = files.filter((f) => f !== dragFile);
+    next.splice(files.indexOf(target), 0, dragFile);
+    onChange(next);
+  };
+
   return (
     <div className="flex flex-col gap-md">
-      <div
-        onDragOver={(e) => {
-          e.preventDefault();
-          if (!disabled) setDragOver(true);
-        }}
-        onDragLeave={() => setDragOver(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragOver(false);
-          if (!disabled && e.dataTransfer.files.length) add(e.dataTransfer.files);
-        }}
-        className={cn(
-          "flex flex-col items-center justify-center gap-sm rounded-md border-2 border-dashed px-md py-lg text-center",
-          dragOver ? "border-accent bg-accent-solid/10" : "border-strong bg-surface-2/40",
-        )}
-      >
-        <UploadIcon size={22} />
-        <p className="text-body text-fg-secondary">
-          {t("marketplaceSeller.image.drop")}{" "}
-          <button
-            type="button"
-            disabled={disabled}
-            className="font-medium text-accent underline-offset-2 hover:underline disabled:opacity-50"
-            onClick={() => inputRef.current?.click()}
-          >
-            {t("marketplaceSeller.image.browse")}
-          </button>
-        </p>
-        <p className="text-label text-fg-muted">{t("marketplaceSeller.image.hint")}</p>
-        <p className="text-label text-fg-muted">{t("marketplaceSeller.image.queuedHint")}</p>
-        <p className="text-label text-fg-muted" data-testid="queued-slots">
-          {t("marketplaceSeller.image.slots", { used: files.length, max: MAX_IMAGES_PER_BATCH })}
-        </p>
-        <input
-          ref={inputRef}
-          type="file"
-          accept={ACCEPTED_IMAGE_TYPES.join(",")}
+      <div className={cn("grid items-stretch gap-md", hasList && "desktop:grid-cols-2")}>
+        {hasList ? <MediaListBox title={t("marketplaceSeller.image.added")} count={files.length + extraCount + videoCount} action={picked.size > 0 ? (
+          <Button size="sm" variant="danger" disabled={disabled} onClick={() => { onChange(files.filter((f) => !picked.has(f))); setPicked(new Set()); }}>
+            <Trash2 size={15} aria-hidden="true" />
+            {locale === "ar" ? "حذف المحدد" : "Delete selected"} <span dir="ltr" className="tabular-nums">({picked.size})</span>
+          </Button>
+        ) : null}>
+          {previews.length || videoTile ? (
+            <ul ref={listRef} className="grid grid-cols-3 gap-sm tablet:grid-cols-5">
+              {previews.map((p) => (
+                <li
+                  key={`${p.file.name}-${p.file.size}`}
+                  data-flip={`${p.file.name}-${p.file.size}`}
+                  draggable
+                  onDragStart={(e) => { setDragFile(p.file); if (e.dataTransfer) { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setDragImage(blankDragImage(), 0, 0); } e.dataTransfer?.setData("text/plain", p.file.name); }}
+                  onDragOver={(e) => { if (dragFile) { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = "move"; dropOn(p.file); } }}
+                  onDrop={(e) => { e.preventDefault(); setDragFile(null); }}
+                  onDragEnd={() => setDragFile(null)}
+                  className={cn(css.tile, "flex cursor-grab flex-col overflow-hidden rounded-lg", picked.has(p.file) && css.tileOn, dragFile === p.file && css.tileDrag)}
+                >
+                  <div className={cn(css.tileThumb, "relative aspect-[3/4] w-full overflow-hidden")}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview, never uploaded yet */}
+                    <img src={p.url} alt={p.file.name} className="h-full w-full object-cover" />
+                    <input
+                      type="checkbox"
+                      checked={picked.has(p.file)}
+                      onChange={() => setPicked((prev) => { const next = new Set(prev); if (next.has(p.file)) next.delete(p.file); else next.add(p.file); return next; })}
+                      aria-label={locale === "ar" ? "تحديد الصورة" : "Select the image"}
+                      className={cn(css.tick, "absolute start-2 top-2 h-5 w-5")}
+                    />
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      aria-label={t("marketplaceSeller.image.removeQueued", { name: p.file.name })}
+                      className={cn(css.tileDel, "absolute end-2 top-2 grid h-7 w-7 place-items-center rounded-md disabled:opacity-50")}
+                      onClick={() => onChange(files.filter((f) => f !== p.file))}
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                    </button>
+                  </div>
+                </li>
+              ))}
+              {videoTile}
+            </ul>
+          ) : null}
+          {extra}
+          {files.length + extraCount + videoCount === 0 ? <p className="text-label text-fg-muted">{t("marketplaceSeller.image.empty")}</p> : null}
+        </MediaListBox> : null}
+        <MediaDropzone
+          kind="image"
+          accept={[...ACCEPTED_IMAGE_TYPES, ...(onVideoFile ? videoAccept : [])].join(",")}
           multiple
-          className="sr-only"
-          onChange={(e) => {
-            if (e.target.files?.length) add(e.target.files);
-            e.target.value = "";
-          }}
-        />
-      </div>
+          disabled={disabled}
+          onFiles={add}
+          onGallery={() => onGallery?.()}
+          galleryDisabled={!onGallery || galleryDisabled}
+        >
+          <MediaChips kind="image" />
+        </MediaDropzone>
 
+      </div>
       {message ? (
         <p role="alert" className="text-label text-danger">
           {message}
         </p>
       ) : null}
 
-      {previews.length ? (
-        <ul className="grid grid-cols-2 gap-sm tablet:grid-cols-3 desktop:grid-cols-5">
-          {previews.map((p, i) => (
-            <li key={`${p.file.name}-${p.file.size}`} className="relative overflow-hidden rounded-md border bg-surface">
-              {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview, never uploaded yet */}
-              <img src={p.url} alt={p.file.name} className="aspect-square w-full object-cover" />
-              {i === 0 ? (
-                <span className="absolute start-2 top-2 rounded-pill bg-accent-solid px-2 py-0.5 text-label text-on-accent ring-1 ring-accent-solid">
-                  {t("marketplaceSeller.image.cover")}
-                </span>
-              ) : null}
-              <button
-                type="button"
-                disabled={disabled}
-                aria-label={t("marketplaceSeller.image.removeQueued", { name: p.file.name })}
-                className="absolute end-2 top-2 grid h-7 w-7 place-items-center rounded-pill bg-surface/90 text-fg-secondary hover:text-danger"
-                onClick={() => onChange(files.filter((f) => f !== p.file))}
-              >
-                <XIcon size={14} />
-              </button>
-              <p className="truncate px-2 py-1 text-label text-fg-muted" dir="ltr">
-                {p.file.name}
-              </p>
-              {i > 0 ? (
-                <button
-                  type="button"
-                  disabled={disabled}
-                  className="w-full border-t px-2 py-1 text-label text-accent hover:bg-surface-2 disabled:opacity-50"
-                  onClick={() => onChange([p.file, ...files.filter((f) => f !== p.file)])}
-                >
-                  {t("marketplaceSeller.image.makePrimary")}
-                </button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      ) : null}
     </div>
   );
 }

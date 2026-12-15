@@ -11945,6 +11945,22 @@ export type Database = {
         Args: { p_product_id: string }
         Returns: undefined
       }
+      marketplace_product_video_position_set: {
+        Args: { p_product_id: string; p_position: number }
+        Returns: undefined
+      }
+      marketplace_seller_product_colors_set: {
+        Args: { p_product_id: string; p_colors: Json }
+        Returns: Json
+      }
+      marketplace_seller_product_colors_get: {
+        Args: { p_product_id: string }
+        Returns: Json
+      }
+      marketplace_product_video_position: {
+        Args: { p_product_id: string }
+        Returns: number | null
+      }
       marketplace_gallery_video_list: {
         Args: { p_organization_id: string }
         Returns: {

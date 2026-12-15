@@ -63,7 +63,7 @@ import {
  * device the collapsed workspace rail uses when its headings have no room.
  */
 
-const ICONS: Record<PersonalNavKey, ComponentType<{ size?: number }>> = {
+export const ICONS: Record<PersonalNavKey, ComponentType<{ size?: number }>> = {
   home: HomeIcon,
   offers: TagIcon,
   profile: UserIcon,
@@ -82,7 +82,7 @@ const ICONS: Record<PersonalNavKey, ComponentType<{ size?: number }>> = {
 };
 
 /** Resolve one personal key into the shape the shared row expects. */
-function itemFor(key: PersonalNavKey): NavItem {
+export function itemFor(key: PersonalNavKey): NavItem {
   const item = personalNavItem(key);
   return { href: item.href, key: item.labelKey, exact: item.href === "/home", Icon: ICONS[key] };
 }
@@ -238,7 +238,7 @@ export function PersonalMobileNav({ keys }: { keys: readonly PersonalNavKey[] })
 }
 
 /** The derived sections, filtered to the keys this account actually has. */
-function groupsFor(keys: readonly PersonalNavKey[]) {
+export function groupsFor(keys: readonly PersonalNavKey[]) {
   const set = new Set(keys);
   // `personalNavSections` needs the derivation input; the caller has already run
   // it, so re-group the resolved keys instead of re-deriving and risking a

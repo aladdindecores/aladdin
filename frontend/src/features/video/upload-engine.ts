@@ -2,6 +2,7 @@ import {
   VIDEO_PARTS_PER_REQUEST, VIDEO_STORAGE_MAX_BYTES, VIDEO_UPLOAD_CONCURRENCY,
   isVideoType, videoLimitPlace, type VideoContentType, type VideoScope,
 } from "@/lib/media/video-policy";
+import { captureVideoFrame, rememberVideoFrame } from "./video-frame";
 import { loadMediaLimitHints, videoHintBytes } from "@/lib/media/limits-client";
 
 /**
@@ -174,6 +175,8 @@ export async function uploadVideo(options: UploadOptions): Promise<string> {
   }));
   await api(fetcher, `/api/video/uploads/${id}/complete`, { method: "POST", body: {} });
   rememberUpload(file, null);
+  // Every video gets a picture at once, whoever uploaded it: the transcoder's poster arrives minutes later.
+  void captureVideoFrame(file).then((frame) => { if (frame) rememberVideoFrame(id, frame); }).catch(() => undefined);
   return id;
 }
 

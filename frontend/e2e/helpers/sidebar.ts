@@ -243,17 +243,11 @@ export async function setSidebarMode(
   page: Page,
   mode: "expanded" | "collapsed" | "hover",
 ): Promise<void> {
-  /* BLUR FIRST, AND THIS IS NOT DEFENSIVE TIDYING.
-     The menu opens on the control's `focus` EVENT, and an event only fires on a
-     TRANSITION. Calling `focus()` on the element that already has focus is a
-     silent no-op — no event, no menu — so a second call in the same test hung
-     for the full timeout waiting for a menu item that was never going to appear.
-     That is exactly what happened to the "offers exactly three modes" test,
-     which opens the menu once to read it and then calls this helper to switch
-     mode. Dropping focus first makes every call start from the same state. */
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await page.getByTestId("sidebar-control").focus();
-  await page.getByTestId(`sidebar-mode-${mode}`).click();
+  /* THE CONTROL IS ONE BUTTON NOW: a click flips expanded and collapsed, and there is no menu (and so no way to pick "hover" from the
+     page). Click only when the sidebar is not already in the wanted mode. */
+  if (mode === "hover") throw new Error('setSidebarMode: "hover" can no longer be chosen from the page; set the sidebar cookie instead');
+  const current = await page.locator("[data-sidebar-mode]").first().getAttribute("data-sidebar-mode");
+  if (current !== mode) await page.getByTestId("sidebar-control").click();
   await expect(page.locator("[data-sidebar-mode]")).toHaveAttribute("data-sidebar-mode", mode);
 
   /* AND WAIT FOR THE WIDTH TO SETTLE. The attribute flips immediately; the rail
@@ -274,9 +268,5 @@ export async function setSidebarMode(
      the sidebar, panel closed, rail settled. Every caller that follows this with
      a hover is then measuring its own gesture rather than the leftovers of this
      one. */
-  if (mode === "hover") {
-    await leaveSidebar(page, "rail");
-    return;
-  }
   await settledShell(page, mode === "expanded" ? "expanded" : "rail");
 }

@@ -98,15 +98,26 @@ test.describe("showroom workspace", () => {
     await signIn(page, request, IDENTITIES.showroom);
     await page.goto("/b2b");
 
-    // RC2 Showroom shell (features/showroom-shell/navigation.ts): Home, then six labelled groups.
+    // The sectioned sidebar (features/showroom-shell/showroom-sectioned-sidebar.tsx): Home, one section per group
+    // (a section with a single page is that page), Settings last. Only the picked section lists its pages.
     const nav = page.getByRole("navigation", { name: "Primary navigation" }).first();
-    for (const group of ["Purchasing", "Sales", "Products", "Network", "Team", "Business management"]) {
-      await expect(nav.getByText(group, { exact: true })).toBeVisible();
+    // "Marketplace" is only drawn for an organization a platform admin approved as a seller (or that may request it), so it is not asserted here.
+    const sections = ["Purchasing", "Sales", "Products", "Network", "Business management"];
+    for (const group of sections) {
+      await expect(nav.getByRole("button", { name: group, exact: true })).toBeVisible();
+    }
+    for (const label of ["Home", "Team", "Settings"]) {
+      await expect(nav.getByRole("link", { name: label, exact: true })).toBeVisible();
     }
 
-    // Every module an owner may use is one click away, under its RC2 label.
+    // Every module an owner may use is one click away: open each section in turn and collect what it lists.
+    const seen = new Set<string>();
+    for (const group of sections) {
+      await nav.getByRole("button", { name: group, exact: true }).click();
+      await expect(nav.getByRole("button", { name: group, exact: true })).toHaveAttribute("aria-expanded", "true");
+      for (const text of await nav.getByRole("link").allInnerTexts()) seen.add(text.trim());
+    }
     for (const label of [
-      "Home",
       "Direct RFQs",
       "Supplier quotations received",
       "Purchase orders",
@@ -123,17 +134,15 @@ test.describe("showroom workspace", () => {
       "Suppliers",
       "Craftsmen",
       "Job opportunities",
-      "Team & members",
       "Projects",
       "Reports & analytics",
       "Points",
       "Business verification",
-      "Settings",
     ]) {
-      await expect(nav.getByRole("link", { name: label, exact: true })).toBeVisible();
+      expect(seen, `sidebar lists "${label}"`).toContain(label);
     }
-    // Shared purchase requests (Milestone D) has no screen yet, so it is never offered.
-    await expect(nav.getByRole("link", { name: "Purchase requests", exact: true })).toHaveCount(0);
+    expect(seen).not.toContain("Purchase requests");
+    // Shared purchase requests (Milestone D) has no screen yet, so it is never offered (asserted above).
   });
 
   test("no raw organization-type identifier reaches the showroom's own surfaces", async ({
@@ -162,7 +171,7 @@ test.describe("showroom workspace", () => {
     await signIn(page, request, IDENTITIES.showroom);
     await page.goto("/b2b");
     await page.waitForURL(/\/showroom\/home$/);
-    await expect(page.locator("main h1")).toHaveText("Your showroom today");
+    await expect(page.locator("main h1")).toHaveText("Welcome to your showroom");
 
     // Total purchases is an aggregate of seeded orders — a live figure, never a
     // constant in a component.

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { renderWithI18n } from "@/test/render";
 import { InstallerDashboardShell } from "./installer-dashboard-shell";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/home", useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/home", useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/server/actions/auth", () => ({ signOut: vi.fn() }));
 
 const shell = (props: { location: string | null }, locale: "en" | "ar" = "en") =>

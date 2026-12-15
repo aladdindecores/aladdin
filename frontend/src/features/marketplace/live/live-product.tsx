@@ -11,7 +11,7 @@ import { ProductCard } from "./product-card";
 import { Shelf } from "./product-shelf";
 import { RecentShelf } from "./recent-shelf";
 import { AddedDrawer } from "./added-drawer";
-import { quoteMarketplaceCartAction } from "@/server/actions/marketplace-cart";
+import { useCartLimit } from "./use-cart-limit";
 import { ChevronLeftIcon, ChevronRightIcon, CartCheckIcon, MinusIcon, PlusIcon, TrashIcon, ChevronDownIcon, StorefrontIcon, TruckIcon, PackageIcon, BadgeCheckIcon, RefreshIcon, ShieldIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { isMarketplaceOrderingEnabled } from "@/lib/env";
 import { useI18n } from "@/lib/i18n/context";
@@ -179,7 +179,6 @@ export function LiveProduct({ product, terms = null, warrantyMonths = null, from
   };
   // How many the showroom can supply: asked through the cart's own price check once this variant is in the cart (the exact stock is
   // never shown on its own; the number only limits the + button and decides when the contact button slides in).
-  const [limit, setLimit] = useState<{ sku: string; n: number } | null>(null);
   const waUrl = () => `https://wa.me/${contact?.whatsapp ?? ""}?text=${encodeURIComponent(p.waMessage(title, contact?.code ?? null, `${window.location.origin}/market/${product.slug}/p`))}`;
   const openWhatsApp = () => window.open(waUrl(), "_blank", "noopener,noreferrer");
   const inCartQty = variant && cart.ready ? (cart.lines.find((l) => l.slug === product.slug && l.sku === variant.sku)?.qty ?? 0) : 0;
@@ -227,20 +226,8 @@ export function LiveProduct({ product, terms = null, warrantyMonths = null, from
         </div>
       </div>
     );
-  const limitSku = variant?.sku ?? null;
-  const known = limit !== null && limit.sku === limitSku;
-  useEffect(() => {
-    if (!limitSku || inCartQty <= 0 || known) return;
-    let cancelled = false;
-    quoteMarketplaceCartAction([{ slug: product.slug, sku: limitSku }], null, null)
-      .then((quote) => {
-        const line = quote?.lines.find((l) => l.status === "ok" && l.sku === limitSku);
-        if (!cancelled && line && line.status === "ok") setLimit({ sku: limitSku, n: Number(line.available) });
-      })
-      .catch(() => undefined);
-    return () => { cancelled = true; };
-  }, [limitSku, inCartQty, known, product.slug]);
-  const atLimit = known && inCartQty >= limit.n;
+  const available = useCartLimit(product.slug, variant?.sku, inCartQty > 0);
+  const atLimit = available !== null && inCartQty >= available;
   const addLabel = variant ? (variant.purchasable ? (cart.has(product.slug, variant.sku) ? c.inCart : c.addToCart) : t.outOfStock) : "";
 
   const returnsLabel = product.non_returnable ? RETURNABILITY_COPY[locale].label : p.returns;

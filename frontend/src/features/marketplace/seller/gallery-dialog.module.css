@@ -1,0 +1,88 @@
+/* The PDF gallery dialog: Aladdin navy glass with warm-sand edges and a terracotta call to action. */
+/* Light is the base (cream glass); `.dark` below turns it into the navy glass. */
+.dialog {
+  --sand: var(--warm-sand, #d8c7a6);
+  --terra: var(--muted-terracotta, #b96f52);
+  --cream: #2b2118;
+  --tint: rgb(255 255 255 / 0.65);
+  --tint-edge: rgb(43 33 24 / 0.1);
+  --deep: var(--basalt, #071a2d);
+  border: 1px solid color-mix(in srgb, var(--terra) 22%, transparent);
+  background: linear-gradient(160deg, #fffaf1 0%, #f6ecdb 60%, #f1e4cf 100%);
+  color: var(--cream);
+  box-shadow: 0 30px 80px rgb(43 33 24 / 0.25);
+}
+:global(.dark) .dialog {
+  --cream: #f2e9d8;
+  --tint: rgb(255 255 255 / 0.03);
+  --tint-edge: rgb(255 255 255 / 0.1);
+  border-color: color-mix(in srgb, var(--sand) 22%, transparent);
+  background: linear-gradient(160deg, #0d2238 0%, #071a2d 60%, #06121f 100%);
+  box-shadow: 0 30px 80px rgb(0 0 0 / 0.55);
+}
+.glow {
+  background: radial-gradient(60% 100% at 50% 0%, color-mix(in srgb, var(--terra) 28%, transparent), transparent);
+}
+.sandText { color: var(--deep); }
+:global(.dark) .sandText { color: var(--sand); }
+.muted { color: color-mix(in srgb, var(--cream) 62%, transparent); }
+.err { color: #b3402a; }
+:global(.dark) .err { color: #f0a58a; }
+.search { border: 1px solid var(--tint-edge); background: var(--tint); }
+.search input { color: var(--cream); }
+.search input::placeholder { color: color-mix(in srgb, var(--cream) 50%, transparent); }
+.pill { border: 1px solid var(--tint-edge); background: var(--tint); color: var(--cream); }
+.pill:hover:not(:disabled) { background: color-mix(in srgb, var(--cream) 8%, transparent); }
+.iconBtn { border: 1px solid var(--tint-edge); background: var(--tint); color: var(--cream); }
+.iconBtn:hover { background: color-mix(in srgb, var(--cream) 10%, transparent); }
+.drop { border-color: color-mix(in srgb, var(--deep) 45%, transparent); background: var(--tint); }
+:global(.dark) .drop { border-color: color-mix(in srgb, var(--sand) 35%, transparent); }
+.dropActive { border-color: var(--terra); background: color-mix(in srgb, var(--terra) 10%, transparent); }
+.pdfArt {
+  border: 1px solid color-mix(in srgb, var(--terra) 45%, transparent);
+  background: linear-gradient(180deg, #fff6e8, #f1dcc0);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--terra) 25%, transparent);
+}
+:global(.dark) .pdfArt {
+  border: 1px solid rgb(255 255 255 / 0.15);
+  background: linear-gradient(180deg, #1b3550, #0b1e32);
+  box-shadow: 0 0 40px color-mix(in srgb, var(--terra) 35%, transparent);
+}
+.pdfTag { background: var(--terra); color: #fff; }
+:global(.dark) .pdfTag { background: var(--sand); color: #071a2d; }
+/* "Choose a file" is navy in the light dialog and sand-to-terracotta in the dark one; "Add selected" is terracotta in both. */
+.pick { background: linear-gradient(135deg, var(--basalt-3, #16385a), var(--deep)); color: #f2e9d8; box-shadow: 0 8px 20px rgb(7 26 45 / 0.3); }
+:global(.dark) .pick { background: linear-gradient(135deg, var(--sand), var(--terra)); color: #071a2d; box-shadow: 0 8px 24px rgb(0 0 0 / 0.35); }
+.cta { background: linear-gradient(135deg, #c98466, var(--terra)); color: #fff; box-shadow: 0 8px 20px color-mix(in srgb, var(--terra) 35%, transparent); }
+:global(.dark) .cta { background: linear-gradient(135deg, var(--sand), var(--terra)); color: #071a2d; box-shadow: 0 8px 24px rgb(0 0 0 / 0.35); }
+.list { border: 1px solid var(--tint-edge); background: var(--tint); }
+.card { background: linear-gradient(180deg, #fffdf8, #f3e6d1); color: #2b2118; border: 1px solid var(--tint-edge); }
+:global(.dark) .card { background: linear-gradient(180deg, #f2e9d8, #d8c7a6); color: #071a2d; border-color: transparent; }
+.cardOn { border-color: var(--terra); box-shadow: 0 0 0 2px var(--terra); }
+.pdfBadge { background: var(--terra); color: #fff; }
+.check { background: var(--terra); color: #fff; }
+.success { background: color-mix(in srgb, var(--deep) 14%, transparent); color: var(--deep); }
+:global(.dark) .success { background: color-mix(in srgb, var(--sand) 14%, transparent); color: var(--sand); }
+.footer { border-top: 1px solid var(--tint-edge); }
+.upload { border: 1px solid var(--tint-edge); background: var(--tint); }
+.uploadFailed { border-color: #b3402a; }
+.track { background: color-mix(in srgb, var(--cream) 14%, transparent); }
+.fill { background: linear-gradient(90deg, var(--terra), color-mix(in srgb, var(--terra) 60%, var(--sand))); }
+.iconBox { border: 1px solid var(--tint-edge); background: color-mix(in srgb, var(--terra) 14%, var(--tint)); color: var(--terra); }
+:global(.dark) .iconBox { color: var(--sand); }
+.stat { border: 1px solid var(--tint-edge); background: var(--tint); }
+.statIcon { color: var(--terra); }
+.chipOn { background: linear-gradient(135deg, var(--basalt-3, #16385a), var(--deep)); color: #f2e9d8; box-shadow: 0 6px 16px rgb(7 26 45 / 0.3); }
+:global(.dark) .chipOn { background: linear-gradient(135deg, var(--sand), var(--terra)); color: #071a2d; box-shadow: 0 6px 16px rgb(0 0 0 / 0.3); }
+.thumb { background: color-mix(in srgb, var(--cream) 8%, transparent); }
+.tag { background: rgb(20 14 8 / 0.62); color: #fff; }
+.box { border: 2px solid rgb(255 255 255 / 0.9); background: rgb(255 255 255 / 0.85); color: transparent; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); }
+.boxOn { border-color: var(--terra); background: var(--terra); color: #fff; }
+.scroll { scrollbar-gutter: stable; }
+.actions { border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
+.act { color: inherit; opacity: 0.8; }
+.act:hover { opacity: 1; background: color-mix(in srgb, currentColor 10%, transparent); }
+.actions { border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
+.act { color: inherit; opacity: 0.8; }
+.act:hover { opacity: 1; background: color-mix(in srgb, currentColor 10%, transparent); }
+.selIcon { background: color-mix(in srgb, var(--terra) 14%, transparent); color: var(--terra); }

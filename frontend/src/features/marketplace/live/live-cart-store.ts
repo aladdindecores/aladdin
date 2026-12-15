@@ -24,6 +24,13 @@ const SERVER_LINES: readonly StoredCartLine[] = Object.freeze([]);
 let lines: readonly StoredCartLine[] = SERVER_LINES;
 let loaded = false;
 const listeners = new Set<() => void>();
+/**
+ * How many of a variant the showroom can supply, as the database last said (the cart's own price check). Never stored: it is asked again
+ * on the next visit. It caps "+" and trims a cart line that is already above it, so the count can never pass what is available.
+ */
+const limits = new Map<string, number>();
+let limitVersion = 0;
+const limitKey = (slug: string, sku: string) => `${slug}\u0000${sku}`;
 /** Called only for a change the buyer made on this device (not when an account cart is written into the store). */
 const mutationListeners = new Set<() => void>();
 
@@ -106,21 +113,46 @@ const noopSubscribe = () => () => undefined;
 
 export type AddResult = "added" | "cart_full";
 
+/** The most this line may hold: the platform maximum, or fewer when the database said fewer are available. */
+function capFor(slug: string, sku: string): number {
+  const known = limits.get(limitKey(slug, sku));
+  return known !== undefined && known >= 1 ? Math.min(CART_MAX_QTY, known) : CART_MAX_QTY;
+}
+
+function limitOf(slug: string, sku: string): number | null {
+  return limits.get(limitKey(slug, sku)) ?? null;
+}
+
+/** Remembers the available count of a variant and trims a line that holds more than that. */
+export function rememberCartLimit(slug: string, sku: string, available: number) {
+  if (!Number.isFinite(available) || available < 0) return;
+  ensureLoaded();
+  limits.set(limitKey(slug, sku), Math.floor(available));
+  limitVersion += 1;
+  const cap = capFor(slug, sku);
+  if (lines.some((l) => l.slug === slug && l.sku === sku && l.qty > cap)) {
+    commit(lines.map((l) => (l.slug === slug && l.sku === sku && l.qty > cap ? { ...l, qty: cap } : l)));
+  } else {
+    emit();
+  }
+}
+
 function add(slug: string, sku: string, qty = 1): AddResult {
   ensureLoaded();
   const existing = lines.find((l) => l.slug === slug && l.sku === sku);
   if (existing) {
-    commit(lines.map((l) => (l === existing ? { ...l, qty: Math.min(CART_MAX_QTY, l.qty + Math.max(1, qty)) } : l)));
+    const next = Math.min(capFor(slug, sku), existing.qty + Math.max(1, qty));
+    if (next !== existing.qty) commit(lines.map((l) => (l === existing ? { ...l, qty: next } : l)));
     return "added";
   }
   if (lines.length >= CART_MAX_LINES) return "cart_full";
-  commit([...lines, { slug, sku, qty: clampQty(qty, CART_MAX_QTY) }]);
+  commit([...lines, { slug, sku, qty: clampQty(qty, capFor(slug, sku)) }]);
   return "added";
 }
 
 function setQty(slug: string, sku: string, qty: number) {
   ensureLoaded();
-  commit(lines.map((l) => (l.slug === slug && l.sku === sku ? { ...l, qty: clampQty(qty, CART_MAX_QTY) } : l)));
+  commit(lines.map((l) => (l.slug === slug && l.sku === sku ? { ...l, qty: clampQty(qty, capFor(slug, sku)) } : l)));
 }
 
 function remove(slug: string, sku: string) {
@@ -143,11 +175,14 @@ export type LiveCart = {
   remove: typeof remove;
   clear: typeof clear;
   has: (slug: string, sku: string) => boolean;
+  /** how many the showroom can supply, once the database has said (null before that) */
+  limitOf: (slug: string, sku: string) => number | null;
 };
 
 export function useLiveCart(): LiveCart {
   const stored = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const ready = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const limitsSeen = useSyncExternalStore(subscribe, () => limitVersion, () => 0);
   return useMemo<LiveCart>(
     () => ({
       ready,
@@ -158,7 +193,9 @@ export function useLiveCart(): LiveCart {
       remove,
       clear,
       has: (slug, sku) => stored.some((l) => l.slug === slug && l.sku === sku),
+      limitOf,
     }),
-    [stored, ready],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- limitsSeen re-creates the object when a limit changes
+    [stored, ready, limitsSeen],
   );
 }

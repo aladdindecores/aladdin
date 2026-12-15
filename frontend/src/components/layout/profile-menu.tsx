@@ -6,7 +6,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/ui/cn";
 import { menuItemClass, menuSectionLabelClass } from "@/components/ui/menu";
 import { signOut } from "@/server/actions/auth";
-import { setLocale, setTheme } from "@/server/actions/preferences";
+import { setLocale, setTheme } from "@/lib/preferences/client";
 import { LOCALES, type Locale } from "@/lib/i18n/locales";
 import { THEME_PREFERENCES, applyThemePreference, type ThemePreference } from "@/lib/theme/config";
 import { useThemeState } from "@/lib/theme/use-theme";

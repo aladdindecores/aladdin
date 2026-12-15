@@ -58,8 +58,10 @@ vi.mock("@/components/layout/sidebar-shell", () => ({
   SidebarShell: ({ nav }: { nav: ReactNode }) => <aside>{nav}</aside>,
 }));
 vi.mock("@/components/layout/personal-nav", () => ({
-  PersonalNavPanel: ({ keys }: { keys: string[] }) => <nav data-testid="nav-keys">{keys.join(",")}</nav>,
   PersonalMobileNav: () => null,
+}));
+vi.mock("@/components/layout/personal-keys-sidebar", () => ({
+  PersonalKeysSidebar: ({ keys }: { keys: string[] }) => <nav data-testid="nav-keys">{keys.join(",")}</nav>,
 }));
 
 import HomeLayout from "./layout";

@@ -4,7 +4,7 @@ import { renderWithI18n } from "@/test/render";
 import { InstallerSettingsPreview } from "./installer-settings-preview";
 import { InstallerSidebar } from "@/features/installer/dashboard-preview/installer-sidebar";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/preview/installer-settings", useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/preview/installer-settings", useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/server/actions/auth", () => ({ signOut: vi.fn() }));
 vi.mock("next/dynamic", async () => {
   const { InstallerPhoneField } = await import("@/features/installer/dashboard-preview/installer-phone-field");

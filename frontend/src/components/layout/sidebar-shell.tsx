@@ -9,15 +9,13 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { createPortal } from "react-dom";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion, useMotionValue, animate } from "motion/react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/ui/cn";
-import { menuItemClass, menuSurfaceClass } from "@/components/ui/menu";
+import { isSidebarSwapping, swapSidebar } from "@/lib/ui/sidebar-swap";
 import {
   SIDEBAR_MODE_COOKIE,
-  SIDEBAR_MODES,
   SIDEBAR_WIDTH,
   sidebarModeLabelKey,
   type SidebarMode,
@@ -25,167 +23,25 @@ import {
 import { navColumnClass, navIconClass, navRowClass, NAV_ICON_SIZE } from "@/lib/ui/nav-geometry";
 import { Brand } from "@/components/layout/brand";
 import { ShellAtmosphere } from "@/components/layout/shell-atmosphere";
-import { CheckIcon, PanelIcon, SettingsIcon, TrendingUpIcon } from "@/components/ui/icons";
+import { PanelIcon, SettingsIcon, TrendingUpIcon } from "@/components/ui/icons";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
-const MENU_HOVER_DELAY_MS = 350;
 
-/**
- * The top display-mode control.
- *
- * TWO SEPARATE GESTURES, ONE ELEMENT — a click and a hover mean different
- * things here, which the earlier shell's version did not attempt: there a click
- * opened the same 3-option menu every time. The approved reference (and most
- * rails that put this control up top) splits it: a CLICK is the one choice you
- * make most often — flip between expanded and collapsed — and a HOVER is for the
- * rarer, deliberate choice of a specific mode, "Expand on hover" included.
- * Collapsing both into one menu-behind-a-click makes the common case cost two
- * clicks: open the menu, then pick the state you are already looking at.
- *
- * A real component rather than a closure returning JSX (the shared shell's
- * `modeControl` helper) BECAUSE it owns hover-timer state: a plain function
- * invoked mid-render cannot call `useState`/`useRef` — only an actual
- * component, mounted as a real element, can.
- */
+/** The top control: one button that expands or collapses the sidebar. There is no mode menu any more. */
 function SidebarModeControl({
   mode,
-  menuAlign,
   onPick,
   ariaLabel,
 }: {
   mode: SidebarMode;
-  /** Which side of the trigger the menu opens toward — see the caller. */
-  menuAlign: "up" | "down";
   onPick: (next: SidebarMode) => void;
   ariaLabel: string;
 }) {
-  const { t } = useI18n();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [menuPos, setMenuPos] = useState<{ top: number; insetInlineStart: number } | null>(null);
-  const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  const clearOpenTimer = () => {
-    if (openTimer.current) {
-      clearTimeout(openTimer.current);
-      openTimer.current = null;
-    }
-  };
-  const clearCloseTimer = () => {
-    if (closeTimer.current) {
-      clearTimeout(closeTimer.current);
-      closeTimer.current = null;
-    }
-  };
-
-  // A SHORT DELAY ON OPEN. Closing used to be immediate, which worked while
-  // the trigger and the menu were one DOM subtree — a pointer leaving the
-  // trigger for the menu never left THAT subtree, so there was nothing to
-  // debounce. The menu is portaled now (see below), so the trip from trigger
-  // to menu crosses a real gap in the DOM, and closing on the trigger's own
-  // `mouseleave` would slam the menu shut mid-crossing. A short close delay,
-  // cancelled by either surface's `mouseenter`, is what makes "hover the
-  // trigger, then move into the menu" survive the portal.
-  const scheduleOpen = () => {
-    clearCloseTimer();
-    clearOpenTimer();
-    openTimer.current = setTimeout(() => setMenuOpen(true), MENU_HOVER_DELAY_MS);
-  };
-  const scheduleClose = () => {
-    clearOpenTimer();
-    clearCloseTimer();
-    closeTimer.current = setTimeout(() => setMenuOpen(false), 140);
-  };
-  const closeNow = () => {
-    clearOpenTimer();
-    clearCloseTimer();
-    setMenuOpen(false);
-  };
-
-  useEffect(
-    () => () => {
-      clearOpenTimer();
-      clearCloseTimer();
-    },
-    [],
-  );
-
-  /**
-   * WHERE THE MENU RENDERS.
-   *
-   * Measured from the trigger, not assumed, because the trigger itself moves —
-   * this control travels between the centre of a collapsed rail and the
-   * leading edge of an expanded panel on the same spring the sidebar animates
-   * with. `insetInlineStart` is computed by hand rather than left to CSS
-   * logical properties, because the portal lands in `document.body`, outside
-   * this component's own directional context; `getComputedStyle` on the root
-   * is what tells it which physical edge "start" actually is right now.
-   */
-  useEffect(() => {
-    if (!menuOpen || !trigger.current) return;
-    const place = () => {
-      if (!trigger.current) return;
-      const rect = trigger.current.getBoundingClientRect();
-      const rtl = getComputedStyle(document.documentElement).direction === "rtl";
-      setMenuPos({
-        top: menuAlign === "up" ? rect.top - 4 : rect.bottom + 4,
-        insetInlineStart: rtl ? window.innerWidth - rect.right : rect.left,
-      });
-    };
-    place();
-    window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
-  }, [menuOpen, menuAlign]);
-
-  // Outside-click and Escape now have to check TWO disjoint DOM subtrees —
-  // the trigger and the portaled menu no longer share one.
-  useEffect(() => {
-    if (!menuOpen) return;
-    const inside = (node: Node | null) =>
-      Boolean(trigger.current?.contains(node)) || Boolean(menuRef.current?.contains(node));
-    const onPointer = (e: MouseEvent) => {
-      if (!inside(e.target as Node)) closeNow();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeNow();
-    };
-    document.addEventListener("mousedown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [menuOpen]);
-
   return (
     <div className="relative">
       <button
-        ref={trigger}
         type="button"
-        onClick={() => {
-          clearOpenTimer();
-          clearCloseTimer();
-          setMenuOpen(false);
-          // THE CLICK IS A BINARY TOGGLE, NOT "OPEN THE MENU". Anything other
-          // than "expanded" collapses to the rail — including `hover`, so
-          // clicking mid-reveal lands on the plain collapsed state rather
-          // than back on the hover mode that was already showing this.
-          onPick(mode === "expanded" ? "collapsed" : "expanded");
-        }}
-        onMouseEnter={scheduleOpen}
-        onMouseLeave={scheduleClose}
-        onFocus={() => {
-          clearCloseTimer();
-          setMenuOpen(true);
-        }}
-        onBlur={(e) => {
-          const related = e.relatedTarget as Node | null;
-          if (!trigger.current?.contains(related) && !menuRef.current?.contains(related)) closeNow();
-        }}
-        aria-haspopup="menu"
-        aria-expanded={menuOpen}
+        onClick={() => onPick(mode === "expanded" ? "collapsed" : "expanded")}
         aria-label={ariaLabel}
         data-testid="sidebar-control"
         className={cn(
@@ -197,61 +53,6 @@ function SidebarModeControl({
       >
         <PanelIcon size={NAV_ICON_SIZE} />
       </button>
-
-      {/* RENDERED THROUGH A PORTAL, STRAIGHT TO `document.body`.
-          Anchored inside the panel, this menu inherited every ancestor's
-          stacking context on the way up — including the scrolling nav list,
-          which sits LATER in the DOM than the brand/control row and paints
-          over it at equal z-index the moment the menu's own height overlaps
-          that list's box. A `z-popover` on the menu itself cannot fix that:
-          it only wins against SIBLINGS inside its own stacking context, and
-          the nav list was never a sibling of the menu, only of an ancestor
-          several levels up. Escaping to `document.body` removes every one of
-          those ancestors at once, so the only stacking question left is
-          "does 9999 beat the rest of the page", which it does by construction. */}
-      {menuOpen && menuPos
-        ? createPortal(
-            <div
-              ref={menuRef}
-              role="menu"
-              data-testid="sidebar-menu"
-              onMouseEnter={clearCloseTimer}
-              onMouseLeave={scheduleClose}
-              className={cn(menuSurfaceClass, "fixed w-56")}
-              style={{
-                top: menuPos.top,
-                insetInlineStart: menuPos.insetInlineStart,
-                transform: menuAlign === "up" ? "translateY(-100%)" : undefined,
-                zIndex: 9999,
-              }}
-            >
-              <ul className="flex flex-col py-0.5">
-                {SIDEBAR_MODES.map((value) => {
-                  const selected = value === mode;
-                  return (
-                    <li key={value}>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          closeNow();
-                          onPick(value);
-                        }}
-                        aria-current={selected ? "true" : undefined}
-                        data-testid={`sidebar-mode-${value}`}
-                        className={menuItemClass(selected)}
-                      >
-                        <span className="truncate">{t(sidebarModeLabelKey(value))}</span>
-                        {selected ? <CheckIcon size={16} className="ms-auto shrink-0 text-accent" /> : null}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>,
-            document.body,
-          )
-        : null}
     </div>
   );
 }
@@ -390,12 +191,11 @@ export function SidebarShell({
   const reduced = useReducedMotion();
   const [mode, setMode] = useState<SidebarMode>(initialMode);
   const [revealed, setRevealed] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
 
   // A hover reveal must survive the trip to its own control menu — collapsing the
   // panel out from under an open menu would close it mid-choice.
-  const open = mode === "expanded" || ((revealed || menuOpen) && mode === "hover");
+  const open = mode === "expanded" || (revealed && mode === "hover");
   const narrow = !open;
   /* ONE WIDTH, NOT TWO. There used to be a second `resting` value here — the
      width the SPACER held regardless of a hover reveal, which is what let the
@@ -407,33 +207,17 @@ export function SidebarShell({
   const visual = open ? SIDEBAR_WIDTH.expanded : SIDEBAR_WIDTH.rail;
 
   const choose = (next: SidebarMode) => {
-    setMode(next);
-    setMenuOpen(false);
-    setRevealed(false);
-    // Written straight to `document.cookie` rather than through a server action:
-    // this preference changes nothing the server computes except a width, so a
-    // `revalidatePath` round trip would re-render the whole route to move a
-    // border. The cookie is only read on the NEXT document request, where it
-    // spares that load the flash. Local to this browser; nothing is persisted
-    // server-side.
+    // Written straight to `document.cookie` rather than through a server action: this preference changes nothing the server computes
+    // except a width, and the cookie is only read on the NEXT document request.
     document.cookie = `${SIDEBAR_MODE_COOKIE}=${next}; path=/; max-age=${ONE_YEAR}; samesite=lax`;
+    swapSidebar(() => {
+      setMode(next);
+      setRevealed(false);
+    });
   };
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onPointer = (e: MouseEvent) => {
-      if (!panel.current?.contains(e.target as Node)) setMenuOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMenuOpen(false);
-    };
-    document.addEventListener("mousedown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [menuOpen]);
+  const reveal = (next: boolean) => {
+    if (revealed !== next) swapSidebar(() => setRevealed(next));
+  };
 
   const hoverMode = mode === "hover";
 
@@ -512,7 +296,8 @@ export function SidebarShell({
     const controls = animate(
       navWidth,
       visual,
-      reduced ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 42, mass: 1 },
+      // A view transition (see swapSidebar) takes over the page while the width changes, so the width jumps to its end value.
+      reduced || isSidebarSwapping() ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 42, mass: 1 },
     );
     return () => controls.stop();
   }, [navWidth, visual, reduced]);
@@ -560,14 +345,14 @@ export function SidebarShell({
         // box at whatever width it currently has, so the pointer never crosses a
         // seam between "the thing that opened it" and "the thing it opened into" —
         // which is what makes hover reveals oscillate.
-        onMouseEnter={hoverMode ? () => setRevealed(true) : undefined}
-        onMouseLeave={hoverMode ? () => setRevealed(false) : undefined}
-        onFocusCapture={hoverMode ? () => setRevealed(true) : undefined}
+        onMouseEnter={hoverMode ? () => reveal(true) : undefined}
+        onMouseLeave={hoverMode ? () => reveal(false) : undefined}
+        onFocusCapture={hoverMode ? () => reveal(true) : undefined}
         onBlurCapture={
           hoverMode
             ? (e) => {
                 // Keyboard users reveal by tabbing IN; only tabbing back out closes it.
-                if (!panel.current?.contains(e.relatedTarget as Node | null)) setRevealed(false);
+                if (!panel.current?.contains(e.relatedTarget as Node | null)) reveal(false);
               }
             : undefined
         }
@@ -684,7 +469,6 @@ export function SidebarShell({
           <motion.div layout={!reduced}>
             <SidebarModeControl
               mode={mode}
-              menuAlign="down"
               onPick={choose}
               ariaLabel={modeControlLabel}
             />

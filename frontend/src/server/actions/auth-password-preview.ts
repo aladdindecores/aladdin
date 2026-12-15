@@ -551,7 +551,10 @@ export async function verifyPasswordSignUp(
   const { data: pending } = await supabase.rpc("pending_registration_consume");
   const pendingRow = Array.isArray(pending) ? pending[0] : pending;
   if (pendingRow) {
-    const track = pendingRow.audience_kind === "organization_type" ? "business" : "professional";
+    // The end user (Personal, `end_consumer`) is the consumer track: the RPC refuses it on the professional track,
+    // which used to send every new end user to the finish-registration recovery screen.
+    const track =
+      pendingRow.audience_kind === "organization_type" ? "business" : pendingRow.audience_value === "end_consumer" ? "consumer" : "professional";
     const { error: accountTypeError } = await supabase.rpc("onboarding_select_account_type", {
       p_track: track,
       p_account_type: pendingRow.audience_value,
@@ -564,8 +567,10 @@ export async function verifyPasswordSignUp(
   // A new user who arrived from an employee invitation returns to it, and one who registered from the Marketplace
   // dialog returns to the page they were on; every other `next` is ignored here (`sanitizeNext` has already confined
   // it to a same-origin path). The registration gate still applies to the Marketplace return.
+  // Anything else starts from "/home", so the registration-state chain in postSessionRedirect picks the real landing directly
+  // (a "/onboarding" start would be followed literally and show that page for a moment first).
   const requestedNext = sanitizeNext(formData.get("next"));
-  return postSessionRedirect(supabase, requestedNext.startsWith("/auth/invite/") || isMarketplaceReturn(requestedNext) ? requestedNext : "/onboarding");
+  return postSessionRedirect(supabase, requestedNext.startsWith("/auth/invite/") || isMarketplaceReturn(requestedNext) ? requestedNext : "/home");
 }
 
 /**

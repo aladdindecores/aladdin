@@ -1,5 +1,6 @@
 import "server-only";
 
+import { effectiveColors, type ProductColor } from "@/features/showroom-shell/products/color-items";
 import type { UnitMap } from "@/features/marketplace/units";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
@@ -252,4 +253,10 @@ export async function loadSellerProductUnits(supabase: Client, productId: string
 export async function loadProductAudiences(supabase: Client, productId: string): Promise<string[]> {
   const { data } = await supabase.from("marketplace_product_audiences").select("audience").eq("product_id", productId).order("audience");
   return (data ?? []).map((r) => r.audience);
+}
+
+/** The colours of a product (the shared editor's list); empty when none or unreadable. */
+export async function loadProductColors(supabase: Client, productId: string): Promise<ProductColor[]> {
+  const { data, error } = await supabase.rpc("marketplace_seller_product_colors_get", { p_product_id: productId });
+  return error ? [] : effectiveColors({ color_items: data });
 }

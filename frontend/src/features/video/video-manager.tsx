@@ -1,5 +1,6 @@
 "use client";
 
+import { recalledVideoFrame } from "./video-frame";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Card, InlineError, ProgressMeter } from "@/components/ui/primitives";
@@ -81,6 +82,8 @@ export function VideoCard({ video, canPublish, onChange, extra, onRemove }: {
     onChange();
   }
 
+  const frame = recalledVideoFrame(video.id);
+
   return (
     <Card pad="sm" className="flex flex-col gap-sm" >
       {video.state === "ready" && video.playback ? (
@@ -88,9 +91,15 @@ export function VideoCard({ video, canPublish, onChange, extra, onRemove }: {
           width={video.width} height={video.height}
           labels={{ play: t("video.play", { title: video.title }), unavailable: t("video.unavailable") }} />
       ) : (
-        <div className="flex aspect-video w-full items-center justify-center rounded-md bg-surface-2 px-md text-center text-label text-fg-secondary"
+        <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-md bg-surface-2 px-md text-center text-label text-fg-secondary"
           data-testid="video-state">
-          {video.state === "failed" ? t("video.state.failed") : video.state === "uploading" ? t("video.state.uploading") : t("video.state.processing")}
+          {frame ? (
+            // eslint-disable-next-line @next/next/no-img-element -- a frame taken in this browser, not a static asset
+            <img src={frame} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          ) : null}
+          <span className={frame ? "relative rounded-pill bg-black/60 px-3 py-1 text-white" : undefined}>
+            {video.state === "failed" ? t("video.state.failed") : video.state === "uploading" ? t("video.state.uploading") : t("video.state.processing")}
+          </span>
         </div>
       )}
       <div className="flex items-start justify-between gap-sm">

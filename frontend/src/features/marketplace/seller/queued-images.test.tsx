@@ -31,7 +31,6 @@ describe("QueuedImages (images before the first save)", () => {
     pick([file("a.jpg", "image/jpeg"), file("b.png", "image/png")]);
     expect(screen.getByTestId("count").textContent).toBe("2");
     expect(screen.getByAltText("a.jpg").getAttribute("src")).toBe("blob:a.jpg");
-    expect(screen.getByText("الرئيسية")).toBeTruthy();
     fireEvent.click(screen.getByLabelText("إزالة a.jpg"));
     expect(screen.getByTestId("count").textContent).toBe("1");
   });
@@ -48,13 +47,15 @@ describe("QueuedImages (images before the first save)", () => {
     pick(Array.from({ length: 8 }, (_, i) => file(`p${i}.jpg`, "image/jpeg", 1000 + i)));
     expect(screen.getByTestId("count").textContent).toBe("5");
     expect(screen.getByRole("alert")).toBeTruthy();
-    expect(screen.getByTestId("queued-slots").textContent).toContain("٥");
+    expect(screen.getByText(/الملفات المضافة/).textContent).toContain("5");
   });
 
-  it("lets the seller choose which image is the main one", () => {
+  it("lets the seller reorder by dragging: the first image is the main one", () => {
     render(<Harness />);
     pick([file("a.jpg", "image/jpeg"), file("b.png", "image/png")]);
-    fireEvent.click(screen.getByText("اجعلها الصورة الرئيسية"));
+    const tiles = screen.getAllByRole("listitem");
+    fireEvent.dragStart(tiles[1]!);
+    fireEvent.dragOver(tiles[0]!);
     const imgs = screen.getAllByRole("img").map((i) => i.getAttribute("alt"));
     expect(imgs[0]).toBe("b.png");
   });

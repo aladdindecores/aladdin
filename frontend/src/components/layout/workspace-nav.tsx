@@ -105,7 +105,7 @@ const SELLER_ICONS: Partial<Record<NavKey, ComponentType<{ size?: number }>>> = 
   offers: FileTextIcon,
 };
 
-function itemFor(key: NavKey, stance: CommerceStance): Item {
+export function itemFor(key: NavKey, stance: CommerceStance): Item {
   const base = ITEMS[key];
   if (stance !== "seller") return base;
   const Icon = SELLER_ICONS[key] ?? base.Icon;
@@ -141,7 +141,7 @@ const sectionLabel: Record<NavSection, string | null> = {
  * `supply`/`overview` are absent on purpose: both are quick access on this
  * rail (see `quickAccess` below) and never reach this map.
  */
-const GROUP_ICON: Partial<Record<NavSection, ComponentType<{ size?: number }>>> = {
+export const GROUP_ICON: Partial<Record<NavSection, ComponentType<{ size?: number }>>> = {
   network: GlobeIcon,
   selling: TargetIcon,
   marketplace: StorefrontIcon,
@@ -155,7 +155,7 @@ const GROUP_ICON: Partial<Record<NavSection, ComponentType<{ size?: number }>>> 
  * trio's supply counterpart, once over browse/shortlist). Under the seller
  * layout it is what it actually is: sourcing.
  */
-function sectionLabelKey(section: NavSection, stance: CommerceStance): string | null {
+export function sectionLabelKey(section: NavSection, stance: CommerceStance): string | null {
   if (stance === "seller" && section === "buying") return "nav.section.sourcing";
   return sectionLabel[section];
 }

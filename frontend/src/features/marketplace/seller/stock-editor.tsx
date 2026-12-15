@@ -8,6 +8,7 @@ import { formatCount } from "@/lib/ui/format";
 import { cn } from "@/lib/ui/cn";
 import { adjustStockAction, ensureDefaultLocationAction } from "@/server/actions/marketplace-seller";
 import { errorKey } from "./errors";
+import css from "./product-media.module.css";
 
 export type StockLevel = {
   locationId: string;
@@ -96,7 +97,8 @@ export function QuantityStepper({
     <div className="flex flex-col items-center gap-1">
       <div
         className={cn(
-          "inline-flex items-stretch overflow-hidden rounded-sm border bg-surface",
+          css.stepper,
+          "inline-flex items-center gap-1 rounded-pill p-1",
           pending && "opacity-60",
           error && "border-danger",
         )}
@@ -107,7 +109,7 @@ export function QuantityStepper({
           onClick={() => apply(-1)}
           disabled={pending || current.onHand - current.reserved <= 0}
           aria-label={t("marketplaceSeller.stockEditor.decrease")}
-          className="grid w-9 place-items-center text-fg-secondary hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40"
+          className={cn(css.stepBtn, "grid h-9 w-9 place-items-center rounded-pill text-body-lg font-semibold leading-none disabled:cursor-not-allowed disabled:opacity-40")}
         >
           −
         </button>
@@ -126,7 +128,8 @@ export function QuantityStepper({
           disabled={pending}
           aria-label={t("marketplaceSeller.stockEditor.setTo")}
           className={cn(
-            "border-x bg-transparent text-center tabular-nums text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus",
+            css.stepNum,
+            "rounded-pill border-0 bg-transparent text-center font-semibold tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus",
             compact ? "w-14 py-1" : "w-20 py-1.5",
           )}
         />
@@ -135,7 +138,7 @@ export function QuantityStepper({
           onClick={() => apply(1)}
           disabled={pending}
           aria-label={t("marketplaceSeller.stockEditor.increase")}
-          className="grid w-9 place-items-center text-fg-secondary hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40"
+          className={cn(css.stepBtn, "grid h-9 w-9 place-items-center rounded-pill text-body-lg font-semibold leading-none disabled:cursor-not-allowed disabled:opacity-40")}
         >
           +
         </button>

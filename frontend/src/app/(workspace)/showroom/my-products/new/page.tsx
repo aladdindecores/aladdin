@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/controls";
+import media from "@/features/marketplace/seller/product-media.module.css";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { LOCALE_COOKIE, resolveLocale } from "@/lib/i18n/config";
@@ -8,6 +9,7 @@ import { SHOWROOM_ROOT } from "@/features/showroom-shell/navigation";
 import { ShowroomPageHero, MY_PRODUCTS_HERO_ART } from "@/features/showroom-shell/page-hero";
 import { ProductForm } from "@/features/marketplace/seller/product-form";
 import { PackageIcon } from "@/components/ui/icons";
+import { videoEnabled } from "@/server/video/playback";
 import { loadProductTypeSchemas } from "@/server/queries/marketplace-seller-catalog";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +26,7 @@ export default async function ShowroomNewProductPage() {
   const t = createTranslator(locale);
   const schemas = await loadProductTypeSchemas(supabase);
   return (
-    <div className="flex flex-col gap-md" data-testid="new-product">
+    <div className={`flex flex-col gap-md ${media.scope}`} data-testid="new-product">
       <ShowroomPageHero
         locale={locale}
         titleId="new-product-title"
@@ -33,13 +35,13 @@ export default async function ShowroomNewProductPage() {
         title={t("showroomProducts.createTitle")}
         subtitle={t("showroomProducts.createHeroSubtitle")}
         back={
-          <Link href={`${SHOWROOM_ROOT}/my-products`} className="inline-flex w-fit items-center gap-1 rounded-sm border border-strong px-2.5 py-1 text-label text-fg-secondary hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+          <ButtonLink href={`${SHOWROOM_ROOT}/my-products`} variant="outline" size="sm" className="w-fit">
             <span aria-hidden="true" className="rtl:rotate-180">←</span>
             {t("showroomProducts.backToList")}
-          </Link>
+          </ButtonLink>
         }
       />
-      <ProductForm unified organizationId={org.organizationId} schemas={schemas} />
+      <ProductForm unified organizationId={org.organizationId} schemas={schemas} video={videoEnabled() ? { current: null, gallery: [] } : null} />
     </div>
   );
 }

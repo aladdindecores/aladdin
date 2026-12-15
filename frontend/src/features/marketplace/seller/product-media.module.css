@@ -1,0 +1,174 @@
+/* The product form's media cards (images, PDF): cream glass with terracotta edges; navy glass in dark. */
+.card {
+  --sand: var(--warm-sand, #d8c7a6);
+  --terra: var(--muted-terracotta, #b96f52);
+  --ink: #2b2118;
+  --tint: rgb(255 255 255 / 0.6);
+  --edge: rgb(43 33 24 / 0.1);
+  --deep: var(--basalt, #071a2d);
+  border: 1px solid color-mix(in srgb, var(--terra) 20%, transparent);
+  background: linear-gradient(160deg, #fffaf1 0%, #f6ecdb 100%);
+  color: var(--ink);
+  box-shadow: 0 10px 30px rgb(43 33 24 / 0.07);
+}
+:global(.dark) .card {
+  --ink: #f2e9d8;
+  --tint: rgb(255 255 255 / 0.03);
+  --edge: rgb(255 255 255 / 0.1);
+  border-color: color-mix(in srgb, var(--sand) 20%, transparent);
+  background: linear-gradient(160deg, #0d2238 0%, #071a2d 100%);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+}
+/* The page wrapper: only the colour variables the buttons below read, no frame of its own. */
+.scope { --sand: var(--warm-sand, #d8c7a6); --terra: var(--muted-terracotta, #b96f52); --ink: #2b2118; --tint: rgb(255 255 255 / 0.6); --deep: var(--basalt, #071a2d); }
+:global(.dark) .scope { --ink: #f2e9d8; --tint: rgb(255 255 255 / 0.03); }
+.muted { color: color-mix(in srgb, var(--ink) 62%, transparent); }
+.iconBox {
+  border: 1px solid var(--edge);
+  background: color-mix(in srgb, var(--terra) 12%, var(--tint));
+  color: var(--terra);
+}
+.drop {
+  border: 2px dashed color-mix(in srgb, var(--deep) 40%, transparent);
+  background: var(--tint);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+:global(.dark) .drop { border-color: color-mix(in srgb, var(--sand) 35%, transparent); }
+.dropActive { border-color: var(--terra); background: color-mix(in srgb, var(--terra) 10%, transparent); }
+.art {
+  border: 1px solid color-mix(in srgb, var(--terra) 45%, transparent);
+  background: linear-gradient(180deg, #fff6e8, #f1dcc0);
+  color: var(--terra);
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--terra) 22%, transparent);
+}
+:global(.dark) .art {
+  border-color: rgb(255 255 255 / 0.15);
+  background: linear-gradient(180deg, #1b3550, #0b1e32);
+  color: var(--sand);
+}
+.tag { background: var(--terra); color: #fff; }
+:global(.dark) .tag { background: var(--sand); color: #071a2d; }
+.primary { background: linear-gradient(135deg, var(--basalt-3, #16385a), var(--deep)); color: #f2e9d8; box-shadow: 0 8px 20px rgb(7 26 45 / 0.3); }
+:global(.dark) .primary { background: linear-gradient(135deg, var(--sand), var(--terra)); color: #071a2d; }
+.outline { border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent); background: var(--tint); color: var(--ink); }
+.outline:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.chip { border-inline-start: 1px solid var(--edge); }
+.chip:first-child { border-inline-start: 0; }
+.row { border: 1px solid var(--edge); background: var(--tint); }
+.badge { background: var(--terra); color: #fff; }
+.ok { background: color-mix(in srgb, var(--deep) 10%, transparent); color: var(--deep); }
+:global(.dark) .ok { background: color-mix(in srgb, var(--sand) 14%, transparent); color: var(--sand); }
+.danger { background: color-mix(in srgb, var(--terra) 14%, transparent); color: var(--terra); }
+.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--terra) 24%, transparent); }
+.listBox { border: 1px solid var(--edge); background: var(--tint); }
+.tab { border: 1px solid var(--edge); background: var(--tint); color: var(--ink); }
+.tab:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.tabOn { border-color: transparent; background: linear-gradient(135deg, var(--basalt-3, #16385a), var(--deep)); color: #f2e9d8; }
+:global(.dark) .tabOn { background: linear-gradient(135deg, var(--sand), var(--terra)); color: #071a2d; }
+.chipIcon { color: var(--terra); }
+
+/* Text fields inside these cards: the same rounded, warm glass as the drop zone and list boxes. The red "required" and focus
+   states of the shared field keep winning (their selectors are stronger than these), so only the resting look changes. */
+:is(.card, .scope) :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="range"], [type="search"]), textarea, button[aria-haspopup="listbox"]) {
+  border-color: var(--edge);
+  border-radius: 14px;
+  background: var(--tint);
+  color: var(--ink);
+  box-shadow: inset 0 1px 2px rgb(43 33 24 / 0.04);
+}
+:is(.card, .scope) :is(input, textarea)::placeholder { color: color-mix(in srgb, var(--ink) 45%, transparent); }
+:is(.card, .scope) :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="range"], [type="search"]), textarea, button[aria-haspopup="listbox"]):hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--terra) 45%, transparent);
+}
+:global(.dark) :is(.card, .scope) :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="range"], [type="search"]), textarea, button[aria-haspopup="listbox"]) {
+  box-shadow: none;
+}
+
+/* A required field still empty (the form marks its wrapper) or an invalid one keeps the red edge over the calm resting look. */
+:is(.card, .scope) [data-invalid="true"] :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="search"]), textarea, button[aria-haspopup="listbox"]),
+:is(.card, .scope) :is(input, textarea, button[aria-haspopup="listbox"])[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+:is(.card, .scope) :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="range"], [type="search"]), textarea, button[aria-haspopup="listbox"]):focus-visible {
+  border-color: var(--terra);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--terra) 25%, transparent);
+}
+
+/* Buttons inside these cards (and the action bar): the same pills as the drop zone — navy for the main action, an outlined
+   pill for the second, quiet for the rest. `data-variant` comes from the shared Button. */
+.scope :is(button, a)[data-variant="primary"],
+.scope :is(button, a)[data-variant="accent"] {
+  border-radius: 9999px;
+  background: linear-gradient(135deg, var(--basalt-3, #16385a), var(--deep));
+  color: #f2e9d8;
+  box-shadow: 0 8px 20px rgb(7 26 45 / 0.25);
+  padding-inline: 1.25rem;
+}
+:global(.dark) .scope :is(button, a)[data-variant="primary"],
+:global(.dark) .scope :is(button, a)[data-variant="accent"] {
+  background: linear-gradient(135deg, var(--sand), var(--terra));
+  color: #071a2d;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.3);
+}
+.scope :is(button, a)[data-variant="outline"] {
+  border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  border-radius: 9999px;
+  background: var(--tint);
+  color: var(--ink);
+  padding-inline: 1.25rem;
+}
+.scope :is(button, a)[data-variant="outline"]:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.scope :is(button, a)[data-variant="ghost"] {
+  border-radius: 9999px;
+  background: transparent;
+  color: color-mix(in srgb, var(--ink) 75%, transparent);
+  padding-inline: 1.25rem;
+}
+.scope :is(button, a)[data-variant="ghost"]:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+.scope :is(button, a)[data-variant="danger"] {
+  border: 1px solid color-mix(in srgb, var(--terra) 55%, transparent);
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--terra);
+}
+.scope :is(button, a)[data-variant="danger"]:hover:not(:disabled) { background: color-mix(in srgb, var(--terra) 12%, transparent); }
+
+/* A saved image: a portrait tile with its delete on the picture and a quiet row of icon actions underneath. */
+.tileDrag { outline: 2px solid var(--terra); outline-offset: -2px; transform: scale(1.03); box-shadow: 0 14px 30px rgb(7 26 45 / 0.28); z-index: 1; position: relative; }
+.tile { border: 1px solid var(--edge); background: var(--tint); }
+.tileOn { border-color: var(--terra); box-shadow: 0 0 0 1px var(--terra); }
+.tileThumb { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.tileDel { background: rgb(255 255 255 / 0.92); color: var(--terra); box-shadow: 0 1px 4px rgb(0 0 0 / 0.2); }
+.tileDel:hover:not(:disabled) { background: #fff; }
+.tileState { background: var(--deep); color: #f2e9d8; box-shadow: 0 0 0 2px #fff; }
+:global(.dark) .tileState { background: var(--sand); color: #071a2d; box-shadow: 0 0 0 2px #0d2238; }
+.tileBtn { color: color-mix(in srgb, var(--ink) 75%, transparent); }
+.tileBtn:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
+.toolbar { border: 1px solid var(--edge); background: color-mix(in srgb, var(--terra) 7%, var(--tint)); }
+.tick { accent-color: var(--deep); border-radius: 6px; cursor: pointer; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); }
+:global(.dark) .tick { accent-color: var(--sand); }
+
+/* The − / + quantity control: a soft pill, round navy buttons (sand in dark), the number in the middle. */
+.stepper { border: 1px solid var(--edge, rgb(43 33 24 / 0.1)); background: var(--tint, rgb(255 255 255 / 0.6)); }
+.stepper.stepper { box-shadow: inset 0 1px 2px rgb(43 33 24 / 0.05); }
+.stepBtn { background: linear-gradient(135deg, var(--basalt-3, #16385a), var(--basalt, #071a2d)); color: #f2e9d8; transition: transform 0.12s, opacity 0.12s; }
+.stepBtn:hover:not(:disabled) { transform: scale(1.06); }
+.stepBtn:active:not(:disabled) { transform: scale(0.94); }
+:global(.dark) .stepBtn { background: linear-gradient(135deg, var(--warm-sand, #d8c7a6), var(--muted-terracotta, #b96f52)); color: #071a2d; }
+.stepNum { color: var(--ink, #2b2118); }
+:global(.dark) .stepNum { color: var(--warm-sand, #d8c7a6); }
+
+/* A description box keeps its size whatever is typed or dragged: it scrolls inside instead of growing, so the layout stays even. */
+:is(.card, .scope) textarea { resize: none; height: 8rem; overflow-y: auto; }
+
+/* The generated product link: looks like a field, but it is a real link (opens in a new tab). */
+.linkBox { border: 1px solid var(--edge); border-radius: 14px; background: var(--tint); color: var(--deep, #071a2d); text-decoration: none; transition: border-color 0.15s; }
+.linkBox:hover { border-color: color-mix(in srgb, var(--terra) 55%, transparent); color: var(--terra); }
+:global(.dark) .linkBox { color: var(--sand); }
+
+/* Every single-line field and select of the form is the same height, so a row of mixed fields lines up. */
+:is(.card, .scope) :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="range"], [type="search"]), button[aria-haspopup="listbox"]) { min-height: 2.75rem; box-sizing: border-box; }
+
+/* A select-like box for custom controls (the colour field): the same look as the form's fields and selects. */
+.fieldBox { border: 1px solid var(--edge); border-radius: 14px; background: var(--tint); color: var(--ink); box-shadow: inset 0 1px 2px rgb(43 33 24 / 0.04); }
+.fieldBox:hover { border-color: color-mix(in srgb, var(--terra) 45%, transparent); }

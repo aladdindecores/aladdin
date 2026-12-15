@@ -9,7 +9,7 @@ vi.mock("next/dynamic", async () => {
   return { default: () => InstallerPhoneField };
 });
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/preview/installer-network/refer",
+  usePathname: () => "/preview/installer-network/refer", useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock("@/server/actions/auth", () => ({ signOut: vi.fn() }));

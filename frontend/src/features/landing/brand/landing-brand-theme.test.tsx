@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const setTheme = vi.fn<(theme: string) => Promise<void>>(async () => {});
-vi.mock("@/server/actions/preferences", () => ({ setTheme: (theme: string) => setTheme(theme), setLocale: vi.fn() }));
+vi.mock("@/lib/preferences/client", () => ({ setTheme: (theme: string) => setTheme(theme), setLocale: vi.fn() }));
 
 const { LandingBrandTheme } = await import("./landing-brand-theme");
 
