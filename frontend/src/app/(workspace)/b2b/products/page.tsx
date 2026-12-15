@@ -106,7 +106,7 @@ export default async function ProductsPage({
             : m.commerce.products.subtitle
         }
         count={products.length}
-        action={canWrite ? { href: "/b2b/products/new", label: m.commerce.products.new } : undefined}
+        action={canWrite ? { href: "/showroom/my-products/new", label: m.commerce.products.new } : undefined}
         toolbar={
           isSeller ? (
             <Link href="/b2b/rfqs" className="text-label font-medium text-accent hover:underline">

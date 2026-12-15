@@ -66,7 +66,7 @@ export function QuickActions({
     }
     if (has("catalog.write", "catalog.publish")) {
       actions.push({
-        href: "/b2b/products/new",
+        href: "/showroom/my-products/new",
         label: m.supply.action.addProduct,
         body: m.supply.action.addProductBody,
         Icon: PlusIcon,

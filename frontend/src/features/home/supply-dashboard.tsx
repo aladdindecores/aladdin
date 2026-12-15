@@ -787,7 +787,7 @@ export async function SupplyDashboard({
                 metric strip, which is the only region it actually governs —
                 see the row below this head. */}
             {managesCatalog ? (
-              <PrimaryAction href="/b2b/products/new">
+              <PrimaryAction href="/showroom/my-products/new">
                 <PlusIcon size={16} />
                 {m.commerce.products.new}
               </PrimaryAction>
@@ -1088,7 +1088,7 @@ export async function SupplyDashboard({
               viewAllLabel={m.supply.reels.viewAll}
               viewAllHref="/b2b/products"
               addLabel={m.supply.reels.addNew}
-              addHref="/b2b/products/new"
+              addHref="/showroom/my-products/new"
               items={reelItems}
               viewsLabel={m.supply.reels.views}
               likesLabel={m.supply.reels.likes}
