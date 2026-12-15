@@ -76,7 +76,7 @@ const ITEMS: Record<NavKey, Item> = {
   customers: { href: "/b2b/customers", key: "nav.customers", exact: false, Icon: UsersIcon },
   leads: { href: "/b2b/leads", key: "nav.leads", exact: false, Icon: TargetIcon },
   followUps: { href: "/b2b/follow-ups", key: "nav.followUps", exact: false, Icon: CalendarCheckIcon },
-  products: { href: "/b2b/products", key: "nav.products", exact: false, Icon: PackageIcon },
+  products: { href: "/showroom/my-products", key: "nav.products", exact: false, Icon: PackageIcon },
   marketplaceApproval: { href: "/showroom/marketplace", key: "nav.marketplaceApproval", exact: true, Icon: StorefrontIcon },
   marketplaceProducts: { href: "/showroom/marketplace/products", key: "nav.marketplaceProducts", exact: false, Icon: StorefrontIcon },
   marketplaceAreas: { href: "/showroom/marketplace/areas", key: "nav.marketplaceAreas", exact: false, Icon: MapPinIcon },

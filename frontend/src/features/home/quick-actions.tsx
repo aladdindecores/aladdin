@@ -66,13 +66,13 @@ export function QuickActions({
     }
     if (has("catalog.write", "catalog.publish")) {
       actions.push({
-        href: "/b2b/products/new",
+        href: "/showroom/my-products/new",
         label: m.supply.action.addProduct,
         body: m.supply.action.addProductBody,
         Icon: PlusIcon,
       });
       actions.push({
-        href: "/b2b/products",
+        href: "/showroom/my-products",
         label: m.supply.action.products,
         body: m.supply.action.productsBody,
         Icon: PackageIcon,

@@ -168,7 +168,7 @@ export async function searchWorkspace(rawQuery: string): Promise<SearchHit[]> {
       group: "products",
       title: p.name,
       subtitle: p.sku ?? p.brand ?? null,
-      href: `/b2b/products/${p.id}`,
+      href: `/showroom/my-products/${p.id}/edit`,
       statusKey: `commerce.productStatus.${p.status}`,
     });
   }

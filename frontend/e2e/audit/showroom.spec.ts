@@ -41,7 +41,6 @@ test("S-1 Showroom suite (preview shell) and /b2b commerce screens", async ({ pa
     ["/b2b/orders/da000001-0000-4000-8000-000000000001", "b09-b2b-order-buyer", "Order detail (buyer)"],
     ["/b2b/projects", "b10-b2b-projects", "Projects list"],
     ["/b2b/projects/db000001-0000-4000-8000-000000000001", "b11-b2b-project", "Project detail"],
-    ["/b2b/products", "b12-b2b-products", "B2B products table"],
     ["/b2b/offers", "b13-b2b-offers", "B2B offers"],
     ["/b2b/saved", "b14-b2b-saved", "B2B saved products"],
     ["/b2b/organization", "b15-b2b-organization", "Organization / people"],

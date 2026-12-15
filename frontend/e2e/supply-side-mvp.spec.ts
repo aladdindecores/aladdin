@@ -67,7 +67,6 @@ const ROUTES = [
   "/b2b/rfqs",
   "/b2b/quotations",
   "/b2b/orders",
-  "/b2b/products",
   "/b2b/buyers",
   "/b2b/projects",
   "/b2b/catalog",
@@ -222,34 +221,6 @@ for (const account of ACCOUNTS) {
       await expect(visibleText(page, "Your top customers")).toBeVisible();
     });
 
-    test("products management exposes both publication states with real counts", async ({
-      page,
-      request,
-    }) => {
-      await prefs(page, "en");
-      await signIn(page, request, account.email);
-      await page.goto("/b2b/products");
-
-      await expect(page.locator("main h1")).toHaveText("Your products");
-
-      const tabs = page.getByRole("navigation", { name: "Your products" });
-      await expect(tabs.getByRole("link", { name: /^All/ })).toBeVisible();
-      await expect(tabs.getByRole("link", { name: /^Published/ })).toBeVisible();
-      await expect(tabs.getByRole("link", { name: /^Drafts/ })).toBeVisible();
-
-      // Every one of the three has a seeded draft, so the draft tab is real.
-      await page.goto("/b2b/products?status=draft");
-      await expect(visibleText(page, /Drafts are private/)).toBeVisible();
-
-      // Tabs and the toolbar share one query string: switching tab must CARRY
-      // the search rather than silently dropping it.
-      await page.goto("/b2b/products?q=coat&status=published");
-      const keep = page
-        .getByRole("navigation", { name: "Your products" })
-        .getByRole("link", { name: /^Drafts/ });
-      await expect(keep).toHaveAttribute("href", "/b2b/products?q=coat&status=draft");
-    });
-
     test("the customer network shows relationships, not a public directory", async ({
       page,
       request,
@@ -296,7 +267,7 @@ for (const account of ACCOUNTS) {
 
       // Terminology is a COPY rule: `supplier` survives in URLs, query params and
       // DOM ids, which is why this reads rendered text, not markup.
-      for (const route of ["/b2b", "/b2b/rfqs", "/b2b/quotations", "/b2b/products", "/b2b/buyers", "/b2b/reports"]) {
+      for (const route of ["/b2b", "/b2b/rfqs", "/b2b/quotations", "/b2b/buyers", "/b2b/reports"]) {
         await page.goto(route);
         const text = await page.locator("main").innerText();
         expect(text, `"Supplier" leaked on ${route}`).not.toMatch(/\bSupplier/i);
@@ -320,9 +291,6 @@ for (const account of ACCOUNTS) {
       await page.goto("/b2b/buyers");
       await expect(page.locator("main h1")).toHaveText("العملاء والمعارض");
 
-      await page.goto("/b2b/products");
-      await expect(page.locator("main h1")).toHaveText("منتجاتك");
-      await expectNoHorizontalOverflow(page);
     });
   });
 }

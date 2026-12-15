@@ -69,7 +69,7 @@ test("sweep showroom owner (hana)", async ({ page, request }) => {
     "/b2b", "/b2b/activity", "/b2b/buyers", "/b2b/catalog", `/b2b/catalog/${other}`, "/b2b/customers", ...(cust ? [`/b2b/customers/${cust}`, `/b2b/customers/${cust}/edit`] : []), "/b2b/customers/new",
     "/b2b/follow-ups", "/b2b/institutions", "/b2b/jobs", "/b2b/jobs/new", "/b2b/leads", ...(lead ? [`/b2b/leads/${lead}`, `/b2b/leads/${lead}/edit`] : []), "/b2b/leads/new",
     "/b2b/offers", `/b2b/offers/${offer}`, "/b2b/orders", "/b2b/orders/da000001-0000-4000-8000-000000000001", "/b2b/organization", "/b2b/points",
-    "/b2b/products", `/b2b/products/${product}`, `/b2b/products/${product}/edit`, "/b2b/products/new",
+    
     "/b2b/projects", "/b2b/projects/db000001-0000-4000-8000-000000000001", "/b2b/quotations", "/b2b/quotations/d3000001-0000-4000-8000-000000000001",
     "/b2b/reports", "/b2b/rfqs", "/b2b/rfqs/d8000001-0000-4000-8000-000000000001", "/b2b/rfqs/new", "/b2b/saved", "/b2b/settings", "/b2b/suppliers", "/b2b/technicians",
     `${SUITE}`, `${SUITE}/home`, `${SUITE}/catalog`, `${SUITE}/catalog/${other}`, `${SUITE}/offers`, `${SUITE}/offers/${offer}`, `${SUITE}/my-products`,

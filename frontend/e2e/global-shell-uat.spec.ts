@@ -97,7 +97,7 @@ test.describe("supply-side visual acceptance", () => {
     const errors = guardConsole(page);
     await signIn(page, request, IDENTITIES.distributor);
 
-    for (const route of ["/b2b", "/b2b/rfqs", "/b2b/products", "/b2b/reports"]) {
+    for (const route of ["/b2b", "/b2b/rfqs", "/b2b/reports"]) {
       await page.goto(route);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expectDenseHead(page);
@@ -136,7 +136,7 @@ test.describe("supply-side visual acceptance", () => {
     const errors = guardConsole(page);
     await signIn(page, request, IDENTITIES.importer);
 
-    for (const route of ["/b2b", "/b2b/products"]) {
+    for (const route of ["/b2b"]) {
       await page.goto(route);
       await expectDenseHead(page);
       await expectNoHorizontalOverflow(page);
@@ -583,7 +583,7 @@ test.describe("mobile", () => {
     const errors = guardConsole(page);
     await signIn(page, request, IDENTITIES.distributor);
 
-    for (const route of ["/b2b", "/b2b/products"]) {
+    for (const route of ["/b2b"]) {
       await page.goto(route);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expectNoHorizontalOverflow(page);
