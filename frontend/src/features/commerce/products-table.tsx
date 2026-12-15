@@ -66,7 +66,7 @@ export function ProductsTable({
           </div>
           <div className="min-w-0">
             <Link
-              href={`/b2b/products/${p.id}`}
+              href={`/showroom/my-products/${p.id}/edit`}
               className="block truncate font-medium text-fg hover:text-accent"
             >
               {p.name}

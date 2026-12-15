@@ -124,7 +124,7 @@ const NAV_HREFS: Record<NavKey, string> = {
   customers: "/b2b/customers",
   leads: "/b2b/leads",
   followUps: "/b2b/follow-ups",
-  products: "/b2b/products",
+  products: "/showroom/my-products",
   marketplaceApproval: "/showroom/marketplace",
   marketplaceProducts: "/showroom/marketplace/products",
   marketplaceAreas: "/showroom/marketplace/areas",

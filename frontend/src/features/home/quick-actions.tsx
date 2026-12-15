@@ -72,7 +72,7 @@ export function QuickActions({
         Icon: PlusIcon,
       });
       actions.push({
-        href: "/b2b/products",
+        href: "/showroom/my-products",
         label: m.supply.action.products,
         body: m.supply.action.productsBody,
         Icon: PackageIcon,

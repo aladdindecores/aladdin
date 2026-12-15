@@ -87,7 +87,7 @@ test("M4a-3 where does an independent professional land in the existing product 
   await prefs(page, { locale: "en", theme: "light" });
   await pubUi(page);
   await signIn(page, request, PRO, /\/(home|b2b)(\/|$)/);
-  for (const [i, route] of ["/b2b/products", "/b2b/offers", `${SUITE}/my-products`, `${SUITE}/my-offers`, `${SUITE}/my-offers/new`, "/b2b/rfqs", "/b2b/orders", "/b2b/quotations"].entries()) {
+  for (const [i, route] of ["/b2b/offers", `${SUITE}/my-products`, `${SUITE}/my-offers`, `${SUITE}/my-offers/new`, "/b2b/rfqs", "/b2b/orders", "/b2b/quotations"].entries()) {
     const res = await page.goto(route, { waitUntil: "domcontentloaded" });
     await page.waitForLoadState("load");
     const fp = new URL(page.url()).pathname;

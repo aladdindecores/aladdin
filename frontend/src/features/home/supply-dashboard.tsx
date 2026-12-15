@@ -359,14 +359,14 @@ export async function SupplyDashboard({
         value: products.total,
         Icon: PackageIcon,
         tone: "accent",
-        href: "/b2b/products",
+        href: "/showroom/my-products",
       },
       {
         label: m.supply.products.stat.published,
         value: products.published,
         Icon: PackageIcon,
         tone: "success",
-        href: "/b2b/products?status=published",
+        href: "/showroom/my-products",
       },
       {
         label: m.supply.products.stat.draft,
@@ -378,7 +378,7 @@ export async function SupplyDashboard({
            and repeating it three cells later makes the accent the default. */
         tone: products.draft > 0 ? "info" : "neutral",
         foot: m.supply.tile.draftsHint,
-        href: "/b2b/products?status=draft",
+        href: "/showroom/my-products",
       },
     );
   }
@@ -729,7 +729,7 @@ export async function SupplyDashboard({
   const reelItems: ReelItem[] = reelProducts
     .filter((p) => p.image_ref)
     .slice(0, 6)
-    .map((p) => ({ id: p.id, title: p.name, imageRef: p.image_ref, href: `/b2b/products/${p.id}` }));
+    .map((p) => ({ id: p.id, title: p.name, imageRef: p.image_ref, href: `/showroom/my-products/${p.id}/edit` }));
 
   const activityRows: ActivityRow[] = notifications.slice(0, 5).map((n) => ({
     key: n.id,
@@ -1086,7 +1086,7 @@ export async function SupplyDashboard({
             <ReelsBoard
               title={m.supply.reels.title}
               viewAllLabel={m.supply.reels.viewAll}
-              viewAllHref="/b2b/products"
+              viewAllHref="/showroom/my-products"
               addLabel={m.supply.reels.addNew}
               addHref="/showroom/my-products/new"
               items={reelItems}
