@@ -206,6 +206,7 @@ export function ColorField({
   compact = false,
   boxClassName,
   single = false,
+  libraryOnly = false,
   required,
 }: {
   colors: ProductColor[];
@@ -219,6 +220,8 @@ export function ColorField({
   boxClassName?: string;
   /** One colour only (an option's colour): the add button edits it once chosen. */
   single?: boolean;
+  /** Only a library colour can be chosen (an option's colour is stored by the library code): a custom value is refused. */
+  libraryOnly?: boolean;
   /** A short "required" tag at the far end of the label row. */
   required?: string;
 }) {
@@ -321,6 +324,7 @@ export function ColorField({
   const save = () => {
     const legacyUnchanged = !adding && !colors[editing]?.hex && hexText.trim() === "" && !picked;
     if (!preview && !legacyUnchanged) return setProblem(hexText.trim() !== "" ? t("showroomProducts.validation.colorHexInvalid") : t("showroomProducts.fields.colorChoose"));
+    if (libraryOnly && !picked && !legacyUnchanged) return setProblem(t("showroomProducts.fields.colorListOnly"));
     const base = preview ?? colors[editing]!;
     const duplicate = colors.some((c, i) => i !== editing && ((base.code && base.code !== CUSTOM_COLOR_CODE && c.code === base.code) || (base.hex && c.hex === base.hex) || c.name.toLowerCase() === base.name.toLowerCase()));
     if (duplicate) return setProblem(t("showroomProducts.validation.colorDuplicate"));

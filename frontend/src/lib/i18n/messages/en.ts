@@ -4501,6 +4501,7 @@ export const en = {
       colorResults: "{count} colors available",
       colorChosen: "{name} selected",
       colorChoose: "Pick a color from the list or enter a color code.",
+      colorListOnly: "Pick a color from the list.",
       colorPreview: "Preview",
       colorCustomName: "Custom color",
       colorCustomNameField: "Color name (optional)",
