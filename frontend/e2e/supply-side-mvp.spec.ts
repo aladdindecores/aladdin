@@ -69,7 +69,6 @@ const ROUTES = [
   "/b2b/orders",
   "/b2b/projects",
   "/b2b/catalog",
-  "/b2b/suppliers",
   "/b2b/organization",
   "/b2b/reports",
   "/b2b/settings",

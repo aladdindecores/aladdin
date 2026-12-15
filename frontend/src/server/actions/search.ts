@@ -74,7 +74,7 @@ export async function searchWorkspace(rawQuery: string): Promise<SearchHit[]> {
   /** Match on either party of a two-sided commerce record, in one round trip. */
   const eitherParty = (a: string, b: string) => `${a}.eq.${orgId},${b}.eq.${orgId}`;
 
-  const [products, catalog, rfqs, quotations, orders, projects, customers, leads, organizations] =
+  const [products, catalog, rfqs, quotations, orders, projects, customers, leads] =
     await Promise.all([
       groups.has("products")
         ? supabase
@@ -148,16 +148,6 @@ export async function searchWorkspace(rawQuery: string): Promise<SearchHit[]> {
             .order("updated_at", { ascending: false })
             .limit(PER_GROUP)
         : none,
-      // The PUBLIC business directory — the same projection the Suppliers and
-      // Institutions modules read, carrying no private commercial data. The
-      // caller's own organization is excluded: a business is never its own
-      // counterparty, and the row would only ever lead back to itself.
-      supabase
-        .from("organization_public_directory")
-        .select("id, name, org_type")
-        .neq("id", orgId)
-        .ilike("name", like)
-        .limit(PER_GROUP),
     ]);
 
   const hits: SearchHit[] = [];
@@ -245,28 +235,6 @@ export async function searchWorkspace(rawQuery: string): Promise<SearchHit[]> {
       statusKey: l.stage ? `leads.stages.${l.stage}` : undefined,
     });
   }
-  for (const o of organizations.data ?? []) {
-    if (!o.id || !o.name) continue;
-    // The directory has no per-organization detail route, so a hit deep-links to
-    // the module that LISTS it, pre-filtered to the name. Only the supply-side
-    // businesses have such a list (the Suppliers directory); showrooms, contractors
-    // and design offices have none, so they are not offered as hits.
-    const supplySide =
-      o.org_type === "supplier" ||
-      o.org_type === "manufacturer" ||
-      o.org_type === "importer";
-    if (!supplySide) continue;
-    const base = "/b2b/suppliers";
-    hits.push({
-      id: o.id,
-      group: "organizations",
-      title: o.name,
-      subtitle: null,
-      href: `${base}?q=${encodeURIComponent(o.name)}`,
-      statusKey: o.org_type ? `orgType.${o.org_type}` : undefined,
-    });
-  }
-
   return hits;
 }
 

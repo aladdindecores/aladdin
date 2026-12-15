@@ -65,7 +65,6 @@ export async function createNetworkCandidateAction(_prev: CandidateState, fd: Fo
     p_note: v.note ?? undefined,
   });
   if (error) return { ok: false, code: mapCommerceError(error) };
-  revalidatePath(`${SHOWROOM_ROOT}/suppliers`);
   revalidatePath(`${SHOWROOM_ROOT}/craftsmen`);
   return { ok: true, id: data ?? undefined };
 }
@@ -76,7 +75,6 @@ export async function cancelNetworkCandidateAction(fd: FormData): Promise<Candid
   const supabase = await getServerSupabase();
   const { error } = await supabase.rpc("network_candidate_cancel", { p_candidate_id: id.data });
   if (error) return { ok: false, code: mapCommerceError(error) };
-  revalidatePath(`${SHOWROOM_ROOT}/suppliers`);
   revalidatePath(`${SHOWROOM_ROOT}/craftsmen`);
   return { ok: true };
 }

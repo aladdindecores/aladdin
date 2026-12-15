@@ -52,7 +52,6 @@ export type NavKey =
   | "catalog"
   | "saved"
   // Network — who this business works with
-  | "suppliers"
   | "technicians"
   // Openings this organization posts for individual professionals. Sits beside
   // the Technicians DIRECTORY deliberately: that list is who we could hire, this
@@ -145,7 +144,6 @@ export const NAV_CAPS: Record<NavKey, string[] | null> = {
   // Directories of registered businesses and professionals. Read-only public
   // information, useful to every role in the workspace, so no capability gate —
   // there is no action behind them that could dead-end.
-  suppliers: null,
   technicians: null,
 
   // NOT null. The directories above are read-only public information with no
@@ -198,7 +196,7 @@ const EXACT_CAPABILITY_NAV_KEYS: ReadonlySet<NavKey> = new Set(["activity", "mar
 const BUYER_SECTIONS: { section: NavSection; keys: NavKey[] }[] = [
   { section: "overview", keys: ["home"] },
   { section: "buying", keys: ["purchaseRequests", "offers", "orders", "productOffers", "catalog", "saved"] },
-  { section: "network", keys: ["suppliers", "technicians", "jobs"] },
+  { section: "network", keys: ["technicians", "jobs"] },
   { section: "selling", keys: ["customers", "leads", "followUps", "products"] },
   // B2C — only ever reachable with the admin-granted seller entitlement, and only
   // a showroom (buyer stance) can be approved, so the seller layout has no copy.
@@ -209,7 +207,7 @@ const BUYER_SECTIONS: { section: NavSection; keys: NavKey[] }[] = [
 const SELLER_SECTIONS: { section: NavSection; keys: NavKey[] }[] = [
   { section: "overview", keys: ["home"] },
   { section: "supply", keys: ["purchaseRequests", "offers", "orders", "products"] },
-  { section: "network", keys: ["suppliers", "technicians", "jobs"] },
+  { section: "network", keys: ["technicians", "jobs"] },
   { section: "selling", keys: ["customers", "leads", "followUps"] },
   // Still present, deliberately last: a distributor buys raw materials too.
   { section: "buying", keys: ["productOffers", "catalog", "saved"] },

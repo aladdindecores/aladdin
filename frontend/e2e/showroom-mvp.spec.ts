@@ -44,7 +44,6 @@ const ROUTES = [
   "/b2b/projects",
   "/b2b/catalog",
   "/b2b/saved",
-  "/b2b/suppliers",
   "/b2b/technicians",
   "/b2b/organization",
   "/b2b/reports",
@@ -153,15 +152,10 @@ test.describe("showroom workspace", () => {
 
     // Supplier is one of the nine canonical public account types (lib/taxonomy/accounts.ts), so the directory's
     // type labels say "Supplier", "Manufacturer" and "Importer". What must never show is the database identifier.
-    for (const route of ["/b2b", "/b2b/suppliers", "/b2b/saved", "/b2b/reports", "/b2b/catalog"]) {
+    for (const route of ["/b2b", "/b2b/saved", "/b2b/reports", "/b2b/catalog"]) {
       await page.goto(route);
       const text = await page.locator("main").innerText();
       expect(text, `raw org_type on ${route}`).not.toMatch(/\b(showroom_dealer|design_office|contractor_company)\b/);
-    }
-    await page.goto("/b2b/suppliers");
-    const table = page.locator("main").getByRole("table");
-    for (const label of ["Supplier", "Manufacturer", "Importer"]) {
-      await expect(table.getByRole("cell", { name: label, exact: true }).first()).toBeVisible();
     }
   });
 
@@ -243,30 +237,6 @@ test.describe("showroom workspace", () => {
     await expect(page.locator("main h1")).toHaveText("Incoming offers");
     const offerTabs = page.getByRole("navigation", { name: "Incoming offers" });
     await expect(offerTabs.getByRole("link", { name: /Offers we received/ })).toBeVisible();
-  });
-
-  test("the distributor directory lists what each business sells", async ({ page, request }) => {
-    await prefs(page, "en");
-    await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b/suppliers");
-    await expect(page.locator("main h1")).toHaveText("Distributors");
-
-    // The seeded distributors are verified businesses, so the directory must have
-    // rows — an empty directory here was the Sprint 14 gap.
-    await expect(visibleText(page, "Alexandria Glass & Aluminium")).toBeVisible();
-    // The label is deliberately reused as a KPI tile, a column header and a
-    // mobile card row, so this targets the tile — the one that proves the
-    // directory counted real published products.
-    await expect(page.getByRole("link", { name: /Products you can browse/ })).toBeVisible();
-    // Category coverage is what turns the directory into a sourcing module. The
-    // column header only exists in the tablet-and-up table; on mobile the same
-    // data renders as a labelled card row, so this asserts the LABEL either way.
-    await expect(visibleText(page, "Sells")).toBeVisible();
-
-    const first = page.getByRole("link", { name: "View products" }).first();
-    await expect(first).toBeVisible();
-    await first.click();
-    await expect(page).toHaveURL(/\/b2b\/catalog\?supplier=/);
   });
 
   test("technicians leads with trades and consultants stay a secondary view", async ({
@@ -473,7 +443,6 @@ test.describe("showroom workspace", () => {
     // The same rule for the headings of every module this sprint touched, where
     // new copy is most likely to have been left untranslated.
     for (const route of [
-      "/b2b/suppliers",
       "/b2b/technicians",
       "/b2b/reports",
       "/b2b/settings",
@@ -484,8 +453,5 @@ test.describe("showroom workspace", () => {
       expect(heading.match(/[A-Za-z]{3,}/g) ?? [], `English heading on ${route}: ${heading}`).toEqual([]);
     }
 
-    // The directory's heading stays the Distributors page; its type labels use the canonical account names.
-    await page.goto("/b2b/suppliers");
-    await expect(page.locator("main h1")).toHaveText("الموزعون");
   });
 });

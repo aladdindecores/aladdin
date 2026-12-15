@@ -71,7 +71,7 @@ test("sweep showroom owner (hana)", async ({ page, request }) => {
     "/b2b/offers", `/b2b/offers/${offer}`, "/b2b/orders", "/b2b/orders/da000001-0000-4000-8000-000000000001", "/b2b/organization", "/b2b/points",
     
     "/b2b/projects", "/b2b/projects/db000001-0000-4000-8000-000000000001", "/b2b/quotations", "/b2b/quotations/d3000001-0000-4000-8000-000000000001",
-    "/b2b/reports", "/b2b/rfqs", "/b2b/rfqs/d8000001-0000-4000-8000-000000000001", "/b2b/rfqs/new", "/b2b/saved", "/b2b/settings", "/b2b/suppliers", "/b2b/technicians",
+    "/b2b/reports", "/b2b/rfqs", "/b2b/rfqs/d8000001-0000-4000-8000-000000000001", "/b2b/rfqs/new", "/b2b/saved", "/b2b/settings", "/b2b/technicians",
     `${SUITE}`, `${SUITE}/home`, `${SUITE}/catalog`, `${SUITE}/catalog/${other}`, `${SUITE}/offers`, `${SUITE}/offers/${offer}`, `${SUITE}/my-products`,
     `${SUITE}/my-products/new`, `${SUITE}/my-products/${product}/edit`, `${SUITE}/my-offers`, `${SUITE}/my-offers/new`, `${SUITE}/my-offers/${offer}/edit`,
     `${SUITE}/saved`, `${SUITE}/add-business`, "/business/applications", "/business/new", "/settings/profile", "/home", "/home/independent-publishing", "/admin",

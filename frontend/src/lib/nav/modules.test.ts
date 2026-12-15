@@ -29,7 +29,6 @@ describe("allowedNavKeys", () => {
     // own workspace, so neither can dead-end. Everything else must be earned.
     expect(allowedNavKeys([])).toEqual([
       "home",
-      "suppliers",
       "technicians",
       // Points is the caller's own standing, not an organization record — there
       // is no capability that could gate it.

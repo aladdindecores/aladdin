@@ -10,7 +10,6 @@ export const SHOWROOM_MODULES = [
   "customers",
   "leads",
   "follow-ups",
-  "suppliers",
   "technicians",
   "jobs",
   "organization",

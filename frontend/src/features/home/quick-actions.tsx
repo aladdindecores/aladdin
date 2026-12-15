@@ -7,7 +7,6 @@ import {
   ShoppingBagIcon,
   InboxIcon,
   BookmarkIcon,
-  TruckIcon,
   WrenchIcon,
   UsersIcon,
   TargetIcon,
@@ -111,12 +110,6 @@ export function QuickActions({
       Icon: BookmarkIcon,
     });
   }
-  actions.push({
-    href: "/b2b/suppliers",
-    label: m.home.action.suppliers,
-    body: m.home.action.suppliersBody,
-    Icon: TruckIcon,
-  });
   actions.push({
     href: "/b2b/technicians",
     label: m.home.action.technicians,

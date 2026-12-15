@@ -67,7 +67,6 @@ const ITEMS: Record<NavKey, Item> = {
   catalog: { href: "/b2b/catalog", key: "nav.catalog", exact: false, Icon: SearchIcon },
   saved: { href: "/b2b/saved", key: "nav.saved", exact: false, Icon: BookmarkIcon },
 
-  suppliers: { href: "/b2b/suppliers", key: "nav.suppliers", exact: false, Icon: TruckIcon },
   technicians: { href: "/b2b/technicians", key: "nav.technicians", exact: false, Icon: WrenchIcon },
   jobs: { href: "/b2b/jobs", key: "nav.jobs", exact: false, Icon: BriefcaseIcon },
 
