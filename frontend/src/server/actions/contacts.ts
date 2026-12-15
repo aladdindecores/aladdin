@@ -6,6 +6,7 @@ import { getServerSupabase } from "@/lib/supabase/server";
 import { mapCommerceError } from "@/server/actions/error-mapping";
 import { toE164 } from "@/lib/contact/phone";
 import { SHOWROOM_ROOT } from "@/features/showroom-shell/navigation";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 /**
  * Owner-controlled contact visibility. Thin validators over the trusted RPCs: who may write
@@ -23,6 +24,7 @@ const text = (fd: FormData, k: string) => {
 const email = z.string().max(254).email();
 
 export async function saveOrganizationContactAction(_prev: ContactState, fd: FormData): Promise<ContactState> {
+  const b2b = await moduleBase();
   const orgId = uuid.safeParse(fd.get("orgId"));
   if (!orgId.success) return { ok: false, code: "states.genericRetry" };
 
@@ -50,7 +52,7 @@ export async function saveOrganizationContactAction(_prev: ContactState, fd: For
     return { ok: false, code: mapCommerceError(error) };
   }
   // The business phone and e-mail are the same values the Admin Dashboard and the business profile read.
-  for (const path of [`${SHOWROOM_ROOT}/settings`, "/b2b/settings"]) revalidatePath(path);
+  for (const path of [`${SHOWROOM_ROOT}/settings`, `${b2b}/settings`]) revalidatePath(path);
   return { ok: true };
 }
 

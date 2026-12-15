@@ -10,6 +10,7 @@ import {
 } from "@/server/actions/jobs";
 import { mapAssignmentError } from "@/server/actions/error-mapping";
 import type { FormState } from "@/server/actions/job-forms";
+import { allModulePaths } from "@/lib/workspace/showroom-routes";
 
 /**
  * Server Actions for the assignment lifecycle.
@@ -51,8 +52,8 @@ function revalidateInstaller(assignmentId: string): void {
 
 /** The poster's surfaces. */
 function revalidatePoster(jobId: string): void {
-  revalidatePath("/b2b/jobs");
-  if (jobId) revalidatePath(`/b2b/jobs/${jobId}`);
+  for (const path of allModulePaths("/jobs")) revalidatePath(path);
+  if (jobId) for (const path of allModulePaths(`/jobs/${jobId}`)) revalidatePath(path);
 }
 
 /**

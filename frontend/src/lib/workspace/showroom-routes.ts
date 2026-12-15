@@ -67,3 +67,9 @@ export function showroomAddressOf(pathAndQuery: string | null | undefined): stri
   if (!module || !(SHOWROOM_MODULES as readonly string[]).includes(module)) return null;
   return `/showroom/${module}${rest ?? ""}`;
 }
+
+/** Every module's root: the places a cache path or a link may need to cover when the acting account's module is not known. */
+export const MODULE_ROOTS: readonly string[] = ["/showroom", ...OWN_MODULE_PREFIXES];
+
+/** `allModulePaths("/settings")` -> `/showroom/settings`, `/supplier/settings`, ... */
+export const allModulePaths = (path: string): string[] => MODULE_ROOTS.map((root) => `${root}${path}`);

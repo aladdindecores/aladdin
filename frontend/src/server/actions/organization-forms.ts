@@ -11,6 +11,7 @@ import {
 } from "@/server/actions/membership";
 import { ROLE_PRESETS, type RolePresetKey } from "@/lib/org/roles";
 import { toE164 } from "@/lib/contact/phone";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 /**
  * Server Actions the organization people screen binds to. Each translates
@@ -83,6 +84,7 @@ export async function inviteMemberAction(
   _prev: PeopleFormState,
   fd: FormData,
 ): Promise<PeopleFormState> {
+  const b2b = await moduleBase();
   const orgId = str(fd, "orgId");
   const channel = str(fd, "channel") === "phone" ? "phone" : "email";
   const branchId = str(fd, "branchId");
@@ -110,7 +112,7 @@ export async function inviteMemberAction(
     ...(branchId ? { p_primary_branch_id: branchId } : {}),
   });
   if (error) return { ok: false, code: mapPeopleError(error.message) };
-  revalidatePath("/b2b/organization");
+  revalidatePath(`${b2b}/organization`);
   return {
     ok: true,
     // Two different truths, two different strings. Email really was dispatched;
@@ -127,6 +129,7 @@ export async function assignRoleAction(
   _prev: PeopleFormState,
   fd: FormData,
 ): Promise<PeopleFormState> {
+  const b2b = await moduleBase();
   const membershipId = str(fd, "membershipId");
   const role = str(fd, "role") as RolePresetKey | undefined;
   if (!membershipId || !role || !(role in ROLE_PRESETS)) {
@@ -138,7 +141,7 @@ export async function assignRoleAction(
   } catch (e) {
     return { ok: false, code: mapPeopleError((e as Error).message) };
   }
-  revalidatePath("/b2b/organization");
+  revalidatePath(`${b2b}/organization`);
   return { ok: true, code: "org.role.updated" };
 }
 
@@ -147,6 +150,7 @@ export async function assignBranchAction(
   _prev: PeopleFormState,
   fd: FormData,
 ): Promise<PeopleFormState> {
+  const b2b = await moduleBase();
   const membershipId = str(fd, "membershipId");
   const branchId = str(fd, "branchId");
   if (!membershipId || !branchId) return { ok: false, code: "states.genericRetry" };
@@ -156,7 +160,7 @@ export async function assignBranchAction(
   } catch (e) {
     return { ok: false, code: mapPeopleError((e as Error).message) };
   }
-  revalidatePath("/b2b/organization");
+  revalidatePath(`${b2b}/organization`);
   return { ok: true, code: "org.branch.assigned" };
 }
 
@@ -165,6 +169,7 @@ export async function setMemberStatusAction(
   _prev: PeopleFormState,
   fd: FormData,
 ): Promise<PeopleFormState> {
+  const b2b = await moduleBase();
   const membershipId = str(fd, "membershipId");
   const op = str(fd, "op");
   if (!membershipId || !op) return { ok: false, code: "states.genericRetry" };
@@ -177,6 +182,6 @@ export async function setMemberStatusAction(
   } catch (e) {
     return { ok: false, code: mapPeopleError((e as Error).message) };
   }
-  revalidatePath("/b2b/organization");
+  revalidatePath(`${b2b}/organization`);
   return { ok: true, code: "org.status.updated" };
 }
