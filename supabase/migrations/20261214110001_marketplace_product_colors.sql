@@ -10,6 +10,9 @@
 --
 -- Expand-only: one column with a default, two new functions. Nothing is dropped; the save RPC is untouched.
 
+-- The colour save records `product.colors_set`; the audit log only accepts registered actions (ck_audit_action_known).
+select app.audit_actions_add(array['product.colors_set']);
+
 alter table public.marketplace_products
   add column color_items jsonb not null default '[]'::jsonb;
 alter table public.marketplace_products
