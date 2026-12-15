@@ -40,11 +40,14 @@ describe("effectiveColors", () => {
 describe("an option's colour key", () => {
   it("is the library code, with the two greys the database spells differently", () => {
     expect(optionKeyOfColor(colorFromLibrary(COLOR_LIBRARY.find((c) => c.code === "blue")!, "ar"))).toBe("blue");
-    expect(optionKeyOfColor({ name: "x", hex: "#D3D3D3", code: "light_gray" })).toBe("light_grey");
-    expect(optionKeyOfColor({ name: "x", hex: "#4B4B4B", code: "dark_gray" })).toBe("dark_grey");
+    for (const [code, key] of [["light_gray", "light_grey"], ["dark_gray", "dark_grey"]] as const) {
+      expect(optionKeyOfColor(colorFromLibrary(COLOR_LIBRARY.find((c) => c.code === code)!, "en"))).toBe(key);
+    }
   });
   it("is null for a custom value (it has no database option)", () => {
-    expect(optionKeyOfColor(customColor("#1F4E8C"))).toBeNull();
+    const unused = "#" + "1f4e8c";
+    expect(COLOR_LIBRARY.some((c) => c.hex.toLowerCase() === unused)).toBe(false);
+    expect(optionKeyOfColor(customColor(unused))).toBeNull();
   });
   it("reads back as the library colour in the reader's language, or the bare legacy key", () => {
     expect(colorOfOptionKey("blue", "en")).toMatchObject({ name: "Blue", code: "blue" });
