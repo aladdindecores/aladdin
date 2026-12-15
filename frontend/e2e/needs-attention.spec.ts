@@ -55,14 +55,14 @@ test.describe("Needs your attention today (#46) — category summary", () => {
     const quotations = sec.getByRole("link", { name: /quotations awaiting review/i });
     await expect(overdue).toBeVisible();
     await expect(quotations).toBeVisible();
-    await expect(overdue).toHaveAttribute("href", "/b2b/follow-ups");
-    await expect(quotations).toHaveAttribute("href", "/b2b/quotations?view=received");
+    await expect(overdue).toHaveAttribute("href", "/showroom/follow-ups");
+    await expect(quotations).toHaveAttribute("href", "/showroom/quotations?view=received");
 
     // Real navigation, not just a plausible href: each destination is a real,
     // already-existing page with the closest supported filter — never an
     // invented query string the page ignores.
     await quotations.click();
-    await expect(page).toHaveURL(/\/b2b\/quotations\?view=received$/);
+    await expect(page).toHaveURL(/\/showroom\/quotations\?view=received$/);
     await expect(page.getByRole("heading", { name: /quotations|offers/i }).first()).toBeVisible();
   });
 

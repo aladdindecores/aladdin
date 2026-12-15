@@ -87,7 +87,7 @@ test("DS-2 staff read it without controls; staff, another organization and anon 
   const before = q(`select description from public.organizations where id = '${orgId}'`);
   await prefs(page, { locale: "en", theme: "light" });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await signIn(page, request, IDENTITIES.salesperson, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, IDENTITIES.salesperson, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   await page.context().addCookies([{ name: "aladdin-org", value: orgId, url: "http://127.0.0.1:3026" }]);
   await page.goto(`${SUITE}/settings?section=business`);
   await page.waitForLoadState("networkidle");
@@ -110,7 +110,7 @@ test("DS-3 registration: the 250-character Business Description reaches the orga
   createSyntheticUser(email, "engineer");
   await prefs(page, { locale: "en", theme: "light" });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await signIn(page, request, email, /\/(onboarding|home|b2b)(\/|$)/);
+  await signIn(page, request, email, /\/(onboarding|home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   await page.goto("/business/new");
   await page.waitForLoadState("networkidle");
   // an Engineer first chooses how they operate: as an organization (an application, never a new account)

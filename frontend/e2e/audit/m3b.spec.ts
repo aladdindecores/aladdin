@@ -15,7 +15,7 @@ test("M3-6b a sales person searching for the showroom sees only its verified bra
   console.log("ORG", org, "AFFIL", aff, "INTERNAL_BRANCHES", priv);
   await prefs(page, { locale: "en", theme: "light" });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await signIn(page, request, aff, /\/(home|b2b|onboarding)(\/|$)/);
+  await signIn(page, request, aff, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor|onboarding)(\/|$)/);
   await page.goto("/home/showroom");
   await page.getByLabel(/showroom name/i).fill(org.slice(0, 20));
   await page.getByRole("button", { name: /^search$/i }).click();

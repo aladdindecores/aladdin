@@ -18,16 +18,16 @@ const RUNS = 5;
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
 
 const ROUTES = [
-  "/b2b",
-  "/b2b/rfqs",
-  "/b2b/quotations",
-  "/b2b/orders",
-  "/b2b/catalog",
-  "/b2b/saved",
-  "/b2b/technicians",
-  "/b2b/projects",
-  "/b2b/reports",
-  "/b2b/settings",
+  "/supplier",
+  "/supplier/rfqs",
+  "/supplier/quotations",
+  "/supplier/orders",
+  "/supplier/catalog",
+  "/supplier/saved",
+  "/supplier/technicians",
+  "/supplier/projects",
+  "/supplier/reports",
+  "/supplier/settings",
 ] as const;
 
 type Sample = { ttfb: number; load: number };

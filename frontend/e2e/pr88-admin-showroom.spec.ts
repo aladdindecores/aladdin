@@ -344,7 +344,7 @@ test.describe.serial("PR #88 functional (desktop · en · light)", () => {
     for (const [role, urls] of [
       ["showroom", ["/showroom/offers", "/showroom/my-offers"]],
       ["consumer", ["/home/offers"]],
-      ["b2b", ["/b2b/offers"]],
+      ["b2b", ["/supplier/offers"]],
     ] as const) {
       const ctx = await newRoleContext(browser, info, "en", "light");
       const page = await ctx.newPage();
@@ -382,7 +382,7 @@ const CHECKS: Check[] = [
   { name: "showroom-offers", role: "showroom", url: "/showroom/offers", visible: (p) => p.locator("main h1") },
   { name: "showroom-my-offers", role: "showroom", url: "/showroom/my-offers", visible: (p) => p.locator("main h1") },
   { name: "home-offers", role: "consumer", url: "/home/offers", visible: (p) => p.locator("main h1") },
-  { name: "b2b-offers", role: "b2b", url: "/b2b/offers", visible: (p) => p.locator("main h1") },
+  { name: "b2b-offers", role: "b2b", url: "/supplier/offers", visible: (p) => p.locator("main h1") },
 ];
 
 for (const locale of ["en", "ar"] as const) {

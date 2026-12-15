@@ -9,7 +9,7 @@ const AREA = "existing-showroom-commerce" as const;
 const SUITE = "/showroom";
 const q = (s: string) => psql(s).trim();
 
-test("S-1 Showroom suite (preview shell) and /b2b commerce screens", async ({ page, request }) => {
+test("S-1 Showroom suite (preview shell) and /showroom/home commerce screens", async ({ page, request }) => {
   test.setTimeout(900_000);
   const product = q(`select p.id from public.products p join public.organizations o on o.id = p.organization_id where o.name like 'Cairo Ceramics%' and p.deleted_at is null order by p.created_at limit 1`);
   const other = q(`select p.id from public.products p join public.organizations o on o.id = p.organization_id where o.name not like 'Cairo Ceramics%' and p.status = 'published' and p.deleted_at is null order by p.created_at limit 1`);
@@ -30,22 +30,22 @@ test("S-1 Showroom suite (preview shell) and /b2b commerce screens", async ({ pa
     [`${SUITE}/my-offers`, "s09-suite-my-offers", "Suite offers management"],
     [`${SUITE}/my-offers/new`, "s10-suite-my-offers-new", "Suite offer builder"],
     [`${SUITE}/saved`, "s11-suite-saved", "Suite saved products"],
-    ["/b2b", "b01-b2b-home", "B2B dashboard"],
-    ["/b2b/catalog", "b02-b2b-catalog", "B2B catalog"],
-    ["/b2b/rfqs", "b03-b2b-rfqs", "RFQ list (buyer + supplier tabs)"],
-    ["/b2b/rfqs/d8000001-0000-4000-8000-000000000001", "b04-b2b-rfq-buyer", "RFQ detail (buyer side)"],
-    ["/b2b/rfqs/d2000001-0000-4000-8000-000000000001", "b05-b2b-rfq-supplier", "RFQ detail (supplier side)"],
-    ["/b2b/quotations", "b06-b2b-quotations", "Quotations list"],
-    ["/b2b/quotations/d3000001-0000-4000-8000-000000000001", "b07-b2b-quotation-supplier", "Quotation detail (supplier editor)"],
-    ["/b2b/orders", "b08-b2b-orders", "Orders list"],
-    ["/b2b/orders/da000001-0000-4000-8000-000000000001", "b09-b2b-order-buyer", "Order detail (buyer)"],
-    ["/b2b/projects", "b10-b2b-projects", "Projects list"],
-    ["/b2b/projects/db000001-0000-4000-8000-000000000001", "b11-b2b-project", "Project detail"],
-    ["/b2b/offers", "b13-b2b-offers", "B2B offers"],
-    ["/b2b/saved", "b14-b2b-saved", "B2B saved products"],
-    ["/b2b/organization", "b15-b2b-organization", "Organization / people"],
-    ["/b2b/settings", "b16-b2b-settings", "Settings"],
-    ["/b2b/leads", "b17-b2b-leads", "Sales: leads"],
+    ["/showroom/home", "b01-b2b-home", "B2B dashboard"],
+    ["/showroom/catalog", "b02-b2b-catalog", "B2B catalog"],
+    ["/showroom/rfqs", "b03-b2b-rfqs", "RFQ list (buyer + supplier tabs)"],
+    ["/showroom/rfqs/d8000001-0000-4000-8000-000000000001", "b04-b2b-rfq-buyer", "RFQ detail (buyer side)"],
+    ["/showroom/rfqs/d2000001-0000-4000-8000-000000000001", "b05-b2b-rfq-supplier", "RFQ detail (supplier side)"],
+    ["/showroom/quotations", "b06-b2b-quotations", "Quotations list"],
+    ["/showroom/quotations/d3000001-0000-4000-8000-000000000001", "b07-b2b-quotation-supplier", "Quotation detail (supplier editor)"],
+    ["/showroom/orders", "b08-b2b-orders", "Orders list"],
+    ["/showroom/orders/da000001-0000-4000-8000-000000000001", "b09-b2b-order-buyer", "Order detail (buyer)"],
+    ["/showroom/projects", "b10-b2b-projects", "Projects list"],
+    ["/showroom/projects/db000001-0000-4000-8000-000000000001", "b11-b2b-project", "Project detail"],
+    ["/showroom/offers", "b13-b2b-offers", "B2B offers"],
+    ["/showroom/saved", "b14-b2b-saved", "B2B saved products"],
+    ["/showroom/organization", "b15-b2b-organization", "Organization / people"],
+    ["/showroom/settings", "b16-b2b-settings", "Settings"],
+    ["/showroom/leads", "b17-b2b-leads", "Sales: leads"],
   ];
   for (const [route, name, state] of shots) {
     await capture(page, route, { area: AREA, name, persona: P, state, data: "real" }, [DESK_EN_L]);

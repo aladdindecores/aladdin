@@ -4,7 +4,7 @@ import { signIn, IDENTITIES } from "./helpers/auth";
 
 /**
  * Captures a real signed-in manager session as a Lighthouse `--extra-headers`
- * file so the authenticated /b2b and /b2b/leads routes can be measured by
+ * file so the authenticated /supplier and /supplier/leads routes can be measured by
  * Lighthouse (which has no login flow). Gated by LH=1. Run against the SAME
  * production origin Lighthouse will hit (E2E_PORT).
  */

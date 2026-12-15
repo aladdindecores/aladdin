@@ -124,7 +124,7 @@ export async function signIn(
   page: Page,
   _request: APIRequestContext,
   email: string,
-  expectedLanding: RegExp = /\/b2b(\/|$)/,
+  expectedLanding: RegExp = /\/(showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/,
   password: string = E2E_PASSWORD,
 ): Promise<void> {
   await stubTurnstileWhenOffline(page);
@@ -272,7 +272,7 @@ export async function registerWithPassword(
     email,
     displayName = "E2E Tester",
     accountType = /craftsmen|الصنايعية/i,
-    landing = /\/(home|b2b)(\/|$|\?)/,
+    landing = /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$|\?)/,
   }: { email: string; displayName?: string; accountType?: RegExp; landing?: RegExp },
 ): Promise<void> {
   await stubTurnstileWhenOffline(page);

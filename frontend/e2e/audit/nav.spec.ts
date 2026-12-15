@@ -26,7 +26,7 @@ async function hrefs(page: import("@playwright/test").Page, route: string) {
 async function persona(page: import("@playwright/test").Page, request: import("@playwright/test").APIRequestContext, key: string, email: string, routes: string[]) {
   await prefs(page, { locale: "en", theme: "light" });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await signIn(page, request, email, /\/(home|b2b|admin|onboarding)(\/|$)/);
+  await signIn(page, request, email, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor|admin|onboarding)(\/|$)/);
   const all = new Set<string>();
   for (const r of routes) for (const h of await hrefs(page, r)) all.add(h);
   out[key] = Array.from(all).sort();
@@ -42,13 +42,13 @@ test("nav contractor (independent, no org)", async ({ page, request }) => {
   await persona(page, request, "independent-contractor", PRO, ["/home", "/home/settings", "/home/profile"]);
 });
 test("nav showroom owner", async ({ page, request }) => {
-  await persona(page, request, "showroom-owner-hana", IDENTITIES.showroom, ["/b2b", "/b2b/settings", "/showroom/home"]);
+  await persona(page, request, "showroom-owner-hana", IDENTITIES.showroom, ["/showroom/home", "/showroom/settings", "/showroom/home"]);
 });
 test("nav supplier owner", async ({ page, request }) => {
-  await persona(page, request, "supplier-owner-rania", IDENTITIES.distributor, ["/b2b"]);
+  await persona(page, request, "supplier-owner-rania", IDENTITIES.distributor, ["/supplier"]);
 });
 test("nav engineer office owner", async ({ page, request }) => {
-  await persona(page, request, "engineering-office-owner", "b-owner@example.test", ["/b2b"]);
+  await persona(page, request, "engineering-office-owner", "b-owner@example.test", ["/engineer"]);
 });
 test("nav consumer", async ({ page, request }) => {
   await persona(page, request, "consumer", IDENTITIES.consumer, ["/home"]);

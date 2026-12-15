@@ -92,11 +92,11 @@ test("production performance — key sales routes (cold + median of 3 warm)", as
 
   await profile("/auth/sign-in");
   await signIn(page, request, IDENTITIES.manager);
-  for (const route of ["/b2b", "/b2b/customers", "/b2b/leads", "/b2b/follow-ups"]) await profile(route);
+  for (const route of ["/supplier", "/supplier/customers", "/supplier/leads", "/supplier/follow-ups"]) await profile(route);
 
   // Active Realtime channels + duplicates from the test-safe adapter (requires the
   // server to be built with NEXT_PUBLIC_REALTIME_DEBUG=1).
-  await page.goto("/b2b", { waitUntil: "load" });
+  await page.goto("/supplier", { waitUntil: "load" });
   await page.waitForTimeout(1500);
   const rtInfo = await page.evaluate(() => {
     const s = (window as unknown as { __salesRealtime?: { channels: string[]; channelCount: number } }).__salesRealtime;

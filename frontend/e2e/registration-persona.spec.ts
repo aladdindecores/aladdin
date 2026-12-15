@@ -117,7 +117,7 @@ test.describe("Registration account type → authoritative persona", () => {
     ).toHaveAttribute("aria-pressed", "true");
 
     // No membership → the B2B workspace bounces to the personal home.
-    await page.goto("/b2b");
+    await page.goto("/supplier");
     await expect(page).toHaveURL(/\/home(\/|$|\?)/);
 
     await page.goto("/home");
