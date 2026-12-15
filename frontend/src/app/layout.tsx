@@ -58,6 +58,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       lang={locale}
       dir={dir}
       className={`${fontVariables} ${themePref === "dark" ? "dark" : ""}`}
+      data-scroll-behavior="smooth"
       data-theme-pref={themePref}
       suppressHydrationWarning
     >

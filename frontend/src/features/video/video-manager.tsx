@@ -17,12 +17,14 @@ import { UploadFailure, cancelUpload, rememberUpload, rememberedUpload, uploadVi
  * after any change the page re-renders (router.refresh), and while something is
  * processing it refreshes every ten seconds until it is ready.
  */
-export function VideoManager({ scope, productId, organizationId, videos, canPublish, showList = true }: {
+export function VideoManager({ scope, productId, organizationId, videos, canPublish, showList = true, hideUploader = false }: {
   scope: VideoScope; productId?: string; videos: ManagedVideo[]; canPublish: boolean;
   /** Marketplace gallery: upload into this showroom's gallery (no product yet). */
   organizationId?: string;
   /** False where the videos are listed in the shared photo-and-video gallery instead. */
   showList?: boolean;
+  /** The gallery page uploads through its own pop-up. */
+  hideUploader?: boolean;
 }) {
   const { t } = useI18n();
   const router = useRouter();
@@ -36,7 +38,7 @@ export function VideoManager({ scope, productId, organizationId, videos, canPubl
           {t(scope === "portfolio" ? "video.subtitlePortfolio" : scope === "marketplace" ? (organizationId ? "video.subtitleGallery" : "video.subtitleMarketplace") : "video.subtitleProduct")}
         </p>
       </div>
-      <VideoUploader scope={scope} productId={productId} organizationId={organizationId} onDone={() => router.refresh()} />
+      {!hideUploader && <VideoUploader scope={scope} productId={productId} organizationId={organizationId} onDone={() => router.refresh()} />}
       {showList && videos.length > 0 && (
         <ul className="grid gap-lg sm:grid-cols-2 xl:grid-cols-3">
           {videos.map((video) => (

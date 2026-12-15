@@ -119,7 +119,7 @@ describe("Marketplace group in the showroom account", () => {
     expect(group.items.map((i) => [i.id, i.href, i.label.ar, i.label.en])).toEqual([
       ["marketplace-approval", "/showroom/marketplace", "اعتماد المتجر", "Marketplace approval"],
       ["marketplace-products", "/showroom/marketplace/products", "منتجات الماركت", "Marketplace products"],
-      ["marketplace-gallery", "/showroom/marketplace/gallery", "معرض الصور", "Image gallery"],
+      ["marketplace-gallery", "/showroom/marketplace/gallery", "المعرض", "Gallery"],
       ["marketplace-orders", "/showroom/marketplace/orders", "طلبات الماركت", "Marketplace orders"],
       ["marketplace-returns", "/showroom/marketplace/returns", "المرتجعات", "Returns"],
       ["marketplace-areas", "/showroom/marketplace/areas", "المناطق", "Delivery areas"],

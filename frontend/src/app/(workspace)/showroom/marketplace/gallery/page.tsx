@@ -5,6 +5,7 @@ import { requireApprovedSeller } from "@/features/marketplace/seller/seller-gate
 import Link from "next/link";
 import { cn } from "@/lib/ui/cn";
 import { GalleryBrowser } from "@/features/marketplace/seller/gallery-browser";
+import { GalleryUploadLauncher } from "@/features/marketplace/seller/gallery-upload-launcher";
 import { VideoManager } from "@/features/video/video-manager";
 import { listMarketplaceGalleryVideos } from "@/server/queries/videos";
 import { videoEnabled } from "@/server/video/playback";
@@ -35,7 +36,12 @@ export default async function MarketplaceGalleryPage({ searchParams }: { searchP
         ))}
       </nav>
       {kind === "video"
-        ? <VideoManager scope="marketplace" organizationId={org.organizationId} videos={videos} canPublish={false} />
+        ? (
+          <>
+            <div><GalleryUploadLauncher organizationId={org.organizationId} kind="image" withVideos label={t.uploadVideo} /></div>
+            <VideoManager scope="marketplace" organizationId={org.organizationId} videos={videos} canPublish={false} hideUploader />
+          </>
+        )
         : <GalleryBrowser key={kind} organizationId={org.organizationId} kind={kind} />}
     </div>
   );
