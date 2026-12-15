@@ -25,6 +25,6 @@ A Showroom that reaches the `/b2b` address of one of these (an old link, a redir
 
 ## What is deferred
 
-- `/b2b/catalog`, `offers`, `saved`, `settings`, `buyers`, `institutions` and `material-requests` have no Showroom equivalent that is the same page; they need a decision each.
+- `/b2b/catalog`, `offers`, `saved` and `settings` are the same pages as the Showroom suite's own `/showroom/catalog|offers|saved|settings` (owner, 2026-12-15): a Showroom is forwarded to them. `buyers`, `institutions` and `material-requests` have no Showroom page yet and still need a decision.
 - Links written as `/b2b/...` inside shared pages, components and server actions still work for a Showroom through the redirect (one extra hop); they are rewritten per module in stage 3.
 - Supplier, Manufacturer and Importer keep `/b2b/*` until their own stage.

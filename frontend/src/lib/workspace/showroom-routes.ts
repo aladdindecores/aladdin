@@ -18,6 +18,11 @@ export const SHOWROOM_MODULES = [
   "reports",
   "activity",
   "points",
+  // The same pages already live under /showroom (the Showroom suite), so /b2b only forwards to them.
+  "catalog",
+  "offers",
+  "saved",
+  "settings",
 ] as const;
 
 /** `/b2b/rfqs/123?view=sent` -> `/showroom/rfqs/123?view=sent`; null for anything that has no /showroom address. */
