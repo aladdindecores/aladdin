@@ -97,7 +97,7 @@ export function landingFor(
 }
 
 /** Where a business workspace opens: a Showroom has its own Home, every other business type the /b2b dashboard. */
-export function businessHomeFor(orgType: string | null): "/b2b" | "/showroom/home" {
+export function businessHomeFor(orgType: string | null | undefined): "/b2b" | "/showroom/home" {
   return orgType === "showroom_dealer" ? "/showroom/home" : "/b2b";
 }
 

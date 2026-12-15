@@ -12,6 +12,7 @@ import { validateBusinessLocation } from "@/lib/location/business-location";
 import { slotErrorCode } from "@/lib/workspace/applications";
 import { normalizeSocialLinks, socialLinksError } from "@/lib/onboarding/social-links";
 import { isWithinDescriptionLimit } from "@/lib/text/description-limit";
+import { businessHomeFor } from "@/lib/workspace/model";
 import type { Database } from "@/types/database.types";
 
 /**
@@ -190,7 +191,7 @@ export async function submitBusiness(input: BusinessInput): Promise<BusinessActi
   // The FIRST application of a person has no approved workspace to stay in, so they land in the limited (pending) workspace of the
   // business they just created. A later, additional application leaves them in their approved workspace and shows its status.
   const slot = await supabase.rpc("my_organization_application_slot");
-  const landing = slot.data === "first_available" ? "/b2b" : "/business/applications";
+  const landing = slot.data === "first_available" ? businessHomeFor(orgType) : "/business/applications";
   const { data: orgId, error } = await supabase.rpc("business_draft_submit_v3", {
     p_draft_id: input.draftId ?? saved.draftId ?? undefined,
   });

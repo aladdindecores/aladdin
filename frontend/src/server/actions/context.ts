@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { loadWorkspaces } from "@/server/queries/workspace";
-import { ORG_COOKIE, BRANCH_COOKIE, PERSONAL_CONTEXT } from "@/lib/workspace/model";
+import { ORG_COOKIE, BRANCH_COOKIE, PERSONAL_CONTEXT, businessHomeFor } from "@/lib/workspace/model";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
@@ -66,5 +66,6 @@ export async function selectWorkspace(value: string): Promise<void> {
   store.set(ORG_COOKIE, target, { path: "/", maxAge: ONE_YEAR, sameSite: "lax" });
   store.delete(BRANCH_COOKIE);
   revalidatePath("/", "layout");
-  redirect(target === PERSONAL_CONTEXT ? "/home" : "/b2b");
+  const business = entries.find((e) => e.kind === "business" && e.organizationId === target);
+  redirect(target === PERSONAL_CONTEXT ? "/home" : businessHomeFor(business?.kind === "business" ? business.orgType : null));
 }
