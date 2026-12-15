@@ -27,9 +27,9 @@ import { signIn, IDENTITIES } from "./helpers/auth";
  */
 
 const ACCOUNTS = [
-  { name: "supplier · fady (importer)", email: IDENTITIES.importer, landing: /\/b2b(\/|$)/ },
-  { name: "supplier · a-owner", email: IDENTITIES.manager, landing: /\/b2b(\/|$)/ },
-  { name: "buyer · hana (showroom)", email: IDENTITIES.showroom, landing: /\/b2b(\/|$)/ },
+  { name: "supplier · fady (importer)", email: IDENTITIES.importer, landing: /\/(b2b|showroom\/home)(\/|$)/ },
+  { name: "supplier · a-owner", email: IDENTITIES.manager, landing: /\/(b2b|showroom\/home)(\/|$)/ },
+  { name: "buyer · hana (showroom)", email: IDENTITIES.showroom, landing: /\/(b2b|showroom\/home)(\/|$)/ },
   { name: "admin console", email: IDENTITIES.admin, landing: /\/admin(\/|$)/, menu: true },
   { name: "consumer · personal", email: IDENTITIES.consumer, landing: /\/home(\/|$)/ },
 ] as const;
