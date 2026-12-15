@@ -7,7 +7,11 @@ const state = vi.hoisted(() => ({
   mandatory: { required: false, orgType: null } as { required: boolean; orgType: string | null },
 }));
 
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
+const requested = vi.hoisted(() => ({ path: null as string | null }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: () => undefined }),
+  headers: async () => ({ get: (name: string) => (name === "x-aladdin-path" ? requested.path : null) }),
+}));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Error(`REDIRECT:${to}`);
@@ -66,6 +70,13 @@ describe("/b2b layout - callers without an active workspace", () => {
     render(await B2BLayout({ children: <p>page</p> }));
     expect(screen.queryByTestId("shell")).not.toBeInTheDocument();
     expect(screen.getByText("page")).toBeInTheDocument();
+  });
+
+  it("a showroom dealer on the /b2b address of a module it owns is sent to the /showroom one", async () => {
+    state.workspace = { active: { ...active, orgType: "showroom_dealer" }, entries: [] };
+    requested.path = "/b2b/rfqs/7?view=sent";
+    await expect(B2BLayout({ children: <p>page</p> })).rejects.toThrow("REDIRECT:/showroom/rfqs/7?view=sent");
+    requested.path = null;
   });
 
   it("every other organization type still gets the workspace shell, unchanged", async () => {

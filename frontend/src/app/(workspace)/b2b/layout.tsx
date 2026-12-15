@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { LOCALE_COOKIE, resolveLocale, directionFor } from "@/lib/i18n/config";
 import { I18nProvider } from "@/lib/i18n/provider";
@@ -14,6 +14,7 @@ import { NoOrgNotice } from "@/components/layout/no-org-notice";
 import { orgBilingualNames } from "@/server/queries/organization-i18n";
 import { resolveBilingualText } from "@/lib/i18n/bilingual";
 import { isShowroomDealerOrg } from "@/features/showroom-shell/workspace-model";
+import { showroomAddressOf } from "@/lib/workspace/showroom-routes";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +50,9 @@ export default async function B2BLayout({ children }: { children: ReactNode }) {
   // between /showroom and /b2b; here the dealer only passes through. Supplier, Manufacturer, Importer and the
   // other account types keep their current workspace until their own interfaces are approved.
   if (workspace.active && isShowroomDealerOrg(workspace.active.orgType)) {
+    // A Showroom has no /b2b address for a module it owns: an old link or a redirect after a form lands on the /showroom one.
+    const own = showroomAddressOf((await headers()).get("x-aladdin-path"));
+    if (own) redirect(own);
     return <>{children}</>;
   }
 

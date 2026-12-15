@@ -56,8 +56,8 @@ describe("Showroom navigation shares one persistent layout", () => {
     const trees = new Set(
       SHOWROOM_GROUPS.flatMap((group) => group.items.map((item) => treeOf(item.href))),
     );
-    // Only these two trees may appear in the navigation; a third one would need its own place under the group.
-    expect([...trees].sort()).toEqual(["/b2b", "/showroom"]);
+    // The Showroom navigation lives on one tree; another would need its own place under the group.
+    expect([...trees].sort()).toEqual(["/showroom"]);
     for (const tree of trees) expect(existsSync(join(GROUP, tree.slice(1)))).toBe(true);
   });
 });

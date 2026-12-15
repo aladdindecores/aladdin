@@ -9336,3 +9336,8 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 
 - Production 312 -> 315 (`production-apply.sh`, PASS, from `c735ec0b`). Personal Account registration is open; stored PDF limit still 10 MiB.
 - `Cloudflare production` `frontend-upload` (run 49110710553) uploaded `02c328ca-36e8-4d1d-9df3-ba87a34da125`; live then was `e5077f27-09aa-4ccf-934c-9e75e20ea2b6`. Not promoted by this session.
+
+## 2026-12-15 - Showroom module addresses (ADR-0045)
+
+- `/showroom/<module>` now serves rfqs, quotations, orders, customers, leads, follow-ups, suppliers, technicians, jobs, organization, projects, reports, activity and points (shared pages re-exported from `/b2b`). A Showroom on the `/b2b` address of one of them is redirected to `/showroom` by the `/b2b` layout (middleware header `x-aladdin-path`). Navigation, KPI links and Points use `/showroom/*`.
+- Not done: Supplier, Manufacturer, Importer modules and deleting `/b2b`; `/b2b` links inside shared pages and server actions are rewritten per module. `/b2b/catalog|offers|saved|settings|buyers|institutions|material-requests` need a decision each.
