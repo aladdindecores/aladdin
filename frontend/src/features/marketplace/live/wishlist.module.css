@@ -11,7 +11,7 @@
 @keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .heart { transition: none; } .heart svg, .wide svg { animation: none !important; } }
 
-.page { display: grid; gap: var(--space-4); width: 100%; max-width: var(--market-container); margin-inline: auto; padding-block: var(--space-4) var(--space-6); padding-inline: var(--market-gutter); color: var(--landing-navy); }
+.page { display: grid; gap: var(--space-4); width: 100%; max-width: var(--market-container); margin-inline: auto; padding-block: var(--space-4) calc(var(--space-6) * 2); padding-inline: var(--market-gutter); color: var(--landing-navy); }
 .head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
 .head h1 { margin: 0; font-size: 28px; }
 .head p { margin: 0; font-size: 14px; }
