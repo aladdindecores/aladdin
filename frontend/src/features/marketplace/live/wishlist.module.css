@@ -24,3 +24,20 @@
 .cta { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 24px; border: 0; border-radius: 999px; background: var(--landing-navy); color: var(--landing-cream); font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
 .gone { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin: 0; }
 .gone button { border: 0; background: none; color: var(--landing-accent-text); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+.headRow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); }
+.headRow h1 { margin: 0; font-size: 28px; }
+.pill { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 22px; border: 0; border-radius: 999px; background: var(--landing-navy); color: var(--landing-cream); font: inherit; font-weight: 700; cursor: pointer; }
+.pill:focus-visible, .chip:focus-visible, .remove:focus-visible, .assign select:focus-visible, .newForm input:focus-visible { outline: 2px solid var(--landing-accent-text); outline-offset: 2px; }
+.newForm { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.newForm input { min-height: 44px; min-width: 220px; padding-inline: 14px; border: 1px solid var(--landing-sand); border-radius: 999px; background: var(--landing-raised); color: inherit; font: inherit; }
+.newForm button { min-height: 44px; padding-inline: 18px; border: 1px solid var(--landing-navy); border-radius: 999px; background: transparent; color: var(--landing-navy); font: inherit; font-weight: 700; cursor: pointer; }
+.formError { flex-basis: 100%; margin: 0; color: var(--landing-accent-text); font-weight: 700; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding-inline: 16px; border: 1px solid var(--landing-sand); border-radius: 999px; background: var(--landing-raised); color: var(--landing-navy); font: inherit; font-weight: 700; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--landing-navy); border-color: var(--landing-navy); color: var(--landing-cream); }
+.remove { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--landing-accent-text); cursor: pointer; }
+.chipRow { display: inline-flex; align-items: center; }
+.assign { display: grid; gap: 4px; margin-block-start: var(--space-2); font-size: 13px; }
+.assign select { min-height: 40px; padding-inline: 10px; border: 1px solid var(--landing-sand); border-radius: 10px; background: var(--landing-raised); color: inherit; font: inherit; }
+.softState { margin: 0; padding-block: 24px; text-align: center; }

@@ -18,6 +18,7 @@ import { WishlistButton } from "./wishlist-button";
 import { WishlistPage } from "./wishlist-page";
 import { RETURN_PLACE_KEY, ResumeAfterSignUp, ReturnToPlace, forgetPlace, markSignUp, rememberPlace } from "./return-to-place";
 import { ViewerContext } from "./viewer-context";
+import { collectionsKey, createCollection, parseCollections } from "./wishlist-collections";
 import { WISHLIST_MAX, WISHLIST_PENDING_KEY, parseWishlist, toggleWishlist, wishlistKey } from "./wishlist-store";
 
 vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ locale: "en", t: (key: string) => key }) }));
@@ -128,11 +129,45 @@ describe("wishlist", () => {
     expect(stored()).toEqual([]);
   });
 
-  it("sends a guest on the wishlist page to sign in, without asking the server", async () => {
+  it("shows a guest the whole page, and every button on it asks them to sign in", async () => {
     render(<WishlistPage locale="en" />);
-    const dialog = await screen.findByRole("dialog");
-    expect(dialog).toHaveTextContent("Hello! Let's get started");
+    expect(screen.getByRole("heading", { name: "Wishlist" })).toBeInTheDocument();
+    expect(screen.getByText("Tap the heart on any product to find it here.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Create a new collection" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Hello! Let's get started");
     expect(items).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Start adding items" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("an account holder creates a collection, files a product in it and deletes it", async () => {
+    window.localStorage.setItem(wishlistKey("acc"), '["oak","pine"]');
+    items.mockResolvedValue({ items: [{ slug: "oak" }, { slug: "pine" }], missing: [], images: {} });
+    render(member(<WishlistPage locale="en" />));
+    expect(await screen.findByText("card:oak")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Create a new collection" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Collection name" }), { target: { value: "  Kitchen  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+    expect(await screen.findByRole("button", { name: "Kitchen (0)" })).toBeInTheDocument();
+    fireEvent.change(screen.getAllByRole("combobox")[0]!, { target: { value: JSON.parse(window.localStorage.getItem(collectionsKey("acc"))!)[0].id } });
+    expect(await screen.findByRole("button", { name: "Kitchen (1)" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Kitchen (1)" }));
+    expect(screen.getByText("card:oak")).toBeInTheDocument();
+    expect(screen.queryByText("card:pine")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Delete collection Kitchen" }));
+    expect(JSON.parse(window.localStorage.getItem(collectionsKey("acc"))!)).toEqual([]);
+    expect(await screen.findByText("card:pine")).toBeInTheDocument();
+  });
+
+  it("refuses an empty or repeated collection name", () => {
+    expect(createCollection("acc", "  ")).toBe("invalid");
+    expect(createCollection("acc", "Hall")).toBe("created");
+    expect(createCollection("acc", "hall")).toBe("exists");
+    expect(parseCollections('[{"id":"a","name":"x","slugs":["p","p"]},{"id":"b","name":"y","slugs":["p"]},{"id":"..","name":"z","slugs":[]}]'))
+      .toEqual([{ id: "a", name: "x", slugs: ["p"] }, { id: "b", name: "y", slugs: [] }]);
   });
 
   it("shows the saved products, offers to drop the unavailable ones, and does not ask again after a removal", async () => {
