@@ -1,3 +1,9 @@
+## 2026-12-16 - Wishlist lists layout and saved popup
+
+- Branch `feat/wishlist-guest-collections`. Owner requests with Noon references: "My Lists" layout (side list of collections, card menu to add to a collection or remove, fade on switching), a popup at the bottom when the heart saves a product (stacked, animated, "Change" files it into a collection), and bouncing dots while the list loads.
+- Still stored in the browser; no migration.
+- Checks: Vitest `wishlist.test.tsx` 14 passed; ESLint 0 errors. `tsc` reports only unrelated local errors (stale `.next/types`, `lucide-react` not installed here, untracked `flip-demo`). Not checked in a browser: the signed-in popup and lists, English LTR, phones.
+
 ## 2026-12-16 - Wishlist page for guests, with collections
 
 - Branch `feat/wishlist-guest-collections`. Owner request: a guest sees the whole wishlist page (title, "Create a new collection", empty text, "Start adding items") and every button opens the sign-in dialog; an account holder gets working collections.

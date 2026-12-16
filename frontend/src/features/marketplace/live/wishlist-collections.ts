@@ -73,13 +73,15 @@ function commit(account: string, next: readonly Collection[]) {
 
 export type CreateResult = "created" | "invalid" | "exists" | "full";
 
-export function createCollection(account: string, name: string): CreateResult {
+export function createCollection(account: string, name: string, slug?: string): CreateResult {
   const clean = name.trim().replace(/\s+/g, " ");
   if (!clean || clean.length > COLLECTION_NAME_MAX) return "invalid";
   const list = snapshot(account);
   if (list.length >= COLLECTIONS_MAX) return "full";
   if (list.some((c) => c.name.toLowerCase() === clean.toLowerCase())) return "exists";
-  commit(account, [...list, { id: crypto.randomUUID(), name: clean, slugs: [] }]);
+  const first = slug && SLUG.test(slug) ? [slug] : [];
+  const others = list.map((c) => ({ ...c, slugs: c.slugs.filter((s) => !first.includes(s)) }));
+  commit(account, [...others, { id: crypto.randomUUID(), name: clean, slugs: first }]);
   return "created";
 }
 
@@ -117,7 +119,7 @@ export function useCollections() {
   return useMemo(
     () => ({
       collections,
-      create: (name: string) => (account ? createCollection(account, name) : "invalid" as CreateResult),
+      create: (name: string, slug?: string) => (account ? createCollection(account, name, slug) : "invalid" as CreateResult),
       remove: (id: string) => { if (account) deleteCollection(account, id); },
       assign: (slug: string, id: string | null) => { if (account) assignToCollection(account, slug, id); },
       of: (slug: string) => collections.find((c) => c.slugs.includes(slug))?.id ?? null,

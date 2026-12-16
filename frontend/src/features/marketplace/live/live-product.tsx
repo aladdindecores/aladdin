@@ -265,7 +265,7 @@ export function LiveProduct({ product, terms = null, warrantyMonths = null, from
       <div className={styles.grid}>
         <div className={styles.galleryCell}>
           {/* Noon keeps the heart in the corner of the picture */}
-          <WishlistButton key={product.slug} slug={product.slug} title={title} locale={locale} />
+          <WishlistButton key={product.slug} slug={product.slug} title={title} locale={locale} imageId={product.cover_image_id} />
           <div className={styles.pinned}>
             <ProductGallery images={images} index={index} onSelect={setIndex} title={title} video={video}
               videoLabels={{ name: p.video, play: video ? p.playVideo(video.title) : "", unavailable: p.videoUnavailable }} />

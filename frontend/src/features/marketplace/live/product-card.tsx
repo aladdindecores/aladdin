@@ -150,7 +150,7 @@ function CardMedia({ item, locale, href, title, probe }: { item: PublicCard; loc
  * not delivered, else the estimate, else pickup), so every card in a row has the same height. The product page has the
  * rest. Everything shown is database output.
  */
-export function ProductCard({ item, locale, place }: { item: PublicCard; locale: Locale; place?: BuyerPlace | null }) {
+export function ProductCard({ item, locale, place, action }: { item: PublicCard; locale: Locale; place?: BuyerPlace | null; action?: ReactNode }) {
   const t = liveCopy[locale];
   const d = deliveryCopy[locale];
   const title = labelOf(item, locale);
@@ -163,7 +163,7 @@ export function ProductCard({ item, locale, place }: { item: PublicCard; locale:
       {opening.overlay}
       <div className={styles.mediaBox}>
         <CardMedia item={item} locale={locale} href={href} title={title} probe={opening.probe} />
-        <WishlistButton slug={item.slug} title={title} locale={locale} />
+        {action ?? <WishlistButton slug={item.slug} title={title} locale={locale} imageId={item.image_id} />}
         {item.seller_official || item.free_shipping ? (
           <span className={styles.officialTag}>
             {item.seller_official ? <OfficialBadge locale={locale} /> : null}
