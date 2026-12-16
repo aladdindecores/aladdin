@@ -1,3 +1,9 @@
+## 2026-12-16 - Wishlist page for guests, with collections
+
+- Branch `feat/wishlist-guest-collections`. Owner request: a guest sees the whole wishlist page (title, "Create a new collection", empty text, "Start adding items") and every button opens the sign-in dialog; an account holder gets working collections.
+- `live/wishlist-collections.ts` keeps collections per account in the browser (max 12, name up to 40 characters); the page has a create form, filter chips, a per-product collection select and delete. No migration, no database change; the list still does not follow the account to another device.
+- Checks: Vitest `wishlist.test.tsx` 12 passed; guest page and dialog opened in a browser. Not checked: a real signed-in round trip, English LTR, phones.
+
 ## 2026-12-12 - Marketplace wishlist for account holders
 
 - Branch `feat/market-wishlist`. Owner request: a wishlist in the market; a visitor without an account cannot save and is asked (Noon-style dialog) to sign in or create one.
