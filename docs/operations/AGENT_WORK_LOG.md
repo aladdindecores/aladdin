@@ -9367,3 +9367,7 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 ## 2026-12-15 - /b2b/buyers, /b2b/institutions, /b2b/material-requests deleted
 
 - Removed in every tree (b2b, supplier, manufacturer, importer), with the nav keys `buyers` and `institutions`, global-search entries, the Home quick action, the supply dashboard and report links, the RFQ-page link, the organization search hits for non-supply businesses, and the e2e cases. The `nav.buyers`, `nav.institutions` and `institutions.*` message keys are now unused.
+
+## 2026-12-16 - Production plan `prod-marketplace-seller` rewritten for 318 -> 322 (prepared, nothing applied)
+
+The plan now holds the four pending migrations (video position, product colours, audit action, colour library), with a new pinned forward-fix `marketplace-media-colors-library`, its test and scratch proof. Acceptance is at 322; Production stays at 318. Apply is the owner's step (`MARKETPLACE_SELLER_PRODUCTION_PLAN_20261213.md`), before any newer migration lands on main. PR #449's migration shares version `20261215100001` with the colour library and must be renumbered before it can merge.

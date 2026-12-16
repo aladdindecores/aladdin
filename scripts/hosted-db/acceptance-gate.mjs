@@ -1442,14 +1442,14 @@ PLANS["prod-pdf-ceiling"] = { target: "production", fixes: ["pdf-ceiling", "pers
     "public.personal_projects*",
   ] };
 
-// prod-marketplace-seller: PR #433. Production is at 315. The seller page's join date and ratings, the showroom cover image and the product page's WhatsApp contact:
-// one replaced read, one replaced resolver, six new RPCs, one guard trigger, two new columns. No stored value is rewritten, so no fresh backup is required.
-// Recovery: the pinned "marketplace-seller" forward-fix. "changed" is proved by marketplace-seller-scratch-proof.mjs (workflow marketplace-seller-apply-proof).
+// prod-marketplace-seller: Production is at 318 (the three migrations of PR #433 are applied). Four are pending, released together because `db push` cannot split them:
+// the video position and the product colours (PR #436), the audit action for saving colours and the 50 colour options of the library (PR #450, data only). Expand-only:
+// no stored value is rewritten. Recovery: the pinned "marketplace-media-colors-library" forward-fix. "changed" is proved by marketplace-seller-scratch-proof.mjs.
 export const MARKETPLACE_SELLER_PENDING = ["20261213110001", "20261213120001", "20261213130001"];
-// The seller product page (video position, product colours), PR #436: pushed together with the three above, because `db push` cannot split what main has pending.
-export const MARKETPLACE_MEDIA_COLORS_PENDING = ["20261214100001", "20261214110001"];
-PLANS["prod-marketplace-seller"] = { target: "production", fixes: ["marketplace-seller", "marketplace-media-colors"], recovery: "forward-fix", applied: 315, latest: PERSONAL_PENDING.at(-1),
-  pending: [...MARKETPLACE_SELLER_PENDING, ...MARKETPLACE_MEDIA_COLORS_PENDING], preContract: PERSONAL_PENDING[0], postContract: MARKETPLACE_MEDIA_COLORS_PENDING.at(-1), changed: [
+export const MARKETPLACE_MEDIA_COLORS_PENDING = ["20261214100001", "20261214110001", "20261215090001", "20261215100001"];
+PLANS["prod-marketplace-seller"] = { target: "production", fixes: ["marketplace-media-colors-library"], recovery: "forward-fix", applied: 318, latest: MARKETPLACE_SELLER_PENDING.at(-1),
+  // The colour library (20261215100001) is data only, so the contract after the push is the one of the migration before it.
+  pending: MARKETPLACE_MEDIA_COLORS_PENDING, preContract: MARKETPLACE_SELLER_PENDING.at(-1), postContract: "20261215090001", changed: [
     "public.marketplace_product_video_position_set",
     "public.marketplace_product_video_position",
     "public.marketplace_seller_product_colors_set",
@@ -1458,25 +1458,14 @@ PLANS["prod-marketplace-seller"] = { target: "production", fixes: ["marketplace-
     "public.marketplace_product_videos.ck_marketplace_product_videos_position",
     "public.marketplace_products.color_items*",
     "public.marketplace_products.ck_marketplace_products_color_items",
-    "public.marketplace_public_seller",
-    "public.organization_media_resolve",
-    "public.organization_cover_request_upload",
-    "public.organization_cover_confirm_upload",
-    "public.organization_cover_remove",
-    "public.organization_cover_current",
-    "public.marketplace_public_seller_cover_ref",
-    "public.marketplace_public_product_contact",
-    "app.organizations_media_kind_guard",
-    "public.organizations.cover_media_id*",
-    "public.organizations.fk_organizations_cover_media_id",
-    "public.organizations.organizations_media_kind_guard",
-    "public.organization_images.kind*",
-    "public.organization_images.organization_images_kind_check",
+    "public.audit_log.ck_audit_action_known",
   ] };
 
 export const FORWARD_FIX = {
   // marketplace-media-colors: drops the four RPCs, the two CHECKs and the two columns. Run it BEFORE marketplace-seller. Refuses (RAISE, nothing changed) after a later migration, once a colour is saved or a video is placed.
   "marketplace-media-colors": { file: "forward-fix/marketplace-media-colors-restore-previous.sql", sha256: "f00924e7e094a5db63fcc6c48f081523dcbba367130aecbdc84465bdf5cb387c" },
+  // marketplace-media-colors-library: the media-colors fix for a database that took all four migrations of the plan in one push.
+  "marketplace-media-colors-library": { file: "forward-fix/marketplace-media-colors-library-restore-previous.sql", sha256: "36e02e5ef70ab836659c6ebb468d92f5e56273e9967240435a47babd7ef66f63" },
   // marketplace-seller: restores the seller read and the media resolver, drops the cover and contact RPCs, the trigger and the two columns. Refuses (RAISE, nothing
   // changed) after a later migration or once a cover image exists.
   "marketplace-seller": { file: "forward-fix/marketplace-seller-restore-previous.sql", sha256: "d170f8a95ebf2f58e15783270833854da1e5b7e5a08316f665de5ef5cf8d33eb" },
