@@ -19,7 +19,7 @@ describe("/b2b template", () => {
     await expect(B2BTemplate({ children: null })).resolves.toBeTruthy();
   });
   it("never redirects another account type", async () => {
-    state.orgType = "manufacturer";
+    state.orgType = "design_office";
     state.path = "/b2b/rfqs";
     await expect(B2BTemplate({ children: null })).resolves.toBeTruthy();
   });
@@ -29,5 +29,9 @@ describe("/b2b template", () => {
     await expect(B2BTemplate({ children: null })).rejects.toThrow("REDIRECT:/supplier");
     state.path = "/b2b/buyers?x=1";
     await expect(B2BTemplate({ children: null })).rejects.toThrow("REDIRECT:/supplier/buyers?x=1");
+    state.orgType = "importer";
+    await expect(B2BTemplate({ children: null })).rejects.toThrow("REDIRECT:/importer/buyers?x=1");
+    state.orgType = "manufacturer";
+    await expect(B2BTemplate({ children: null })).rejects.toThrow("REDIRECT:/manufacturer/buyers?x=1");
   });
 });

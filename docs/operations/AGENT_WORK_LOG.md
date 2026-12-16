@@ -9360,6 +9360,14 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 
 - `/supplier/*` serves every `/b2b` page (re-exports) under a layout that admits only `supplier` organizations; other types are sent to their own home. `/b2b` (template, header `x-aladdin-path`) forwards a Supplier to the same `/supplier` address; the Showroom redirect moved from the layout to the template so it runs on every navigation. Workspace navigation derives its base from the path; `businessHomeFor('supplier')` is `/supplier`. e2e specs that assert `/b2b` URLs for Supplier accounts were not run locally (CI only).
 
+## 2026-12-15 - Manufacturer and Importer modules (ADR-0045, stage 3)
+
+- `/manufacturer/*` and `/importer/*` mirror `/supplier/*` (re-exported pages, `features/workspace/module-layout.tsx` guard, `/b2b` template forwards by organization type via `OWN_MODULES`, nav base from the path, landing `/manufacturer`, `/importer`). Only stage 4 (deleting `/b2b`, rewriting the `/b2b` literals) and the `buyers`/`institutions`/`material-requests` decision remain.
+
+## 2026-12-15 - /b2b/buyers, /b2b/institutions, /b2b/material-requests deleted
+
+- Removed in every tree (b2b, supplier, manufacturer, importer), with the nav keys `buyers` and `institutions`, global-search entries, the Home quick action, the supply dashboard and report links, the RFQ-page link, the organization search hits for non-supply businesses, and the e2e cases. The `nav.buyers`, `nav.institutions` and `institutions.*` message keys are now unused.
+
 ## 2026-12-16 - Production plan `prod-marketplace-seller` rewritten for 318 -> 322 (prepared, nothing applied)
 
 The plan now holds the four pending migrations (video position, product colours, audit action, colour library), with a new pinned forward-fix `marketplace-media-colors-library`, its test and scratch proof. Acceptance is at 322; Production stays at 318. Apply is the owner's step (`MARKETPLACE_SELLER_PRODUCTION_PLAN_20261213.md`), before any newer migration lands on main. PR #449's migration shares version `20261215100001` with the colour library and must be renumbered before it can merge.

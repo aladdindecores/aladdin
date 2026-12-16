@@ -26,7 +26,6 @@ import {
   MapPinIcon,
   WrenchIcon,
   BriefcaseIcon,
-  LandmarkIcon,
   BarChartIcon,
   ActivityIcon,
   GaugeIcon,
@@ -44,6 +43,7 @@ import {
 import type { NavKey, NavSection } from "@/lib/nav/modules";
 import { allowedNavSections, navLabelKey } from "@/lib/nav/modules";
 import type { CommerceStance } from "@/lib/workspace/supply-side";
+import { OWN_MODULE_PREFIXES, type OwnModulePrefix } from "@/lib/workspace/showroom-routes";
 
 /**
  * Primary workspace navigation — the implemented modules (no dead links). A
@@ -68,10 +68,8 @@ const ITEMS: Record<NavKey, Item> = {
   saved: { href: "/b2b/saved", key: "nav.saved", exact: false, Icon: BookmarkIcon },
 
   suppliers: { href: "/b2b/suppliers", key: "nav.suppliers", exact: false, Icon: TruckIcon },
-  buyers: { href: "/b2b/buyers", key: "nav.buyers", exact: false, Icon: StorefrontIcon },
   technicians: { href: "/b2b/technicians", key: "nav.technicians", exact: false, Icon: WrenchIcon },
   jobs: { href: "/b2b/jobs", key: "nav.jobs", exact: false, Icon: BriefcaseIcon },
-  institutions: { href: "/b2b/institutions", key: "nav.institutions", exact: false, Icon: LandmarkIcon },
 
   customers: { href: "/b2b/customers", key: "nav.customers", exact: false, Icon: UsersIcon },
   leads: { href: "/b2b/leads", key: "nav.leads", exact: false, Icon: TargetIcon },
@@ -105,9 +103,10 @@ const SELLER_ICONS: Partial<Record<NavKey, ComponentType<{ size?: number }>>> = 
   offers: FileTextIcon,
 };
 
-/** The address prefix of the module the caller is in: a Supplier works under /supplier (ADR-0045), every other business still under /b2b. */
-export function useNavBase(): "/b2b" | "/supplier" {
-  return usePathname().startsWith("/supplier") ? "/supplier" : "/b2b";
+/** The address prefix of the module the caller is in: a Supplier, Manufacturer or Importer works under its own module (ADR-0045), every other business still under /b2b. */
+export function useNavBase(): "/b2b" | OwnModulePrefix {
+  const pathname = usePathname();
+  return OWN_MODULE_PREFIXES.find((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)) ?? "/b2b";
 }
 
 export const withNavBase = (href: string, base: string) => (base === "/b2b" ? href : href.replace(/^\/b2b(?=\/|$)/, base));

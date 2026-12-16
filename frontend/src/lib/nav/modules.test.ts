@@ -31,7 +31,6 @@ describe("allowedNavKeys", () => {
       "home",
       "suppliers",
       "technicians",
-      "institutions",
       // Points is the caller's own standing, not an organization record — there
       // is no capability that could gate it.
       "points",
@@ -206,11 +205,6 @@ describe("seller stance", () => {
     expect(selling?.keys).toContain("products");
   });
 
-  it("adds the customer/showroom directory only on the seller layout", () => {
-    expect(allowedNavKeys(["org.manage"], "seller")).toContain("buyers");
-    expect(allowedNavKeys(["org.manage"], "buyer")).not.toContain("buyers");
-  });
-
   it("still gates every module on the same capabilities as the buyer layout", () => {
     // A distributor's salesperson must not reach products or people-ops just
     // because the workspace reordered itself.
@@ -220,14 +214,14 @@ describe("seller stance", () => {
     expect(keys).not.toContain("team");
   });
 
-  it("exposes exactly the buyer's modules plus the customer directory", () => {
+  it("exposes exactly the buyer's modules", () => {
     // Proof there is no second, drifting module set: the two layouts hold the
     // same keys, in different places.
     const seller = new Set<string>(navOrder("seller"));
     // ...except Marketplace selling, which only a showroom can be approved for.
     const buyer = new Set<string>(NAV_ORDER.filter((k) => k !== "marketplaceApproval" && !(MARKETPLACE_KEYS as readonly string[]).includes(k)));
     for (const k of buyer) expect(seller.has(k)).toBe(true);
-    expect([...seller].filter((k) => !buyer.has(k))).toEqual(["buyers"]);
+    expect([...seller].filter((k) => !buyer.has(k))).toEqual([]);
   });
 
   it("relabels the commerce trio without changing which module it is", () => {

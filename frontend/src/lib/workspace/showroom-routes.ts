@@ -25,21 +25,37 @@ export const SHOWROOM_MODULES = [
   "settings",
 ] as const;
 
+/** The business accounts that work under their own module address instead of /b2b (ADR-0045), by organization type. */
+export const OWN_MODULES = {
+  supplier: "/supplier",
+  manufacturer: "/manufacturer",
+  importer: "/importer",
+} as const;
+export type OwnModulePrefix = (typeof OWN_MODULES)[keyof typeof OWN_MODULES];
+export const OWN_MODULE_PREFIXES: readonly OwnModulePrefix[] = Object.values(OWN_MODULES);
+
+/** The module prefix of an organization type, or null when it still works under /b2b. */
+export function ownModuleOf(orgType: string | null | undefined): OwnModulePrefix | null {
+  return orgType && Object.hasOwn(OWN_MODULES, orgType) ? OWN_MODULES[orgType as keyof typeof OWN_MODULES] : null;
+}
+
 /**
- * A Supplier works under /supplier (ADR-0045): every /b2b address, the dashboard included, has the same /supplier one.
- * `/b2b/rfqs/123?view=sent` -> `/supplier/rfqs/123?view=sent`.
+ * Every /b2b address, the dashboard included, has the same address under the module: `/b2b/rfqs/123?view=sent` ->
+ * `/supplier/rfqs/123?view=sent`. Null for anything that is not a /b2b address.
  */
-export function supplierAddressOf(pathAndQuery: string | null | undefined): string | null {
+export function moduleAddressOf(prefix: OwnModulePrefix, pathAndQuery: string | null | undefined): string | null {
   const match = /^\/b2b(\/[^?#]*)?([?#].*)?$/.exec(pathAndQuery ?? "");
   if (!match) return null;
-  return `/supplier${match[1] === "/" ? "" : (match[1] ?? "")}${match[2] ?? ""}`;
+  return `${prefix}${match[1] === "/" ? "" : (match[1] ?? "")}${match[2] ?? ""}`;
 }
+
+export const supplierAddressOf = (pathAndQuery: string | null | undefined) => moduleAddressOf("/supplier", pathAndQuery);
 
 /** The address an account type owns for a /b2b address, or null when it has none (it stays on /b2b). */
 export function ownAddressOf(orgType: string | null | undefined, pathAndQuery: string | null | undefined): string | null {
   if (orgType === "showroom_dealer") return showroomAddressOf(pathAndQuery);
-  if (orgType === "supplier") return supplierAddressOf(pathAndQuery);
-  return null;
+  const prefix = ownModuleOf(orgType);
+  return prefix ? moduleAddressOf(prefix, pathAndQuery) : null;
 }
 
 /** `/b2b/rfqs/123?view=sent` -> `/showroom/rfqs/123?view=sent`; null for anything that has no /showroom address. */

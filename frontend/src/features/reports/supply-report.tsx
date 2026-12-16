@@ -111,7 +111,6 @@ export function SupplyReport({
             label: m.supply.tile.customers,
             value: supply.activeCustomers,
             Icon: StorefrontIcon,
-            href: "/b2b/buyers",
           },
           {
             label: m.supply.acceptedValue,

@@ -248,13 +248,15 @@ export async function searchWorkspace(rawQuery: string): Promise<SearchHit[]> {
   for (const o of organizations.data ?? []) {
     if (!o.id || !o.name) continue;
     // The directory has no per-organization detail route, so a hit deep-links to
-    // the module that LISTS it, pre-filtered to the name. Inventing a route that
-    // does not exist would be a 404 with a nice icon on it.
+    // the module that LISTS it, pre-filtered to the name. Only the supply-side
+    // businesses have such a list (the Suppliers directory); showrooms, contractors
+    // and design offices have none, so they are not offered as hits.
     const supplySide =
       o.org_type === "supplier" ||
       o.org_type === "manufacturer" ||
       o.org_type === "importer";
-    const base = supplySide ? "/b2b/suppliers" : "/b2b/institutions";
+    if (!supplySide) continue;
+    const base = "/b2b/suppliers";
     hits.push({
       id: o.id,
       group: "organizations",

@@ -15,7 +15,6 @@ import {
   FileTextIcon,
   PackageIcon,
   PlusIcon,
-  StorefrontIcon,
 } from "@/components/ui/icons";
 import type { CommerceStance } from "@/lib/workspace/supply-side";
 
@@ -78,12 +77,6 @@ export function QuickActions({
         Icon: PackageIcon,
       });
     }
-    actions.push({
-      href: "/b2b/buyers",
-      label: m.supply.action.customers,
-      body: m.supply.action.customersBody,
-      Icon: StorefrontIcon,
-    });
   }
 
   if (stance === "buyer" && has("catalog.read", "rfq.create", "order.create")) {
