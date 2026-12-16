@@ -115,7 +115,7 @@ select is(
   (select count(*)::int from public.marketplace_attribute_options o
    join public.marketplace_attribute_definitions d on d.id = o.attribute_id
    where d.key = 'color'),
-  24, 'B13. the shared colour catalogue carries 24 colours (19 + 5 added for paints and curtains)');
+  74, 'B13. the shared colour catalogue carries 74 colours (19 + 5 added for paints and curtains + 50 of the product colour library)');
 select is(
   (select count(*)::int from public.marketplace_attribute_definitions
    where data_type = 'measurement' and unit_kind is null),

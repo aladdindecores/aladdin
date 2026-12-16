@@ -1,4 +1,4 @@
-// Plan "prod-marketplace-seller" (Production, 315 -> 318: the three migrations of PR #433). No network, no database.
+// Plan "prod-marketplace-seller" (Production, 318 -> 322: product video position, product colours, their audit action and the colour library). No network, no database.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -14,8 +14,8 @@ const history = (done) => [...Array.from({ length: P.applied - 1 }, (_, i) => St
 const list = { migrations: [...history([]), ...P.pending.map((v) => ({ local: v, remote: null }))] };
 const dry = { dryRun: true, migrations: P.pending.map((x) => `${x}_x.sql`) };
 
-test("three migrations on top of 315 / 20261213100002, and the gate accepts exactly that", () => {
-  assert.deepEqual([P.applied, P.latest, P.pending], [315, "20261213100002", ["20261213110001", "20261213120001", "20261213130001"]]);
+test("four migrations on top of 318 / 20261213130001, and the gate accepts exactly that", () => {
+  assert.deepEqual([P.applied, P.latest, P.pending], [318, "20261213130001", ["20261214100001", "20261214110001", "20261215090001", "20261215100001"]]);
   assert.equal(versions.filter((v) => v <= P.latest).length, P.applied);
   assert.deepEqual(checkAcceptance({ target: "production", plan: name, list, dry, localVersions: versions }), []);
   assert.notDeepEqual(checkAcceptance({ target: "acceptance", plan: name, list, dry, localVersions: versions }), []);
@@ -23,9 +23,11 @@ test("three migrations on top of 315 / 20261213100002, and the gate accepts exac
 });
 
 test("recovery is the pinned forward-fix, and the permission contracts exist", () => {
-  const sha = createHash("sha256").update(readFileSync(here(FORWARD_FIX["marketplace-seller"].file))).digest("hex");
-  assert.deepEqual(checkRecovery({ plan: name, label: "", forwardFixSha256: { "marketplace-seller": sha } }), []);
-  assert.notDeepEqual(checkRecovery({ plan: name, label: "", forwardFixSha256: { "marketplace-seller": "0".repeat(64) } }), []);
+  const key = "marketplace-media-colors-library";
+  const sha = createHash("sha256").update(readFileSync(here(FORWARD_FIX[key].file))).digest("hex");
+  assert.deepEqual(P.fixes, [key]);
+  assert.deepEqual(checkRecovery({ plan: name, label: "", forwardFixSha256: { [key]: sha } }), []);
+  assert.notDeepEqual(checkRecovery({ plan: name, label: "", forwardFixSha256: { [key]: "0".repeat(64) } }), []);
   for (const v of [P.preContract, P.postContract]) assert.ok(read(`../../supabase/permissions/${v}.json`).includes(`"${v}"`), v);
 });
 

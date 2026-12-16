@@ -9337,10 +9337,24 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 - Production 312 -> 315 (`production-apply.sh`, PASS, from `c735ec0b`). Personal Account registration is open; stored PDF limit still 10 MiB.
 - `Cloudflare production` `frontend-upload` (run 49110710553) uploaded `02c328ca-36e8-4d1d-9df3-ba87a34da125`; live then was `e5077f27-09aa-4ccf-934c-9e75e20ea2b6`. Not promoted by this session.
 
+## 2026-12-15 - warm-glass palette recorded (PR #437)
+
+- DESIGN.md and UI_UX_SYSTEM_GUIDE.md now record the `--wg-*` family as tints and shades of the four brand colours, workspace-wide, approved by the founder's Brand Colors plate. No new hue; no per-account exception.
+
+## 2026-12-15 - product colours and video position applied to Acceptance (321)
+
+- PRs #444 (audit action `product.colors_set`, migration `20261215090001`, pgTAP fixture exclusion) and #446 (no source maps for the production Worker) merged. The ADR-0045 chain #441 -> #442 -> #443 -> #445 -> #447 is still open; #440 merged.
+- Acceptance 318 -> 321 by SQL (see `RUNTIME_STATE.md`). Production stays at 318.
+- Found: Production was never at 315 (another agent's note was wrong); the plan `prod-marketplace-seller` still assumes 315.
+- Open: rework `prod-marketplace-seller` (applied 318, pending `20261214100001`, `20261214110001`, `20261215090001`, the forward-fix guard moves to `20261215090001`); browser check of colours and video position as a seller on Acceptance; PR #244 needs a new migration number (its `20261123090001` is taken).
+- Source maps total 67.6 MiB (#442) and 71.6 MiB (#447) against the 60 MiB Cloudflare limit; the preview and production envs disable the upload until the bundle is split.
+
 ## 2026-12-15 - Showroom module addresses (ADR-0045)
 
 - `/showroom/<module>` now serves rfqs, quotations, orders, customers, leads, follow-ups, suppliers, technicians, jobs, organization, projects, reports, activity and points (shared pages re-exported from `/b2b`). A Showroom on the `/b2b` address of one of them is redirected to `/showroom` by the `/b2b` layout (middleware header `x-aladdin-path`). Navigation, KPI links and Points use `/showroom/*`.
 - Not done: Supplier, Manufacturer, Importer modules and deleting `/b2b`; `/b2b` links inside shared pages and server actions are rewritten per module. `/b2b/catalog|offers|saved|settings|buyers|institutions|material-requests` need a decision each.
+
+
 
 ## 2026-12-15 - Supplier module (ADR-0045, stage 3)
 
@@ -9354,6 +9368,10 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 
 - Removed in every tree (b2b, supplier, manufacturer, importer), with the nav keys `buyers` and `institutions`, global-search entries, the Home quick action, the supply dashboard and report links, the RFQ-page link, the organization search hits for non-supply businesses, and the e2e cases. The `nav.buyers`, `nav.institutions` and `institutions.*` message keys are now unused.
 
+## 2026-12-16 - Production plan `prod-marketplace-seller` rewritten for 318 -> 322 (prepared, nothing applied)
+
+The plan now holds the four pending migrations (video position, product colours, audit action, colour library), with a new pinned forward-fix `marketplace-media-colors-library`, its test and scratch proof. Acceptance is at 322; Production stays at 318. Apply is the owner's step (`MARKETPLACE_SELLER_PRODUCTION_PLAN_20261213.md`), before any newer migration lands on main. PR #449's migration shares version `20261215100001` with the colour library and must be renumbered before it can merge.
+
 ## 2026-12-15 - /b2b retired (ADR-0045, stage 4)
 
 - Pages moved to `app/(workspace)/_shared/`; trees `/showroom`, `/supplier`, `/manufacturer`, `/importer`, `/engineer`, `/contractor` re-export them. `/b2b/[[...path]]` is a redirect handler only. `businessHomeFor` returns the module (or `/home` for an unknown type). Unused `buyers`/`institutions` i18n keys removed. e2e specs that assert `/b2b` URLs were not run locally. The organization type rename (`design_office` -> `engineer`, `contractor_company` -> `contractor`) is a separate database task, not done.
@@ -9362,6 +9380,10 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 
 - Deleted `app/(workspace)/b2b`, `ownAddressOf`/`moduleAddressOf`/`showroomAddressOf`/`SHOWROOM_MODULES`. `sanitizeNext` default is `DEFAULT_NEXT = "/home"`; `isAuthRequiredPath` uses `OWN_MODULE_PREFIXES`; `CompleteProfileCard` takes `moduleRoot`; nav templates use `{module}`.
 - Unfinished: `frontend/e2e/**` still asserts `/b2b` URLs (about 150 occurrences) and must be re-pointed per account (`/showroom`, `/supplier`, ...) from the CI run; not run locally.
+
+## 2026-12-16 - Production at 322 (plan `prod-marketplace-seller`)
+
+The owner applied the four pending migrations. The script stopped at a post check on a dropped Management API connection; permissions (1245) and the new objects were verified read-only. Open: upload the matching frontend (owner); PR #449 must renumber its `20261215100001` migration.
 
 ## 2026-12-15 - organization types engineer/contractor prepared (PR from `feat/org-type-engineer-contractor`)
 

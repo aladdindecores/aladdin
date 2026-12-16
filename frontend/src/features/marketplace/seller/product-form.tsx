@@ -29,7 +29,7 @@ import { ImagesPanel } from "./images-panel";
 import { QueuedImages } from "./queued-images";
 import { ProductLinkField } from "./product-link-field";
 import { ColorField } from "@/features/showroom-shell/products/color-swatches";
-import type { ProductColor } from "@/features/showroom-shell/products/color-items";
+import { colorOfOptionKey, optionKeyOfColor, type ProductColor } from "@/features/showroom-shell/products/color-items";
 import { MAX_IMAGES_PER_BATCH, MAX_MEDIA_SLOTS, uploadProductImages } from "./image-upload";
 import { GalleryPicker } from "./gallery-picker";
 import { ProductPdfSection } from "./product-pdf-section";
@@ -213,22 +213,25 @@ export function ProductForm({
   const setUnit = (key: string, code: string) => setDraft((d) => ({ ...d, units: { ...d.units, [key]: code } }));
 
   const set = <K extends keyof ProductDraft>(key: K, value: ProductDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
-  /** An option's colour as a swatch: the product's stored colour of that name (it carries the value), else the bare name. */
+  /** An option's colour as a swatch: the product's stored colour with that key (it carries the value), else the library colour of the key. */
   const optionColor = (v: VariantDraft): ProductColor[] => {
-    const name = typeof v.attributes.color === "string" ? v.attributes.color : "";
-    if (!name) return [];
-    return [colors.find((x) => x.name === name) ?? { name, hex: null }];
+    const key = typeof v.attributes.color === "string" ? v.attributes.color : "";
+    if (!key) return [];
+    return [colors.find((x) => optionKeyOfColor(x) === key) ?? colorOfOptionKey(key, locale)];
   };
   const setOptionColor = (uid: string, color: ProductColor | undefined) => {
-    const variants = draft.variants.map((v) => (v.uid === uid ? { ...v, attributes: { ...v.attributes, color: color?.name ?? "" } } : v));
+    // The option stores the colour's KEY (the database accepts only the keys of its colour options). A legacy colour kept as it
+    // is (no code, no value) is the stored key itself.
+    const key = color ? (optionKeyOfColor(color) ?? (!color.hex && !color.code ? color.name : "")) : "";
+    const variants = draft.variants.map((v) => (v.uid === uid ? { ...v, attributes: { ...v.attributes, color: key } } : v));
     setDraft((d) => ({ ...d, variants }));
-    // The product keeps the colours its options use, with their values (the option itself stores the name).
+    // The product keeps the colours its options use, with their values.
     const pool = color ? [...colors, color] : colors;
     const used = new Map<string, ProductColor>();
     for (const v of variants) {
-      const name = typeof v.attributes.color === "string" ? v.attributes.color : "";
-      const known = pool.find((x) => x.name === name);
-      if (name && known && !used.has(name)) used.set(name, known);
+      const k = typeof v.attributes.color === "string" ? v.attributes.color : "";
+      const known = pool.find((x) => optionKeyOfColor(x) === k);
+      if (k && known && !used.has(k)) used.set(k, known);
     }
     setColors([...used.values()]);
   };
@@ -587,6 +590,7 @@ export function ProductForm({
                     <Req key={f.key} invalid={bad(`v:${v.uid}:color`)}>
                       <ColorField
                         single
+                        libraryOnly
                         compact
                         boxClassName={mediaCss.fieldBox}
                         colors={optionColor(v)}

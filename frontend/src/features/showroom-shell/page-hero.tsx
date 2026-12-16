@@ -40,8 +40,8 @@ export function ShowroomPageHero({
       <div dir="ltr" className={cn("relative flex flex-col", art && "tablet:block tablet:min-h-44 desktop:min-h-48")}>
         {art ? (
           <div className="relative h-28 tablet:absolute tablet:inset-0 tablet:h-auto" aria-hidden="true">
-            <Image src={art.light} alt="" fill priority sizes="100vw" className="object-cover object-left dark:hidden" />
-            <Image src={art.dark} alt="" fill priority sizes="100vw" className="hidden object-cover object-left dark:block" />
+            <Image src={art.light} alt="" fill priority sizes="(min-width: 1024px) calc(100vw - 20rem), 100vw" className="object-cover object-left dark:hidden" />
+            <Image src={art.dark} alt="" fill priority sizes="(min-width: 1024px) calc(100vw - 20rem), 100vw" className="hidden object-cover object-left dark:block" />
           </div>
         ) : null}
         <div

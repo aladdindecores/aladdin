@@ -1,3 +1,19 @@
+## Production at 322: video position, product colours, audit action and colour library applied (2026-12-16)
+
+- Production (`kkpkgjrweysgvhvkhzun`): 318 -> 322 (`20261214100001`, `20261214110001`, `20261215090001`, `20261215100001`), applied by the owner with `production-apply.sh --plan prod-marketplace-seller`. Acceptance holds the same 322.
+- The script ended `FAIL` at `post: permissions inventory` AFTER a successful push: the Supabase Management API connection dropped. Verified afterwards: `verify-permissions-readonly.sh production 20261215090001` PASS (1245 functions), history 322, both columns and CHECKs, `product.colors_set` allowed, the four new functions authenticated-only, 74 colour options.
+- Not run: the script's table-count, structure and catalog-diff post checks.
+- The frontend was NOT uploaded to Production with this apply (the owner's step).
+
+## Acceptance at 321: product colours, video position and `product.colors_set` applied (2026-12-15)
+
+- Acceptance (`nxossqhdfltcqdwvbewi`): 318 -> 321 with `20261214100001`, `20261214110001` and `20261215090001`, applied by SQL in one transaction with their history rows (the stored statements are the files from `main` at `e0a774e6`), on the owner's request, not through `acceptance-apply.sh`. Latest `20261215090001`.
+- Checked afterwards (read-only): both columns and both CHECKs exist; `product.colors_set` is in `ck_audit_action_known`; the four new functions are `SECURITY DEFINER`, executable by `authenticated` only (as in `supabase/permissions/20261215090001.json`; 1245 functions on both sides); no product has colours and no video has a position yet.
+- Functional check as the seller's member and as another organization's user, inside a transaction that was rolled back: save and read colours, set and read the video position, the audit row is written (two rows: the save and the rejected-invalid-input save), another organization is refused (`mp:not_permitted` / `mp:not_found`), `anon` has no execute. An entry without a valid colour is dropped by `app.normalize_product_color_items` (it does not raise).
+- Not checked: the screens as a signed-in seller (needs a browser session).
+- Production (`kkpkgjrweysgvhvkhzun`) is unchanged at 318, latest `20261213130001` (the earlier "315" in this file is stale). `prod-marketplace-seller` in `scripts/hosted-db/acceptance-gate.mjs` still assumes 315 and five pending migrations and must be reworked before any Production run.
+- The `Cloudflare production` Worker no longer uploads source maps (PR #446); the preview Worker has not since PR #442.
+
 ## Personal projects applied to Acceptance (Personal Account registration open) from `feat/personal-home-redesign`, NOT on `main` or Production - 2026-12-13
 
 - Applied by SQL with its history row, on the owner's request, not through `acceptance-apply.sh`. The files are now `20261213100001`/`100002` (`main` took `20261213090001` for the PDF ceiling), and the Acceptance history rows were renamed to match (owner approved). Details in `AGENT_WORK_LOG.md`.

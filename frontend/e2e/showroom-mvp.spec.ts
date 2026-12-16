@@ -129,7 +129,6 @@ test.describe("showroom workspace", () => {
       "Saved products",
       "My products",
       "My offers",
-      "Suppliers",
       "Craftsmen",
       "Job opportunities",
       "Projects",
@@ -140,6 +139,8 @@ test.describe("showroom workspace", () => {
       expect(seen, `sidebar lists "${label}"`).toContain(label);
     }
     expect(seen).not.toContain("Purchase requests");
+    // The suppliers directory page was deleted with every link to it.
+    expect(seen).not.toContain("Suppliers");
     // Shared purchase requests (Milestone D) has no screen yet, so it is never offered (asserted above).
   });
 

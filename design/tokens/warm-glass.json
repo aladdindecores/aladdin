@@ -1,0 +1,32 @@
+{
+  "version": "1.0.0",
+  "scope": "Seller product page look (owner-requested 2026-12-14), reused for workspace fields and buttons",
+  "colors": {
+    "black": "#000",
+    "cream": "#f2e9d8",
+    "danger": "#b3402a",
+    "ink": "#2b2118",
+    "navy": "#071a2d",
+    "navy-2": "#16385a",
+    "navy-3": "#0d2238",
+    "navy-4": "#0b1e32",
+    "navy-5": "#1b3550",
+    "navy-deep": "#06121f",
+    "paper-1": "#fffaf1",
+    "paper-2": "#f6ecdb",
+    "paper-3": "#fff6e8",
+    "paper-4": "#f1dcc0",
+    "paper-5": "#fffdf8",
+    "paper-6": "#fbf3e6",
+    "paper-7": "#f3e6d1",
+    "paper-8": "#f1e4cf",
+    "paper-9": "#ecdcc0",
+    "sand": "#d8c7a6",
+    "terracotta": "#b96f52",
+    "terracotta-glow": "#f0a58a",
+    "terracotta-light": "#c98466",
+    "umber": "#140e08",
+    "white": "#fff"
+  },
+  "notes": "Fixed values. Translucent shades are color-mix of these tokens. The seller page keeps reading --warm-sand, --muted-terracotta and --basalt (with these as fallbacks) where it did before."
+}
