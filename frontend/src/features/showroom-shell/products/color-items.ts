@@ -1,5 +1,5 @@
 import type { Json } from "@/types/database.types";
-import { CUSTOM_COLOR_CODE, colorByCode, libraryColorName, type LibraryColor } from "./color-library";
+import { CUSTOM_COLOR_CODE, colorByCode, colorByHex, libraryColorName, type LibraryColor } from "./color-library";
 
 /**
  * A product color: a name the owner chose and the visual value they picked.
@@ -50,6 +50,25 @@ export function normalizeColorItems(items: readonly ProductColor[]): ProductColo
     out.push({ name, hex: item.hex ? normalizeHex(item.hex) : null, ...(code ? { code } : {}) });
   }
   return out;
+}
+
+/** The two library codes the database spells differently as `color` option keys (`light_grey`, `dark_grey`). */
+const OPTION_KEY_OF_CODE: Readonly<Record<string, string>> = { light_gray: "light_grey", dark_gray: "dark_grey" };
+const CODE_OF_OPTION_KEY: Readonly<Record<string, string>> = { light_grey: "light_gray", dark_grey: "dark_gray" };
+
+/**
+ * The key an option's colour is stored under: the database accepts only the keys of its `color` options, which are the
+ * library codes. A custom value has no library code, so it has no key (null) and cannot be an option's colour.
+ */
+export function optionKeyOfColor(color: ProductColor): string | null {
+  const lib = colorByCode(color.code) ?? colorByHex(color.hex);
+  return lib ? (OPTION_KEY_OF_CODE[lib.code] ?? lib.code) : null;
+}
+
+/** The colour a stored option key stands for: the library colour in the reader's language, else the bare key as a legacy colour with no value. */
+export function colorOfOptionKey(key: string, locale: "ar" | "en"): ProductColor {
+  const lib = colorByCode(CODE_OF_OPTION_KEY[key] ?? key);
+  return lib ? colorFromLibrary(lib, locale) : { name: key, hex: null };
 }
 
 /** A library colour as the product stores it: its name in the picker's language, its value and its stable code. */
