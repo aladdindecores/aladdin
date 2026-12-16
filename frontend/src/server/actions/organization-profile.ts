@@ -6,13 +6,14 @@ import { validateBusinessLocation } from "@/lib/location/business-location";
 import { normalizeSocialLink, normalizeSocialLinks, SOCIAL_PLATFORMS, type SocialLinks, type SocialPlatform } from "@/lib/onboarding/social-links";
 import { mapOrgI18nError } from "@/server/actions/error-mapping";
 import type { FormState } from "@/server/actions/sales-forms";
+import { allModulePaths } from "@/lib/workspace/showroom-routes";
 
 /**
  * Registration data that stays editable afterwards: the legal business name and a branch's governorate / city.
  * Thin shape validators over `organization_legal_name_set` / `branch_location_set`; authority (org.manage /
  * branch.manage, live), the verified-identity lock and the canonical location rule are decided by the database.
  */
-const SETTINGS_PATHS = ["/showroom/settings", "/b2b/settings"] as const;
+const SETTINGS_PATHS = allModulePaths("/settings");
 const LEGAL_NAME_MIN = 2;
 const LEGAL_NAME_MAX = 120;
 

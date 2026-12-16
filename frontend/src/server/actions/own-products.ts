@@ -16,6 +16,7 @@ import type { Database } from "@/types/database.types";
 import { authorizeMediaUpload, verifyPendingMedia, removeMedia } from "@/server/storage/media";
 import type { UploadGrant } from "@/lib/storage/provider-types";
 import { imageMaxBytes } from "@/server/media/limits";
+import { allModulePaths } from "@/lib/workspace/showroom-routes";
 
 /**
  * Server Actions for "منتجاتي". Every one forwards the CALLER's JWT to a
@@ -51,11 +52,11 @@ function revalidateProduct(productId?: string) {
   revalidatePath(MY_PRODUCTS);
   revalidatePath(`${SHOWROOM_ROOT}/catalog`);
   revalidatePath(`${SHOWROOM_ROOT}/home`);
-  revalidatePath("/b2b/catalog");
+  for (const path of allModulePaths("/catalog")) revalidatePath(path);
   if (productId) {
     revalidatePath(`${MY_PRODUCTS}/${productId}/edit`);
     revalidatePath(`${SHOWROOM_ROOT}/catalog/${productId}`);
-    revalidatePath(`/b2b/catalog/${productId}`);
+    for (const path of allModulePaths(`/catalog/${productId}`)) revalidatePath(path);
   }
 }
 

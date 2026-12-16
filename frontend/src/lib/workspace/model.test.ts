@@ -69,8 +69,10 @@ describe("landingFor", () => {
     expect(landingFor(null, true)).toBe("/admin");
   });
 
-  it("maps business context to /b2b and personal to /home", () => {
-    expect(landingFor({ kind: "business", organizationId: "A" }, false)).toBe("/b2b");
+  it("maps a business context to its module (or /home when its type is unknown) and personal to /home", () => {
+    expect(landingFor({ kind: "business", organizationId: "A" }, false)).toBe("/home");
+    expect(landingFor({ kind: "business", organizationId: "A" }, false, "design_office")).toBe("/engineer");
+    expect(landingFor({ kind: "business", organizationId: "A" }, false, "contractor_company")).toBe("/contractor");
     expect(landingFor({ kind: "personal" }, false)).toBe("/home");
   });
 

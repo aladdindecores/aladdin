@@ -31,10 +31,10 @@ beforeEach(() => {
 
 describe("startEntryOAuth", () => {
   it("sends the person to the provider with a callback on this site", async () => {
-    expect(await run(() => startEntryOAuth(form({ provider: "google", next: "/b2b/offers" })))).toBe("REDIRECT:https://project.supabase.test/auth/v1/authorize?provider=google");
+    expect(await run(() => startEntryOAuth(form({ provider: "google", next: "/supplier/offers" })))).toBe("REDIRECT:https://project.supabase.test/auth/v1/authorize?provider=google");
     expect(mocks.oauth).toHaveBeenCalledWith({
       provider: "google",
-      options: expect.objectContaining({ redirectTo: "https://aladdindecore.com/auth/callback?next=%2Fb2b%2Foffers", skipBrowserRedirect: true }),
+      options: expect.objectContaining({ redirectTo: "https://aladdindecore.com/auth/callback?next=%2Fsupplier%2Foffers", skipBrowserRedirect: true }),
     });
   });
 

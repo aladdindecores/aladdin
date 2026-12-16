@@ -25,7 +25,7 @@ describe("dashboard KPI layout actions are surface-scoped", () => {
       p_surface: "showroom_suite",
     });
     expect(state.revalidate).toHaveBeenCalledWith("/showroom/home");
-    expect(state.revalidate).not.toHaveBeenCalledWith("/b2b");
+    expect(state.revalidate).not.toHaveBeenCalledWith("/supplier");
   });
 
   it("keeps production Home behavior when no surface is given", async () => {
@@ -35,7 +35,7 @@ describe("dashboard KPI layout actions are surface-scoped", () => {
       p_card_order: ["due_today"],
       p_surface: "home",
     });
-    expect(state.revalidate).toHaveBeenCalledWith("/b2b");
+    expect(state.revalidate).toHaveBeenCalledWith("/supplier");
   });
 
   it.each([

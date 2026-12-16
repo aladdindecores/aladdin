@@ -7,6 +7,7 @@ import { getServerSupabase } from "@/lib/supabase/server";
 import * as sales from "@/server/actions/sales";
 import { mapSalesError, isStaleVersion } from "@/server/actions/error-mapping";
 import type { Database } from "@/types/database.types";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 /**
  * Server Actions the B2B forms bind to. They translate FormData -> the typed
@@ -50,6 +51,7 @@ function optionalPatch(fd: FormData, key: string): { value?: string; clear?: boo
 
 // ---- Customers -------------------------------------------------------------
 export async function createCustomerAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const orgId = str(fd, "orgId");
   const displayName = str(fd, "displayName");
   if (!orgId) return { ok: false, code: "states.genericRetry" };
@@ -73,8 +75,8 @@ export async function createCustomerAction(_p: FormState, fd: FormData): Promise
   } catch (e) {
     return { ok: false, code: mapSalesError(e) };
   }
-  revalidatePath("/b2b/customers");
-  redirect(`/b2b/customers/${newId}?created=1`);
+  revalidatePath(`${b2b}/customers`);
+  redirect(`${b2b}/customers/${newId}?created=1`);
 }
 
 /**
@@ -85,6 +87,7 @@ export async function createCustomerAction(_p: FormState, fd: FormData): Promise
  * uncontrolled and re-renders with the submitted values via defaultValue).
  */
 export async function updateCustomerAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const id = str(fd, "customerId");
   const displayName = str(fd, "displayName");
   if (!id) return { ok: false, code: "states.genericRetry" };
@@ -114,9 +117,9 @@ export async function updateCustomerAction(_p: FormState, fd: FormData): Promise
     if (isStaleVersion(e)) return { ok: false, code: "states.staleConflict" };
     return { ok: false, code: mapSalesError(e) };
   }
-  revalidatePath(`/b2b/customers/${id}`);
-  revalidatePath("/b2b/customers");
-  redirect(`/b2b/customers/${id}?updated=1`);
+  revalidatePath(`${b2b}/customers/${id}`);
+  revalidatePath(`${b2b}/customers`);
+  redirect(`${b2b}/customers/${id}?updated=1`);
 }
 
 /** Normalize a select value: blank/absent → null, otherwise the trimmed value. */
@@ -132,6 +135,7 @@ function orNull(fd: FormData, key: string): string | null {
  * touched (immutable). Optimistic on the customer's `updated_at`.
  */
 export async function setCustomerOwnershipAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const id = str(fd, "customerId");
   const expectedUpdatedAt = str(fd, "expectedUpdatedAt");
   if (!id || !expectedUpdatedAt) return { ok: false, code: "states.genericRetry" };
@@ -154,25 +158,27 @@ export async function setCustomerOwnershipAction(_p: FormState, fd: FormData): P
     if (isStaleVersion(e)) return { ok: false, code: "states.staleConflict" };
     return { ok: false, code: mapSalesError(e) };
   }
-  revalidatePath(`/b2b/customers/${id}`);
-  revalidatePath("/b2b/customers");
-  redirect(`/b2b/customers/${id}?updated=1`);
+  revalidatePath(`${b2b}/customers/${id}`);
+  revalidatePath(`${b2b}/customers`);
+  redirect(`${b2b}/customers/${id}?updated=1`);
 }
 
 export async function archiveCustomerAction(fd: FormData): Promise<void> {
+  const b2b = await moduleBase();
   const id = str(fd, "customerId");
   if (!id) return;
   const supabase = await getServerSupabase();
   // update_customer with p_archive is idempotent (already-archived → no-op), so a
   // double submit can't corrupt state; the RPC still enforces scope/capability.
   await sales.updateCustomer(supabase, id, { archive: true });
-  revalidatePath(`/b2b/customers/${id}`);
-  revalidatePath("/b2b/customers");
-  redirect(`/b2b/customers/${id}?archived=1`);
+  revalidatePath(`${b2b}/customers/${id}`);
+  revalidatePath(`${b2b}/customers`);
+  redirect(`${b2b}/customers/${id}?archived=1`);
 }
 
 // ---- Leads -----------------------------------------------------------------
 export async function createLeadAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const orgId = str(fd, "orgId");
   const title = str(fd, "title");
   if (!orgId) return { ok: false, code: "states.genericRetry" };
@@ -198,8 +204,8 @@ export async function createLeadAction(_p: FormState, fd: FormData): Promise<For
   // so no user-entered text can silently vanish and a retry can't duplicate the
   // lead. A transactional create-lead-with-note RPC is the future upgrade path
   // (TECHNICAL_DEBT / ADR-0008).
-  revalidatePath("/b2b/leads");
-  redirect(`/b2b/leads/${newId}?created=1`);
+  revalidatePath(`${b2b}/leads`);
+  redirect(`${b2b}/leads/${newId}?created=1`);
 }
 
 const editLeadSchema = z.object({
@@ -214,6 +220,7 @@ const editLeadSchema = z.object({
  * "modified concurrently" → mapped to `leads.conflict`, and the caller refreshes.
  */
 export async function updateLeadDetailsAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const parsed = editLeadSchema.safeParse({ leadId: fd.get("leadId"), version: fd.get("version") });
   if (!parsed.success) return { ok: false, code: "states.genericRetry" };
   const title = str(fd, "title");
@@ -228,9 +235,9 @@ export async function updateLeadDetailsAction(_p: FormState, fd: FormData): Prom
   } catch (e) {
     return { ok: false, code: mapSalesError(e) };
   }
-  revalidatePath(`/b2b/leads/${parsed.data.leadId}`);
-  revalidatePath("/b2b/leads");
-  redirect(`/b2b/leads/${parsed.data.leadId}?updated=1`);
+  revalidatePath(`${b2b}/leads/${parsed.data.leadId}`);
+  revalidatePath(`${b2b}/leads`);
+  redirect(`${b2b}/leads/${parsed.data.leadId}?updated=1`);
 }
 
 const transitionSchema = z.object({
@@ -239,6 +246,7 @@ const transitionSchema = z.object({
 });
 
 export async function transitionLeadAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const parsed = transitionSchema.safeParse({ leadId: fd.get("leadId"), version: fd.get("version") });
   if (!parsed.success) return { ok: false, code: "states.genericRetry" };
   const stage = str(fd, "stage") as LeadStage | undefined;
@@ -258,9 +266,9 @@ export async function transitionLeadAction(_p: FormState, fd: FormData): Promise
   } catch (e) {
     return { ok: false, code: mapSalesError(e) };
   }
-  revalidatePath(`/b2b/leads/${parsed.data.leadId}`);
-  revalidatePath("/b2b/leads");
-  revalidatePath("/b2b");
+  revalidatePath(`${b2b}/leads/${parsed.data.leadId}`);
+  revalidatePath(`${b2b}/leads`);
+  revalidatePath(b2b);
   const msg =
     status === "won" ? "leads.won" : status === "lost" ? "leads.lost" : status === "active" && stage === undefined ? "leads.reopened" : "leads.stageChanged";
   return { ok: true, code: msg };
@@ -274,6 +282,7 @@ export async function transitionLeadAction(_p: FormState, fd: FormData): Promise
  * assignee is rejected by the RPC (mapped to `states.assigneeBranch`).
  */
 export async function setLeadSourceBranchAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const id = str(fd, "leadId");
   const versionRaw = fd.get("version");
   const version = typeof versionRaw === "string" && versionRaw.trim() !== "" ? Number(versionRaw) : NaN;
@@ -301,12 +310,13 @@ export async function setLeadSourceBranchAction(_p: FormState, fd: FormData): Pr
     if (isStaleVersion(e)) return { ok: false, code: "states.staleConflict" };
     return { ok: false, code: mapSalesError(e) };
   }
-  revalidatePath(`/b2b/leads/${id}`);
-  revalidatePath("/b2b/leads");
-  redirect(`/b2b/leads/${id}?updated=1`);
+  revalidatePath(`${b2b}/leads/${id}`);
+  revalidatePath(`${b2b}/leads`);
+  redirect(`${b2b}/leads/${id}?updated=1`);
 }
 
 export async function assignLeadAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const leadId = str(fd, "leadId");
   const version = Number(fd.get("version"));
   const assignee = str(fd, "assigneeMembershipId");
@@ -319,13 +329,14 @@ export async function assignLeadAction(_p: FormState, fd: FormData): Promise<For
   } catch (e) {
     return { ok: false, code: mapSalesError(e) };
   }
-  revalidatePath(`/b2b/leads/${leadId}`);
-  revalidatePath("/b2b/leads");
+  revalidatePath(`${b2b}/leads/${leadId}`);
+  revalidatePath(`${b2b}/leads`);
   return { ok: true, code: "leads.assigned" };
 }
 
 // ---- Activities ------------------------------------------------------------
 export async function addActivityAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const orgId = str(fd, "orgId");
   const leadId = str(fd, "leadId");
   const customerId = str(fd, "customerId");
@@ -345,13 +356,14 @@ export async function addActivityAction(_p: FormState, fd: FormData): Promise<Fo
   } catch (e) {
     return { ok: false, code: mapSalesError(e) };
   }
-  if (leadId) revalidatePath(`/b2b/leads/${leadId}`);
-  if (customerId) revalidatePath(`/b2b/customers/${customerId}`);
+  if (leadId) revalidatePath(`${b2b}/leads/${leadId}`);
+  if (customerId) revalidatePath(`${b2b}/customers/${customerId}`);
   return { ok: true, code: "activities.added" };
 }
 
 // ---- Follow-ups ------------------------------------------------------------
 export async function createFollowUpAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const orgId = str(fd, "orgId");
   const title = str(fd, "title");
   const assignee = str(fd, "assigneeMembershipId");
@@ -375,10 +387,10 @@ export async function createFollowUpAction(_p: FormState, fd: FormData): Promise
   } catch (e) {
     return { ok: false, code: mapSalesError(e) };
   }
-  if (leadId) revalidatePath(`/b2b/leads/${leadId}`);
-  if (customerId) revalidatePath(`/b2b/customers/${customerId}`);
-  revalidatePath("/b2b/follow-ups");
-  revalidatePath("/b2b");
+  if (leadId) revalidatePath(`${b2b}/leads/${leadId}`);
+  if (customerId) revalidatePath(`${b2b}/customers/${customerId}`);
+  revalidatePath(`${b2b}/follow-ups`);
+  revalidatePath(b2b);
   return { ok: true, code: "followUps.created" };
 }
 
@@ -389,6 +401,7 @@ export async function createFollowUpAction(_p: FormState, fd: FormData): Promise
  * stay in their own RPCs.
  */
 export async function updateFollowUpAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const id = str(fd, "followUpId");
   const title = str(fd, "title");
   if (!id) return { ok: false, code: "states.genericRetry" };
@@ -417,29 +430,30 @@ export async function updateFollowUpAction(_p: FormState, fd: FormData): Promise
     if (isStaleVersion(e)) return { ok: false, code: "states.staleConflict" };
     return { ok: false, code: mapSalesError(e) };
   }
-  revalidatePath("/b2b/follow-ups");
-  revalidatePath("/b2b");
+  revalidatePath(`${b2b}/follow-ups`);
+  revalidatePath(b2b);
   const leadId = str(fd, "leadId");
   const customerId = str(fd, "customerId");
-  if (leadId) revalidatePath(`/b2b/leads/${leadId}`);
-  if (customerId) revalidatePath(`/b2b/customers/${customerId}`);
-  redirect("/b2b/follow-ups?updated=1");
+  if (leadId) revalidatePath(`${b2b}/leads/${leadId}`);
+  if (customerId) revalidatePath(`${b2b}/customers/${customerId}`);
+  redirect(`${b2b}/follow-ups?updated=1`);
 }
 
 async function followUpLifecycle(
   fd: FormData,
   op: "complete" | "reopen" | "cancel",
 ): Promise<void> {
+  const b2b = await moduleBase();
   const id = str(fd, "followUpId");
   if (!id) return;
   const supabase = await getServerSupabase();
   if (op === "complete") await sales.completeFollowUp(supabase, id);
   else if (op === "reopen") await sales.reopenFollowUp(supabase, id);
   else await sales.cancelFollowUp(supabase, id);
-  revalidatePath("/b2b/follow-ups");
-  revalidatePath("/b2b");
+  revalidatePath(`${b2b}/follow-ups`);
+  revalidatePath(b2b);
   const leadId = str(fd, "leadId");
-  if (leadId) revalidatePath(`/b2b/leads/${leadId}`);
+  if (leadId) revalidatePath(`${b2b}/leads/${leadId}`);
 }
 
 export async function completeFollowUpAction(fd: FormData): Promise<void> {
@@ -453,6 +467,7 @@ export async function cancelFollowUpAction(fd: FormData): Promise<void> {
 }
 
 export async function reassignFollowUpAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const id = str(fd, "followUpId");
   const assignee = str(fd, "assigneeMembershipId");
   if (!id || !assignee) return { ok: false, code: "states.genericRetry" };
@@ -474,6 +489,6 @@ export async function reassignFollowUpAction(_p: FormState, fd: FormData): Promi
     if (isStaleVersion(e)) return { ok: false, code: "states.staleConflict" };
     return { ok: false, code: mapSalesError(e) };
   }
-  revalidatePath("/b2b/follow-ups");
+  revalidatePath(`${b2b}/follow-ups`);
   return { ok: true, code: "followUps.reassigned" };
 }

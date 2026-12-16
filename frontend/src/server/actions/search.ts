@@ -5,6 +5,7 @@ import { loadWorkspaceContext } from "@/server/queries/context";
 import { loadIsAdminStaff } from "@/server/queries/platform";
 import { sanitizeSearchTerm } from "@/server/queries/sales";
 import { commerceStance, defaultCommerceSide } from "@/lib/workspace/supply-side";
+import { moduleBase } from "@/lib/workspace/module-base";
 import {
   MIN_QUERY_LENGTH,
   PER_GROUP,
@@ -52,6 +53,7 @@ import {
 export type { SearchGroup, SearchHit } from "@/lib/search/scope";
 
 export async function searchWorkspace(rawQuery: string): Promise<SearchHit[]> {
+  const b2b = await moduleBase();
   const term = sanitizeSearchTerm(typeof rawQuery === "string" ? rawQuery : "");
   if (term.length < MIN_QUERY_LENGTH) return [];
 
@@ -74,7 +76,7 @@ export async function searchWorkspace(rawQuery: string): Promise<SearchHit[]> {
   /** Match on either party of a two-sided commerce record, in one round trip. */
   const eitherParty = (a: string, b: string) => `${a}.eq.${orgId},${b}.eq.${orgId}`;
 
-  const [products, catalog, rfqs, quotations, orders, projects, customers, leads, organizations] =
+  const [products, catalog, rfqs, quotations, orders, projects, customers, leads] =
     await Promise.all([
       groups.has("products")
         ? supabase
@@ -148,16 +150,6 @@ export async function searchWorkspace(rawQuery: string): Promise<SearchHit[]> {
             .order("updated_at", { ascending: false })
             .limit(PER_GROUP)
         : none,
-      // The PUBLIC business directory — the same projection the Suppliers and
-      // Institutions modules read, carrying no private commercial data. The
-      // caller's own organization is excluded: a business is never its own
-      // counterparty, and the row would only ever lead back to itself.
-      supabase
-        .from("organization_public_directory")
-        .select("id, name, org_type")
-        .neq("id", orgId)
-        .ilike("name", like)
-        .limit(PER_GROUP),
     ]);
 
   const hits: SearchHit[] = [];
@@ -179,7 +171,7 @@ export async function searchWorkspace(rawQuery: string): Promise<SearchHit[]> {
       group: "catalog",
       title: c.name ?? "",
       subtitle: c.supplier_name ?? c.sku,
-      href: `/b2b/catalog/${c.id}`,
+      href: `${b2b}/catalog/${c.id}`,
     });
   }
   for (const r of rfqs.data ?? []) {
@@ -189,7 +181,7 @@ export async function searchWorkspace(rawQuery: string): Promise<SearchHit[]> {
       group: "rfqs",
       title: r.title ?? "",
       subtitle: side === "supplier" ? r.requester_name : r.supplier_name,
-      href: `/b2b/rfqs/${r.id}`,
+      href: `${b2b}/rfqs/${r.id}`,
       statusKey: r.status ? `commerce.rfqStatus.${r.status}` : undefined,
     });
   }
@@ -200,7 +192,7 @@ export async function searchWorkspace(rawQuery: string): Promise<SearchHit[]> {
       group: "quotations",
       title: q.rfq_title ?? "",
       subtitle: side === "supplier" ? q.requester_name : q.supplier_name,
-      href: `/b2b/quotations/${q.id}`,
+      href: `${b2b}/quotations/${q.id}`,
       statusKey: q.status ? `commerce.quotationStatus.${q.status}` : undefined,
     });
   }
@@ -211,7 +203,7 @@ export async function searchWorkspace(rawQuery: string): Promise<SearchHit[]> {
       group: "orders",
       title: o.title ?? "",
       subtitle: side === "supplier" ? o.requester_name : o.supplier_name,
-      href: `/b2b/orders/${o.id}`,
+      href: `${b2b}/orders/${o.id}`,
       statusKey: o.status ? `execution.orderStatus.${o.status}` : undefined,
     });
   }
@@ -222,7 +214,7 @@ export async function searchWorkspace(rawQuery: string): Promise<SearchHit[]> {
       group: "projects",
       title: p.title ?? "",
       subtitle: p.location ?? p.requester_name,
-      href: `/b2b/projects/${p.id}`,
+      href: `${b2b}/projects/${p.id}`,
       statusKey: p.status ? `execution.projectStatus.${p.status}` : undefined,
     });
   }
@@ -232,7 +224,7 @@ export async function searchWorkspace(rawQuery: string): Promise<SearchHit[]> {
       group: "customers",
       title: c.display_name,
       subtitle: c.primary_phone,
-      href: `/b2b/customers/${c.id}`,
+      href: `${b2b}/customers/${c.id}`,
     });
   }
   for (const l of leads.data ?? []) {
@@ -241,32 +233,10 @@ export async function searchWorkspace(rawQuery: string): Promise<SearchHit[]> {
       group: "leads",
       title: l.title,
       subtitle: null,
-      href: `/b2b/leads/${l.id}`,
+      href: `${b2b}/leads/${l.id}`,
       statusKey: l.stage ? `leads.stages.${l.stage}` : undefined,
     });
   }
-  for (const o of organizations.data ?? []) {
-    if (!o.id || !o.name) continue;
-    // The directory has no per-organization detail route, so a hit deep-links to
-    // the module that LISTS it, pre-filtered to the name. Only the supply-side
-    // businesses have such a list (the Suppliers directory); showrooms, contractors
-    // and design offices have none, so they are not offered as hits.
-    const supplySide =
-      o.org_type === "supplier" ||
-      o.org_type === "manufacturer" ||
-      o.org_type === "importer";
-    if (!supplySide) continue;
-    const base = "/b2b/suppliers";
-    hits.push({
-      id: o.id,
-      group: "organizations",
-      title: o.name,
-      subtitle: null,
-      href: `${base}?q=${encodeURIComponent(o.name)}`,
-      statusKey: o.org_type ? `orgType.${o.org_type}` : undefined,
-    });
-  }
-
   return hits;
 }
 

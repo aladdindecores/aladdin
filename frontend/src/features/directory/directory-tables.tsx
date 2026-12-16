@@ -69,6 +69,7 @@ function CategoryChips({ facet, m }: { facet: OrgFacet | undefined; m: Messages 
 }
 
 export function OrganizationDirectoryTable({
+  base,
   rows,
   m,
   locale,
@@ -77,6 +78,8 @@ export function OrganizationDirectoryTable({
   facets,
   sharedWork,
 }: {
+  /** The caller's module root: "/showroom", "/supplier", ... */
+  base: string;
   rows: OrgDirectoryRow[];
   m: Messages;
   locale: Locale;
@@ -152,7 +155,7 @@ export function OrganizationDirectoryTable({
     cell: (r) =>
       r.id ? (
         <Link
-          href={`/b2b/catalog?supplier=${r.id}`}
+          href={`${base}/catalog?supplier=${r.id}`}
           className="text-label font-medium text-accent hover:underline"
         >
           {m.directory.viewProducts}

@@ -39,7 +39,7 @@ const PAGES = [
   { id: "showroom-product", path: `/showroom/catalog/${PRODUCT}`, who: "hana@example.test", act: "menu" },
   { id: "public-profile", path: `/p/${PUBLIC_PROFILE}`, who: null, act: "menu" },
   { id: "admin", path: "/admin", who: "admin@example.test", act: "menu" },
-  { id: "b2b", path: "/b2b", who: "a-owner@example.test", act: "menu" },
+  { id: "b2b", path: "/supplier", who: "a-owner@example.test", act: "menu" },
   { id: "marketplace", path: "/showroom/catalog", who: "hana@example.test", act: "search" },
 ].filter((p) => !ONLY || ONLY.has(p.id));
 

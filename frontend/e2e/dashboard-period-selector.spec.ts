@@ -11,7 +11,7 @@ import { signIn, IDENTITIES } from "./helpers/auth";
  * strip, which is the only region it governs.
  *
  * WHY THE CLICK-DRIVEN CASES ARE BACK. They were absent for one release cycle
- * because `/b2b` could not commit ANY same-path query navigation in a production
+ * because the dashboard could not commit ANY same-path query navigation in a production
  * build — a route-level defect that broke the dashboard's own stage chips too.
  * The cause was the segment's `loading.tsx` boundary; with it gone the router
  * commits reliably, so the contract is proved here by real interaction rather
@@ -29,7 +29,7 @@ import { signIn, IDENTITIES } from "./helpers/auth";
 const SHOTS = "test-results/period";
 
 /** Sign-in's landing route is not this spec's subject — see supply-dashboard-uat. */
-const LANDED = /\/(b2b|home|onboarding)(\/|$)/;
+const LANDED = /\/(showroom|supplier|manufacturer|importer|engineer|contractor|home|onboarding)(\/|$)/;
 
 async function setPrefs(page: Page, locale: "ar" | "en", theme: "light" | "dark" = "light") {
   await page.context().addCookies([
@@ -72,7 +72,7 @@ function escapeRe(s: string) {
 /**
  * How long a period change may take to come back from the server.
  *
- * `/b2b` is `force-dynamic` and every figure is fetched inside RLS, so a change
+ * the dashboard is `force-dynamic` and every figure is fetched inside RLS, so a change
  * is a full RSC round trip rather than a client-side filter. This is a ceiling
  * on a state that is polled for, not a duration anything waits out.
  */
@@ -176,7 +176,7 @@ test.describe("dashboard reporting period", () => {
 
     await setPrefs(page, "en");
     await signIn(page, request, IDENTITIES.distributor, LANDED);
-    await page.goto("/b2b", { waitUntil: "networkidle" });
+    await page.goto("/supplier", { waitUntil: "networkidle" });
 
     const cta = page.getByRole("link", { name: /new product/i });
     const strip = page.locator("main .grid.grid-cols-2").first();
@@ -221,7 +221,7 @@ test.describe("dashboard reporting period", () => {
 
     await setPrefs(page, "ar");
     await signIn(page, request, IDENTITIES.distributor, LANDED);
-    await page.goto("/b2b", { waitUntil: "networkidle" });
+    await page.goto("/supplier", { waitUntil: "networkidle" });
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 
     const strip = page.locator("main .grid.grid-cols-2").first();
@@ -264,7 +264,7 @@ test.describe("dashboard reporting period", () => {
 
     await setPrefs(page, "en", "dark");
     await signIn(page, request, IDENTITIES.distributor, LANDED);
-    await page.goto("/b2b", { waitUntil: "networkidle" });
+    await page.goto("/supplier", { waitUntil: "networkidle" });
     await expect(page.locator("html")).toHaveClass(/dark/);
 
     const strip = page.locator("main .grid.grid-cols-2").first();
@@ -299,7 +299,7 @@ test.describe("dashboard reporting period", () => {
 
       await setPrefs(page, locale);
       await signIn(page, request, IDENTITIES.distributor, LANDED);
-      await page.goto("/b2b", { waitUntil: "networkidle" });
+      await page.goto("/supplier", { waitUntil: "networkidle" });
 
       // DEFAULT — no parameter, and whatever 30-day comparison the seed supports.
       expect(periodParam(page), "bare dashboard carries no period").toBeNull();
@@ -354,7 +354,7 @@ test.describe("dashboard reporting period", () => {
        the server side, and this is the client half of the same rule. */
     await setPrefs(page, "en");
     await signIn(page, request, IDENTITIES.distributor, LANDED);
-    await page.goto("/b2b?period=90d&stage=price&sort=due", { waitUntil: "networkidle" });
+    await page.goto("/supplier?period=90d&stage=price&sort=due", { waitUntil: "networkidle" });
     await expectChip(page, COPY.en["90d"]);
 
     await choose(page, "all", "en");
@@ -377,7 +377,7 @@ test.describe("dashboard reporting period", () => {
        control hit: while the segment carried a `loading.tsx`, neither committed. */
     await setPrefs(page, "en");
     await signIn(page, request, IDENTITIES.distributor, LANDED);
-    await page.goto("/b2b", { waitUntil: "networkidle" });
+    await page.goto("/supplier", { waitUntil: "networkidle" });
 
     await page
       .getByRole("link", { name: /^to price/i })
@@ -407,24 +407,24 @@ test.describe("dashboard reporting period", () => {
 
       // DEEP LINK — every window is a first-class state.
       for (const value of ["90d", "365d", "all"] as const) {
-        await page.goto(`/b2b?period=${value}`, { waitUntil: "networkidle" });
+        await page.goto(`/supplier?period=${value}`, { waitUntil: "networkidle" });
         await expectChip(page, COPY[locale][value]);
       }
 
       // INVALID — the URL is user input and falls back rather than passing through.
       for (const junk of ["7d", "", "__proto__", "../../etc/passwd", "30d;drop"]) {
-        await page.goto(`/b2b?period=${encodeURIComponent(junk)}`, { waitUntil: "networkidle" });
+        await page.goto(`/supplier?period=${encodeURIComponent(junk)}`, { waitUntil: "networkidle" });
         await expectChip(page, COPY[locale]["30d"]);
       }
 
       // RELOAD — the period is in the URL, so it survives a full document load.
-      await page.goto("/b2b?period=90d", { waitUntil: "networkidle" });
+      await page.goto("/supplier?period=90d", { waitUntil: "networkidle" });
       await page.reload({ waitUntil: "networkidle" });
       expect(periodParam(page)).toBe("90d");
       await expectChip(page, COPY[locale]["90d"]);
 
       // BACK / FORWARD across document loads.
-      await page.goto("/b2b?period=365d", { waitUntil: "networkidle" });
+      await page.goto("/supplier?period=365d", { waitUntil: "networkidle" });
       await expectChip(page, COPY[locale]["365d"]);
       await page.goBack({ waitUntil: "networkidle" });
       expect(periodParam(page), "back returns to the previous window").toBe("90d");
@@ -450,11 +450,11 @@ test.describe("dashboard reporting period", () => {
        it: same parameter, same window, different copy. */
     await setPrefs(page, "en");
     await signIn(page, request, IDENTITIES.distributor, LANDED);
-    await page.goto("/b2b?period=90d&stage=price", { waitUntil: "networkidle" });
+    await page.goto("/supplier?period=90d&stage=price", { waitUntil: "networkidle" });
     await expectChip(page, COPY.en["90d"]);
 
     await setPrefs(page, "ar");
-    await page.goto("/b2b?period=90d&stage=price", { waitUntil: "networkidle" });
+    await page.goto("/supplier?period=90d&stage=price", { waitUntil: "networkidle" });
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     const params = new URL(page.url()).searchParams;
     expect(params.get("period"), "the window survives the locale switch").toBe("90d");
@@ -477,7 +477,7 @@ test.describe("dashboard reporting period", () => {
        ignore it is a worse lie than offering none. */
     await setPrefs(page, "en");
     await signIn(page, request, IDENTITIES.showroom, LANDED);
-    await page.goto("/b2b?period=90d", { waitUntil: "networkidle" });
+    await page.goto("/showroom/home?period=90d", { waitUntil: "networkidle" });
 
     await expect(chip(page)).toHaveCount(0);
     await assertNoOverflow(page, "period/showroom");

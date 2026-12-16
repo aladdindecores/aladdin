@@ -31,9 +31,10 @@ export const ITEM_HREF: Record<ProfileCompletionItem, string> = {
   years_experience: "/home/profile#basic",
   activities: "/home/profile#basic",
   bio: "/home/profile/edit",
-  organization_address: "/b2b/settings",
-  organization_links: "/b2b/settings",
-  organization_activities: "/b2b/settings",
+  // The three organization items open the business settings of the caller's own module; see `itemHref`.
+  organization_address: "{module}/settings",
+  organization_links: "{module}/settings",
+  organization_activities: "{module}/settings",
   organization_setup: "/business/new",
   availability: "/home/profile#availability",
   location: "/home/profile#basic",
@@ -53,7 +54,10 @@ export const ITEM_HREF: Record<ProfileCompletionItem, string> = {
  * here re-derives a percentage). Renders nothing at 100%, never blocks the page
  * it sits on, and collapses to a single line on demand.
  */
-export function CompleteProfileCard({ completion }: { completion: ProfileCompletion }) {
+/** Where a checklist item sends the caller; `settingsRoot` is their module root (`moduleBase()`). */
+export const itemHref = (item: ProfileCompletionItem, moduleRoot: string) => ITEM_HREF[item].replace(/^\{module\}/, moduleRoot);
+
+export function CompleteProfileCard({ completion, moduleRoot }: { completion: ProfileCompletion; moduleRoot: string }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(true);
 
@@ -85,7 +89,7 @@ export function CompleteProfileCard({ completion }: { completion: ProfileComplet
             {completion.missing.map((item) => (
               <li key={item}>
                 <Link
-                  href={ITEM_HREF[item]}
+                  href={itemHref(item, moduleRoot)}
                   className="inline-flex items-center gap-2 text-body font-medium text-accent hover:underline"
                   data-item={item}
                 >

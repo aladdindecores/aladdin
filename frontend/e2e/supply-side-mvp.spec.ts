@@ -63,16 +63,15 @@ async function expectNoHorizontalOverflow(page: Page) {
 
 /** Every module a supply-side workspace can reach. */
 const ROUTES = [
-  "/b2b",
-  "/b2b/rfqs",
-  "/b2b/quotations",
-  "/b2b/orders",
-  "/b2b/projects",
-  "/b2b/catalog",
-  "/b2b/suppliers",
-  "/b2b/organization",
-  "/b2b/reports",
-  "/b2b/settings",
+  "",
+  "/rfqs",
+  "/quotations",
+  "/orders",
+  "/projects",
+  "/catalog",
+  "/organization",
+  "/reports",
+  "/settings",
 ] as const;
 
 /* Each account carries the two things that actually prove the dashboard is
@@ -95,6 +94,7 @@ const ACCOUNTS = [
   {
     name: "Distributor",
     email: IDENTITIES.distributor,
+    base: "/supplier",
     org: "Suez Paints & Coatings",
     voice: "Demand from showrooms and businesses",
     signature: "Interior Emulsion - Matte White",
@@ -102,6 +102,7 @@ const ACCOUNTS = [
   {
     name: "Manufacturer",
     email: IDENTITIES.manufacturer,
+    base: "/manufacturer",
     org: "Alexandria Glass & Aluminium",
     voice: "Demand for what you manufacture",
     signature: "Tempered Glass Partition 10mm",
@@ -109,6 +110,7 @@ const ACCOUNTS = [
   {
     name: "Importer",
     email: IDENTITIES.importer,
+    base: "/importer",
     org: "Cairo Sanitary Ware Trading",
     voice: "Demand for what you import",
     signature: "Ceramic Wash Basin",
@@ -128,7 +130,8 @@ for (const account of ACCOUNTS) {
       await prefs(page, "en");
       await signIn(page, request, account.email);
 
-      for (const route of ROUTES) {
+      for (const suffix of ROUTES) {
+        const route = `${account.base}${suffix}`;
         await page.goto(route);
         await expect(page.locator("main h1").first(), `${route} has a page title`).toBeVisible();
         await expectNoHorizontalOverflow(page);
@@ -142,15 +145,15 @@ for (const account of ACCOUNTS) {
       await signIn(page, request, account.email);
 
       // Incoming demand, not purchase requests: the same route, the other seat.
-      await page.goto("/b2b/rfqs");
+      await page.goto(`${account.base}/rfqs`);
       await expect(page.locator("main h1")).toHaveText("Incoming demand");
 
       // Quotations we SENT, not offers we received.
-      await page.goto("/b2b/quotations");
+      await page.goto(`${account.base}/quotations`);
       await expect(page.locator("main h1")).toHaveText("Quotations");
 
       // Orders placed WITH us.
-      await page.goto("/b2b/orders");
+      await page.goto(`${account.base}/orders`);
       await expect(page.locator("main h1")).toHaveText("Orders");
     });
 
@@ -160,14 +163,14 @@ for (const account of ACCOUNTS) {
 
       // The demoted perspective is a TAB, never a removed module: the workspace
       // reorders itself, it does not amputate half of itself.
-      await page.goto("/b2b/rfqs");
+      await page.goto(`${account.base}/rfqs`);
       const tabs = page.getByRole("navigation", { name: "Purchase requests" });
       await expect(tabs.getByRole("link", { name: /We asked for/ })).toHaveAttribute(
         "href",
-        "/b2b/rfqs?view=sent",
+        `${account.base}/rfqs?view=sent`,
       );
 
-      await page.goto("/b2b/rfqs?view=sent");
+      await page.goto(`${account.base}/rfqs?view=sent`);
       await expect(
         page
           .getByRole("navigation", { name: "Purchase requests" })
@@ -178,7 +181,7 @@ for (const account of ACCOUNTS) {
     test("the dashboard shows this organization's REAL supply data", async ({ page, request }) => {
       await prefs(page, "en");
       await signIn(page, request, account.email);
-      await page.goto("/b2b");
+      await page.goto(`${account.base}`);
 
       await expect(page.locator("main h1")).toHaveText("Your supply at a glance");
 
@@ -225,7 +228,7 @@ for (const account of ACCOUNTS) {
     }) => {
       await prefs(page, "en");
       await signIn(page, request, account.email);
-      await page.goto("/b2b/reports");
+      await page.goto(`${account.base}/reports`);
 
       await expect(page.locator("main h1")).toHaveText("Reports & analytics");
       await expect(page.getByRole("img", { name: "Order value won, by month" })).toBeVisible();
@@ -249,7 +252,7 @@ for (const account of ACCOUNTS) {
 
       // Terminology is a COPY rule: `supplier` survives in URLs, query params and
       // DOM ids, which is why this reads rendered text, not markup.
-      for (const route of ["/b2b", "/b2b/rfqs", "/b2b/quotations", "/b2b/reports"]) {
+      for (const route of [`${account.base}`, `${account.base}/rfqs`, `${account.base}/quotations`, `${account.base}/reports`]) {
         await page.goto(route);
         const text = await page.locator("main").innerText();
         expect(text, `"Supplier" leaked on ${route}`).not.toMatch(/\bSupplier/i);
@@ -263,11 +266,11 @@ for (const account of ACCOUNTS) {
       await prefs(page, "ar");
       await signIn(page, request, account.email);
 
-      await page.goto("/b2b");
+      await page.goto(`${account.base}`);
       await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
       await expect(page.locator("main h1")).toHaveText("نظرة عامة على التوريد");
 
-      await page.goto("/b2b/rfqs");
+      await page.goto(`${account.base}/rfqs`);
       await expect(page.locator("main h1")).toHaveText("الطلبات الواردة");
 
     });
@@ -285,7 +288,7 @@ test.describe("shared B2B chrome on a supply-side workspace", () => {
     test.skip(testInfo.project.name === "chromium-mobile", "grouped rail is tablet-and-up chrome");
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.distributor);
-    await page.goto("/b2b");
+    await page.goto("/supplier");
 
     const nav = page.getByRole("navigation", { name: "Workspace" }).first();
 
@@ -326,7 +329,7 @@ test.describe("shared B2B chrome on a supply-side workspace", () => {
     // Same hrefs as the showroom's — one module set, two orderings.
     await expect(nav.getByRole("link", { name: "Incoming demand", exact: true })).toHaveAttribute(
       "href",
-      "/b2b/rfqs",
+      "/supplier/rfqs",
     );
   });
 
@@ -337,7 +340,7 @@ test.describe("shared B2B chrome on a supply-side workspace", () => {
     test.skip(testInfo.project.name === "chromium-mobile", "display modes are tablet-and-up chrome");
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.distributor);
-    await page.goto("/b2b");
+    await page.goto("/supplier");
 
     const shell = page.locator("[data-sidebar-mode]");
     await expect(shell).toHaveAttribute("data-sidebar-mode", "expanded");
@@ -456,7 +459,7 @@ test.describe("shared B2B chrome on a supply-side workspace", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.distributor);
-    await page.goto("/b2b");
+    await page.goto("/supplier");
 
     await setSidebarMode(page, "hover");
     const resting = await settledShell(page, "rail");
@@ -480,7 +483,7 @@ test.describe("shared B2B chrome on a supply-side workspace", () => {
 
     await prefs(page, "ar");
     await signIn(page, request, IDENTITIES.distributor);
-    await page.goto("/b2b");
+    await page.goto("/supplier");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 
     await setSidebarMode(page, "hover");
@@ -516,7 +519,7 @@ test.describe("shared B2B chrome on a supply-side workspace", () => {
   }) => {
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.distributor);
-    await page.goto("/b2b");
+    await page.goto("/supplier");
 
     // The KPI group is no longer a rail. The supply-side visual pass replaced
     // nine railed tiles with FIVE cells in one bordered instrument strip — a
@@ -538,7 +541,7 @@ test.describe("shared B2B chrome on a supply-side workspace", () => {
     test.skip(testInfo.project.name !== "chromium-mobile", "mobile chrome only");
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.distributor);
-    await page.goto("/b2b");
+    await page.goto("/supplier");
 
     // The PATTERN is unchanged (four modules plus a More sheet); the stance only
     // decides which four earn a slot.
@@ -561,13 +564,13 @@ test.describe("the buyer seat is unchanged", () => {
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.showroom);
 
-    await page.goto("/b2b");
+    await page.goto("/showroom/home");
     await expect(page.locator("main h1")).toHaveText("Your day at a glance");
 
-    await page.goto("/b2b/rfqs");
+    await page.goto("/showroom/rfqs");
     await expect(page.locator("main h1")).toHaveText("Purchase requests");
 
-    await page.goto("/b2b/quotations");
+    await page.goto("/showroom/quotations");
     await expect(page.locator("main h1")).toHaveText("Incoming offers");
 
     // The customer-network module belongs to the seller layout only — a showroom

@@ -34,7 +34,7 @@ function fd(entries: Record<string, string>): FormData {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  resolveActiveLanding.mockResolvedValue("/b2b");
+  resolveActiveLanding.mockResolvedValue("/supplier");
 });
 
 describe("requestEmailOtp", () => {
@@ -156,9 +156,9 @@ describe("verifyEmailOtp", () => {
     await expect(
       verifyEmailOtp(
         { ok: false },
-        fd({ email: "a-owner@example.test", token: "123456", next: "/b2b/leads" }),
+        fd({ email: "a-owner@example.test", token: "123456", next: "/supplier/leads" }),
       ),
-    ).rejects.toThrow("REDIRECT:/b2b/leads");
+    ).rejects.toThrow("REDIRECT:/supplier/leads");
     expect(resolveActiveLanding).toHaveBeenCalledWith(supabase);
   });
 
@@ -169,7 +169,7 @@ describe("verifyEmailOtp", () => {
     await expect(
       verifyEmailOtp(
         { ok: false },
-        fd({ email: "admin@example.test", token: "123456", next: "/b2b" }),
+        fd({ email: "admin@example.test", token: "123456", next: "/supplier" }),
       ),
     ).rejects.toThrow("REDIRECT:/admin");
   });
@@ -181,7 +181,7 @@ describe("verifyEmailOtp", () => {
     await expect(
       verifyEmailOtp(
         { ok: false },
-        fd({ email: "consumer@example.test", token: "123456", next: "/b2b" }),
+        fd({ email: "consumer@example.test", token: "123456", next: "/supplier" }),
       ),
     ).rejects.toThrow("REDIRECT:/home");
   });
@@ -193,29 +193,29 @@ describe("verifyEmailOtp", () => {
     await expect(
       verifyEmailOtp(
         { ok: false },
-        fd({ email: "consumer@example.test", token: "123456", next: "/b2b/leads" }),
+        fd({ email: "consumer@example.test", token: "123456", next: "/supplier/leads" }),
       ),
     ).rejects.toThrow("REDIRECT:/home");
   });
 
   it("ignores an unsafe next target (open-redirect guard)", async () => {
     verifyOtp.mockResolvedValueOnce({ error: null });
-    // Unsafe next → sanitized to "/b2b"; an ACTIVE member proceeds to the workspace.
+    // Unsafe next → sanitized to "/supplier"; an ACTIVE member proceeds to the workspace.
     rpc.mockResolvedValueOnce({ data: "active_personal" });
     await expect(
       verifyEmailOtp(
         { ok: false },
         fd({ email: "a-owner@example.test", token: "123456", next: "https://evil.example" }),
       ),
-    ).rejects.toThrow("REDIRECT:/b2b");
+    ).rejects.toThrow("REDIRECT:/supplier");
   });
 
   it("routes an incomplete-onboarding caller to /onboarding instead of the workspace", async () => {
     verifyOtp.mockResolvedValueOnce({ error: null });
-    // Default "/b2b" destination + a non-active state → resume onboarding.
+    // Default "/supplier" destination + a non-active state → resume onboarding.
     rpc.mockResolvedValueOnce({ data: "contact_pending" });
     await expect(
-      verifyEmailOtp({ ok: false }, fd({ email: "a-owner@example.test", token: "123456", next: "/b2b" })),
+      verifyEmailOtp({ ok: false }, fd({ email: "a-owner@example.test", token: "123456", next: "/supplier" })),
     ).rejects.toThrow("REDIRECT:/onboarding");
     expect(resolveActiveLanding).not.toHaveBeenCalled();
   });

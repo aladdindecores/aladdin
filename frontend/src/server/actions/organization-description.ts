@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { checkDescription } from "@/lib/text/description-limit";
+import { allModulePaths } from "@/lib/workspace/showroom-routes";
 
 /**
  * The organization's Business Description. The text belongs to the ORGANIZATION (never the creator's personal
@@ -13,7 +14,7 @@ export type OrganizationDescriptionResult =
   | { ok: true; value: string | null }
   | { ok: false; code: "tooLong" | "forbidden" | "failed" };
 
-const SETTINGS_PATHS = ["/showroom/settings", "/b2b/settings"] as const;
+const SETTINGS_PATHS = allModulePaths("/settings");
 
 export async function saveOrganizationDescriptionAction(orgId: string, raw: string): Promise<OrganizationDescriptionResult> {
   const checked = checkDescription(raw);

@@ -61,8 +61,8 @@ for (const locale of ["en", "ar"] as const) {
     test.setTimeout(180_000);
 
     await prefs(page, locale);
-    await signIn(page, request, IDENTITIES.distributor, /\/(b2b|home|onboarding)(\/|$)/);
-    await page.goto("/b2b");
+    await signIn(page, request, IDENTITIES.distributor, /\/(showroom|supplier|manufacturer|importer|engineer|contractor|home|onboarding)(\/|$)/);
+    await page.goto("/supplier");
     if (locale === "ar") await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 
     const shell = page.locator("[data-sidebar-mode]");
@@ -128,13 +128,13 @@ for (const locale of ["en", "ar"] as const) {
     expectInSync(await settledShell(page, "rail"), "rail", false, "hover -> collapsed");
 
     // ---- A ROUTE CHANGE KEEPS BOTH THE MODE AND ITS GEOMETRY ---------------
-    await page.goto("/b2b/rfqs");
+    await page.goto("/supplier/rfqs");
     await expect(shell).toHaveAttribute("data-sidebar-mode", "collapsed");
     expectInSync(await settledShell(page, "rail"), "rail", false, "collapsed across a route change");
     await expectNoOverflow(page, `${locale}/collapsed/rfqs`);
 
     await setSidebarMode(page, "expanded");
-    await page.goto("/b2b/quotations");
+    await page.goto("/supplier/quotations");
     await expect(shell).toHaveAttribute("data-sidebar-mode", "expanded");
     expectInSync(
       await settledShell(page, "expanded"),
@@ -160,8 +160,8 @@ test("the mode and its width stay in sync under reduced motion", async ({
      tuned to a duration rather than to the state. */
   await page.emulateMedia({ reducedMotion: "reduce" });
   await prefs(page, "en");
-  await signIn(page, request, IDENTITIES.distributor, /\/(b2b|home|onboarding)(\/|$)/);
-  await page.goto("/b2b");
+  await signIn(page, request, IDENTITIES.distributor, /\/(showroom|supplier|manufacturer|importer|engineer|contractor|home|onboarding)(\/|$)/);
+  await page.goto("/supplier");
 
   expectInSync(await settledShell(page, "expanded"), "expanded", true, "reduced: initial");
 

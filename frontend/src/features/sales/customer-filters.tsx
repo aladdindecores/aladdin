@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { Input, Select, Button } from "@/components/ui/controls";
+import { useNavBase } from "@/components/layout/workspace-nav";
 
 /** Client-side filter bar that writes to the URL (server refetches within RLS). */
 export function CustomerFilters({
@@ -13,6 +14,7 @@ export function CustomerFilters({
   branches: { id: string; name: string }[];
   defaults: { q: string; status: string; branch: string };
 }) {
+  const b2b = useNavBase();
   const { t } = useI18n();
   const router = useRouter();
   const params = useSearchParams();
@@ -24,7 +26,7 @@ export function CustomerFilters({
       if (v) next.set(k, v);
       else next.delete(k);
     }
-    router.push(`/b2b/customers?${next.toString()}`);
+    router.push(`${b2b}/customers?${next.toString()}`);
   };
 
   return (

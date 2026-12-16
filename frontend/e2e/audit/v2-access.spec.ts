@@ -12,7 +12,7 @@ test("V2-5 staff member (sales.read/write only): scoped Home, scoped sidebar, re
   test.setTimeout(600_000);
   await prefs(page, { locale: "en", theme: "light" });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await signIn(page, request, IDENTITIES.salesperson, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, IDENTITIES.salesperson, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   // Youssef also has a personal workspace; switch to the Showroom the way the workspace switcher does (cookie, server-validated)
   const orgId = q(`select id from public.organizations where name = 'Cairo Ceramics Showroom'`);
   await page.context().addCookies([{ name: "aladdin-org", value: orgId, url: "http://127.0.0.1:3026" }]);
@@ -39,13 +39,13 @@ test("V2-5 staff member (sales.read/write only): scoped Home, scoped sidebar, re
   await expect(page.getByRole("button", { name: "Add branch" })).toHaveCount(0);
   await capture(page, `${SUITE}/settings?section=business`, { area: "v2-release", name: "a02-staff-settings", persona: "Staff member (sales.read, sales.write)", state: "Settings are read-only for a staff member", data: "real" }, [DESK_EN_L]);
   // Team page requires org.members.manage
-  await page.goto("/b2b/organization");
+  await page.goto("/showroom/organization");
   await expect(page.getByText(/not allowed to manage members/i).first()).toBeVisible();
   // cross-tenant: an RFQ between two OTHER organizations is not found
   const foreign = q(`select r.id from public.rfqs r join public.organizations a on a.id = r.requester_org_id join public.organizations b on b.id = r.supplier_org_id
     where a.name not like 'Cairo Ceramics%' and b.name not like 'Cairo Ceramics%' order by r.created_at limit 1`);
   if (foreign) {
-    const res = await page.goto(`/b2b/rfqs/${foreign}`);
+    const res = await page.goto(`/showroom/rfqs/${foreign}`);
     expect(res?.status()).toBe(404);
   }
 });
@@ -53,8 +53,8 @@ test("V2-5 staff member (sales.read/write only): scoped Home, scoped sidebar, re
 test("V2-6 owner of a PENDING organization never reaches the Showroom workspace", async ({ page, request }) => {
   test.setTimeout(300_000);
   await prefs(page, { locale: "en", theme: "light" });
-  await signIn(page, request, "tarek@example.test", /\/(home|b2b|onboarding)(\/|$)/);
-  for (const route of [`${SUITE}/home`, `${SUITE}/settings`, "/b2b/rfqs", "/b2b/orders"]) {
+  await signIn(page, request, "tarek@example.test", /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor|onboarding)(\/|$)/);
+  for (const route of [`${SUITE}/home`, `${SUITE}/settings`, "/showroom/rfqs", "/showroom/orders"]) {
     await page.goto(route);
     await page.waitForLoadState("domcontentloaded");
     await expect(page.locator("[data-preview-sidebar]")).toHaveCount(0);
@@ -71,7 +71,7 @@ test("V2-7 an approved Showroom with no data: truthful empty states, two branche
   expect(owner).toContain("@example.test");
   await prefs(page, { locale: "en", theme: "light" });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await signIn(page, request, owner, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, owner, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   await page.goto(`${SUITE}/home`);
   await page.waitForLoadState("networkidle");
   await expect(page.getByTestId("showroom-kpis").locator("article")).toHaveCount(5);
@@ -97,7 +97,7 @@ test("V2-8 transaction-linked chat opens from a Direct RFQ inside the V2 shell",
     where u.email = 'hana@example.test' and o.name = 'Cairo Ceramics Showroom' on conflict do nothing`);
   await signIn(page, request, IDENTITIES.showroom);
   const rfq = q(`select r.id from public.rfqs r join public.organizations o on o.id = r.requester_org_id where o.name = 'Cairo Ceramics Showroom' and r.status <> 'draft' order by r.created_at limit 1`);
-  await page.goto(`/b2b/rfqs/${rfq}`);
+  await page.goto(`/showroom/rfqs/${rfq}`);
   await page.waitForLoadState("networkidle");
   await page.getByTestId("chat-open-rfq").click();
   // the header Chat panel (mounted by the V2 frame) shows the conversation thread

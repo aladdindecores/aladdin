@@ -60,7 +60,7 @@ describe("redirect plumbing", () => {
     expect(sanitizeNext("/auth/staff-invitation")).toBe("/auth/staff-invitation");
     expect(sanitizeNext("/auth/staff-invitation/register")).toBe("/auth/staff-invitation/register");
     for (const evil of ["//evil.test/auth/staff-invitation", "https://evil.test/auth/staff-invitation", "/\evil.test", "javascript:alert(1)"]) {
-      expect(sanitizeNext(evil)).toBe("/b2b");
+      expect(sanitizeNext(evil)).toBe("/home");
     }
   });
   it("an OAuth or sign-in continuation to the invitation keeps its handoff and never enters registration/onboarding checks", async () => {

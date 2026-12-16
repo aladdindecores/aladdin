@@ -45,11 +45,14 @@ export function PersonalSettings({
   t,
   identity = null,
   completion = null,
+  moduleRoot = "/home",
   availabilityWindows = [],
 }: {
   home: PersonalHomeData;
   /** The caller's own availability date windows (professionals only). */
   availabilityWindows?: readonly AvailabilityWindow[];
+  /** The caller's business module root, for the organization steps of the checklist. */
+  moduleRoot?: string;
   /** Already masked (or null when the auth read failed) — never the raw address. */
   signInEmail: string | null;
   /**
@@ -76,7 +79,7 @@ export function PersonalSettings({
         lead={t("personalSettings.subtitle")}
       />
 
-      {completion ? <CompleteProfileCard completion={completion} /> : null}
+      {completion ? <CompleteProfileCard completion={completion} moduleRoot={moduleRoot} /> : null}
 
       {identity ? (
         <HomeSection title={t("profileIdentity.title")}>

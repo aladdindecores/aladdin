@@ -5,13 +5,15 @@ import { getServerSupabase } from "@/lib/supabase/server";
 import type { DashboardKpiCardKey } from "@/lib/workspace/dashboard-kpi-catalog";
 import type { ShowroomKpiKey } from "@/features/showroom-shell/home/kpi-catalog";
 import { SHOWROOM_ROOT } from "@/features/showroom-shell/navigation";
+import { OWN_MODULE_PREFIXES } from "@/lib/workspace/showroom-routes";
 
 /** Which dashboard a layout belongs to. `home` is production /b2b Home; `showroom_suite` is the showroom suite Home. */
 export type KpiSurface = "home" | "showroom_suite";
 type KpiCardKey = DashboardKpiCardKey | ShowroomKpiKey;
 
 function revalidateSurface(surface: KpiSurface) {
-  revalidatePath(surface === "showroom_suite" ? `${SHOWROOM_ROOT}/home` : "/b2b");
+  // The production Home is the root of each business module.
+  for (const path of surface === "showroom_suite" ? [`${SHOWROOM_ROOT}/home`] : OWN_MODULE_PREFIXES) revalidatePath(path);
 }
 
 /**

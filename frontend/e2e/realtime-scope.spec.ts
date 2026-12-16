@@ -38,17 +38,17 @@ async function waitRt(page: Page) {
 }
 
 async function requireDebug(page: Page) {
-  await page.goto("/b2b");
+  await page.goto("/supplier");
   await waitRt(page);
 }
 
 /** Create a lead in a specific branch through the trusted new-lead UI. */
 async function createLeadInBranch(page: Page, title: string, branchId: string): Promise<void> {
-  await page.goto("/b2b/leads/new");
+  await page.goto("/supplier/leads/new");
   await page.locator("#title").fill(title);
   await page.locator("#branchId").selectOption(branchId);
   await page.getByRole("button", { name: createBtn }).click();
-  await page.waitForURL(/\/b2b\/leads\/[0-9a-f-]{36}(\?|$)/, { waitUntil: "commit" });
+  await page.waitForURL(/\/supplier\/leads\/[0-9a-f-]{36}(\?|$)/, { waitUntil: "commit" });
 }
 
 async function switchBranch(page: Page, branchId: string) {
@@ -107,13 +107,13 @@ test.describe("scoped realtime lifecycle", () => {
     const b = await signed(browser, IDENTITIES.manager);
     try {
       await requireDebug(a);
-      await a.goto("/b2b/follow-ups");
+      await a.goto("/supplier/follow-ups");
       await waitRt(a);
       const before = (await rt(a))!.refreshes;
 
       // Context B creates a fresh follow-up on a seeded lead (idempotent INSERT →
       // follow_up_tasks change event), through the trusted inline UI.
-      await b.goto("/b2b/leads/1ead0001-0000-4000-8000-000000000001");
+      await b.goto("/supplier/leads/1ead0001-0000-4000-8000-000000000001");
       await b.getByText(/\+ (new follow-up|متابعة جديدة)/i).first().click();
       const fuTitle = `RT FU ${uid()}`;
       await b.locator('input[name="title"]').fill(fuTitle);
@@ -141,7 +141,7 @@ test.describe("scoped realtime lifecycle", () => {
 
       await a.getByRole("button", { name: /sign out|تسجيل الخروج/i }).click();
       await a.waitForURL(/\/auth\/sign-in/, { waitUntil: "commit" });
-      // The channel is gone (component unmounted on leaving the /b2b shell).
+      // The channel is gone (component unmounted on leaving the /supplier shell).
       await expect.poll(async () => (await rt(a))?.channelCount ?? 0, { timeout: 10_000 }).toBe(0);
 
       // A subsequent mutation elsewhere does not bring sales data onto the sign-in page.
@@ -162,7 +162,7 @@ test.describe("scoped realtime lifecycle", () => {
       await requireDebug(a);
       // Open a customer edit form and type unsaved text, THEN move focus OFF the
       // input (to the page heading) — the dirty-form guard must still protect it.
-      await a.goto(`/b2b/customers/d0000001-0000-4000-8000-000000000001/edit`);
+      await a.goto(`/supplier/customers/d0000001-0000-4000-8000-000000000001/edit`);
       await waitRt(a);
       const nameField = a.locator("#displayName");
       await nameField.click();
@@ -195,7 +195,7 @@ test.describe("scoped realtime lifecycle", () => {
     try {
       await requireDebug(a);
       // Open the Mark-Lost confirmation dialog on a seeded lead and enter a reason.
-      await a.goto("/b2b/leads/1ead0001-0000-4000-8000-000000000001");
+      await a.goto("/supplier/leads/1ead0001-0000-4000-8000-000000000001");
       await waitRt(a);
       await a.getByRole("button", { name: /mark lost|تحديد كخاسرة|خاسرة/i }).click();
       const dialog = a.getByRole("dialog");
@@ -225,7 +225,7 @@ test.describe("scoped realtime lifecycle", () => {
     const b = await signed(browser, IDENTITIES.manager);
     try {
       await requireDebug(a);
-      await a.goto("/b2b/leads");
+      await a.goto("/supplier/leads");
       const title = `RT Dup ${uid()}`;
       await createLeadInBranch(b, title, CAIRO);
       await expect(a.getByRole("main").getByRole("link", { name: title })).toHaveCount(1, { timeout: 25_000 });
@@ -249,7 +249,7 @@ test.describe("scoped realtime lifecycle", () => {
   test("E: a revoked membership can no longer surface data", async ({ browser }) => {
     const rep = await signed(browser, IDENTITIES.branchLimited); // Cairo rep
     try {
-      await rep.goto("/b2b/customers");
+      await rep.goto("/supplier/customers");
       // Before revoke, the rep can see their Cairo customers.
       await expect(rep.getByRole("main").getByRole("link", { name: /النيل|Nile/ }).first()).toBeVisible();
       expect(await rep.content()).toContain("شركة النيل للديكور");
@@ -299,7 +299,7 @@ test.describe("scoped realtime lifecycle", () => {
     try {
       // Temporarily strip sales.write so the rep is read-only (harness; restored after).
       execSync(`docker exec ${DB} psql -U postgres -d postgres -c "delete from public.membership_capabilities where membership_id='${CAIRO_MEM}' and capability_key='sales.write'"`, { stdio: "ignore" });
-      await rep.goto(`/b2b/customers/${SEED_CUST}/edit`);
+      await rep.goto(`/supplier/customers/${SEED_CUST}/edit`);
       await expect(rep.getByText(/don.t have access|permission|role or branch|الوصول|صلاحية|دورك/i).first()).toBeVisible();
       await rep.screenshot({ path: "test-results/vqa/state-permission-denied.png" });
     } finally {

@@ -8,13 +8,15 @@ import { StageBadge, PriorityBadge } from "@/features/sales/badges";
 import { AlertIcon, ClockIcon, TargetIcon, PlusIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/ui/cn";
 import type { LeadRow, FollowUpRow, ActivityRow } from "@/server/queries/sales";
+import { useNavBase } from "@/components/layout/workspace-nav";
 
 export function HomeQuickActions() {
+  const b2b = useNavBase();
   const { t } = useI18n();
   const actions = [
-    { href: "/b2b/customers/new", label: t("home.addCustomer"), primary: true },
-    { href: "/b2b/leads/new", label: t("home.addLead"), primary: false },
-    { href: "/b2b/follow-ups", label: t("home.addFollowUp"), primary: false },
+    { href: `${b2b}/customers/new`, label: t("home.addCustomer"), primary: true },
+    { href: `${b2b}/leads/new`, label: t("home.addLead"), primary: false },
+    { href: `${b2b}/follow-ups`, label: t("home.addFollowUp"), primary: false },
   ];
   return (
     <section aria-label={t("home.quickActions")} className="flex flex-wrap gap-sm">
@@ -48,11 +50,12 @@ export function HomeStatTiles({
   dueToday: number;
   openLeads: number;
 }) {
+  const b2b = useNavBase();
   const { t } = useI18n();
   const tiles = [
-    { href: "/b2b/follow-ups", label: t("home.overdue"), value: overdue, Icon: AlertIcon, tone: "danger" as const },
-    { href: "/b2b/follow-ups", label: t("home.dueToday"), value: dueToday, Icon: ClockIcon, tone: "warning" as const },
-    { href: "/b2b/leads", label: t("home.myOpenLeads"), value: openLeads, Icon: TargetIcon, tone: "accent" as const },
+    { href: `${b2b}/follow-ups`, label: t("home.overdue"), value: overdue, Icon: AlertIcon, tone: "danger" as const },
+    { href: `${b2b}/follow-ups`, label: t("home.dueToday"), value: dueToday, Icon: ClockIcon, tone: "warning" as const },
+    { href: `${b2b}/leads`, label: t("home.myOpenLeads"), value: openLeads, Icon: TargetIcon, tone: "accent" as const },
   ];
   const chip = {
     danger: "bg-danger/15 text-danger",
@@ -91,13 +94,14 @@ export function HomeLeadList({
   items: LeadRow[];
   customerNames: Record<string, string>;
 }) {
+  const b2b = useNavBase();
   const { t } = useI18n();
   return (
     <ul className="-mx-2 flex flex-col divide-y">
       {items.map((l) => (
         <li key={l.id} className="px-2 py-2.5">
           <Link
-            href={`/b2b/leads/${l.id}`}
+            href={`${b2b}/leads/${l.id}`}
             className="flex items-center justify-between gap-md rounded-sm hover:text-accent"
           >
             <span className="min-w-0 flex-1">
@@ -124,6 +128,7 @@ export function HomeFollowUpList({
   items: FollowUpRow[];
   tone: "danger" | "warning";
 }) {
+  const b2b = useNavBase();
   const { locale } = useI18n();
   const dot = tone === "danger" ? "bg-danger" : "bg-warning";
   const color = tone === "danger" ? "text-danger" : "text-warning";
@@ -133,7 +138,7 @@ export function HomeFollowUpList({
         <li key={f.id} className="flex items-center gap-sm px-2 py-2.5">
           <span className={cn("h-2 w-2 shrink-0 rounded-pill", dot)} aria-hidden="true" />
           <Link
-            href={f.lead_id ? `/b2b/leads/${f.lead_id}` : "/b2b/follow-ups"}
+            href={f.lead_id ? `${b2b}/leads/${f.lead_id}` : `${b2b}/follow-ups`}
             className="min-w-0 flex-1 truncate text-body-lg text-fg hover:text-accent"
           >
             {f.title}
@@ -146,6 +151,7 @@ export function HomeFollowUpList({
 }
 
 export function HomeStageCounts({ counts }: { counts: { stage: string; lead_count: number }[] }) {
+  const b2b = useNavBase();
   const { t } = useI18n();
   const order = ["new", "contacted", "qualified", "proposal_pending", "decision_pending"];
   const byStage = new Map(counts.map((c) => [c.stage, c.lead_count]));
@@ -157,7 +163,7 @@ export function HomeStageCounts({ counts }: { counts: { stage: string; lead_coun
         return (
           <li key={stage}>
             <Link
-              href={`/b2b/leads?stage=${stage}`}
+              href={`${b2b}/leads?stage=${stage}`}
               className="flex items-center gap-md rounded-sm px-2 py-1.5 hover:bg-surface-2"
             >
               <span className="w-28 shrink-0 truncate text-body text-fg">{t(`leads.stages.${stage}`)}</span>

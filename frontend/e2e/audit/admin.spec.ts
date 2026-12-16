@@ -20,7 +20,7 @@ test("ADM-1 admin verification queue with pending independent_publisher / organi
   console.log("PENDING_TYPES", types);
   await prefs(page, { locale: "en", theme: "light" });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await signIn(page, request, IDENTITIES.admin, /\/(home|b2b|admin|onboarding)(\/|$)/);
+  await signIn(page, request, IDENTITIES.admin, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor|admin|onboarding)(\/|$)/);
   await capture(page, "/admin/verifications", { area: AREA, name: "30-admin-verification-queue", persona: "Platform Admin", state: "Admin queue with pending M3/M4a review types (raw type labels?)", data: "real", }, [{ ...DESK_EN_L, fullPage: true }, { ...MOB_AR_D, fullPage: true }]);
   const body = await page.locator("body").innerText();
   console.log("ADMIN_SHOWS_RAW_TYPE", /independent_publisher|organization_identity|branch_location|co_owner/.test(body));

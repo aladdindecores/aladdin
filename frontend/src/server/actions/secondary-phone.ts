@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getServerSupabase } from "@/lib/supabase/server";
 import type { IdentityFieldState } from "@/server/actions/profile-identity";
+import { allModulePaths } from "@/lib/workspace/showroom-routes";
 
 /**
  * The unverified second phone (V1, no OTP). Every rule lives in the database
@@ -15,7 +16,7 @@ import type { IdentityFieldState } from "@/server/actions/profile-identity";
  */
 
 const E164 = /^\+[1-9][0-9]{7,14}$/;
-const SETTINGS_PATHS = ["/home/settings", "/b2b/settings", "/settings/profile", "/showroom/settings"] as const;
+const SETTINGS_PATHS = ["/home/settings", "/settings/profile", ...allModulePaths("/settings")];
 
 type Operation = "secondary_phone.reserve" | "secondary_phone.change" | "secondary_phone.convert";
 type Client = Awaited<ReturnType<typeof getServerSupabase>>;

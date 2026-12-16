@@ -59,12 +59,15 @@ import { BellIcon, ChevronLeftIcon, ChevronRightIcon, VideoIcon } from "@/compon
  * block and a convincing false one.
  */
 export function OpportunityList({
+  base,
   lines,
   locale,
   labels,
   unitLabel,
   empty,
 }: {
+  /** The caller's module root: "/showroom", "/supplier", ... */
+  base: string;
   lines: DemandLine[];
   locale: Locale;
   labels: {
@@ -91,7 +94,7 @@ export function OpportunityList({
         // give React three children with the same key.
         <li key={`${line.rfqId}-${line.productName}-${i}`}>
           <Link
-            href={`/b2b/rfqs/${line.rfqId}`}
+            href={`${base}/rfqs/${line.rfqId}`}
             className={cn(
               "group flex min-w-0 flex-col gap-2 rounded-sm border bg-surface-2/30 px-3 py-2.5",
               "transition-colors hover:border-strong hover:bg-surface-hover",

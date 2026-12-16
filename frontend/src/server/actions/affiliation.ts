@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getServerSupabase } from "@/lib/supabase/server";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 /**
  * Writers for showroom affiliation. Thin, shape-only validators over the trusted
@@ -130,8 +131,9 @@ export async function submitShowroomReferral(formData: FormData): Promise<void> 
  * manager of another business cannot reach the row.
  */
 export async function approveJoinRequest(formData: FormData): Promise<void> {
+  const b2b = await moduleBase();
   const id = uuid.safeParse(formData.get("requestId"));
-  if (!id.success) redirect("/b2b/organization?error=1");
+  if (!id.success) redirect(`${b2b}/organization?error=1`);
 
   const branchRaw = formData.get("branchId");
   const branchId = typeof branchRaw === "string" && uuid.safeParse(branchRaw).success ? branchRaw : undefined;
@@ -141,28 +143,29 @@ export async function approveJoinRequest(formData: FormData): Promise<void> {
     p_request_id: id.data,
     p_branch_id: branchId,
   });
-  if (error) redirect("/b2b/organization?error=approve");
+  if (error) redirect(`${b2b}/organization?error=approve`);
 
-  revalidatePath("/b2b/organization");
-  redirect("/b2b/organization?joined=1");
+  revalidatePath(`${b2b}/organization`);
+  redirect(`${b2b}/organization?joined=1`);
 }
 
 /** Reject an affiliation request, with a reason. The personal account is untouched. */
 export async function rejectJoinRequest(formData: FormData): Promise<void> {
+  const b2b = await moduleBase();
   const id = uuid.safeParse(formData.get("requestId"));
   const reasonRaw = formData.get("reason");
   const reason = typeof reasonRaw === "string" ? reasonRaw.trim() : "";
-  if (!id.success || reason === "") redirect("/b2b/organization?error=reason");
+  if (!id.success || reason === "") redirect(`${b2b}/organization?error=reason`);
 
   const supabase = await getServerSupabase();
   const { error } = await supabase.rpc("org_join_request_reject", {
     p_request_id: id.data,
     p_reason: reason.slice(0, 500),
   });
-  if (error) redirect("/b2b/organization?error=reject");
+  if (error) redirect(`${b2b}/organization?error=reject`);
 
-  revalidatePath("/b2b/organization");
-  redirect("/b2b/organization?decided=1");
+  revalidatePath(`${b2b}/organization`);
+  redirect(`${b2b}/organization?decided=1`);
 }
 
 /* ---------------------------------- the platform ---------------------------------- */

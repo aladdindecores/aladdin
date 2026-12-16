@@ -21,22 +21,22 @@ const CAIRO = /Cairo Branch/i;
 const SZ = /Sheikh Zayed Branch/i;
 
 async function createCustomer(page: Page, name: string): Promise<string> {
-  await page.goto("/b2b/customers/new");
+  await page.goto("/supplier/customers/new");
   await page.locator("#displayName").fill(name);
   await page.getByRole("button", { name: createBtn }).click();
-  await page.waitForURL(/\/b2b\/customers\/[0-9a-f-]{36}(\?|$)/, { waitUntil: "commit" });
+  await page.waitForURL(/\/supplier\/customers\/[0-9a-f-]{36}(\?|$)/, { waitUntil: "commit" });
   return page.url().split("?")[0]!;
 }
 
 async function createLead(page: Page, title: string, branchLabel?: RegExp): Promise<string> {
-  await page.goto("/b2b/leads/new");
+  await page.goto("/supplier/leads/new");
   await page.locator("#title").fill(title);
   if (branchLabel) {
     const opt = page.locator("#branchId option", { hasText: branchLabel });
     await page.locator("#branchId").selectOption({ label: (await opt.textContent())!.trim() });
   }
   await page.getByRole("button", { name: createBtn }).click();
-  await page.waitForURL(/\/b2b\/leads\/[0-9a-f-]{36}(\?|$)/, { waitUntil: "commit" });
+  await page.waitForURL(/\/supplier\/leads\/[0-9a-f-]{36}(\?|$)/, { waitUntil: "commit" });
   return page.url().split("?")[0]!;
 }
 
@@ -116,14 +116,14 @@ test.describe("scoped realtime between two browser contexts", () => {
     const a = await signedContext(browser, IDENTITIES.manager);
     const b = await signedContext(browser, IDENTITIES.manager);
     try {
-      await a.goto("/b2b/leads");
+      await a.goto("/supplier/leads");
       const title = `RT Lead ${uid()}`;
 
       // Real mutation through the trusted UI in context B.
-      await b.goto("/b2b/leads/new");
+      await b.goto("/supplier/leads/new");
       await b.locator("#title").fill(title);
       await b.getByRole("button", { name: createBtn }).click();
-      await b.waitForURL(/\/b2b\/leads\/[0-9a-f-]{36}(\?|$)/, { waitUntil: "commit" });
+      await b.waitForURL(/\/supplier\/leads\/[0-9a-f-]{36}(\?|$)/, { waitUntil: "commit" });
 
       // Context A refreshes itself from the Realtime hint (no manual reload).
       // Exactly one row — repeated/duplicate events never duplicate a card.
@@ -140,16 +140,16 @@ test.describe("scoped realtime between two browser contexts", () => {
     const rep = await signedContext(browser, IDENTITIES.branchLimited); // Cairo-only
     const mgr = await signedContext(browser, IDENTITIES.manager);
     try {
-      await rep.goto("/b2b/leads");
+      await rep.goto("/supplier/leads");
       const title = `RT SZ ${uid()}`;
 
       // Manager creates a Sheikh Zayed lead (outside the Cairo rep's scope).
-      await mgr.goto("/b2b/leads/new");
+      await mgr.goto("/supplier/leads/new");
       await mgr.locator("#title").fill(title);
       const opt = mgr.locator("#branchId option", { hasText: SZ });
       await mgr.locator("#branchId").selectOption({ label: (await opt.textContent())!.trim() });
       await mgr.getByRole("button", { name: createBtn }).click();
-      await mgr.waitForURL(/\/b2b\/leads\/[0-9a-f-]{36}(\?|$)/, { waitUntil: "commit" });
+      await mgr.waitForURL(/\/supplier\/leads\/[0-9a-f-]{36}(\?|$)/, { waitUntil: "commit" });
 
       // Give Realtime + any refresh time to settle, then prove ABSENCE: the
       // rep's RLS-scoped refetch never surfaces the SZ lead.

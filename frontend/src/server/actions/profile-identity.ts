@@ -9,6 +9,7 @@ import { submitCraftsmanVerificationIfComplete } from "@/server/profile/craftsma
 import { isCraftsmanLoginAlias } from "@/lib/auth/craftsman-login-alias";
 import { SECURITY_CODES, defaultSecurityDeps, performPhoneChange } from "@/server/auth/installer-security";
 import { resolveSecuritySession } from "@/server/auth/security-session";
+import { allModulePaths } from "@/lib/workspace/showroom-routes";
 
 /**
  * The identity fields every audience shares — display name, phone, avatar —
@@ -21,7 +22,7 @@ import { resolveSecuritySession } from "@/server/auth/security-session";
 
 export type IdentityFieldState = { ok: boolean; code?: string };
 
-const REVALIDATE_PATHS = ["/home/settings", "/home/profile", "/home/profile/edit", "/settings/profile", "/showroom/settings", "/b2b/settings"] as const;
+const REVALIDATE_PATHS = ["/home/settings", "/home/profile", "/home/profile/edit", "/settings/profile", ...allModulePaths("/settings")];
 
 function revalidateIdentity() {
   for (const path of REVALIDATE_PATHS) revalidatePath(path);

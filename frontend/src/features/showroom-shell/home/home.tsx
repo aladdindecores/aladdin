@@ -45,6 +45,7 @@ import {
   type DiscoverProduct, type KpiCardData,
 } from "./home-sections";
 import type { requireShowroomContext } from "../context";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 type Ctx = Awaited<ReturnType<typeof requireShowroomContext>>;
 
@@ -74,6 +75,7 @@ export async function ShowroomHome({
   locale: Locale;
   searchParams: { period?: string; from?: string; to?: string };
 }) {
+  const b2b = await moduleBase();
   const { supabase, org } = ctx;
   const m = getMessages(locale);
   const t = createTranslator(locale);
@@ -242,7 +244,7 @@ export async function ShowroomHome({
               title={t("showroomHome.v3.orders.title")}
               action={<ViewAllLink href={item("purchase-orders").href} label={t("showroomHome.v3.orders.viewAll")} />}
             >
-              <LatestOrders rows={latestOrders} locale={locale} t={t} href={(id) => `/b2b/orders/${encodeURIComponent(id)}`} />
+              <LatestOrders rows={latestOrders} locale={locale} t={t} href={(id) => `${b2b}/orders/${encodeURIComponent(id)}`} />
             </HomePanel>
           ) : null}
           {canQuotes ? (
@@ -254,7 +256,7 @@ export async function ShowroomHome({
               action={<ViewAllLink href={item("quotes-received").href} label={t("showroomHome.v3.quotes.viewAll")} />}
               className="desktop:col-span-3"
             >
-              <IncomingQuotations rows={quotations} imageUrls={quoteImageUrls} locale={locale} t={t} href={(id) => `/b2b/quotations/${encodeURIComponent(id)}`} />
+              <IncomingQuotations rows={quotations} imageUrls={quoteImageUrls} locale={locale} t={t} href={(id) => `${b2b}/quotations/${encodeURIComponent(id)}`} />
             </HomePanel>
           ) : null}
         </div>

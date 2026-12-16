@@ -97,7 +97,7 @@ test.describe("supply-side visual acceptance", () => {
     const errors = guardConsole(page);
     await signIn(page, request, IDENTITIES.distributor);
 
-    for (const route of ["/b2b", "/b2b/rfqs", "/b2b/reports"]) {
+    for (const route of ["/supplier", "/supplier/rfqs", "/supplier/reports"]) {
       await page.goto(route);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expectDenseHead(page);
@@ -118,7 +118,7 @@ test.describe("supply-side visual acceptance", () => {
     const errors = guardConsole(page);
     await signIn(page, request, IDENTITIES.manufacturer);
 
-    for (const route of ["/b2b", "/b2b/quotations"]) {
+    for (const route of ["/manufacturer", "/manufacturer/quotations"]) {
       await page.goto(route);
       await expectDenseHead(page);
       await expectNoHorizontalOverflow(page);
@@ -136,7 +136,7 @@ test.describe("supply-side visual acceptance", () => {
     const errors = guardConsole(page);
     await signIn(page, request, IDENTITIES.importer);
 
-    for (const route of ["/b2b"]) {
+    for (const route of ["/importer"]) {
       await page.goto(route);
       await expectDenseHead(page);
       await expectNoHorizontalOverflow(page);
@@ -465,7 +465,7 @@ test.describe("shared shell regression (Showroom)", () => {
     await page.getByTestId("global-search-input").fill("Reports");
     await expect(panel.getByTestId("global-search-result").first()).toContainText(/Reports/i);
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/b2b\/reports/);
+    await expect(page).toHaveURL(/\/showroom\/reports/);
 
     // Ctrl+K opens it from anywhere; Escape closes it.
     await page.keyboard.press("Control+k");
@@ -537,7 +537,7 @@ test.describe("the shell on the other authenticated surfaces", () => {
     await expect(panel).toBeVisible();
     // A personal account has no organization to scope to, so the record search
     // never runs and every result is a personal destination. The strongest
-    // check available without inventing data: no result deep-links into /b2b.
+    // check available without inventing data: no result deep-links into a business module.
     await page.getByTestId("global-search-input").fill("paint");
     await page.waitForTimeout(1200);
     const hrefs = await panel
@@ -583,7 +583,7 @@ test.describe("mobile", () => {
     const errors = guardConsole(page);
     await signIn(page, request, IDENTITIES.distributor);
 
-    for (const route of ["/b2b"]) {
+    for (const route of ["/supplier"]) {
       await page.goto(route);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expectNoHorizontalOverflow(page);

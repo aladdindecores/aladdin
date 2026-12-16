@@ -57,7 +57,7 @@ test("N2 first registration as a Showroom: Email OTP verifies the account, and t
     email: EMAIL,
     displayName: `First ${RUN}`,
     accountType: /showroom/i,
-    landing: /\/(home|b2b|onboarding|business)(\/|$|\?)/,
+    landing: /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor|onboarding|business)(\/|$|\?)/,
   });
   // the account exists, is verified by the OTP, and carries the chosen intent; there is no organization and no membership
   expect(q(`select email_confirmed_at is not null from auth.users where email = '${EMAIL}'`)).toBe("t");
@@ -92,7 +92,7 @@ test("N2 first registration as a Showroom: Email OTP verifies the account, and t
 test("N3 first organization application: the 250-character Business Description rule, then pending Admin review, never a workspace", async ({ page, request }) => {
   test.setTimeout(300_000);
   await prefs(page, { locale: "en" });
-  await signIn(page, request, EMAIL, /\/(home|b2b|onboarding|business)(\/|$|\?)/);
+  await signIn(page, request, EMAIL, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor|onboarding|business)(\/|$|\?)/);
   await openSlow(page, "/business/new");
   await page.getByLabel(/^business name$/i).fill(SHOWROOM);
   await page.locator("#bdesc").fill("د".repeat(251));
@@ -149,7 +149,7 @@ test("N4 Admin requests changes, the applicant sees the reason; after approval t
   expect((await admin.rpc("review_start", { p_verification_id: vid() })).error).toBeNull();
   expect((await admin.rpc("review_request_changes", { p_verification_id: vid(), p_reason: "Please add the commercial register number." })).error).toBeNull();
 
-  await signIn(page, request, EMAIL, /\/(home|b2b|onboarding|business)(\/|$|\?)/);
+  await signIn(page, request, EMAIL, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor|onboarding|business)(\/|$|\?)/);
   await openSlow(page, "/business/applications");
   await expect(page.getByText(/commercial register number/i).first()).toBeVisible();
   const me = await signedInClient(EMAIL);
