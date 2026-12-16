@@ -104,6 +104,8 @@ const AUTO_LABELS = ["custom color", "custom colour", "لون مخصص"];
 export function colorDisplayName(color: ProductColor, locale: "ar" | "en", customLabel: string): string {
   const lib = colorByCode(color.code);
   if (lib) return libraryColorName(lib, locale);
+  // The one option key that is not a shade (`multi`): a stored key with no value, so it is named here.
+  if (!color.hex && color.name === "multi") return locale === "ar" ? "متعدد الألوان" : "Multicolour";
   if (color.code === CUSTOM_COLOR_CODE && color.hex && isAutoCustomName(color)) return `${customLabel} ${color.hex}`;
   return color.name;
 }
