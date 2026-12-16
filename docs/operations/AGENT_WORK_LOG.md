@@ -9371,3 +9371,7 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 ## 2026-12-16 - Production plan `prod-marketplace-seller` rewritten for 318 -> 322 (prepared, nothing applied)
 
 The plan now holds the four pending migrations (video position, product colours, audit action, colour library), with a new pinned forward-fix `marketplace-media-colors-library`, its test and scratch proof. Acceptance is at 322; Production stays at 318. Apply is the owner's step (`MARKETPLACE_SELLER_PRODUCTION_PLAN_20261213.md`), before any newer migration lands on main. PR #449's migration shares version `20261215100001` with the colour library and must be renumbered before it can merge.
+
+## 2026-12-16 - Production at 322 (plan `prod-marketplace-seller`)
+
+The owner applied the four pending migrations. The script stopped at a post check on a dropped Management API connection; permissions (1245) and the new objects were verified read-only. Open: upload the matching frontend (owner); PR #449 must renumber its `20261215100001` migration.

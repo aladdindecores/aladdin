@@ -1,6 +1,6 @@
 # Product video position and product colours: Production apply plan - 2026-12-13, rewritten 2026-12-16
 
-Status: **nothing of this plan is applied to Production** (history 318, latest `20261213130001`: the three migrations of PR #433 are already there). Acceptance holds all four (history 322). Every step that writes needs the owner's own GO.
+Status: **applied to Production on 2026-12-16** (history 322, permissions match `20261215090001`); see `RUNTIME_STATE.md`. The frontend upload is still the owner's step. Every step that writes needs the owner's own GO.
 
 Plan `prod-marketplace-seller` (318 -> 322), pushed together because `db push` cannot split what main has pending:
 
