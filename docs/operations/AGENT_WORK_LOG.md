@@ -1,3 +1,7 @@
+## 2026-12-16 - README rewritten
+
+- Branch `docs/readme-refresh`. Owner request: fix the project README. Removed the stale claims ("no product features", "no CI"); now describes the product, stack, layout, setup, checks, migrations, deployment and security. All relative links verified; commands taken from `package.json` and the docs, not all run. There is still no LICENSE file.
+
 ## 2026-12-12 - Marketplace wishlist for account holders
 
 - Branch `feat/market-wishlist`. Owner request: a wishlist in the market; a visitor without an account cannot save and is asked (Noon-style dialog) to sign in or create one.
