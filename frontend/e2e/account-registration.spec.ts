@@ -124,7 +124,7 @@ test.describe("account registration", () => {
     // a-cairo@example.test matches the seeded invitation email. It holds a
     // canonical Sales persona AND a membership, so its landing follows the
     // selected work context — either surface is a valid start here.
-    await signIn(page, request, IDENTITIES.branchLimited, /\/(b2b|home)(\/|$)/);
+    await signIn(page, request, IDENTITIES.branchLimited, /\/(b2b|supplier|manufacturer|importer|home)(\/|$)/);
 
     await page.goto(`/auth/invite/${E2E_INVITE_TOKEN}`);
     await noOverflow(page);
@@ -134,7 +134,7 @@ test.describe("account registration", () => {
     // selected work context (this account also has a Personal one), so prove
     // the membership directly: the B2B workspace now renders instead of
     // bouncing back to /home.
-    await page.waitForURL(/\/(b2b|home)(\/|$)/, { waitUntil: "commit" });
+    await page.waitForURL(/\/(b2b|supplier|manufacturer|importer|home)(\/|$)/, { waitUntil: "commit" });
     await page.goto("/b2b");
     await expect(page).toHaveURL(/\/b2b(\/|$)/);
   });

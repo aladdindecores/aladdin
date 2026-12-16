@@ -206,6 +206,7 @@ export function ColorField({
   compact = false,
   boxClassName,
   single = false,
+  libraryOnly = false,
   required,
 }: {
   colors: ProductColor[];
@@ -219,6 +220,8 @@ export function ColorField({
   boxClassName?: string;
   /** One colour only (an option's colour): the add button edits it once chosen. */
   single?: boolean;
+  /** Only a library colour can be chosen (an option's colour is stored by the library code): a custom value is refused. */
+  libraryOnly?: boolean;
   /** A short "required" tag at the far end of the label row. */
   required?: string;
 }) {
@@ -321,6 +324,7 @@ export function ColorField({
   const save = () => {
     const legacyUnchanged = !adding && !colors[editing]?.hex && hexText.trim() === "" && !picked;
     if (!preview && !legacyUnchanged) return setProblem(hexText.trim() !== "" ? t("showroomProducts.validation.colorHexInvalid") : t("showroomProducts.fields.colorChoose"));
+    if (libraryOnly && !picked && !legacyUnchanged) return setProblem(t("showroomProducts.fields.colorListOnly"));
     const base = preview ?? colors[editing]!;
     const duplicate = colors.some((c, i) => i !== editing && ((base.code && base.code !== CUSTOM_COLOR_CODE && c.code === base.code) || (base.hex && c.hex === base.hex) || c.name.toLowerCase() === base.name.toLowerCase()));
     if (duplicate) return setProblem(t("showroomProducts.validation.colorDuplicate"));
@@ -351,7 +355,8 @@ export function ColorField({
             data-testid="add-color"
             className="flex min-h-9 min-w-24 flex-1 items-center justify-between gap-2 bg-transparent text-body text-fg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
-            <span>{colors.length === 0 ? t("showroomProducts.fields.addColor") : ""}</span>
+            {/* One colour (an option's): its name is written beside the swatch. A list of colours keeps names on the swatches. */}
+            <span className="truncate">{colors.length === 0 ? t("showroomProducts.fields.addColor") : single ? nameOf(colors[0]!) : ""}</span>
             <ChevronDown size={16} aria-hidden="true" className="shrink-0" />
           </button>
         </div>

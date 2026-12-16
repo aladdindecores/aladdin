@@ -9337,10 +9337,24 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 - Production 312 -> 315 (`production-apply.sh`, PASS, from `c735ec0b`). Personal Account registration is open; stored PDF limit still 10 MiB.
 - `Cloudflare production` `frontend-upload` (run 49110710553) uploaded `02c328ca-36e8-4d1d-9df3-ba87a34da125`; live then was `e5077f27-09aa-4ccf-934c-9e75e20ea2b6`. Not promoted by this session.
 
+## 2026-12-15 - warm-glass palette recorded (PR #437)
+
+- DESIGN.md and UI_UX_SYSTEM_GUIDE.md now record the `--wg-*` family as tints and shades of the four brand colours, workspace-wide, approved by the founder's Brand Colors plate. No new hue; no per-account exception.
+
+## 2026-12-15 - product colours and video position applied to Acceptance (321)
+
+- PRs #444 (audit action `product.colors_set`, migration `20261215090001`, pgTAP fixture exclusion) and #446 (no source maps for the production Worker) merged. The ADR-0045 chain #441 -> #442 -> #443 -> #445 -> #447 is still open; #440 merged.
+- Acceptance 318 -> 321 by SQL (see `RUNTIME_STATE.md`). Production stays at 318.
+- Found: Production was never at 315 (another agent's note was wrong); the plan `prod-marketplace-seller` still assumes 315.
+- Open: rework `prod-marketplace-seller` (applied 318, pending `20261214100001`, `20261214110001`, `20261215090001`, the forward-fix guard moves to `20261215090001`); browser check of colours and video position as a seller on Acceptance; PR #244 needs a new migration number (its `20261123090001` is taken).
+- Source maps total 67.6 MiB (#442) and 71.6 MiB (#447) against the 60 MiB Cloudflare limit; the preview and production envs disable the upload until the bundle is split.
+
 ## 2026-12-15 - Showroom module addresses (ADR-0045)
 
 - `/showroom/<module>` now serves rfqs, quotations, orders, customers, leads, follow-ups, suppliers, technicians, jobs, organization, projects, reports, activity and points (shared pages re-exported from `/b2b`). A Showroom on the `/b2b` address of one of them is redirected to `/showroom` by the `/b2b` layout (middleware header `x-aladdin-path`). Navigation, KPI links and Points use `/showroom/*`.
 - Not done: Supplier, Manufacturer, Importer modules and deleting `/b2b`; `/b2b` links inside shared pages and server actions are rewritten per module. `/b2b/catalog|offers|saved|settings|buyers|institutions|material-requests` need a decision each.
+
+
 
 ## 2026-12-15 - Supplier module (ADR-0045, stage 3)
 

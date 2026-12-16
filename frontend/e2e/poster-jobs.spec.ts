@@ -27,7 +27,7 @@ async function idFromUrl(page: Page): Promise<string> {
 test.describe("poster: create and edit a job (/b2b/jobs)", () => {
   test.beforeEach(async ({ page, request }) => {
     await setLocale(page, "en");
-    await signIn(page, request, POSTER, /\/(home|b2b)/);
+    await signIn(page, request, POSTER, /\/(home|b2b|supplier|manufacturer|importer)/);
   });
 
   test("creates a draft with a canonical place and work contact, then edits and persists the changes", async ({ page }) => {
