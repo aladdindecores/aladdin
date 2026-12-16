@@ -14,7 +14,13 @@ fs.writeFileSync(path.join(directory,'supabase/config.toml'),config);
 const files=fs.readdirSync('supabase/migrations').filter(f=>f.endsWith('.sql')&&(mode==='fresh'||f.slice(0,14)<=cutoff)).sort();
 if(mode==='upgrade'&&files.length!==163)throw Error('Exact163 baseline required');
 for(const f of files)fs.copyFileSync('supabase/migrations/'+f,path.join(directory,'supabase/migrations',f));
-for(const f of fs.readdirSync('supabase').filter(f=>f.startsWith('seed')&&f.endsWith('.sql')))fs.copyFileSync('supabase/'+f,path.join(directory,'supabase',f));
+// The upgrade baseline predates 20261216090001, so its seed rows carry the organization-type labels of that time; the later migration then renames real data.
+const baselineLabels={engineer:'design_office',contractor:'contractor_company'};
+for(const f of fs.readdirSync('supabase').filter(f=>f.startsWith('seed')&&f.endsWith('.sql'))){
+  let sql=fs.readFileSync('supabase/'+f,'utf8');
+  if(mode==='upgrade')sql=sql.replaceAll(/'(engineer|contractor)', 'active', (true|false), 'en'/g,(_,t,v)=>`'${baselineLabels[t]}', 'active', ${v}, 'en'`);
+  fs.writeFileSync(path.join(directory,'supabase',f),sql);
+}
 fs.cpSync('supabase/templates',path.join(directory,'supabase/templates'),{recursive:true});
 fs.cpSync('supabase/tests',path.join(directory,'supabase/tests'),{recursive:true});
 fs.writeFileSync(path.join(directory,'manifest.json'),JSON.stringify({mode,source:'8bde19c4a3dea9bfd97c18c41bc20f405467ec6e',files:files.map(file=>({file,sha256:createHash('sha256').update(fs.readFileSync('supabase/migrations/'+file)).digest('hex')}))}));
