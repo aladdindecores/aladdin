@@ -49,7 +49,7 @@ create table if not exists app.org_type_rename_log (
   primary key (kind, object)
 );
 comment on table app.org_type_rename_log is
-  'Before-image of the design_office/contractor_company -> engineer/contractor rename (migration 20261215100001): function and constraint text, and the number of text values moved. Read only by the forward-fix; safe to drop in a later migration once the rename is final.';
+  'Before-image of the design_office/contractor_company -> engineer/contractor rename (migration 20261216090001): function and constraint text, and the number of text values moved. Read only by the forward-fix; safe to drop in a later migration once the rename is final.';
 alter table app.org_type_rename_log enable row level security;
 revoke all on app.org_type_rename_log from public, anon, authenticated, service_role;
 

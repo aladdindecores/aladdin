@@ -40,4 +40,4 @@ The forwarding handler `/b2b/[[...path]]` was deleted (owner decision). Nothing 
 
 ## Update 2026-12-15: organization types renamed (prepared, not applied)
 
-Migration `20261215100001_org_type_engineer_contractor.sql` renames `design_office` -> `engineer` and `contractor_company` -> `contractor`. The code, seeds, pgTAP tests and the `OWN_MODULES` map already use the new names, so this change must reach a database only together with that migration (plan: `docs/operations/ORG_TYPE_ENGINEER_CONTRACTOR_PLAN_20261215.md`). Nothing has been applied to Acceptance or Production.
+Migration `20261216090001_org_type_engineer_contractor.sql` renames `design_office` -> `engineer` and `contractor_company` -> `contractor`. The code, seeds, pgTAP tests and the `OWN_MODULES` map already use the new names, so this change must reach a database only together with that migration (plan: `docs/operations/ORG_TYPE_ENGINEER_CONTRACTOR_PLAN_20261215.md`). Nothing has been applied to Acceptance or Production.

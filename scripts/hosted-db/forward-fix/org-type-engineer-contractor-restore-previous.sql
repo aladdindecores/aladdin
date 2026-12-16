@@ -1,4 +1,4 @@
--- Forward-fix "org-type-engineer-contractor": restore what 20261215100001_org_type_engineer_contractor.sql changed.
+-- Forward-fix "org-type-engineer-contractor": restore what 20261216090001_org_type_engineer_contractor.sql changed.
 -- NOT a down migration and NOT applied anywhere. Use only with the owner's explicit approval, on a hosted database, through the Supabase migration path
 -- as a NEW migration (never the SQL Editor). Renames the two organization_type labels back and restores every rewritten function and CHECK constraint from
 -- the before-image the migration kept in app.org_type_rename_log.
@@ -11,7 +11,7 @@ do $guard$
 declare
   n bigint;
 begin
-  select count(*) into n from supabase_migrations.schema_migrations where version > '20261215100001';
+  select count(*) into n from supabase_migrations.schema_migrations where version > '20261216090001';
   if n <> 0 then raise exception 'org-type-engineer-contractor forward-fix refused: % later migration(s) are applied', n; end if;
   if to_regclass('app.org_type_rename_log') is null then raise exception 'org-type-engineer-contractor forward-fix refused: no before-image (app.org_type_rename_log)'; end if;
   select count(*) into n from app.org_type_rename_log where kind = 'text_values';
@@ -41,7 +41,7 @@ $restore$;
 -- The two organization-kind rows of the offer audience catalogue.
 insert into public.offer_audience_types (code, kind, feed_ready, sort_order) values
   ('design_office',      'organization', true,  50),
-  ('contractor_company', 'organization', false, 70)
+  ('contractor_company', 'organization', true,  70)
 on conflict do nothing;
 
 drop table app.org_type_rename_log;

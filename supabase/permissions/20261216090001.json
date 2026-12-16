@@ -1,6 +1,6 @@
 {
-  "version": "20261215100001",
-  "source": "Exact function permission contract after 20261215100001_org_type_engineer_contractor.sql: identical to 20261214110001. The migration only renames two organization_type labels and rewrites function bodies with CREATE OR REPLACE (grants, owner and signatures unchanged); it adds one table app.org_type_rename_log with RLS on and no grants. Derived by hand; the CI supabase-rls gate is the authority.",
+  "version": "20261216090001",
+  "source": "Exact function permission contract after 20261216090001_org_type_engineer_contractor.sql: identical to 20261215090001. The migration only renames two organization_type labels and rewrites function bodies with CREATE OR REPLACE (grants, owner and signatures unchanged); it adds one table app.org_type_rename_log with RLS on and no grants. Derived by hand; the CI supabase-rls gate is the authority.",
   "publicRPCs": [
     "public.invitation_lookup(text)",
     "public.marketplace_public_browse(text,text,text,text,integer,integer,numeric,numeric,jsonb,boolean,integer,text,text,text,text[])",

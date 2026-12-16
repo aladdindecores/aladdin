@@ -9,10 +9,10 @@ Status: prepared in this PR. Nothing has been applied to Acceptance or Productio
 | `organization_type` value `design_office` | `engineer` |
 | `organization_type` value `contractor_company` | `contractor` |
 
-One migration: `supabase/migrations/20261215100001_org_type_engineer_contractor.sql`.
+One migration: `supabase/migrations/20261216090001_org_type_engineer_contractor.sql`.
 
 1. `ALTER TYPE ... RENAME VALUE` (keeps the type OID; columns, defaults, enum-typed CHECKs, RLS policies and index predicates follow by themselves; no row is rewritten).
-2. Every function body in `public`/`app` that quotes an old label is rewritten with `pg_get_functiondef` + `CREATE OR REPLACE` (same technique as `20261015090022`, step 2e-bis; grants, owner, comment and signature are unchanged, so the function permission contract is the same: `supabase/permissions/20261215100001.json`).
+2. Every function body in `public`/`app` that quotes an old label is rewritten with `pg_get_functiondef` + `CREATE OR REPLACE` (same technique as `20261015090022`, step 2e-bis; grants, owner, comment and signature are unchanged, so the function permission contract is the same: `supabase/permissions/20261216090001.json`).
 3. Text values: the two organization-kind rows of `offer_audience_types` are merged into the persona rows `engineer` / `contractor` (`feed_ready` kept), offer targets are moved, and every text column named `*org_type` / `*organization_type` / `audience[_value]` is updated.
 4. CHECK constraints over text columns are dropped and re-added rewritten.
 5. A guard refuses to commit if any old label is still reachable from a function, constraint, policy, view, index or trigger.
@@ -30,7 +30,7 @@ The before-image (function text, constraint text, counts of moved text values) i
 
 ## Not done yet (needs CI or the owner)
 
-- The hosted-DB governed plan: an entry in `scripts/hosted-db/acceptance-gate.mjs` `PLANS` (pending version, `preContract`, `postContract`, the measured `changed` list) and a `FORWARD_FIX` entry that pins the sha256 of `scripts/hosted-db/forward-fix/org-type-engineer-contractor-restore-previous.sql`. `changed` must be measured by a scratch proof on a CI runner (as for `marketplace-seller`), not guessed; add it once the CI result shows which objects the migration touched. Production is at 320 migrations with five still pending, so this plan runs after those.
+- The hosted-DB governed plan: an entry in `scripts/hosted-db/acceptance-gate.mjs` `PLANS` (pending version, `preContract`, `postContract`, the measured `changed` list) and a `FORWARD_FIX` entry that pins the sha256 of `scripts/hosted-db/forward-fix/org-type-engineer-contractor-restore-previous.sql`. `changed` must be measured by a scratch proof on a CI runner (as for `marketplace-seller`), not guessed; add it once the CI result shows which objects the migration touched. Production and Acceptance are at 322 (latest `20261215100001`), so this is the only pending migration.
 - Re-pointing the e2e specs (`frontend/e2e/**`) at the new names where they still assert URLs or labels.
 
 ## Recovery
