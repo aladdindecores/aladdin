@@ -355,7 +355,8 @@ export function ColorField({
             data-testid="add-color"
             className="flex min-h-9 min-w-24 flex-1 items-center justify-between gap-2 bg-transparent text-body text-fg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
-            <span>{colors.length === 0 ? t("showroomProducts.fields.addColor") : ""}</span>
+            {/* One colour (an option's): its name is written beside the swatch. A list of colours keeps names on the swatches. */}
+            <span className="truncate">{colors.length === 0 ? t("showroomProducts.fields.addColor") : single ? nameOf(colors[0]!) : ""}</span>
             <ChevronDown size={16} aria-hidden="true" className="shrink-0" />
           </button>
         </div>

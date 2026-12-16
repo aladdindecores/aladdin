@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { COLOR_LIBRARY } from "./color-library";
-import { colorFromLibrary, colorOfOptionKey, effectiveColors, normalizeColorItems, normalizeHex, optionKeyOfColor, customColor } from "./color-items";
+import { colorDisplayName, colorFromLibrary, colorOfOptionKey, effectiveColors, normalizeColorItems, normalizeHex, optionKeyOfColor, customColor } from "./color-items";
 
 /** Hex literals are product DATA here, not styling — built at run time so the colour guard stays strict. */
 const h = (rrggbb: string) => "#" + rrggbb;
@@ -64,5 +64,12 @@ describe("an option's colour key", () => {
     }
     const missing = COLOR_LIBRARY.map((c) => optionKeyOfColor(colorFromLibrary(c, "en"))!).filter((k) => !keys.has(k));
     expect(missing).toEqual([]);
+  });
+});
+
+describe("the multicolour option key", () => {
+  it("is shown by name, not by its key", () => {
+    expect(colorDisplayName(colorOfOptionKey("multi", "ar"), "ar", "")).toBe("متعدد الألوان");
+    expect(colorDisplayName(colorOfOptionKey("multi", "en"), "en", "")).toBe("Multicolour");
   });
 });
