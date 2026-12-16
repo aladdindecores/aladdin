@@ -23,6 +23,10 @@
     "preview": {
       "name": "aladdin-frontend-preview",
       "workers_dev": true,
+      // Wrangler 4.150+ uploads source maps by default and Cloudflare refuses a version whose maps total over 60 MiB (code 10021).
+      // The bundle reached 67.6 MiB with the /supplier, /manufacturer, /importer, /engineer and /contractor modules (build 68dd8a77),
+      // so the Workers Builds preview failed on every PR above #441. A preview needs no remapped stack traces. Production keeps its maps.
+      "upload_source_maps": false,
       "preview_urls": true,
       "services": [
         { "binding": "WORKER_SELF_REFERENCE", "service": "aladdin-frontend-preview" },

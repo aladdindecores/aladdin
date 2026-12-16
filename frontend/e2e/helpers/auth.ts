@@ -124,7 +124,7 @@ export async function signIn(
   page: Page,
   _request: APIRequestContext,
   email: string,
-  expectedLanding: RegExp = /\/(b2b|showroom\/home)(\/|$)/, // a Showroom opens on /showroom/home, every other business account on /b2b
+  expectedLanding: RegExp = /\/(b2b|supplier|showroom\/home)(\/|$)/, // a Showroom opens on /showroom/home, a Supplier on /supplier (ADR-0045), every other business account on /b2b
   password: string = E2E_PASSWORD,
 ): Promise<void> {
   await stubTurnstileWhenOffline(page);

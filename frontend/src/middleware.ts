@@ -60,7 +60,7 @@ export async function middleware(request: NextRequest) {
   const deviceId = isUuid(existingDevice) ? existingDevice : crypto.randomUUID();
   if (deviceId !== existingDevice) request.cookies.set(DEVICE_COOKIE, deviceId);
   // The /b2b layout cannot see the address it renders for; a Showroom is sent from it to its own /showroom module address.
-  if (request.nextUrl.pathname.startsWith("/b2b/")) request.headers.set("x-aladdin-path", request.nextUrl.pathname + request.nextUrl.search);
+  if (request.nextUrl.pathname === "/b2b" || request.nextUrl.pathname.startsWith("/b2b/")) request.headers.set("x-aladdin-path", request.nextUrl.pathname + request.nextUrl.search);
   let response = NextResponse.next({ request });
   const env = readPublicEnv();
 

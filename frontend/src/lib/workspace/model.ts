@@ -91,13 +91,14 @@ export function landingFor(
   context: WorkContext | null,
   isPlatformStaff: boolean,
   orgType: string | null = null,
-): "/admin" | "/b2b" | "/showroom/home" | "/home" {
+): "/admin" | "/b2b" | "/showroom/home" | "/supplier" | "/home" {
   if (isPlatformStaff) return "/admin";
   return context?.kind === "business" ? businessHomeFor(orgType) : "/home";
 }
 
-/** Where a business workspace opens: a Showroom has its own Home, every other business type the /b2b dashboard. */
-export function businessHomeFor(orgType: string | null | undefined): "/b2b" | "/showroom/home" {
+/** Where a business workspace opens: a Showroom and a Supplier each have their own module (ADR-0045), every other business type the /b2b dashboard. */
+export function businessHomeFor(orgType: string | null | undefined): "/b2b" | "/showroom/home" | "/supplier" {
+  if (orgType === "supplier") return "/supplier";
   return orgType === "showroom_dealer" ? "/showroom/home" : "/b2b";
 }
 

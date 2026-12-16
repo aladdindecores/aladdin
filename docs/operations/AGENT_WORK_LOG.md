@@ -9353,3 +9353,9 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 
 - `/showroom/<module>` now serves rfqs, quotations, orders, customers, leads, follow-ups, suppliers, technicians, jobs, organization, projects, reports, activity and points (shared pages re-exported from `/b2b`). A Showroom on the `/b2b` address of one of them is redirected to `/showroom` by the `/b2b` layout (middleware header `x-aladdin-path`). Navigation, KPI links and Points use `/showroom/*`.
 - Not done: Supplier, Manufacturer, Importer modules and deleting `/b2b`; `/b2b` links inside shared pages and server actions are rewritten per module. `/b2b/catalog|offers|saved|settings|buyers|institutions|material-requests` need a decision each.
+
+
+
+## 2026-12-15 - Supplier module (ADR-0045, stage 3)
+
+- `/supplier/*` serves every `/b2b` page (re-exports) under a layout that admits only `supplier` organizations; other types are sent to their own home. `/b2b` (template, header `x-aladdin-path`) forwards a Supplier to the same `/supplier` address; the Showroom redirect moved from the layout to the template so it runs on every navigation. Workspace navigation derives its base from the path; `businessHomeFor('supplier')` is `/supplier`. e2e specs that assert `/b2b` URLs for Supplier accounts were not run locally (CI only).
