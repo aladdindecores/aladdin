@@ -72,7 +72,10 @@ jobs:
           test "$v" = "Version 1.62.1" || { echo "::error::Playwright is $v but the pinned image is v1.62.1; update the image digest together with the lockfile"; exit 1; }
           ls -d "$PLAYWRIGHT_BROWSERS_PATH"/chromium-* >/dev/null
       - run: pnpm --filter frontend e2e:access-routing
+      # webpack with every account module runs past Node's default ~2 GB heap (the build dies with "heap out of memory").
       - run: pnpm --filter frontend build
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
       # Media Worker (edge/media-worker): unit tests with fake R2/database bindings, no Cloudflare account.
       - run: pnpm --filter @aladdin/media-worker typecheck
       - run: pnpm --filter @aladdin/media-worker test

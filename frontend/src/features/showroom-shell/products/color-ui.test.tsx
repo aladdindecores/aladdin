@@ -271,3 +271,10 @@ describe("ColorField — searchable colour name", () => {
     expect(screen.queryByTestId("color-popover")).toBeNull();
   });
 });
+
+describe("ColorField — an option's single colour", () => {
+  it("writes the colour's name beside its swatch", () => {
+    wrap(<ColorField single compact colors={[{ name: "x", hex: null, code: "navy" }]} onChange={vi.fn()} />, "ar");
+    expect(screen.getByTestId("add-color").textContent).toContain("كحلي");
+  });
+});

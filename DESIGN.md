@@ -217,6 +217,10 @@ spacing. The showroom header component is reused with personal destinations.
 Local illustrative fixtures and generated imagery support design review only;
 hosted data remains authoritative. See `docs/product/engineer-account.md`.
 
+## Warm-glass palette: the brand palette, workspace-wide (2026-12-14)
+
+The founder's Brand Colors plate is the single palette of the product: Deep Navy `#071A2D`, Warm Sand `#D8C7A6`, Muted Terracotta `#B96F52`, Soft Cream `#F2E9D8`. The seller product page and the workspace fields and buttons use tints and shades derived from those four (`design/tokens/warm-glass.json`, `frontend/src/styles/warm-glass.css`, `--wg-*`). It adds no new hue, only steps of the same four, and it is not scoped to one account: it is the approved Showroom Suite V2 language applied to controls everywhere in the workspace. Components consume the `--wg-*` variables, never raw hex.
+
 <!-- Established with the founder from the "Brand Toolkit v1" plate and approved 2026-08-01. -->
 <!-- Visual source of truth remains UI-UX/design.pen (Pencil); this file is the token/rule
      record the .pen file and the frontend Tailwind theme both extract from. Product truth
