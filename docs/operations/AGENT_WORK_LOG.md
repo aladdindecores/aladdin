@@ -1,3 +1,15 @@
+## 2026-12-16 - Wishlist lists layout and saved popup
+
+- Branch `feat/wishlist-guest-collections`. Owner requests with Noon references: "My Lists" layout (side list of collections, card menu to add to a collection or remove, fade on switching), a popup at the bottom when the heart saves a product (stacked, animated, "Change" files it into a collection), and bouncing dots while the list loads.
+- Still stored in the browser; no migration.
+- Checks: Vitest `wishlist.test.tsx` 14 passed; ESLint 0 errors. `tsc` reports only unrelated local errors (stale `.next/types`, `lucide-react` not installed here, untracked `flip-demo`). Not checked in a browser: the signed-in popup and lists, English LTR, phones.
+
+## 2026-12-16 - Wishlist page for guests, with collections
+
+- Branch `feat/wishlist-guest-collections`. Owner request: a guest sees the whole wishlist page (title, "Create a new collection", empty text, "Start adding items") and every button opens the sign-in dialog; an account holder gets working collections.
+- `live/wishlist-collections.ts` keeps collections per account in the browser (max 12, name up to 40 characters); the page has a create form, filter chips, a per-product collection select and delete. No migration, no database change; the list still does not follow the account to another device.
+- Checks: Vitest `wishlist.test.tsx` 12 passed; guest page and dialog opened in a browser. Not checked: a real signed-in round trip, English LTR, phones.
+
 ## 2026-12-16 - README rewritten
 
 - Branch `docs/readme-refresh`. Owner request: fix the project README. Removed the stale claims ("no product features", "no CI"); now describes the product, stack, layout, setup, checks, migrations, deployment and security. All relative links verified; commands taken from `package.json` and the docs, not all run. There is still no LICENSE file.
