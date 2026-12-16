@@ -75,7 +75,7 @@ select is(app.org_product_audience(:'orgDesign'), 'engineer', 'design office wor
 select is(app.org_product_audience(:'orgContractor'), 'contractor', 'a contractor company workspace acts as the Contractor account (internal business behind it, not a tenth type)');
 select is((select array_agg(app.persona_product_audience(x) order by x) from unnest(array['contractor','end_consumer','engineer','installer_technician']) x),
   array['contractor','end_consumer','engineer','installer_technician'], 'the four personal audiences map to themselves');
-select is((select count(app.persona_product_audience(x))::int from unnest(array['sales','interior_designer','trainer','trainee','showroom_dealer','wholesaler','engineer','contractor']) x), 0,
+select is((select count(app.persona_product_audience(x))::int from unnest(array['sales','interior_designer','trainer','trainee','showroom_dealer','wholesaler','design_office','contractor_company']) x), 0,
   'sales and every legacy / business value is no personal audience');
 
 -- C. Owner write path -----------------------------------------------------------------

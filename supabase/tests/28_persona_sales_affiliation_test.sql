@@ -55,13 +55,13 @@ on conflict (user_id) do update
 select is(
   (select count(*)::int from unnest(enum_range(null::public.persona_type)) e
    where e::text in ('showroom_dealer','supplier','manufacturer','importer',
-                     'contractor','engineer')),
-  0, '1: persona_type contains NO business classification');
+                     'design_office','contractor_company')),
+  0, '1: persona_type contains NO business-only classification');
 select is(
   (select count(*)::int from unnest(enum_range(null::public.organization_type)) e
-   where e::text in ('end_consumer','engineer','installer_technician',
-                     'contractor','sales')),
-  0, '2: organization_type contains NO personal persona');
+   -- 'engineer' and 'contractor' name both a persona and a business type (20261216090001).
+   where e::text in ('end_consumer','installer_technician','sales')),
+  0, '2: organization_type contains NO persona-only label');
 
 -- The legitimate personal personas, including the legacy training ones, survive.
 select ok(
@@ -96,7 +96,7 @@ select throws_ok(
      where id = '44444444-4444-4444-8444-444444444444' $$,
   '22P02', null, '1: a business classification cannot be stored as a personal persona');
 select throws_ok(
-  $$ update public.organizations set org_type = 'engineer' where slug = 'cairo-ceramics' $$,
+  $$ update public.organizations set org_type = 'installer_technician' where slug = 'cairo-ceramics' $$,
   '22P02', null, '2: a personal persona cannot be stored as a business classification');
 -- The shared enum is GONE, not deprecated.
 select is(

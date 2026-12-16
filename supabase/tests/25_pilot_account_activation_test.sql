@@ -182,7 +182,7 @@ select throws_ok(
   '22023', null, 'the business track still refuses a consumer account type');
 -- So is an individual-professional type (owner/manager is not a persona).
 select throws_ok(
-  $$ select public.onboarding_select_account_type('business', 'engineer') $$,
+  $$ select public.onboarding_select_account_type('business', 'installer_technician') $$,
   '22023', null, 'the business track still refuses a non-business account type');
 
 reset role;
