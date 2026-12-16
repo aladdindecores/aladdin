@@ -1052,7 +1052,6 @@ export async function SupplyDashboard({
             <Board
               title={m.supply.chart.topCustomers}
               Icon={StorefrontIcon}
-              footer={<BoardOut href="/b2b/buyers" label={m.common.more} />}
             >
               <div className="px-4 pb-4 tablet:px-5">
                 <RankedBars

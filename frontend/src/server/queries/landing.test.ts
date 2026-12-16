@@ -39,7 +39,7 @@ const personal: Row = {
   relationship: null,
   is_approved: true,
 };
-const business = (id: string, name: string, orgType = "manufacturer"): Row => ({
+const business = (id: string, name: string, orgType = "design_office"): Row => ({
   kind: "business",
   organization_id: id,
   name,
@@ -103,9 +103,11 @@ describe("resolveActiveLanding", () => {
     await expect(resolveActiveLanding(client)).resolves.toBe("/showroom/home");
   });
 
-  it("opens a Supplier on its own /supplier module", async () => {
-    const { client } = clientWithWorkspaces([business("org-1", "Nile Supply", "supplier")]);
-    await expect(resolveActiveLanding(client)).resolves.toBe("/supplier");
+  it("opens a Supplier, a Manufacturer and an Importer on their own module", async () => {
+    for (const orgType of ["supplier", "manufacturer", "importer"]) {
+      const { client } = clientWithWorkspaces([business("org-1", "Nile Trade", orgType)]);
+      await expect(resolveActiveLanding(client)).resolves.toBe(`/${orgType}`);
+    }
   });
 
   it("routes a personal-only identity to /home", async () => {

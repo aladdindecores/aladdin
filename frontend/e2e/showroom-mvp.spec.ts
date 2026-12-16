@@ -46,7 +46,6 @@ const ROUTES = [
   "/b2b/saved",
   "/b2b/suppliers",
   "/b2b/technicians",
-  "/b2b/institutions",
   "/b2b/organization",
   "/b2b/reports",
   "/b2b/settings",
@@ -290,21 +289,6 @@ test.describe("showroom workspace", () => {
     await expect(visibleText(page, "Engineers, designers and contractors you can consult on a job.")).toBeVisible();
   });
 
-  test("institutions shows the network the showroom has actually worked with", async ({
-    page,
-    request,
-  }) => {
-    await prefs(page, "en");
-    await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b/institutions");
-
-    await expect(page.locator("main h1")).toHaveText("Institutions");
-    await expect(visibleText(page, "You have worked with")).toBeVisible();
-    // New Cairo Design Studio has two orders with the showroom in the seed.
-    await expect(visibleText(page, "New Cairo Design Studio")).toBeVisible();
-    await expect(visibleText(page, /\d+ orders/)).toBeVisible();
-  });
-
   test("projects shows value, site and dates for real delivery work", async ({ page, request }) => {
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.showroom);
@@ -491,7 +475,6 @@ test.describe("showroom workspace", () => {
     for (const route of [
       "/b2b/suppliers",
       "/b2b/technicians",
-      "/b2b/institutions",
       "/b2b/reports",
       "/b2b/settings",
       "/b2b/projects",
