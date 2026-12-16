@@ -9380,3 +9380,7 @@ The plan now holds the four pending migrations (video position, product colours,
 
 - Deleted `app/(workspace)/b2b`, `ownAddressOf`/`moduleAddressOf`/`showroomAddressOf`/`SHOWROOM_MODULES`. `sanitizeNext` default is `DEFAULT_NEXT = "/home"`; `isAuthRequiredPath` uses `OWN_MODULE_PREFIXES`; `CompleteProfileCard` takes `moduleRoot`; nav templates use `{module}`.
 - Unfinished: `frontend/e2e/**` still asserts `/b2b` URLs (about 150 occurrences) and must be re-pointed per account (`/showroom`, `/supplier`, ...) from the CI run; not run locally.
+
+## 2026-12-16 - Production at 322 (plan `prod-marketplace-seller`)
+
+The owner applied the four pending migrations. The script stopped at a post check on a dropped Management API connection; permissions (1245) and the new objects were verified read-only. Open: upload the matching frontend (owner); PR #449 must renumber its `20261215100001` migration.
