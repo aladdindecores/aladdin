@@ -15,6 +15,7 @@ import { ActivityIcon, ClockIcon, CheckIcon, PackageIcon } from "@/components/ui
 import { ProjectStatusBadge, ProjectCompletedBadge } from "@/features/execution/badges";
 import { formatDate, formatDateTime } from "@/lib/ui/format";
 import type { ProjectRow } from "@/server/queries/execution";
+import { useNavBase } from "@/components/layout/workspace-nav";
 
 const initial: FormState = { ok: false };
 
@@ -33,6 +34,7 @@ export function ProjectDetail({
   role: Role;
   locale: Locale;
 }) {
+  const b2b = useNavBase();
   const { t } = useI18n();
   const isCompleted = project.status === "completed";
   const canActivate = role.isExecutor && role.canProject && project.status === "planned";
@@ -49,7 +51,7 @@ export function ProjectDetail({
               {isCompleted ? <ProjectCompletedBadge /> : <ProjectStatusBadge status={project.status} />}
             </div>
             <Link
-              href={`/b2b/orders/${project.order_id}`}
+              href={`${b2b}/orders/${project.order_id}`}
               className="inline-flex items-center gap-1.5 text-label text-fg-secondary hover:text-fg"
             >
               <PackageIcon size={14} />

@@ -1,3 +1,3 @@
 "use client";
 
-export { default } from "@/app/(workspace)/b2b/error";
+export { default } from "@/app/(workspace)/_shared/error";

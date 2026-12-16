@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { getRegistrationState, hasAppAccess } from "@/server/queries/registration";
 import { loadRequestWorkspaceContext } from "@/server/queries/request-workspace";
+import { businessHomeFor } from "@/lib/workspace/model";
 import { isShowroomBusinessType } from "./workspace-model";
 
 // Both layout and leaf pages call this; cached only within the server request.
@@ -14,7 +15,7 @@ export const requireShowroomContext = cache(async () => {
   const supabase = await getServerSupabase();
   // Shared with the layouts above this one, so a request reads the work context once, not once per layout.
   const workspace = await loadRequestWorkspaceContext();
-  if (!workspace.active || !isShowroomBusinessType(workspace.active.orgType)) redirect("/b2b");
+  if (!workspace.active || !isShowroomBusinessType(workspace.active.orgType)) redirect(businessHomeFor(workspace.active?.orgType));
   return { supabase, workspace, org: workspace.active };
 });
 

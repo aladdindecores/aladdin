@@ -24,6 +24,7 @@ import { navColumnClass, navIconClass, navRowClass, NAV_ICON_SIZE } from "@/lib/
 import { Brand } from "@/components/layout/brand";
 import { ShellAtmosphere } from "@/components/layout/shell-atmosphere";
 import { PanelIcon, SettingsIcon, TrendingUpIcon } from "@/components/ui/icons";
+import { useNavBase } from "@/components/layout/workspace-nav";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
@@ -187,6 +188,7 @@ export function SidebarShell({
    */
   footer?: "workspace" | "none";
 }) {
+  const b2b = useNavBase();
   const { t } = useI18n();
   const reduced = useReducedMotion();
   const [mode, setMode] = useState<SidebarMode>(initialMode);
@@ -546,7 +548,7 @@ export function SidebarShell({
                 that did not. Only when narrow: with the label painted, a
                 duplicate `aria-label` would just talk over it. */}
             <Link
-              href="/b2b/settings"
+              href={`${b2b}/settings`}
               aria-label={narrow ? t("nav.settings") : undefined}
               className={cn(
                 "flex items-center rounded-sm text-label font-medium text-shell-fg-secondary",
@@ -577,7 +579,7 @@ export function SidebarShell({
                 the same single fill draws as a compact tinted box around the
                 icon alone. */}
             <Link
-              href="/b2b/settings"
+              href={`${b2b}/settings`}
               aria-label={narrow ? upgradeLabel : undefined}
               className={cn(
                 "flex items-center rounded-md text-label font-medium text-accent-solid",

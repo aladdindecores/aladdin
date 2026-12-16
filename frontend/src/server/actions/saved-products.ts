@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { mapCommerceError } from "@/server/actions/error-mapping";
 import { SHOWROOM_ROOT } from "@/features/showroom-shell/navigation";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 /**
  * Server Actions for the organization's product shortlist.
@@ -19,6 +20,7 @@ export async function toggleSavedProductAction(
   _prev: SaveState,
   fd: FormData,
 ): Promise<SaveState> {
+  const b2b = await moduleBase();
   const orgId = fd.get("orgId");
   const productId = fd.get("productId");
   const saved = fd.get("saved") === "1";
@@ -40,22 +42,23 @@ export async function toggleSavedProductAction(
   if (error) return { ok: false, code: mapCommerceError(error) };
 
   // Both surfaces that show save state must reflect the change immediately.
-  revalidatePath("/b2b/saved");
-  revalidatePath("/b2b/catalog");
-  revalidatePath(`/b2b/catalog/${productId}`);
+  revalidatePath(`${b2b}/saved`);
+  revalidatePath(`${b2b}/catalog`);
+  revalidatePath(`${b2b}/catalog/${productId}`);
   // The showroom suite shows the same save state (catalog, product detail, and the Home count).
   revalidatePath(`${SHOWROOM_ROOT}/catalog`);
   revalidatePath(`${SHOWROOM_ROOT}/catalog/${productId}`);
   revalidatePath(`${SHOWROOM_ROOT}/saved`);
   revalidatePath(`${SHOWROOM_ROOT}/home`);
-  revalidatePath("/b2b/catalog");
-  revalidatePath(`/b2b/catalog/${productId}`);
-  revalidatePath("/b2b/saved");
+  revalidatePath(`${b2b}/catalog`);
+  revalidatePath(`${b2b}/catalog/${productId}`);
+  revalidatePath(`${b2b}/saved`);
   return { ok: true };
 }
 
 /** The same toggle for a UNIFIED product (ADR-0042): the shortlist table is marketplace_saved_products. */
 export async function toggleSavedUnifiedProductAction(_prev: SaveState, fd: FormData): Promise<SaveState> {
+  const b2b = await moduleBase();
   const orgId = fd.get("orgId");
   const productId = fd.get("productId");
   const saved = fd.get("saved") === "1";
@@ -69,8 +72,8 @@ export async function toggleSavedUnifiedProductAction(_prev: SaveState, fd: Form
   revalidatePath(`${SHOWROOM_ROOT}/catalog/${productId}`);
   revalidatePath(`${SHOWROOM_ROOT}/saved`);
   revalidatePath(`${SHOWROOM_ROOT}/home`);
-  revalidatePath("/b2b/catalog");
-  revalidatePath(`/b2b/catalog/${productId}`);
-  revalidatePath("/b2b/saved");
+  revalidatePath(`${b2b}/catalog`);
+  revalidatePath(`${b2b}/catalog/${productId}`);
+  revalidatePath(`${b2b}/saved`);
   return { ok: true };
 }

@@ -1,1 +1,1 @@
-export { default } from "@/app/(workspace)/b2b/not-found";
+export { default } from "@/app/(workspace)/_shared/not-found";

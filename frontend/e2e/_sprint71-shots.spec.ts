@@ -47,7 +47,7 @@ test.describe("sprint 7.1 shots", () => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       for (const [locale, theme] of CELLS) {
         await prefs(page, locale, theme);
-        await page.goto("/b2b", { waitUntil: "networkidle" });
+        await page.goto("/supplier", { waitUntil: "networkidle" });
         await noOverflow(page, `cockpit ${vp.name}/${locale}/${theme}`);
         await page.screenshot({ path: `test-results/s71/cockpit-${vp.name}-${locale}-${theme}.png` });
       }

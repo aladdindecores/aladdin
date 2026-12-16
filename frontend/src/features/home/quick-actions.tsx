@@ -7,7 +7,6 @@ import {
   ShoppingBagIcon,
   InboxIcon,
   BookmarkIcon,
-  TruckIcon,
   WrenchIcon,
   UsersIcon,
   TargetIcon,
@@ -34,10 +33,13 @@ import type { CommerceStance } from "@/lib/workspace/supply-side";
 type Action = { href: string; label: string; body: string; Icon: ComponentType<{ size?: number }> };
 
 export function QuickActions({
+  base,
   m,
   capabilities,
   stance = "buyer",
 }: {
+  /** The caller's module root: "/showroom", "/supplier", ... */
+  base: string;
   m: Messages;
   capabilities: readonly string[];
   stance?: CommerceStance;
@@ -51,13 +53,13 @@ export function QuickActions({
   if (stance === "seller") {
     if (has("rfq.respond", "quote.submit")) {
       actions.push({
-        href: "/b2b/rfqs",
+        href: `${base}/rfqs`,
         label: m.supply.action.answerDemand,
         body: m.supply.action.answerDemandBody,
         Icon: DemandIcon,
       });
       actions.push({
-        href: "/b2b/quotations",
+        href: `${base}/quotations`,
         label: m.supply.action.quotations,
         body: m.supply.action.quotationsBody,
         Icon: FileTextIcon,
@@ -81,7 +83,7 @@ export function QuickActions({
 
   if (stance === "buyer" && has("catalog.read", "rfq.create", "order.create")) {
     actions.push({
-      href: "/b2b/catalog",
+      href: `${base}/catalog`,
       label: m.home.action.browse,
       body: m.home.action.browseBody,
       Icon: SearchIcon,
@@ -89,7 +91,7 @@ export function QuickActions({
   }
   if (stance === "buyer" && has("rfq.create")) {
     actions.push({
-      href: "/b2b/rfqs",
+      href: `${base}/rfqs`,
       label: m.home.action.requests,
       body: m.home.action.requestsBody,
       Icon: ShoppingBagIcon,
@@ -97,7 +99,7 @@ export function QuickActions({
   }
   if (stance === "buyer" && has("quote.decide", "rfq.create")) {
     actions.push({
-      href: "/b2b/quotations",
+      href: `${base}/quotations`,
       label: m.home.action.offers,
       body: m.home.action.offersBody,
       Icon: InboxIcon,
@@ -105,33 +107,27 @@ export function QuickActions({
   }
   if (stance === "buyer" && has("catalog.read", "rfq.create", "order.create")) {
     actions.push({
-      href: "/b2b/saved",
+      href: `${base}/saved`,
       label: m.home.action.saved,
       body: m.home.action.savedBody,
       Icon: BookmarkIcon,
     });
   }
   actions.push({
-    href: "/b2b/suppliers",
-    label: m.home.action.suppliers,
-    body: m.home.action.suppliersBody,
-    Icon: TruckIcon,
-  });
-  actions.push({
-    href: "/b2b/technicians",
+    href: `${base}/technicians`,
     label: m.home.action.technicians,
     body: m.home.action.techniciansBody,
     Icon: WrenchIcon,
   });
   if (has("sales.write", "sales.manage")) {
     actions.push({
-      href: "/b2b/customers/new",
+      href: `${base}/customers/new`,
       label: m.home.addCustomer,
       body: m.home.action.customerBody,
       Icon: UsersIcon,
     });
     actions.push({
-      href: "/b2b/leads/new",
+      href: `${base}/leads/new`,
       label: m.home.addLead,
       body: m.home.action.leadBody,
       Icon: TargetIcon,

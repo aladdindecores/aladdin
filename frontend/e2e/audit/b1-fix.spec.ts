@@ -39,15 +39,15 @@ test("B1-after: rejected, then corrected + approved - the panel shows the curren
   test.setTimeout(300_000);
   await prefs(page, { locale: "en", theme: "light" });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await signIn(page, request, OWNER, /\/(home|b2b)(\/|$)/);
-  await page.goto("/b2b/settings");
+  await signIn(page, request, OWNER, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
+  await page.goto("/showroom/settings");
   const panel = page.getByTestId("identity-panel");
   await panel.getByRole("button", { name: "Request a name change" }).click();
   await page.getByLabel("Registered name").fill(RENAMED);
   await page.getByRole("button", { name: "Send for review" }).click();
   await expect(panel.getByText("Awaiting review")).toBeVisible({ timeout: 20_000 });
   await decide("reject");
-  await page.goto("/b2b/settings");
+  await page.goto("/showroom/settings");
   await expect(panel.getByText("Not approved")).toBeVisible();
   await shot(page, { area: AREA, name: "b1-01-after-fix-rejected", locale: "en", theme: "light", persona: "Org owner", state: "B-1 after fix, step 1: a rejection is still shown while it is the latest outcome", data: "real" });
   await panel.getByRole("button", { name: "Send a corrected request" }).click();
@@ -55,7 +55,7 @@ test("B1-after: rejected, then corrected + approved - the panel shows the curren
   await page.getByRole("button", { name: "Send for review" }).click();
   await expect(panel.getByText("Awaiting review")).toBeVisible({ timeout: 20_000 });
   await decide("approve");
-  await page.goto("/b2b/settings");
+  await page.goto("/showroom/settings");
   await page.waitForLoadState("load");
   // fixed behaviour: no stale rejection, no stale reviewer note, a normal "Request a name change" action
   await expect(panel.getByText("Not approved")).toHaveCount(0);
@@ -65,5 +65,5 @@ test("B1-after: rejected, then corrected + approved - the panel shows the curren
   await expect(page.getByText(RENAMED).first()).toBeVisible();
   expect(q(`select name from public.organizations where id = '${orgId}'`)).toBe(RENAMED);
   expect(q(`select count(*) from public.verifications where organization_id = '${orgId}' and verification_type = 'organization_identity' and status = 'rejected'`)).toBe("1");
-  await capture(page, "/b2b/settings", { area: AREA, name: "b1-02-after-fix-approved", persona: "Org owner (same scenario that showed the bug)", state: "B-1 AFTER the fix: corrected request approved - no stale rejection, no old note, normal request action", data: "real" }, [DESK_EN_L, { ...MOB_AR_D, fullPage: false }]);
+  await capture(page, "/showroom/settings", { area: AREA, name: "b1-02-after-fix-approved", persona: "Org owner (same scenario that showed the bug)", state: "B-1 AFTER the fix: corrected request approved - no stale rejection, no old note, normal request action", data: "real" }, [DESK_EN_L, { ...MOB_AR_D, fullPage: false }]);
 });

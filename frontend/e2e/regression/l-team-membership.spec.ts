@@ -8,7 +8,7 @@ import { prefs } from "./util";
  *
  * Owner = Cairo Ceramics Showroom (hana). Invitee / salesperson = fresh synthetic accounts (local DB only, email-confirmed,
  * known E2E password). Nothing here adds privileges: roles are the existing ROLE_PRESETS, and every grant goes through
- * `membership_set_capabilities` (no-escalation rule). The Showroom owner's Team page is /b2b/organization.
+ * `membership_set_capabilities` (no-escalation rule). The Showroom owner's Team page is /showroom/organization.
  */
 const q = (s: string) => psql(s).trim();
 const OWNER = IDENTITIES.showroom;
@@ -27,7 +27,7 @@ function newUser(tag: string, persona: string): { id: string; email: string; nam
   return { id, email, name };
 }
 
-async function login(page: Page, request: APIRequestContext, email: string, landing: RegExp = /\/(home|b2b|onboarding|preview)/) {
+async function login(page: Page, request: APIRequestContext, email: string, landing: RegExp = /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor|onboarding|preview)/) {
   await page.context().clearCookies();
   await prefs(page, { locale: "en" });
   await signIn(page, request, email, landing);
@@ -48,12 +48,12 @@ test.describe("team invitations", () => {
     // BEFORE: no membership, no access to the owner's workspace or its team page.
     await login(page, request, invitee.email);
     expect(mStatus(invitee.id)).toBe("none");
-    await page.goto("/b2b/organization");
+    await page.goto("/showroom/organization");
     await expect(page.getByRole("button", { name: "Create invitation" })).toHaveCount(0);
 
     // OWNER invites by email through the real form.
-    await login(page, request, OWNER, /\/b2b|\/preview/);
-    await open(page, "/b2b/organization");
+    await login(page, request, OWNER, /\/(showroom|supplier|manufacturer|importer|engineer|contractor)|\/preview/);
+    await open(page, "/showroom/organization");
     await page.getByLabel("Work email").fill(invitee.email);
     await page.getByRole("button", { name: "Create invitation" }).click();
     // The app creates the invitation and hands the link back ("link ready"); it does NOT dispatch an email (no sender is wired).
@@ -81,7 +81,7 @@ test.describe("team invitations", () => {
     expect(q(`select status from public.organization_invitations where token = '${token}'`)).toBe("accepted");
 
     // Without a role the new member cannot manage people.
-    await open(page, "/b2b/organization");
+    await open(page, "/showroom/organization");
     await expect(page.getByRole("button", { name: "Create invitation" })).toHaveCount(0);
     await expect(page.getByText("You're not allowed to manage members here.")).toBeVisible();
     const me = await signedInClient(invitee.email);
@@ -90,8 +90,8 @@ test.describe("team invitations", () => {
     expect(caps(mid)).toBe("");
 
     // OWNER assigns the Salesperson role through the UI; the preset's capabilities apply, nothing more.
-    await login(page, request, OWNER, /\/b2b|\/preview/);
-    await open(page, "/b2b/organization");
+    await login(page, request, OWNER, /\/(showroom|supplier|manufacturer|importer|engineer|contractor)|\/preview/);
+    await open(page, "/showroom/organization");
     const card = cardFor(page, invitee.name, "Apply role");
     await card.getByRole("combobox", { name: "Assign role…" }).click();
     await page.getByRole("option", { name: "Salesperson" }).click();
@@ -101,7 +101,7 @@ test.describe("team invitations", () => {
 
     // The salesperson reaches the sales workspace but still cannot manage people or place RFQs.
     await login(page, request, invitee.email);
-    await open(page, "/b2b/leads");
+    await open(page, "/showroom/leads");
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     expect(await page.getByText("You're not allowed").count()).toBe(0);
     expect((await me.rpc("membership_set_capabilities", { p_membership_id: mid, p_capabilities: ["sales.read", "sales.write", "org.members.manage"] })).error?.code).toBe("42501");
@@ -110,8 +110,8 @@ test.describe("team invitations", () => {
     expect(caps(mid)).toBe("sales.read,sales.write");
 
     // OWNER suspends, the member is locked out, reactivation restores access.
-    await login(page, request, OWNER, /\/b2b|\/preview/);
-    await open(page, "/b2b/organization");
+    await login(page, request, OWNER, /\/(showroom|supplier|manufacturer|importer|engineer|contractor)|\/preview/);
+    await open(page, "/showroom/organization");
     await cardFor(page, invitee.name, "Suspend").getByRole("button", { name: "Suspend" }).click();
     await expect.poll(() => mStatus(invitee.id), { timeout: 20_000 }).toBe("suspended");
     expect((await me.from("leads").select("id").limit(1)).data ?? [], "a suspended member reads no business data").toHaveLength(0);
@@ -119,7 +119,7 @@ test.describe("team invitations", () => {
     await expect.poll(() => mStatus(invitee.id), { timeout: 20_000 }).toBe("active");
 
     // OWNER revokes. The old link cannot bring the person back; access is gone; history stays.
-    await open(page, "/b2b/organization");
+    await open(page, "/showroom/organization");
     await cardFor(page, invitee.name, "Revoke").getByRole("button", { name: "Revoke" }).click();
     await expect.poll(() => mStatus(invitee.id), { timeout: 20_000 }).toBe("revoked");
     expect(audit(mid, "membership.revoked")).toBe(1);
@@ -128,7 +128,7 @@ test.describe("team invitations", () => {
     const again = await me.rpc("invitation_accept", { p_token: token });
     expect(again.error?.code ?? "ok", "re-using an accepted link").not.toBe("42501");
     expect(mStatus(invitee.id), "an old accepted link never reactivates a revoked member").toBe("revoked");
-    await page.goto("/b2b/organization");
+    await page.goto("/showroom/organization");
     await expect(page.getByRole("button", { name: "Create invitation" })).toHaveCount(0);
     expect(Number(q(`select count(*) from public.memberships where id = '${mid}'`)), "the membership row is kept as history").toBe(1);
   });
@@ -188,7 +188,7 @@ test.describe("join requests", () => {
 
     // PENDING: no membership, no business workspace, no team access.
     expect(mStatus(sp.id)).toBe("none");
-    await page.goto("/b2b");
+    await page.goto("/showroom");
     await expect(page).toHaveURL(/\/home/);
     const spClient = await signedInClient(sp.email);
     expect(((await spClient.rpc("my_workspaces")).data as Array<{ kind: string }>).filter((w) => w.kind === "business")).toHaveLength(0);
@@ -201,8 +201,8 @@ test.describe("join requests", () => {
     expect(q(`select status from public.organization_join_requests where id = '${reqId}'`)).toBe("pending");
 
     // OWNER declines first, with a reason, through the UI.
-    await login(page, request, OWNER, /\/b2b|\/preview/);
-    await open(page, "/b2b/organization");
+    await login(page, request, OWNER, /\/(showroom|supplier|manufacturer|importer|engineer|contractor)|\/preview/);
+    await open(page, "/showroom/organization");
     const row = page.getByRole("listitem").filter({ hasText: sp.name });
     await expect(row).toBeVisible();
     await row.getByLabel("Reason for declining").fill("Please ask your branch manager first");
@@ -223,8 +223,8 @@ test.describe("join requests", () => {
     await page.waitForURL(/connected=pending/, { waitUntil: "commit" });
 
     // OWNER approves.
-    await login(page, request, OWNER, /\/b2b|\/preview/);
-    await open(page, "/b2b/organization");
+    await login(page, request, OWNER, /\/(showroom|supplier|manufacturer|importer|engineer|contractor)|\/preview/);
+    await open(page, "/showroom/organization");
     const row2 = page.getByRole("listitem").filter({ hasText: sp.name }).filter({ has: page.getByRole("button", { name: "Approve and add to team" }) });
     await row2.getByRole("button", { name: "Approve and add to team" }).click();
     await expect.poll(() => mStatus(sp.id), { timeout: 20_000 }).toBe("active");
@@ -237,7 +237,7 @@ test.describe("join requests", () => {
 
     // WORKSPACE access after approval; still no management powers.
     await login(page, request, sp.email);
-    await open(page, "/b2b/leads");
+    await open(page, "/showroom/leads");
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     expect((await spClient.rpc("membership_set_capabilities", { p_membership_id: mid, p_capabilities: ["org.manage"] })).error?.code, "escalation by the approved salesperson").toBe("42501");
     expect((await spClient.rpc("invitation_create", { p_org_id: orgId(), p_email: "x@example.test" })).error?.code).toBe("42501");

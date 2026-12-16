@@ -5,6 +5,7 @@ import { getServerSupabase } from "@/lib/supabase/server";
 import { authorizeMediaUpload, verifyPendingMedia, removeMedia } from "@/server/storage/media";
 import type { UploadGrant } from "@/lib/storage/provider-types";
 import { imageMaxBytes } from "@/server/media/limits";
+import { allModulePaths } from "@/lib/workspace/showroom-routes";
 
 /**
  * The Showroom's BUSINESS profile image (never the owner's personal avatar). Each step is one RPC that decides
@@ -14,7 +15,7 @@ import { imageMaxBytes } from "@/server/media/limits";
 export type OrganizationImageTicket = { ok: true; key: string; grant: UploadGrant } | { ok: false; code: string };
 export type OrganizationImageResult = { ok: true } | { ok: false; code: string };
 
-const SETTINGS_PATHS = ["/showroom/settings", "/b2b/settings"] as const;
+const SETTINGS_PATHS = allModulePaths("/settings");
 const refresh = () => SETTINGS_PATHS.forEach((path) => revalidatePath(path));
 
 /** Step 1 - the pending metadata row and the server-generated key the browser must upload to. */

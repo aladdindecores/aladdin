@@ -5,6 +5,7 @@ import { z } from "zod";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { mapGovernanceError } from "@/server/actions/error-mapping";
 import type { FormState } from "@/server/actions/sales-forms";
+import { allModulePaths } from "@/lib/workspace/showroom-routes";
 
 /**
  * Writers for a verified organization's identity changes, its branches and co-owner verification.
@@ -25,7 +26,7 @@ function field(fd: FormData, key: string): string {
 }
 
 function revalidate() {
-  revalidatePath("/b2b/settings");
+  for (const path of allModulePaths("/settings")) revalidatePath(path);
   revalidatePath("/business/applications");
 }
 

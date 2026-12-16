@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { mapOrgI18nError } from "@/server/actions/error-mapping";
 import type { FormState } from "@/server/actions/sales-forms";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 /**
  * Server Actions backing the Settings page's organization/branch bilingual
@@ -23,6 +24,7 @@ function str(fd: FormData, key: string): string {
 }
 
 export async function updateOrganizationI18nAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const orgId = str(fd, "orgId");
   if (!orgId) return { ok: false, code: "states.genericRetry" };
 
@@ -35,11 +37,12 @@ export async function updateOrganizationI18nAction(_prev: FormState, fd: FormDat
   });
   if (error) return { ok: false, code: mapOrgI18nError(error) };
 
-  revalidatePath("/b2b/settings");
+  revalidatePath(`${b2b}/settings`);
   return { ok: true, code: "settings.orgUpdated" };
 }
 
 export async function updateBranchI18nAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const branchId = str(fd, "branchId");
   if (![str(fd, "addressAr"), str(fd, "addressEn")].every(value => businessAddressSchema.safeParse(value).success)) return { ok: false, code: "onboarding.error.addressTooLong" };
   if (!branchId) return { ok: false, code: "states.genericRetry" };
@@ -55,6 +58,6 @@ export async function updateBranchI18nAction(_prev: FormState, fd: FormData): Pr
   });
   if (error) return { ok: false, code: mapOrgI18nError(error) };
 
-  revalidatePath("/b2b/settings");
+  revalidatePath(`${b2b}/settings`);
   return { ok: true, code: "settings.branchUpdated" };
 }

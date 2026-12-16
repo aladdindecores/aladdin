@@ -180,7 +180,7 @@ describe("addProgressAction", () => {
     await addProgressAction({ ok: false }, fd({ assignmentId: "a1", jobId: "j1", percent: "60" }));
     const paths = vi.mocked(revalidatePath).mock.calls.map((c) => c[0]);
     expect(paths).toContain("/home/work/a1");
-    expect(paths).toContain("/b2b/jobs/j1");
+    expect(paths).toContain("/supplier/jobs/j1");
   });
 });
 
@@ -218,7 +218,7 @@ describe("completeAssignmentAction", () => {
       fd({ assignmentId: "a1", jobId: "j1", expectedVersion: "2" }),
     );
     const paths = vi.mocked(revalidatePath).mock.calls.map((c) => c[0]);
-    expect(paths).toContain("/b2b/jobs/j1");
+    expect(paths).toContain("/supplier/jobs/j1");
     expect(paths).toContain("/home/work/a1");
   });
 
@@ -287,7 +287,7 @@ describe("cancelAssignmentAction", () => {
     );
     const paths = vi.mocked(revalidatePath).mock.calls.map((c) => c[0]);
     expect(paths).toContain("/home/work/a1");
-    expect(paths).toContain("/b2b/jobs/j1");
+    expect(paths).toContain("/supplier/jobs/j1");
   });
 
   it("names a refusal from somebody who is not a party to the engagement", async () => {

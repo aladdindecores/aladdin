@@ -13,6 +13,7 @@ import {
   cancelFollowUpAction,
 } from "@/server/actions/sales-forms";
 import type { FollowUpRow } from "@/server/queries/sales";
+import { useNavBase } from "@/components/layout/workspace-nav";
 
 type Names = Record<string, string>;
 type Groups = { overdue: FollowUpRow[]; dueToday: FollowUpRow[]; upcoming: FollowUpRow[]; completed: FollowUpRow[] };
@@ -26,6 +27,7 @@ export function FollowUpsBoard({
   memberNames: Names;
   canAssign: boolean;
 }) {
+  const b2b = useNavBase();
   const { t, locale } = useI18n();
 
   const sections: { key: keyof Groups; label: string; tone: "danger" | "warning" | "neutral" | "success" }[] = [
@@ -59,7 +61,7 @@ export function FollowUpsBoard({
                           {formatDate(f.due_at, locale)}
                         </span>
                         {f.lead_id ? (
-                          <Link href={`/b2b/leads/${f.lead_id}`} className="text-accent hover:underline">
+                          <Link href={`${b2b}/leads/${f.lead_id}`} className="text-accent hover:underline">
                             {t("nav.leads")}
                           </Link>
                         ) : null}
@@ -72,7 +74,7 @@ export function FollowUpsBoard({
                       <FollowUpStatusBadge status={f.status} />
                       {f.status === "open" ? (
                         <>
-                          <Link href={`/b2b/follow-ups/${f.id}/edit`} className="text-label text-accent hover:underline">
+                          <Link href={`${b2b}/follow-ups/${f.id}/edit`} className="text-label text-accent hover:underline">
                             {t("followUps.edit")}
                           </Link>
                           <LifecycleButton action={completeFollowUpAction} id={f.id} leadId={f.lead_id} label={t("followUps.complete")} variant="accent" />

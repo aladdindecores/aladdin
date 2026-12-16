@@ -10,7 +10,7 @@ import { computeMandatoryBusinessSetup } from "@/server/queries/business-setup";
 import { MANDATORY_BUSINESS_SETUP_PATH } from "@/lib/onboarding/mandatory-business-setup";
 import type { OwnModulePrefix } from "@/lib/workspace/showroom-routes";
 
-export type ActiveLanding = "/admin" | "/b2b" | "/showroom/home" | OwnModulePrefix | "/home" | typeof MANDATORY_BUSINESS_SETUP_PATH;
+export type ActiveLanding = "/admin" | "/showroom/home" | OwnModulePrefix | "/home" | typeof MANDATORY_BUSINESS_SETUP_PATH;
 
 /**
  * Where an ACTIVE ("active_personal") caller belongs. Landing is DERIVED from the

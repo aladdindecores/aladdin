@@ -9,7 +9,7 @@ import { ar } from "../src/lib/i18n/messages/ar";
  *
  *   1. Consumer product home — usable, product-first, nothing blocking;
  *   2. Engineer product home — professional-first, the two account signals secondary;
- *   3. Salesperson with no showroom — account usable, /b2b unavailable;
+ *   3. Salesperson with no showroom — account usable, /showroom/home unavailable;
  *   4. Salesperson → existing showroom → owner approves → workspace opens;
  *   5. Missing showroom → referral submitted, account still usable;
  *   6. Admin approves the referral — no duplicate, Sales member not Owner;
@@ -163,7 +163,7 @@ async function registerSalesperson(page: Page, request: APIRequestContext, name:
 const genericSwitcher = (page: Page) => page.getByTestId("workspace-switcher");
 
 /**
- * The narrow WORKPLACE control inside /b2b, for someone who WORKS in an organization
+ * The narrow WORKPLACE control inside /showroom/home, for someone who WORKS in an organization
  * (an affiliated salesperson, an employee) — no "Workspace" framing, no Add
  * business, no ownership semantics. Header-only at tablet width and up; phones show
  * the organization as a plain label.
@@ -267,9 +267,9 @@ test.describe("Sprint 13 — personal experience + sales affiliation", () => {
     await expect(page.getByRole("heading", { name: /your sales setup/i })).toBeVisible();
     await expect(page.getByRole("link", { name: /connect your showroom/i }).first()).toBeVisible();
 
-    // /b2b is unavailable without a membership — the caller is resolved back to
+    // /showroom/home is unavailable without a membership — the caller is resolved back to
     // their usable personal home rather than shown a broken workspace.
-    await page.goto("/b2b");
+    await page.goto("/showroom/home");
     await expect(page).toHaveURL(/\/home$/);
     await expect(page.getByRole("heading", { level: 1, name: /welcome, sales no showroom/i })).toBeVisible();
     await noOverflow(page);
@@ -302,14 +302,14 @@ test.describe("Sprint 13 — personal experience + sales affiliation", () => {
     await expect(page.getByText(/connection pending/i)).toBeVisible();
     await expect(page.getByText(/account works normally/i)).toBeVisible();
     // No workspace was granted by asking.
-    await page.goto("/b2b");
+    await page.goto("/showroom/home");
     await expect(page).toHaveURL(/\/home$/);
 
     // --- 7. the owner DECLINES first ---
     await page.context().clearCookies();
     await prefs(page, "en");
-    await signIn(page, request, OWNER, /\/(b2b|supplier|manufacturer|importer|showroom\/home)(\/|$)/);
-    await page.goto("/b2b/organization");
+    await signIn(page, request, OWNER, /\/showroom(\/|$)/);
+    await page.goto("/showroom/organization");
     await expect(page.getByRole("heading", { name: /requests to join/i })).toBeVisible();
     const declineCard = page.getByRole("listitem").filter({ hasText: name });
     await expect(declineCard).toBeVisible();
@@ -325,7 +325,7 @@ test.describe("Sprint 13 — personal experience + sales affiliation", () => {
     await expect(page.getByText(/connection declined/i)).toBeVisible();
     await expect(page.getByText(/ask your branch manager/i)).toBeVisible();
     // Still no B2B membership.
-    await page.goto("/b2b");
+    await page.goto("/showroom/home");
     await expect(page).toHaveURL(/\/home$/);
 
     // --- 4. they try again, and this time it is approved ---
@@ -339,8 +339,8 @@ test.describe("Sprint 13 — personal experience + sales affiliation", () => {
 
     await page.context().clearCookies();
     await prefs(page, "en");
-    await signIn(page, request, OWNER, /\/(b2b|supplier|manufacturer|importer|showroom\/home)(\/|$)/);
-    await page.goto("/b2b/organization");
+    await signIn(page, request, OWNER, /\/showroom(\/|$)/);
+    await page.goto("/showroom/organization");
     const approveCard = page.getByRole("listitem").filter({ hasText: name });
     await approveCard.getByRole("button", { name: /approve and add to team/i }).click();
     await page.waitForURL(/joined=1/, { waitUntil: "commit" });
@@ -354,7 +354,7 @@ test.describe("Sprint 13 — personal experience + sales affiliation", () => {
     // The showroom is now a real workspace for the salesperson.
     await page.context().clearCookies();
     await prefs(page, "en");
-    await signIn(page, request, email, /\/(home|b2b|supplier|manufacturer|importer)(\/|$)/);
+    await signIn(page, request, email, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
     await page.goto("/home");
     await expect(page.getByRole("heading", { name: /your showrooms/i })).toBeVisible();
     await expect(page.getByRole("link", { name: /cairo ceramics showroom/i }).first()).toBeVisible();
@@ -365,18 +365,18 @@ test.describe("Sprint 13 — personal experience + sales affiliation", () => {
     await expect(page.getByText(/add business|request new organization|إضافة نشاط تجاري|طلب إضافة مؤسسة جديدة/i)).toHaveCount(0);
     await page.getByRole("link", { name: /cairo ceramics showroom/i }).first().click();
     // ...and the B2B Sales workspace is reachable.
-    await page.waitForURL(/\/(b2b|supplier|manufacturer|importer|showroom\/home)(\/|$)/, { waitUntil: "commit" });
+    await page.waitForURL(/\/showroom(\/|$)/, { waitUntil: "commit" });
     await expect(genericSwitcher(page)).toHaveCount(0);
     if (isWide(page)) {
-      // Inside /b2b the narrow workplace control moves between real workplaces only.
+      // Inside /showroom/home the narrow workplace control moves between real workplaces only.
       await workplaceSwitcher(page).click();
       const wp = page.getByTestId("workplace-menu");
       await expect(wp.getByRole("menuitem", { name: /cairo ceramics showroom/i })).toBeVisible();
       await expect(wp.getByText(/add business|workspace/i)).toHaveCount(0);
       await page.keyboard.press("Escape");
     }
-    await page.goto("/b2b/customers");
-    await expect(page).toHaveURL(/\/b2b\/customers/);
+    await page.goto("/showroom/customers");
+    await expect(page).toHaveURL(/\/showroom\/customers/);
     await noOverflow(page);
   });
 
@@ -413,7 +413,7 @@ test.describe("Sprint 13 — personal experience + sales affiliation", () => {
     await expect(page.getByText(/submitted for verification/i)).toBeVisible();
     await expect(page.getByText(/account works normally/i)).toBeVisible();
     // No showroom B2B access yet.
-    await page.goto("/b2b");
+    await page.goto("/showroom/home");
     await expect(page).toHaveURL(/\/home$/);
     await noOverflow(page);
 
@@ -448,7 +448,7 @@ test.describe("Sprint 13 — personal experience + sales affiliation", () => {
     // The salesperson now has the workspace, as a MEMBER.
     await page.context().clearCookies();
     await prefs(page, "en");
-    await signIn(page, request, email, /\/(home|b2b|supplier|manufacturer|importer)(\/|$)/);
+    await signIn(page, request, email, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
     await page.goto("/home");
     await expect(page.getByRole("heading", { name: /your showrooms/i })).toBeVisible();
     // No generic switcher and no business creation for a Salesperson.
@@ -457,7 +457,7 @@ test.describe("Sprint 13 — personal experience + sales affiliation", () => {
     const showroomLink = page.getByRole("link", { name: new RegExp(esc(showroom), "i") }).first();
     await expect(showroomLink).toBeVisible();
     await showroomLink.click();
-    await page.waitForURL(/\/(b2b|supplier|manufacturer|importer|showroom\/home)(\/|$)/, { waitUntil: "commit" });
+    await page.waitForURL(/\/showroom(\/|$)/, { waitUntil: "commit" });
     if (isWide(page)) {
       // They belong as a MEMBER: the workplace control offers the showroom and
       // nothing that reads as ownership or business creation.
@@ -475,7 +475,7 @@ test.describe("Sprint 13 — personal experience + sales affiliation", () => {
   }) => {
     await prefs(page, "en");
     // Mostafa owns Horizon Contracting AND is a personal contractor: both contexts.
-    await signIn(page, request, "mostafa@example.test", /\/(home|b2b|supplier|manufacturer|importer)(\/|$)/);
+    await signIn(page, request, "mostafa@example.test", /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
 
     // A Contractor (not one of the approved five) has NO generic switcher on /home.
     await page.goto("/home");
@@ -484,8 +484,8 @@ test.describe("Sprint 13 — personal experience + sales affiliation", () => {
 
     // Phones show the organization as a plain label; the workplace control is a
     // tablet-and-up header control, so the context-restoration journey runs wide.
-    await page.goto("/b2b");
-    await page.waitForURL(/\/(b2b|supplier|manufacturer|importer|showroom\/home)(\/|$)/, { waitUntil: "commit" });
+    await page.goto("/showroom/home");
+    await page.waitForURL(/\/showroom(\/|$)/, { waitUntil: "commit" });
     await expect(genericSwitcher(page)).toHaveCount(0);
     if (!isWide(page)) {
       await expect(page.getByText("Horizon Contracting", { exact: true }).locator("visible=true").first()).toBeVisible();
@@ -502,14 +502,14 @@ test.describe("Sprint 13 — personal experience + sales affiliation", () => {
     await expect(page).toHaveURL(/\/home$/);
 
     // Select the Business → sign out → back in → the Business is restored.
-    await page.goto("/b2b");
+    await page.goto("/showroom/home");
     await workplaceSwitcher(page).click();
     await page.getByTestId("workplace-menu").getByRole("menuitem", { name: "Horizon Contracting", exact: true }).click();
-    await page.waitForURL(/\/(b2b|supplier|manufacturer|importer|showroom\/home)(\/|$)/, { waitUntil: "commit" });
+    await page.waitForURL(/\/showroom(\/|$)/, { waitUntil: "commit" });
     await signOutFromAccountMenu(page);
     await page.waitForURL(/\/auth\/sign-in/, { waitUntil: "commit" });
-    await signIn(page, request, "mostafa@example.test", /\/(b2b|supplier|manufacturer|importer|showroom\/home)(\/|$)/);
-    await expect(page).toHaveURL(/\/(b2b|supplier|manufacturer|importer|showroom\/home)(\/|$)/);
+    await signIn(page, request, "mostafa@example.test", /\/showroom(\/|$)/);
+    await expect(page).toHaveURL(/\/showroom(\/|$)/);
 
     // No valid selection at all → Personal is the default when both exist.
     await page.context().clearCookies();
@@ -518,7 +518,7 @@ test.describe("Sprint 13 — personal experience + sales affiliation", () => {
     await expect(page).toHaveURL(/\/home$/);
   });
 
-  test("8 — landing is never derived from persona: a Salesperson is not sent to /b2b", async ({
+  test("8 — landing is never derived from persona: a Salesperson is not sent to /showroom/home", async ({
     page,
     request,
   }) => {

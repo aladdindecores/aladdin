@@ -355,7 +355,7 @@ test.describe("Session creation guarantee (§Session creation) — no session ex
 
     // The real production middleware must deny every protected surface
     // exactly like a fully signed-out caller.
-    await page.goto("/b2b");
+    await page.goto("/supplier");
     await page.waitForURL(/\/auth\/sign-in/, { waitUntil: "commit" });
     await page.goto("/admin");
     await page.waitForURL(/\/auth\/sign-in/, { waitUntil: "commit" });
@@ -571,7 +571,7 @@ test.describe("Forgot password — full 4-screen journey", () => {
     await page.waitForURL(/\/forgot-password$/, { waitUntil: "commit" });
   });
 
-  test("recovery isolation: a real, freshly-verified recovery credential (Screen 3, pwr_grant cookie) cannot browse /b2b, /admin, or any other normal application route — it is denied exactly like a fully signed-out caller, against the REAL production middleware and REAL local Supabase", async ({
+  test("recovery isolation: a real, freshly-verified recovery credential (Screen 3, pwr_grant cookie) cannot browse /supplier, /admin, or any other normal application route — it is denied exactly like a fully signed-out caller, against the REAL production middleware and REAL local Supabase", async ({
     page,
     request,
     context,
@@ -608,7 +608,7 @@ test.describe("Forgot password — full 4-screen journey", () => {
     // The real production middleware (src/middleware.ts) must treat this
     // exactly like a signed-out caller: redirect to sign-in, never render the
     // authenticated shell or let a normal RLS-authorized query run.
-    await page.goto("/b2b");
+    await page.goto("/supplier");
     await page.waitForURL(/\/auth\/sign-in/, { waitUntil: "commit" });
 
     await page.goto("/admin");
@@ -788,8 +788,8 @@ test.describe("Legacy /preview/auth-password/* URLs redirect to the canonical /a
     // No recovery session → the canonical reset route sends it to Screen 1.
     await expect(page).toHaveURL(/\/auth\/forgot-password$/);
 
-    await page.goto(`/preview/auth-password/sign-in?next=${encodeURIComponent("/b2b/leads")}`);
-    await expect(page).toHaveURL(/\/auth\/sign-in\?next=%2Fb2b%2Fleads$/);
+    await page.goto(`/preview/auth-password/sign-in?next=${encodeURIComponent("/supplier/leads")}`);
+    await expect(page).toHaveURL(/\/auth\/sign-in\?next=%2Fsupplier%2Fleads$/);
 
     await page.goto(`/preview/auth-password/sign-in?next=${encodeURIComponent("https://evil.example")}`);
     await expect(page).toHaveURL(/\/auth\/sign-in$/);

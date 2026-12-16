@@ -87,7 +87,7 @@ test.describe("business onboarding", () => {
     await create.click();
 
     // The org + active owner membership exist -> the owner reaches the workspace.
-    await page.waitForURL(/\/b2b(\/|$)/, { waitUntil: "commit" });
+    await page.waitForURL(/\/(showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/, { waitUntil: "commit" });
     // The workspace shell shows the organization name in viewport-dependent slots,
     // so assert presence rather than the visibility of one particular slot.
     await expect(page.getByText("Nile Supply Co", { exact: true }).first()).toBeAttached();

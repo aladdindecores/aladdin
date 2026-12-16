@@ -8,6 +8,7 @@ import { createTranslator } from "@/lib/i18n/translate";
 import { resolveLocale, LOCALE_COOKIE } from "@/lib/i18n/config";
 import { IdentityCard } from "@/features/settings/identity-card";
 import { CompleteProfileCard } from "@/features/profile/complete-profile-card";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
@@ -48,7 +49,7 @@ export default async function ProfileSettingsPage() {
         <h1 className="text-headline text-fg">{t("profileIdentity.page.title")}</h1>
         <p className="text-body text-fg-secondary">{t("profileIdentity.page.subtitle")}</p>
       </div>
-      {completion ? <CompleteProfileCard completion={completion} /> : null}
+      {completion ? <CompleteProfileCard completion={completion} moduleRoot={await moduleBase()} /> : null}
       <IdentityCard identity={identity} />
     </div>
   );

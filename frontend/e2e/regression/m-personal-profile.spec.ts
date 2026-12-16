@@ -40,7 +40,7 @@ test.beforeAll(async () => {
 async function login(page: Page, request: APIRequestContext) {
   await page.context().clearCookies();
   await prefs(page, { locale: "en" });
-  await signIn(page, request, staff.email, /\/(home|b2b|preview)/);
+  await signIn(page, request, staff.email, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor|preview)/);
 }
 async function open(page: Page, route: string) {
   await page.goto(route);

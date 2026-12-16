@@ -101,7 +101,7 @@ export const PREVIEW_TOP_PAGES: PreviewTopPage[] = [
   { path: "/explore", views: 2210 },
   { path: "/home/network", views: 1480 },
   { path: "/home/jobs", views: 1105 },
-  { path: "/b2b", views: 940 },
+  { path: "/showroom/home", views: 940 },
   { path: "/home/points", views: 640 },
 ];
 
@@ -170,7 +170,7 @@ export const PREVIEW_TOP_PAGES_DETAILED: PreviewTopPageDetailed[] = [
   { path: "/explore", views: 2210, clicks: 640, avgTimeSeconds: 71 },
   { path: "/home/network", views: 1480, clicks: 320, avgTimeSeconds: 48 },
   { path: "/home/jobs", views: 1105, clicks: 410, avgTimeSeconds: 96 },
-  { path: "/b2b", views: 940, clicks: 210, avgTimeSeconds: 63 },
+  { path: "/showroom/home", views: 940, clicks: 210, avgTimeSeconds: 63 },
   { path: "/home/points", views: 640, clicks: 150, avgTimeSeconds: 39 },
 ];
 
@@ -269,5 +269,5 @@ export const PREVIEW_PAGE_HITS: { path: string; views: number; clicks: number; a
   { path: "/home/jobs", views: 1105, clicks: 410, avgTimeSeconds: 96 },
   { path: "/home/jobs/501", views: 330, clicks: 140, avgTimeSeconds: 88 },
   { path: "/home/jobs/502", views: 290, clicks: 121, avgTimeSeconds: 91 },
-  { path: "/b2b", views: 940, clicks: 210, avgTimeSeconds: 63 },
+  { path: "/showroom/home", views: 940, clicks: 210, avgTimeSeconds: 63 },
 ];

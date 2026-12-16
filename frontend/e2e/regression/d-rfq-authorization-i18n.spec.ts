@@ -52,9 +52,9 @@ test.describe("browser", () => {
   test("D3 the RFQ screens render for the Showroom", async ({ page, request }) => {
     await signIn(page, request, IDENTITIES.showroom);
     const errors = guardConsole(page);
-    await open(page, "/b2b/rfqs");
+    await open(page, "/showroom/rfqs");
     await expect(page.locator("main")).toBeVisible();
-    await open(page, "/b2b/rfqs/new");
+    await open(page, "/showroom/rfqs/new");
     await expect(page.locator("main")).toBeVisible();
     expect(errors).toEqual([]);
   });
@@ -70,7 +70,7 @@ test.describe("browser", () => {
   });
 
   test("D5 the business suite is closed to a personal consumer account", async ({ page, request }) => {
-    await signIn(page, request, IDENTITIES.consumer, /\/(home|b2b)(\/|$)/);
+    await signIn(page, request, IDENTITIES.consumer, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
     await page.goto(`${SUITE}/catalog`, { waitUntil: "domcontentloaded" });
     await page.waitForLoadState("load");
     expect(page.url()).not.toContain("/showroom/catalog");
@@ -91,7 +91,7 @@ test.describe("browser", () => {
 
   test("D7 the applications page renders RTL in Arabic with translated status text", async ({ page, request }) => {
     await prefs(page, { locale: "ar" });
-    await signIn(page, request, REG.multiEmail, /\/(b2b|home)(\/|$)/);
+    await signIn(page, request, REG.multiEmail, /\/(showroom|supplier|manufacturer|importer|engineer|contractor|home)(\/|$)/);
     await open(page, "/business/applications");
     expect(await dirOf(page)).toBe("rtl");
     await expect(page.getByRole("heading", { name: "مؤسساتي وطلباتي" })).toBeVisible();

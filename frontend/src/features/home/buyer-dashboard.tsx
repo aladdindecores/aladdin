@@ -24,6 +24,7 @@ import { RfqTable, QuotationTable } from "@/features/commerce/commerce-lists";
 import { HomeFollowUpList, HomeLeadList, HomeActivityList, EmptyLine } from "@/features/sales/home-widgets";
 import { formatMoney, PRODUCT_CATEGORIES } from "@/features/commerce/constants";
 import { formatMonth, formatCompactMoney, formatPercent, formatNumber } from "@/lib/ui/format";
+import { moduleBase } from "@/lib/workspace/module-base";
 import {
   AlertIcon,
   ClockIcon,
@@ -91,6 +92,7 @@ const NO_CATEGORIES: Record<string, number> = {};
  * the three or four columns its aggregate needs — never the record sets.
  */
 export async function BuyerDashboard({ ctx }: { ctx: PageContext }) {
+  const b2b = await moduleBase();
   const { supabase, org, locale } = ctx;
   const m = getMessages(locale);
   const branchId = org.activeBranchId;
@@ -144,14 +146,14 @@ export async function BuyerDashboard({ ctx }: { ctx: PageContext }) {
       value: overdue.length,
       Icon: AlertIcon,
       tone: "danger",
-      href: "/b2b/follow-ups",
+      href: `${b2b}/follow-ups`,
     });
     tiles.push({
       label: m.home.dueToday,
       value: dueToday.length,
       Icon: ClockIcon,
       tone: "warning",
-      href: "/b2b/follow-ups",
+      href: `${b2b}/follow-ups`,
     });
   }
   if (buys) {
@@ -160,20 +162,20 @@ export async function BuyerDashboard({ ctx }: { ctx: PageContext }) {
       value: newOfferCount,
       Icon: InboxIcon,
       tone: newOfferCount > 0 ? "accent" : "neutral",
-      href: "/b2b/quotations",
+      href: `${b2b}/quotations`,
     });
     tiles.push({
       label: m.home.tile.openRequests,
       value: openRequestCount,
       Icon: ShoppingBagIcon,
-      href: "/b2b/rfqs",
+      href: `${b2b}/rfqs`,
     });
     tiles.push({
       label: m.home.tile.activeOrders,
       value: activeOrderCount,
       Icon: ClipboardIcon,
       tone: "info",
-      href: "/b2b/orders",
+      href: `${b2b}/orders`,
     });
     tiles.push({
       label: m.home.tileSpend,
@@ -182,19 +184,19 @@ export async function BuyerDashboard({ ctx }: { ctx: PageContext }) {
       value: formatCompactMoney(purchase.orderValue, locale),
       Icon: MoneyIcon,
       hint: m.home.tileSpendHint,
-      href: "/b2b/reports",
+      href: `${b2b}/reports`,
     });
     tiles.push({
       label: m.home.tileProjects,
       value: runningProjects,
       Icon: LayersIcon,
-      href: "/b2b/projects",
+      href: `${b2b}/projects`,
     });
     tiles.push({
       label: m.home.tile.saved,
       value: savedCount,
       Icon: BookmarkIcon,
-      href: "/b2b/saved",
+      href: `${b2b}/saved`,
     });
   }
   if (sells) {
@@ -203,7 +205,7 @@ export async function BuyerDashboard({ ctx }: { ctx: PageContext }) {
       value: open.length,
       Icon: TargetIcon,
       tone: "accent",
-      href: "/b2b/leads",
+      href: `${b2b}/leads`,
     });
   }
 
@@ -229,11 +231,11 @@ export async function BuyerDashboard({ ctx }: { ctx: PageContext }) {
         <StatTiles locale={locale} tiles={tiles} layout="rail" railLabel={m.home.title} />
       ) : null}
 
-      <QuickActions m={m} capabilities={org.capabilities} stance="buyer" />
+      <QuickActions base={b2b} m={m} capabilities={org.capabilities} stance="buyer" />
 
       {buys ? (
         <>
-          <SectionTitle icon={<MoneyIcon size={18} />} action={seeAll("/b2b/reports", m.home.openReports)}>
+          <SectionTitle icon={<MoneyIcon size={18} />} action={seeAll(`${b2b}/reports`, m.home.openReports)}>
             {m.home.section.purchasing}
           </SectionTitle>
 
@@ -269,7 +271,7 @@ export async function BuyerDashboard({ ctx }: { ctx: PageContext }) {
             <Card>
               <SectionTitle
                 icon={<BookmarkIcon size={18} />}
-                action={seeAll("/b2b/saved", m.saved.title)}
+                action={seeAll(`${b2b}/saved`, m.saved.title)}
               >
                 {m.reports.shortlistByCategory}
               </SectionTitle>
@@ -293,24 +295,24 @@ export async function BuyerDashboard({ ctx }: { ctx: PageContext }) {
             <Card>
               <SectionTitle
                 icon={<InboxIcon size={18} />}
-                action={seeAll("/b2b/quotations", m.commerce.quotation.title)}
+                action={seeAll(`${b2b}/quotations`, m.commerce.quotation.title)}
               >
                 {m.home.latestOffers}
               </SectionTitle>
               <div className="mt-md">
-                <QuotationTable quotations={offers.rows} perspective="requester" locale={locale} m={m} />
+                <QuotationTable base={b2b} quotations={offers.rows} perspective="requester" locale={locale} m={m} />
               </div>
             </Card>
 
             <Card>
               <SectionTitle
                 icon={<ShoppingBagIcon size={18} />}
-                action={seeAll("/b2b/rfqs", m.commerce.rfq.title)}
+                action={seeAll(`${b2b}/rfqs`, m.commerce.rfq.title)}
               >
                 {m.home.activeRequests}
               </SectionTitle>
               <div className="mt-md">
-                <RfqTable rfqs={requests.rows} perspective="requester" locale={locale} m={m} />
+                <RfqTable base={b2b} rfqs={requests.rows} perspective="requester" locale={locale} m={m} />
               </div>
             </Card>
           </div>
@@ -324,7 +326,7 @@ export async function BuyerDashboard({ ctx }: { ctx: PageContext }) {
             <Card>
               <SectionTitle
                 icon={<AlertIcon size={18} />}
-                action={seeAll("/b2b/follow-ups", m.followUps.title)}
+                action={seeAll(`${b2b}/follow-ups`, m.followUps.title)}
               >
                 {m.home.overdue}
               </SectionTitle>
@@ -338,7 +340,7 @@ export async function BuyerDashboard({ ctx }: { ctx: PageContext }) {
             </Card>
 
             <Card>
-              <SectionTitle icon={<TargetIcon size={18} />} action={seeAll("/b2b/leads", m.leads.title)}>
+              <SectionTitle icon={<TargetIcon size={18} />} action={seeAll(`${b2b}/leads`, m.leads.title)}>
                 {m.home.myOpenLeads}
               </SectionTitle>
               <div className="mt-md">

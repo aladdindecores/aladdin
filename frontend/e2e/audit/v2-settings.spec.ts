@@ -76,7 +76,7 @@ test("S-3 a staff member sees the image without controls; another organization g
   const orgId = q(`select id from public.organizations where name = 'Cairo Ceramics Showroom'`);
   await prefs(page, { locale: "en", theme: "light" });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await signIn(page, request, IDENTITIES.salesperson, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, IDENTITIES.salesperson, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   await page.context().addCookies([{ name: "aladdin-org", value: orgId, url: "http://127.0.0.1:3026" }]);
   await page.goto(`${SUITE}/settings?section=business`);
   await page.waitForLoadState("networkidle");

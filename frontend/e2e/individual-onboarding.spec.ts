@@ -99,7 +99,7 @@ test.describe("individual persona onboarding", () => {
     await page.getByRole("button", { name: /finish setup/i }).click();
     await page.waitForURL(/\/home$/, { waitUntil: "commit" });
     await expect(page.getByRole("heading", { name: /welcome, persona tester/i })).toBeVisible();
-    // Consumer variant: their own answers are read back, and it is never /b2b.
+    // Consumer variant: their own answers are read back, and it is never a business module.
     await expect(page.getByText(/planning a project/i)).toBeVisible();
     await expect(page.getByText(/profile completeness/i)).toBeVisible();
     await noOverflow(page);
@@ -208,7 +208,7 @@ test.describe("individual persona onboarding", () => {
     await expect(page.getByText("Finishing contractor")).toBeVisible();
   });
 
-  test("Salesperson: individual identity — submits for review, never enters /b2b", async ({ page, request }) => {
+  test("Salesperson: individual identity — submits for review, never enters a business module", async ({ page, request }) => {
     await prefs(page, "en", "light");
     await toAccountType(page, request);
     await pickType(page, /^salesperson work sales/i, /\/onboarding\/professional$/);
@@ -229,7 +229,7 @@ test.describe("individual persona onboarding", () => {
     // never the Sales cockpit, which belongs to an organization membership.
     await page.waitForURL(/\/home$/, { waitUntil: "commit" });
     await expect(page.getByText("Showroom sales specialist")).toBeVisible();
-    await expect(page).not.toHaveURL(/\/b2b(\/|$)/);
+    await expect(page).not.toHaveURL(/\/(showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   });
 
   test("persona isolation: a consumer cannot open the professional flow by URL", async ({ page, request }) => {

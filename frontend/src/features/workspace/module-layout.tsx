@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { loadRequestWorkspaceContext } from "@/server/queries/request-workspace";
 import { businessHomeFor } from "@/lib/workspace/model";
-import B2BLayout from "@/app/(workspace)/b2b/layout";
+import B2BLayout from "@/app/(workspace)/_shared/layout";
 
 /**
  * The layout of a business account's own module (ADR-0045): the workspace shell and every page of that account type on its

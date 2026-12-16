@@ -54,12 +54,15 @@ function groupedByDay(events: OrganizationActivityEvent[], locale: Locale) {
 }
 
 export function ActivityFeed({
+  base,
   page,
   filters,
   before,
   currentUserId,
   locale,
 }: {
+  /** The caller's module root: "/showroom", "/supplier", ... */
+  base: string;
   page: OrganizationActivityPage;
   filters: ActivityFilters;
   before?: string;
@@ -74,7 +77,7 @@ export function ActivityFeed({
 
   return (
     <>
-      <ActivityFilterBar filters={filters} before={before} locale={locale} now={now} />
+      <ActivityFilterBar base={base} filters={filters} before={before} locale={locale} now={now} />
 
       {page.events.length === 0 ? (
         <StatePanel
@@ -83,7 +86,7 @@ export function ActivityFeed({
           body={isFiltered ? m.activity.filteredEmpty.body : m.activity.empty.body}
           action={
             isFiltered ? (
-              <ButtonLink href="/b2b/activity" variant="outline">
+              <ButtonLink href={`${base}/activity`} variant="outline">
                 {m.activity.filters.clear}
               </ButtonLink>
             ) : undefined
@@ -148,7 +151,7 @@ export function ActivityFeed({
       {page.nextBefore ? (
         <div className="flex justify-center">
           <ButtonLink
-            href={activityPageHref(filters, page.nextBefore)}
+            href={activityPageHref(base, filters, page.nextBefore)}
             variant="outline"
           >
             {m.activity.older}

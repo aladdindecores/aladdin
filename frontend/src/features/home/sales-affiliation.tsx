@@ -49,7 +49,7 @@ export function SalesAffiliationPanel({
           {sales.active.map((s) => (
             <ActionCard
               key={s.organizationId}
-              href="/b2b"
+              href="/showroom/home"
               icon={<BuildingIcon size={20} />}
               label={s.name}
               body={t("personalHome.sales.openWorkspace")}

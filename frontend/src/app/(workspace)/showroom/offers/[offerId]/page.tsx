@@ -52,7 +52,7 @@ export default async function ShowroomOfferDetailPage({ params }: { params: Prom
       t={t}
       canRfq={canRfq}
       /* Showroom RFQ pages arrive in a later phase; the production request flow is the working one today (same adapter as Browse). */
-      rfqHref={`/b2b/rfqs/new?product=${offer.items[0]!.productId}`}
+      rfqHref={`/showroom/rfqs/new?product=${offer.items[0]!.productId}`}
     />
   );
 }

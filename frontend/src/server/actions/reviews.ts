@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { mapReviewError } from "@/server/actions/error-mapping";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 /**
  * Submitting a review.
@@ -31,6 +32,7 @@ export async function submitReviewAction(
   _prev: ReviewState,
   fd: FormData,
 ): Promise<ReviewState> {
+  const b2b = await moduleBase();
   const assignmentId = String(fd.get("assignmentId") ?? "");
   const rating = Number(fd.get("rating"));
 
@@ -51,7 +53,7 @@ export async function submitReviewAction(
   if (error) return { ok: false, code: mapReviewError(error) };
 
   // The poster's surface, and the two the reviewed professional will look at.
-  revalidatePath(`/b2b/jobs`);
+  revalidatePath(`${b2b}/jobs`);
   revalidatePath("/home/reviews");
   revalidatePath("/home/profile");
   return { ok: true };

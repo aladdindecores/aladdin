@@ -113,7 +113,7 @@ test.describe("account registration", () => {
 
   test("existing user sign in still reaches the workspace", async ({ page, request }) => {
     await signIn(page, request, IDENTITIES.manager);
-    await expect(page).toHaveURL(/\/b2b(\/|$)/);
+    await expect(page).toHaveURL(/\/supplier(\/|$)/);
   });
 
   test("a valid invitation is accepted by the matching account", async ({ page, request }, testInfo) => {
@@ -124,7 +124,7 @@ test.describe("account registration", () => {
     // a-cairo@example.test matches the seeded invitation email. It holds a
     // canonical Sales persona AND a membership, so its landing follows the
     // selected work context — either surface is a valid start here.
-    await signIn(page, request, IDENTITIES.branchLimited, /\/(b2b|supplier|manufacturer|importer|home)(\/|$)/);
+    await signIn(page, request, IDENTITIES.branchLimited, /\/(showroom|supplier|manufacturer|importer|engineer|contractor|home)(\/|$)/);
 
     await page.goto(`/auth/invite/${E2E_INVITE_TOKEN}`);
     await noOverflow(page);
@@ -134,8 +134,8 @@ test.describe("account registration", () => {
     // selected work context (this account also has a Personal one), so prove
     // the membership directly: the B2B workspace now renders instead of
     // bouncing back to /home.
-    await page.waitForURL(/\/(b2b|supplier|manufacturer|importer|home)(\/|$)/, { waitUntil: "commit" });
-    await page.goto("/b2b");
-    await expect(page).toHaveURL(/\/b2b(\/|$)/);
+    await page.waitForURL(/\/(showroom|supplier|manufacturer|importer|engineer|contractor|home)(\/|$)/, { waitUntil: "commit" });
+    await page.goto("/supplier");
+    await expect(page).toHaveURL(/\/supplier(\/|$)/);
   });
 });

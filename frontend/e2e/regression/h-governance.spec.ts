@@ -80,7 +80,7 @@ async function openSettings(page: import("@playwright/test").Page, section: stri
 
 test("H1 a verified name cannot be edited directly - the owner files a request and the approved name stays public", async ({ page, request }) => {
   await prefs(page, { locale: "en" });
-  await signIn(page, request, OWNER, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, OWNER, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   const errors = guardConsole(page);
   await openSettings(page, "business");
   const panel = page.getByTestId("identity-panel");
@@ -101,7 +101,7 @@ test("H1 a verified name cannot be edited directly - the owner files a request a
 test("H2 a rejection keeps the approved name and shows the reason; a corrected request is approved and applied", async ({ page, request }) => {
   await decide(vid("organization_identity"), "reject", "Name does not match the licence.");
   await prefs(page, { locale: "en" });
-  await signIn(page, request, OWNER, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, OWNER, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   await openSettings(page, "business");
   const panel = page.getByTestId("identity-panel");
   await expect(panel.getByText("Not approved")).toBeVisible();
@@ -122,7 +122,7 @@ test("H2 a rejection keeps the approved name and shows the reason; a corrected r
 
 test("H3 a new branch is internal - it is not a new organization and it is not shown as verified", async ({ page, request }) => {
   await prefs(page, { locale: "en" });
-  await signIn(page, request, OWNER, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, OWNER, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   await openSettings(page, "branches");
   const orgsBefore = q(`select count(*) from public.organizations where created_by = (select id from auth.users where email = '${OWNER}')`);
   await page.getByRole("button", { name: "Add branch" }).click();
@@ -139,7 +139,7 @@ test("H3 a new branch is internal - it is not a new organization and it is not s
 
 test("H4 verification, an unreviewed edit and a rejected amendment never replace the approved public location", async ({ page, request }) => {
   await prefs(page, { locale: "en" });
-  await signIn(page, request, OWNER, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, OWNER, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   await openSettings(page, "branches");
   let row = page.getByTestId("branch-internal").filter({ hasText: BRANCH });
   await row.getByRole("button", { name: "Request verification" }).click();
@@ -176,11 +176,11 @@ test("H4 verification, an unreviewed edit and a rejected amendment never replace
 
 test("H5 membership is not ownership: a member claims co-ownership, is not eligible until an Admin verifies it", async ({ page, request }) => {
   await prefs(page, { locale: "en" });
-  await signIn(page, request, COOWNER, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, COOWNER, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   const errors = guardConsole(page);
   // not eligible to add a business through a bare org.manage membership
   await open(page, "/business/new");
-  await page.waitForURL(/\/business\/applications|\/home|\/b2b/);
+  await page.waitForURL(/\/business\/applications|\/home|\/(showroom|supplier|manufacturer|importer|engineer|contractor)/);
   expect(page.url()).not.toContain("/business/new");
 
   await open(page, "/business/applications");
@@ -204,7 +204,7 @@ test("H5 membership is not ownership: a member claims co-ownership, is not eligi
 
 test("H6 a sales member sees no governance controls, and cannot reach them through the API", async ({ page, request }) => {
   await prefs(page, { locale: "en" });
-  await signIn(page, request, SALES, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, SALES, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   await openSettings(page, "business");
   await expect(page.getByTestId("identity-panel")).toHaveCount(0);
   await openSettings(page, "branches");
@@ -222,7 +222,7 @@ test("H6 a sales member sees no governance controls, and cannot reach them throu
 test("H7 governance screens: Arabic RTL, dark, 390px - no overflow", async ({ page, request }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await prefs(page, { locale: "ar", theme: "dark" });
-  await signIn(page, request, OWNER, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, OWNER, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   const errors = guardConsole(page);
   await openSettings(page, "business");
   await expect(page.getByTestId("identity-panel")).toBeVisible();

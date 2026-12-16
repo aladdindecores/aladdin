@@ -58,6 +58,7 @@ const TONE_CHIP: Record<NeedsAttentionCard["tone"], string> = {
 };
 
 export function NeedsAttentionSection({
+  base,
   overdueFollowUpsCount,
   quotationsAwaitingDecisionCount,
   pendingJoinRequestsCount,
@@ -67,6 +68,8 @@ export function NeedsAttentionSection({
   locale,
   m,
 }: {
+  /** The caller's module root: "/showroom", "/supplier", ... */
+  base: string;
   overdueFollowUpsCount: number;
   quotationsAwaitingDecisionCount: number;
   pendingJoinRequestsCount: number;
@@ -92,7 +95,7 @@ export function NeedsAttentionSection({
       tone: "danger",
       titleKey: "overdueFollowUpsTitle",
       bodyKey: "overdueFollowUpsBody",
-      href: "/b2b/follow-ups",
+      href: `${base}/follow-ups`,
     },
     {
       key: "quotations",
@@ -106,7 +109,7 @@ export function NeedsAttentionSection({
       // invented): it is the requester-side inbox, which is exactly
       // "quotations awaiting THIS org's decision" — there is no separate
       // status query param on that page, so this is the closest real filter.
-      href: "/b2b/quotations?view=received",
+      href: `${base}/quotations?view=received`,
     },
     {
       key: "joinRequests",
@@ -116,7 +119,7 @@ export function NeedsAttentionSection({
       tone: "info",
       titleKey: "joinRequestsTitle",
       bodyKey: "joinRequestsBody",
-      href: "/b2b/organization",
+      href: `${base}/organization`,
     },
   ];
 

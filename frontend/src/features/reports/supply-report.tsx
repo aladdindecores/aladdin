@@ -58,11 +58,14 @@ function sum(rec: Record<string, number>) {
  * not offer the control on this side rather than answering the question wrongly.
  */
 export function SupplyReport({
+  base,
   supply,
   voice,
   m,
   locale,
 }: {
+  /** The caller's module root: "/showroom", "/supplier", ... */
+  base: string;
   supply: SupplySummary;
   voice: SupplyVoice;
   m: Messages;
@@ -91,21 +94,21 @@ export function SupplyReport({
             label: m.supply.funnel.demand,
             value: totalDemand,
             Icon: DemandIcon,
-            href: "/b2b/rfqs",
+            href: `${base}/rfqs`,
           },
           {
             label: m.supply.funnel.quoted,
             value: totalQuotes,
             Icon: FileTextIcon,
             tone: "info",
-            href: "/b2b/quotations",
+            href: `${base}/quotations`,
           },
           {
             label: m.supply.funnel.ordered,
             value: totalOrders,
             Icon: ClipboardIcon,
             tone: "success",
-            href: "/b2b/orders",
+            href: `${base}/orders`,
           },
           {
             label: m.supply.tile.customers,

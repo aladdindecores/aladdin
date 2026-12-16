@@ -19,6 +19,7 @@ import { getServerSupabase } from "@/lib/supabase/server";
 import { loadMarketplaceSellerStatus } from "@/server/queries/marketplace-seller";
 import { MARKETPLACE_REQUEST_ENTITLEMENT, MARKETPLACE_SELL_ENTITLEMENT } from "@/lib/nav/modules";
 import { isMarketplacePreviewEnabled } from "@/lib/env";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 /**
  * The B2B WORKSPACE assembly — what fills the shared shell for an organization.
@@ -51,6 +52,7 @@ export async function WorkspaceShell({
   /** The active (single) branch's own Arabic/English name, when there is exactly one in scope — see `BranchSwitcher`'s `activeDisplayName`. */
   branchDisplayName?: string | null;
 }) {
+  const b2b = await moduleBase();
   const store = await cookies();
   const locale = resolveLocale(store.get(LOCALE_COOKIE)?.value);
   const m = getMessages(locale);
@@ -98,7 +100,7 @@ export async function WorkspaceShell({
           hasWorkspace
           workspaceLabel={orgDisplayName ?? active.organizationName}
           orgId={active.organizationId}
-          preferencesHref="/b2b/settings"
+          preferencesHref={`${b2b}/settings`}
           /* The floating form. The brand is NOT drawn here in this variant — it
              lives at the head of the sidebar, where it only has to be drawn
              once. */

@@ -38,14 +38,14 @@ async function applyThroughUi(page: Page, name: string) {
   for (let i = 0; i < 2; i++) await page.getByRole("button", { name: /^continue$/i }).click();
   await page.getByRole("button", { name: /submit for review/i }).click();
   // rc2 product decision: the FIRST application lands in the limited (pending) workspace of the business just created.
-  await page.waitForURL(/\/(b2b|showroom)(\/|$)/);
+  await page.waitForURL(/\/(showroom|supplier|manufacturer|importer|engineer|contractor|showroom)(\/|$)/);
   await open(page, "/business/applications");
 }
 
 test("G1 a new Engineer applies for an Engineering Office and lands on a pending application, not a workspace", async ({ page, request }) => {
   createSyntheticUser(EMAIL, "engineer");
   await prefs(page, { locale: "en" });
-  await signIn(page, request, EMAIL, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, EMAIL, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   const errors = guardConsole(page);
   await applyThroughUi(page, OFFICE);
 
@@ -61,7 +61,7 @@ test("G1 a new Engineer applies for an Engineering Office and lands on a pending
 
 test("G2 a second application is explained, not started, while the first is pending", async ({ page, request }) => {
   await prefs(page, { locale: "en" });
-  await signIn(page, request, EMAIL, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, EMAIL, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   await open(page, "/business/new");
   await page.waitForURL(/\/business\/applications/);
   await expect(page.getByTestId("application-blocked")).toContainText(/first organization is still in progress/i);
@@ -69,8 +69,8 @@ test("G2 a second application is explained, not started, while the first is pend
 
 test("G3 a pending application opens as the owner's LIMITED workspace while the organization itself stays unapproved", async ({ page, request }) => {
   await prefs(page, { locale: "en" });
-  await signIn(page, request, EMAIL, /\/(home|b2b)(\/|$)/);
-  await open(page, "/b2b");
+  await signIn(page, request, EMAIL, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
+  await open(page, "/engineer");
   await expect(page.locator("header").first()).toContainText(OFFICE);
   // Nothing about the database truth changes: still provisional and unverified, so no commercial authority exists behind the screen.
   expect(psql(`select status || '/' || is_verified from public.organizations where name = '${OFFICE}'`).trim()).toBe("pending_verification/false");
@@ -85,7 +85,7 @@ test("G4 a rejected application is shown with the reviewer's reason and can be a
   expect((await admin.rpc("review_reject", { p_verification_id: vid, p_reason: "Licence missing." })).error).toBeNull();
 
   await prefs(page, { locale: "en" });
-  await signIn(page, request, EMAIL, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, EMAIL, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   await open(page, "/business/applications");
   const rejected = page.getByTestId("application-rejected");
   await expect(rejected).toContainText(OFFICE);
@@ -104,7 +104,7 @@ test("G4 a rejected application is shown with the reviewer's reason and can be a
 
 test("G5 after abandoning, a replacement FIRST application can be submitted and starts pending", async ({ page, request }) => {
   await prefs(page, { locale: "en" });
-  await signIn(page, request, EMAIL, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, EMAIL, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   await open(page, "/business/applications");
   await expect(page.getByRole("link", { name: /start a new application/i })).toBeVisible();
   await applyThroughUi(page, REPLACEMENT);

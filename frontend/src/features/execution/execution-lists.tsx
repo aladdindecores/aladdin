@@ -18,11 +18,14 @@ import type { OrderListRow, ProjectListRow } from "@/server/queries/execution";
  * end of the number.
  */
 export function OrderTable({
+  base,
   orders,
   perspective,
   locale,
   m,
 }: {
+  /** The caller's module root: "/showroom", "/supplier", ... */
+  base: string;
   orders: OrderListRow[];
   perspective: "requester" | "supplier";
   locale: Locale;
@@ -36,7 +39,7 @@ export function OrderTable({
         <RecordCell
           title={o.title ?? "—"}
           meta={m.execution.order.itemCountShort.replace("{count}", formatCount(o.item_count ?? 0, locale))}
-          href={`/b2b/orders/${o.id}`}
+          href={`${base}/orders/${o.id}`}
         />
       ),
     },
@@ -102,12 +105,15 @@ export function OrderTable({
  * with nothing behind it. The lifecycle badge says exactly what is known.
  */
 export function ProjectTable({
+  base,
   projects,
   perspective,
   locale,
   m,
   branchNames,
 }: {
+  /** The caller's module root: "/showroom", "/supplier", ... */
+  base: string;
   projects: ProjectListRow[];
   perspective: "executing" | "requester";
   locale: Locale;
@@ -129,7 +135,7 @@ export function ProjectTable({
       // identifies a project in conversation ("the Maadi one"), not an attribute
       // you scan a column of.
       cell: (p) => (
-        <RecordCell title={p.title ?? "—"} meta={p.location ?? undefined} href={`/b2b/projects/${p.id}`} />
+        <RecordCell title={p.title ?? "—"} meta={p.location ?? undefined} href={`${base}/projects/${p.id}`} />
       ),
     },
     {
