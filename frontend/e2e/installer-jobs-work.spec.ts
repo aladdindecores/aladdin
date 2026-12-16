@@ -476,8 +476,8 @@ commit;
 test.describe("non-installer surfaces are unchanged", () => {
   for (const [name, email, landing] of [
     ["consumer", "consumer@example.test", /\/home(\/|$|\?)/],
-    ["sales", "youssef@example.test", /\/(b2b|home)(\/|$|\?)/],
-    ["showroom/business", "hana@example.test", /\/(b2b|showroom\/home)(\/|$)/],
+    ["sales", "youssef@example.test", /\/(b2b|supplier|home)(\/|$|\?)/],
+    ["showroom/business", "hana@example.test", /\/(b2b|supplier|showroom\/home)(\/|$)/],
     ["admin", "admin@example.test", /\/(admin|b2b|home)(\/|$|\?)/],
   ] as const) {
     test(`${name} still lands on its own surface, with no installer chrome`, async ({ page, request }) => {

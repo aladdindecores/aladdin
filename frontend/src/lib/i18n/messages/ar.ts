@@ -4358,6 +4358,7 @@ export const ar: Messages = {
       colorResults: "{count} لون متاح",
       colorChosen: "تم اختيار {name}",
       colorChoose: "اختر لونًا من القائمة أو أدخل كود اللون.",
+      colorListOnly: "اختر لونًا من القائمة.",
       colorPreview: "المعاينة",
       colorCustomName: "لون مخصص",
       colorCustomNameField: "اسم اللون (اختياري)",
