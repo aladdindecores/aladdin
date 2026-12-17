@@ -13,19 +13,22 @@ import { useCartViewer } from "./viewer-context";
 export function useAuthGateLinks(locale: Locale) {
   const { signedIn } = useCartViewer();
   const [asking, setAsking] = useState<{ mode: "sign-in" | "sign-up"; returnTo: string } | null>(null);
+  /** for a button that is not a link (no auth page to fall back to) */
+  const show = (mode: "sign-in" | "sign-up") => {
+    const returnTo = rememberPlace();
+    markSignUp(mode === "sign-up");
+    setAsking({ mode, returnTo });
+  };
   /** true when the click was taken over by the dialog */
   const open = (href: string, event: MouseEvent): boolean => {
     if (href !== "/auth/sign-in" && href !== "/auth/sign-up") return false;
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
     event.preventDefault();
-    const mode = href === "/auth/sign-up" ? "sign-up" : "sign-in";
-    const returnTo = rememberPlace();
-    markSignUp(mode === "sign-up");
-    setAsking({ mode, returnTo });
+    show(href === "/auth/sign-up" ? "sign-up" : "sign-in");
     return true;
   };
   const gate = asking && !signedIn
     ? <LazyAuthGate locale={locale} returnTo={asking.returnTo} initialMode={asking.mode} reason="account" onClose={() => setAsking(null)} />
     : null;
-  return { open, gate };
+  return { open, show, gate };
 }

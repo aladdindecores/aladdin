@@ -4,7 +4,7 @@ import { SearchBox } from "./search-box";
 import { AngleIcon, CaretDownIcon, CaretLeftIcon, CaretRightIcon, DoorIcon, GridFourIcon, HeadsetIcon, HeartIcon, ImageIcon, ListIcon, LockKeyIcon, PackageIcon, PaintRollerIcon, RowsIcon, RulerIcon, ScrollIcon, ShoppingCartSimpleIcon, SignOutIcon, StackIcon, TagIcon, UserIcon, WallIcon, type Icon } from "@phosphor-icons/react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState, type ComponentType, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import { LanguageSwitch } from "@/components/layout/switchers";
 import { signOut } from "@/server/actions/auth";
 import { isMarketplaceOrderingEnabled } from "@/lib/env";
@@ -24,8 +24,8 @@ import { useNow } from "./use-now";
 import styles from "./market-frame.module.css";
 
 const copy = {
-  ar: { home: "الصفحة الرئيسية لعلاء الدين", search: "ابحث بالاسم أو الكود", searchButton: "بحث", clear: "مسح", recentSearches: "عمليات البحث الأخيرة", clearAll: "حذف", account: "حسابي", signIn: "تسجيل الدخول", help: "المساعدة", cart: "السلة", wishlist: "المفضلة", categories: "الأقسام", myAccount: "حسابي", signOut: "تسجيل الخروج", register: "إنشاء حساب", orders: "طلباتي", returns: "المرتجعات", support: "تواصل معنا", privacy: "الخصوصية", terms: "الشروط", prev: "أقسام سابقة", next: "أقسام تانية" },
-  en: { home: "Aladdin home", search: "Search by name or code", searchButton: "Search", clear: "Clear", recentSearches: "Recently searched", clearAll: "Remove", account: "Account", signIn: "Sign in", help: "Help", cart: "Cart", wishlist: "Wishlist", categories: "Categories", myAccount: "My account", signOut: "Sign out", register: "Create account", orders: "My orders", returns: "Returns", support: "Contact us", privacy: "Privacy", terms: "Terms", prev: "Previous categories", next: "More categories" },
+  ar: { home: "الصفحة الرئيسية لعلاء الدين", search: "ابحث بالاسم أو الكود", searchButton: "بحث", clear: "مسح", recentSearches: "عمليات البحث الأخيرة", clearAll: "حذف", logIn: "تسجيل الدخول", help: "المساعدة", cart: "السلة", wishlist: "المفضلة", categories: "الأقسام", myAccount: "حسابي", signOut: "تسجيل الخروج", orders: "طلباتي", returns: "المرتجعات", support: "تواصل معنا", privacy: "الخصوصية", terms: "الشروط", prev: "أقسام سابقة", next: "أقسام تانية" },
+  en: { home: "Aladdin home", search: "Search by name or code", searchButton: "Search", clear: "Clear", recentSearches: "Recently searched", clearAll: "Remove", logIn: "Log in", help: "Help", cart: "Cart", wishlist: "Wishlist", categories: "Categories", myAccount: "My account", signOut: "Sign out", orders: "My orders", returns: "Returns", support: "Contact us", privacy: "Privacy", terms: "Terms", prev: "Previous categories", next: "More categories" },
 } as const;
 
 /** One glyph per product type; a type without one shows the package. */
@@ -56,7 +56,7 @@ function DealsText({ text }: { text: string }) {
 }
 
 /** A disclosure menu of page links; it closes on Escape and when focus leaves it. */
-function Menu({ icon: Glyph, title, links, signOutLabel, onPick }: { icon: Icon; title: string; links: [string, string][]; /** a signed-in viewer ends the session from the same menu */ signOutLabel?: string; /** takes over a link (returns true when it did) */ onPick?: (href: string, event: MouseEvent) => boolean }) {
+function Menu({ icon: Glyph, title, links, signOutLabel }: { icon: Icon; title: string; links: [string, string][]; /** a signed-in viewer ends the session from the same menu */ signOutLabel?: string }) {
   const close = (el: HTMLDetailsElement) => { el.open = false; };
   return (
     <details
@@ -70,7 +70,7 @@ function Menu({ icon: Glyph, title, links, signOutLabel, onPick }: { icon: Icon;
         <Glyph size={28} aria-hidden="true" /><span>{title}</span><CaretDownIcon size={16} aria-hidden="true" />
       </summary>
       <ul>
-        {links.map(([text, href]) => <li key={href}><Link href={href} onClick={(e) => { if (onPick?.(href, e)) close(e.currentTarget.closest("details")!); }}>{text}</Link></li>)}
+        {links.map(([text, href]) => <li key={href}><Link href={href}>{text}</Link></li>)}
         {signOutLabel ? <li><form action={signOut}><button type="submit"><SignOutIcon size={16} aria-hidden="true" />{signOutLabel}</button></form></li> : null}
       </ul>
     </details>
@@ -119,7 +119,7 @@ export function MarketHeader({ locale, q, categories, activeType, dealsBar, deal
   }, [pinned]);
   // `forward` follows the reading direction, so the same call works right to left.
   const slide = (forward: boolean) => bar.current?.scrollBy({ left: (forward ? 1 : -1) * (locale === "ar" ? -1 : 1) * bar.current.clientWidth * 0.7, behavior: "smooth" });
-  const accountLinks: [string, string][] = signedIn ? [[t.myAccount, "/home"]] : [[t.signIn, "/auth/sign-in"], [t.register, "/auth/sign-up"]];
+  const accountLinks: [string, string][] = [[t.myAccount, "/home"]];
   if (ordering) accountLinks.push([t.orders, "/market/orders"], [t.returns, "/market/returns"]);
   const helpLinks: [string, string][] = [[t.support, "/auth/support"], [t.privacy, "/legal/privacy"], [t.terms, "/legal/terms"]];
   return (
@@ -151,7 +151,12 @@ export function MarketHeader({ locale, q, categories, activeType, dealsBar, deal
         </div>
         <SearchBox key={q} q={q} locale={locale} placeholder={t.search} buttonLabel={t.searchButton} clearLabel={t.clear} recentLabel={t.recentSearches} clearRecentLabel={t.clearAll} />
         <div className={styles.actions}>
-          <Menu icon={UserIcon} title={signedIn ? t.myAccount : t.account} links={accountLinks} signOutLabel={signedIn ? t.signOut : undefined} onPick={auth.open} />
+          {signedIn ? (
+            <Menu icon={UserIcon} title={t.myAccount} links={accountLinks} signOutLabel={t.signOut} />
+          ) : (
+            // a guest has nothing to choose from: one button opens the dialog (sign in, or create a personal account)
+            <button type="button" className={styles.action} onClick={() => auth.show("sign-in")}><UserIcon size={28} aria-hidden="true" /><span>{t.logIn}</span></button>
+          )}
           {auth.gate}
           <Menu icon={HeadsetIcon} title={t.help} links={helpLinks} />
           <Link href="/market/wishlist" className={styles.cart} aria-label={wishlist.count > 0 ? `${t.wishlist} (${wishlist.count})` : t.wishlist} title={t.wishlist}>
