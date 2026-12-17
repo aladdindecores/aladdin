@@ -9409,3 +9409,7 @@ The owner applied the four pending migrations. The script stopped at a post chec
 ## 2026-12-16 - PR #449 rebased on `main`
 
 The organization-type migration is renumbered `20261215100001` -> `20261216090001` (`main` took `20261215100001` for the colour library). The forward-fix now restores the Contractor audience as feed-ready (as `20261015090011` left it). Still applied to no database.
+
+## 2026-12-17 - Acceptance plan `profile-addresses` (PR #456 migrations)
+
+Adds the gated apply plan for `20261216100001` .. `20261216130001` (personal details, one buyer address per kind, directory without the listing condition, branch addresses): `PLANS["profile-addresses"]` and the pinned forward-fix `forward-fix/profile-addresses-restore-previous.sql` in `acceptance-gate.mjs`, the plan test, `profile-addresses-scratch-proof.mjs` and the `profile-addresses-apply-proof` workflow. Acceptance is at 323 / `20261216090001` (the org-type plan was applied by the owner). NOT applied anywhere. The `changed` list is a first guess; the CI proof prints the measured list and fails until it matches. Apply: `bash scripts/hosted-db/acceptance-apply.sh --plan profile-addresses --sha <origin/main sha>` by the owner only, then regenerate `supabase/permissions/*.json` and `database.types.ts` from the database.
