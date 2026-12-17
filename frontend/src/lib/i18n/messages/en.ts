@@ -5995,7 +5995,6 @@ export const en = {
     description: {
       label: "Business Description",
       placeholder: "What does your business offer? A short description for your team.",
-      hint: "Shown to your organization's team.",
       chars: "characters",
       empty: "No description yet.",
       save: "Save description",

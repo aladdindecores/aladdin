@@ -5817,7 +5817,6 @@ export const ar: Messages = {
     description: {
       label: "وصف النشاط التجاري",
       placeholder: "ماذا يقدّم نشاطك التجاري؟ وصف مختصر لفريقك.",
-      hint: "يظهر لفريق مؤسستك.",
       chars: "حرفًا",
       empty: "لا يوجد وصف بعد.",
       save: "حفظ الوصف",
