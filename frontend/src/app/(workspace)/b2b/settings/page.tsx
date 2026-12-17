@@ -3,24 +3,20 @@ import { redirect } from "next/navigation";
 import { SHOWROOM_ROOT } from "@/features/showroom-shell/navigation";
 import { cookies } from "next/headers";
 import { getPageContext } from "@/server/queries/page-context";
-import { getMessages, createTranslator } from "@/lib/i18n/translate";
-import { resolveTimezone } from "@/lib/workspace/timezone";
-import { DASHBOARD_TIMEZONE_FALLBACK } from "@/lib/workspace/dashboard-period";
+import { getMessages } from "@/lib/i18n/translate";
 import { THEME_COOKIE } from "@/lib/theme/config";
 import { allowedNavKeys } from "@/lib/nav/modules";
 import { PageHeader } from "@/components/ui/workspace-layout";
 import { Card, SectionTitle, Field, Badge } from "@/components/ui/primitives";
 import { LanguageSwitch, ThemeSwitch } from "@/components/layout/switchers";
-import { formatCount } from "@/lib/ui/format";
 import { maskEmail } from "@/lib/ui/mask-email";
 import { isCraftsmanLoginAlias, userFacingEmail } from "@/lib/auth/craftsman-login-alias";
 import { getCurrentUser } from "@/server/auth/session";
 import { resolveBilingualText } from "@/lib/i18n/bilingual";
 import { OrganizationIdentityDialog } from "@/features/organization/organization-identity-dialog";
-import { BranchIdentityDialog } from "@/features/organization/branch-identity-dialog";
-import { BranchGovernance } from "@/features/organization/branch-governance";
+import { BranchesCard } from "@/features/organization/branches-card";
 import { IdentityChangePanel } from "@/features/organization/identity-change-panel";
-import { loadIdentityState, loadManagedBranches } from "@/server/queries/organization-governance";
+import { loadIdentityState } from "@/server/queries/organization-governance";
 import { ActivitySelector } from "@/features/profile/activity-selector";
 import { IdentityCard } from "@/features/settings/identity-card";
 import { loadOrganizationActivities, loadOrganizationActivityCatalog } from "@/server/queries/activities";
@@ -30,7 +26,6 @@ import {
   BuildingIcon,
   SettingsIcon,
   UsersIcon,
-  MapPinIcon,
   ShieldIcon,
   BadgeCheckIcon,
   LayersIcon,
@@ -68,26 +63,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   }
   const { supabase, org, locale } = ctx;
   const m = getMessages(locale);
-  const t = createTranslator(locale);
   const store = await cookies();
   const theme = store.get(THEME_COOKIE)?.value === "dark" ? "dark" : "light";
 
-  const [{ data: record }, authUser, { data: branchRows }] = await Promise.all([
+  const [{ data: record }, authUser] = await Promise.all([
     supabase
       .from("organizations")
       .select("name, slug, org_type, status, business_verified_at, primary_locale, name_ar, name_en, timezone, contact_phone, contact_email")
       .eq("id", org.organizationId)
       .maybeSingle(),
     getCurrentUser(),
-    org.branches.length > 0
-      ? supabase
-          .from("branches")
-          .select("id, name, name_ar, name_en, address_ar, address_en, timezone")
-          .in(
-            "id",
-            org.branches.map((b) => b.id),
-          )
-      : Promise.resolve({ data: [] as never[] }),
   ]);
 
   const canManagePeople = org.capabilities.includes("org.members.manage");
@@ -101,18 +86,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const visibleEmail = userFacingEmail(authUser?.email);
   const signInEmail = visibleEmail ? maskEmail(visibleEmail) : null;
   const phonePasswordAccount = isCraftsmanLoginAlias(authUser?.email);
-  const branchDetails = new Map((branchRows ?? []).map((b) => [b.id, b]));
 
   // Organization subtypes (Showroom/Supplier/Manufacturer/Importer activities).
   // Editable only with org.manage — organization_activities_set enforces the
   // same capability itself; the selector is simply not offered without it.
-  const [activityCatalog, orgActivities, identity, identityState, managedBranches] = await Promise.all([
+  const [activityCatalog, orgActivities, identity, identityState] = await Promise.all([
     canManageOrg && record?.org_type ? loadOrganizationActivityCatalog(record.org_type) : Promise.resolve([] as string[]),
     canManageOrg ? loadOrganizationActivities(org.organizationId) : Promise.resolve([] as string[]),
     loadMyIdentity(),
     // A verified organization's name changes only through a review request (never a direct edit).
     canManageOrg ? loadIdentityState(org.organizationId) : Promise.resolve(null),
-    canManageBranches ? loadManagedBranches(org.organizationId) : Promise.resolve([]),
   ]);
   const identityLocked = identityState?.locked ?? false;
 
@@ -193,74 +176,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </div>
         ) : null}
 
-        <Card className="desktop:col-span-2">
-          <SectionTitle icon={<MapPinIcon size={18} />}>
-            {m.settings.branches}
-            <span className="ms-2 text-label font-normal text-fg-muted">
-              {org.branches.length === 1
-                ? m.settings.branchCountOne
-                : m.settings.branchCount.replace("{count}", formatCount(org.branches.length, locale))}
-            </span>
-          </SectionTitle>
-          <div className="mt-md">
-            {canManageBranches ? (
-              <BranchGovernance
-                m={m}
-                orgId={org.organizationId}
-                rows={managedBranches}
-                orgIsApproved={record?.status === "active"}
-              />
-            ) : org.branches.length === 0 ? (
-              <p className="text-body text-fg-muted">{m.settings.noBranches}</p>
-            ) : (
-              <ul className="grid gap-1.5 tablet:grid-cols-2 desktop:grid-cols-3">
-                {org.branches.map((b) => {
-                  const detail = branchDetails.get(b.id);
-                  const displayName = resolveBilingualText(locale, b.name, detail?.name_ar ?? null, detail?.name_en ?? null);
-                  // Truthful, not just present: a branch with no override of its
-                  // own is actually governed by the ORGANIZATION's timezone
-                  // (resolveTimezone's own branch→org→fallback order), so that is
-                  // what this line names — never a bare "Not set" while a real
-                  // effective zone is in force.
-                  const branchTimezoneText =
-                    detail?.timezone ??
-                    t("settings.timezoneInherited", {
-                      tz: resolveTimezone(null, record?.timezone),
-                    });
-                  return (
-                    <li
-                      key={b.id}
-                      className="flex flex-col gap-1 rounded-sm bg-surface-2/50 px-3 py-2 text-body text-fg-secondary"
-                    >
-                      <span className="flex items-center justify-between gap-2">
-                        <span className="flex min-w-0 items-center gap-2">
-                          <span className="shrink-0 text-fg-muted" aria-hidden="true">
-                            <MapPinIcon size={15} />
-                          </span>
-                          <span className="min-w-0 truncate">{displayName}</span>
-                        </span>
-                        {canManageBranches ? (
-                          <BranchIdentityDialog
-                            m={m}
-                            branchId={b.id}
-                            branchName={displayName}
-                            nameAr={detail?.name_ar ?? null}
-                            nameEn={detail?.name_en ?? null}
-                            addressAr={detail?.address_ar ?? null}
-                            addressEn={detail?.address_en ?? null}
-                            timezone={detail?.timezone ?? null}
-                          />
-                        ) : null}
-                      </span>
-                      <span className="ms-6 text-label text-fg-muted">{branchTimezoneText}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            <p className="mt-md border-t pt-sm text-label text-fg-muted">{m.settings.branchNote}</p>
-          </div>
-        </Card>
+        <div className="desktop:col-span-2">
+          <BranchesCard supabase={supabase} org={org} locale={locale} canManageBranches={canManageBranches} />
+        </div>
       </div>
 
       {/* ---------------------------- Workspace --------------------------- */}

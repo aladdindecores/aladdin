@@ -154,6 +154,10 @@ describe("PersonalSettings", () => {
     avatarUrl: null,
     coverUrl: null,
     gender: null,
+    firstName: null,
+    lastName: null,
+    nationalityIso2: null,
+    birthDate: null,
     phoneLogin: false,
     secondaryPhone: null,
   };

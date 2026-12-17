@@ -7,6 +7,7 @@ import { LOCALE_COOKIE, resolveLocale, directionFor } from "@/lib/i18n/config";
 import { THEME_COOKIE, THEME_BOOTSTRAP, resolveThemePreference } from "@/lib/theme/config";
 import { EdgeMediaFallback } from "@/components/media/edge-media-fallback";
 import { ThemeSync } from "@/components/layout/theme-sync";
+import { ScrollbarVisibility } from "@/components/layout/scrollbar-visibility";
 import { Toaster } from "@/components/ui/toast";
 import { createTranslator } from "@/lib/i18n/translate";
 import { GA_MEASUREMENT_ID, gtmBootstrap } from "@/lib/analytics/gtm";
@@ -77,6 +78,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       </head>
       <body className="min-h-dvh bg-canvas text-fg" suppressHydrationWarning>
         <ThemeSync />
+        <ScrollbarVisibility />
         <EdgeMediaFallback />
         {children}
         <ResumeAfterSignUp />

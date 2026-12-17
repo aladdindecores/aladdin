@@ -12,7 +12,8 @@ import type { BuyerPlace } from "@/features/marketplace/live/public-contract";
 
 export const ADDRESS_KINDS = ["home", "work", "other"] as const;
 export type AddressKind = (typeof ADDRESS_KINDS)[number];
-export const MAX_ADDRESSES = 10;
+/** One address per kind - Home, Work, Other - so at most three. */
+export const MAX_ADDRESSES = ADDRESS_KINDS.length;
 export const LOCATION_SOURCES = ["manual", "catalogue", "device", "map"] as const;
 export type LocationSource = (typeof LOCATION_SOURCES)[number];
 
@@ -54,8 +55,7 @@ const optionalCoordinate = z
   .transform((v) => (v === null || v === undefined || v === "" ? null : Number(v)))
   .refine((v) => v === null || Number.isFinite(v), "invalid_pin");
 
-export const addressDraftSchema = z
-  .object({
+const placeShape = {
     id: z.string().uuid(),
     kind: z.enum(ADDRESS_KINDS),
     nickname: optionalText(40),
@@ -70,12 +70,11 @@ export const addressDraftSchema = z
     latitude: optionalCoordinate,
     longitude: optionalCoordinate,
     location_source: z.enum(LOCATION_SOURCES).default("manual"),
-    recipient_first_name: text(40).refine((v) => v.length >= 1, "name_required"),
-    recipient_last_name: text(40).refine((v) => v.length >= 1, "name_required"),
-    recipient_phone_e164: z.string().regex(/^\+[1-9]\d{1,14}$/, "invalid_phone"),
-    make_default: z.boolean().optional().default(false),
-  })
-  .superRefine((a, ctx) => {
+};
+type PlaceFields = z.output<z.ZodObject<typeof placeShape>>;
+
+/** The place rules both address kinds share: the place keys, the map pin, and the street details a pin can stand in for. */
+function checkPlace(a: PlaceFields, ctx: z.RefinementCtx) {
     if (a.area_key && !(CITIES_BY_GOVERNORATE[a.governorate_key] ?? []).some((c) => c.value === a.area_key)) {
       ctx.addIssue({ code: "custom", path: ["area_key"], message: "unknown_area" });
     }
@@ -101,7 +100,20 @@ export const addressDraftSchema = z
       ctx.addIssue({ code: "custom", path: ["street"], message: "street_short" });
     }
     if ((a.location_source === "map" || a.location_source === "device") && !hasLat) ctx.addIssue({ code: "custom", path: ["latitude"], message: "invalid_pin" });
-  });
+}
+
+export const addressDraftSchema = z
+  .object({
+    ...placeShape,
+    recipient_first_name: text(40).refine((v) => v.length >= 1, "name_required"),
+    recipient_last_name: text(40).refine((v) => v.length >= 1, "name_required"),
+    recipient_phone_e164: z.string().regex(/^\+[1-9]\d{1,14}$/, "invalid_phone"),
+    make_default: z.boolean().optional().default(false),
+  })
+  .superRefine(checkPlace);
+
+/** A business (branch) address: the same place, with no receiving person (a receiver belongs to a person's own address only). */
+export const businessAddressDraftSchema = z.object(placeShape).superRefine(checkPlace);
 
 export type AddressDraft = z.input<typeof addressDraftSchema>;
 export type ValidAddress = z.output<typeof addressDraftSchema>;

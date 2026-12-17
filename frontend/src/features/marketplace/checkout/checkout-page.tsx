@@ -226,7 +226,7 @@ export function CheckoutPage({ addresses, userName, accountPhone }: { addresses:
                         {addresses.map((a) => <option key={a.id} value={a.id}>{addressLabel(a)}</option>)}
                       </Select>
                     ) : (
-                      <Link href="/settings/addresses?from=checkout" className={styles.secondary}>{c.addAddress}</Link>
+                      <Link href="/home/addresses?from=checkout" className={styles.secondary}>{c.addAddress}</Link>
                     )}
                   </label>
                   {quote.delivery.next_day ? (

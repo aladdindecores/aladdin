@@ -105,13 +105,14 @@ export const loadProfilePublication = cache(async function loadProfilePublicatio
 
   const { data } = await supabase
     .from("profiles")
-    .select("id, public_profile_status")
+    .select("id")
     .eq("user_id", user.id)
     .maybeSingle();
 
   return {
     profileId: data?.id ?? null,
-    listed: data?.public_profile_status === "listed",
+    // there is no listing switch any more: every professional account has a public profile
+    listed: data?.id != null,
   };
 });
 

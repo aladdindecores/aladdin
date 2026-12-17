@@ -1,5 +1,7 @@
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { requireEngineer } from "@/server/queries/engineer";
+import { loadPersonalHome } from "@/server/queries/personal-home";
+import { isEngineer } from "@/features/engineer/links";
 import { loadMyIdentity, loadMyProfileCompletion } from "@/server/queries/profile-identity";
 import { getIndividualOnboardingData } from "@/server/queries/onboarding";
 import { loadMyServiceAreas } from "@/server/queries/service-areas";
@@ -18,6 +20,9 @@ export const dynamic = "force-dynamic";
 export default async function CompleteEngineerProfilePage({ searchParams }: { searchParams: Promise<{ step?: string }> }) {
   const step = Number((await searchParams).step ?? 0);
   const initialStep = Number.isInteger(step) && step >= 0 && step < 4 ? step : 0;
+  // only the engineer has this step-by-step page; for every other personal account it does not exist
+  const home = await loadPersonalHome();
+  if (home && !isEngineer(home)) notFound();
   const { account } = await requireEngineer();
   const [identity, completion, individual, windows, portfolio, serviceAreas] = await Promise.all([
     loadMyIdentity(), loadMyProfileCompletion(), getIndividualOnboardingData(),

@@ -172,7 +172,7 @@ export function ShowroomSidebar({
                 narrow ? "items-center justify-center" : "items-center gap-2.5",
               )}
             >
-              <Image src="/assets/installer-dashboard/rewards/gift.webp" alt="" width={28} height={28} className="h-7 w-7 shrink-0 object-contain" />
+              <Image src="/assets/installer-dashboard/rewards/gift.webp" alt="" width={28} height={28} className="h-7 w-auto max-w-none shrink-0 object-contain" />
               {narrow ? null : <span className="text-label font-semibold text-shell-fg">{locale === "ar" ? "نقاطي ومكافآتي" : "My points & rewards"}</span>}
             </Link>
           )}

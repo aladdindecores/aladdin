@@ -38,12 +38,6 @@ export function NoPersonalWorkspace() {
             {t("orgApplications.title")}
           </Button>
         </Link>
-        {/* The person's own identity needs no workspace — /settings/profile. */}
-        <Link href="/settings/profile" data-testid="no-workspace-edit-profile">
-          <Button type="button" variant="outline">
-            {t("workspace.editProfile")}
-          </Button>
-        </Link>
       </div>
     </div>
   );

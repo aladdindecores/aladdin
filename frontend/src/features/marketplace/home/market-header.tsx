@@ -19,6 +19,7 @@ import { CorniceIcon, CurtainIcon, MarbleSwatchIcon, SkirtingIcon, WoodSwatchIco
 import { BlockFrame } from "./block-frame";
 import type { BlockStyle } from "./block-style";
 import { isActive, type DealsBar } from "./marketplace-sections";
+import { onPageScroll, pageScrollTop } from "@/lib/ui/page-scroll";
 import { useNow } from "./use-now";
 import styles from "./market-frame.module.css";
 
@@ -106,13 +107,13 @@ export function MarketHeader({ locale, q, categories, activeType, dealsBar, deal
     let frame = 0;
     const onScroll = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setCondensed((was) => (was ? window.scrollY > 40 : window.scrollY > 120)));
+      frame = requestAnimationFrame(() => setCondensed((was) => (was ? pageScrollTop() > 40 : pageScrollTop() > 120)));
     };
     onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
+    const stopScroll = onPageScroll(onScroll);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", onScroll);
+      stopScroll();
       watch?.disconnect();
     };
   }, [pinned]);

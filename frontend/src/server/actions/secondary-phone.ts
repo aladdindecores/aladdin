@@ -15,7 +15,7 @@ import type { IdentityFieldState } from "@/server/actions/profile-identity";
  */
 
 const E164 = /^\+[1-9][0-9]{7,14}$/;
-const SETTINGS_PATHS = ["/home/settings", "/b2b/settings", "/settings/profile", "/showroom/settings"] as const;
+const SETTINGS_PATHS = ["/home/settings", "/b2b/settings", "/home/profile", "/showroom/settings"] as const;
 
 type Operation = "secondary_phone.reserve" | "secondary_phone.change" | "secondary_phone.convert";
 type Client = Awaited<ReturnType<typeof getServerSupabase>>;

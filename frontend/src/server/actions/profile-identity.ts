@@ -21,7 +21,7 @@ import { resolveSecuritySession } from "@/server/auth/security-session";
 
 export type IdentityFieldState = { ok: boolean; code?: string };
 
-const REVALIDATE_PATHS = ["/home/settings", "/home/profile", "/home/profile/edit", "/settings/profile", "/showroom/settings", "/b2b/settings"] as const;
+const REVALIDATE_PATHS = ["/home/settings", "/home/profile", "/home/profile/edit", "/showroom/settings", "/b2b/settings"] as const;
 
 function revalidateIdentity() {
   for (const path of REVALIDATE_PATHS) revalidatePath(path);
@@ -249,6 +249,40 @@ export async function setGenderAction(
   // The generated arg type is `string` (no nullability in codegen); the RPC takes NULL to clear the value.
   const { error } = await supabase.rpc("profile_set_gender", { p_gender: (gender || null) as unknown as string });
 
+  if (error) return { ok: false, code: "profileIdentity.personal.error" };
+  revalidateIdentity();
+  return { ok: true };
+}
+
+/** First + last name of a personal account; the RPC also keeps the one display name (first + last) in step. */
+export async function setNamePartsAction(_prev: IdentityFieldState, fd: FormData): Promise<IdentityFieldState> {
+  const first = String(fd.get("firstName") ?? "").trim();
+  const last = String(fd.get("lastName") ?? "").trim();
+  if (first.length < 1 || first.length > 40 || last.length > 40) return { ok: false, code: "profileIdentity.personal.error" };
+  const supabase = await getServerSupabase();
+  const { error } = await supabase.rpc("profile_set_name_parts", { p_first: first, p_last: last });
+  if (error) return { ok: false, code: "profileIdentity.personal.error" };
+  revalidateIdentity();
+  return { ok: true };
+}
+
+/** Nationality as an ISO 3166-1 alpha-2 code; empty clears it. */
+export async function setNationalityAction(_prev: IdentityFieldState, fd: FormData): Promise<IdentityFieldState> {
+  const iso = String(fd.get("nationality") ?? "").trim().toUpperCase();
+  if (iso && !/^[A-Z]{2}$/.test(iso)) return { ok: false, code: "profileIdentity.personal.error" };
+  const supabase = await getServerSupabase();
+  const { error } = await supabase.rpc("profile_set_nationality", { p_iso2: iso as unknown as string });
+  if (error) return { ok: false, code: "profileIdentity.personal.error" };
+  revalidateIdentity();
+  return { ok: true };
+}
+
+/** The birthday, once: the database refuses to change one that is already set. */
+export async function setBirthDateAction(_prev: IdentityFieldState, fd: FormData): Promise<IdentityFieldState> {
+  const value = String(fd.get("birthDate") ?? "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value))) return { ok: false, code: "profileIdentity.personal.error" };
+  const supabase = await getServerSupabase();
+  const { error } = await supabase.rpc("profile_set_birth_date_once", { p_birth_date: value });
   if (error) return { ok: false, code: "profileIdentity.personal.error" };
   revalidateIdentity();
   return { ok: true };

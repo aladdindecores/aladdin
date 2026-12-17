@@ -35,6 +35,8 @@ vi.mock("@/server/queries/workspace", () => ({ getWorkspaces: async () => ({ ent
 vi.mock("@/server/queries/sales-persona", () => ({ loadIsSalesPersona: async () => state.isSales }));
 vi.mock("@/server/queries/personal-home", () => ({ loadPersonalHome: async () => state.home }));
 vi.mock("@/server/queries/profile-identity", () => ({ loadMyIdentity: async () => null }));
+vi.mock("@/server/queries/account-basics", () => ({ loadAccountBasics: async () => null }));
+vi.mock("@/server/queries/marketplace-addresses", () => ({ loadBuyerAddresses: async () => null }));
 
 // Layout chrome that is not under test is stubbed. The generic switcher is a
 // marker: it is mounted only for the approved five categories, and always

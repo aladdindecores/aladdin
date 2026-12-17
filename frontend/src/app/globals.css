@@ -60,6 +60,8 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    /* the scrollbar's 10px gutter shows this, so it reads as page, not as a strip */
+    background-color: var(--canvas);
   }
 
   body {
@@ -154,8 +156,10 @@
     background: transparent;
   }
 
+  /* Shown only while the container scrolls (components/layout/scrollbar-visibility.tsx marks it `data-scrolling`); the track paints
+     nothing at any time, so there is never a strip behind it. */
   ::-webkit-scrollbar-thumb {
-    background-color: var(--scrollbar-thumb);
+    background-color: transparent;
     border-radius: 9999px;
     /* A transparent border clipped to the padding box insets the thumb inside
        its own track, which is what keeps a 10px bar from reading as a slab. */
@@ -163,8 +167,12 @@
     background-clip: padding-box;
   }
 
-  ::-webkit-scrollbar-thumb:hover,
-  ::-webkit-scrollbar-thumb:active {
+  [data-scrolling]::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+  }
+
+  [data-scrolling]::-webkit-scrollbar-thumb:hover,
+  [data-scrolling]::-webkit-scrollbar-thumb:active {
     background-color: var(--scrollbar-thumb-hover);
   }
 
@@ -186,6 +194,30 @@
   /* In-page anchors (navbar links to a section) glide instead of jumping. */
   html {
     scroll-behavior: smooth;
+  }
+
+  /* ARABIC: THE BODY IS THE SCROLLER, SO THE SCROLLBAR IS ON THE LEFT.
+     The window's own scrollbar sits on the side of the BROWSER's interface language, whatever the page direction (measured in
+     Chrome: an rtl page, scrollbar on the right). An element's scrollbar follows the element's direction, so making the body the
+     scroller puts it on the left. Scripts that read the page scroll go through lib/ui/page-scroll.ts.
+     NOT in the workspace shell (`.workspace-frame`): its sticky full-height sidebar rail moved with the content when the body was the
+     scroller, so the shell keeps the window as its scroller. */
+  html[dir="rtl"]:not(:has(.workspace-frame)) {
+    height: 100%;
+    overflow: hidden;
+  }
+  html[dir="rtl"]:not(:has(.workspace-frame)) body {
+    height: 100%;
+    overflow: auto;
+    scroll-behavior: smooth;
+  }
+  /* A printed page must flow over several sheets, not stop at the screen. */
+  @media print {
+    html[dir="rtl"],
+    html[dir="rtl"] body {
+      height: auto;
+      overflow: visible;
+    }
   }
 
   /* Respect the OS reduced-motion preference: collapse animation/transition

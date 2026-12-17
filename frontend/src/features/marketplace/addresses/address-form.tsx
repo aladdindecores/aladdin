@@ -9,10 +9,17 @@ import type { MapsConfig } from "@/lib/env/maps";
 import { useI18n } from "@/lib/i18n/context";
 import { CITIES_BY_GOVERNORATE, GOVERNORATE_OPTIONS } from "@/lib/installer/location-data";
 import { saveBuyerAddressAction } from "@/server/actions/marketplace-addresses";
-import { ADDRESS_KINDS, firstAddressIssue, type AddressKind, type LocationSource, type SavedAddress } from "./address-model";
+import { ADDRESS_KINDS, businessAddressDraftSchema, firstAddressIssue, ISSUE_FIELD, type AddressKind, type LocationSource, type SavedAddress } from "./address-model";
 import { loadGoogleMaps, placeDetails, predictPlaces, type GooglePrediction } from "./map-provider";
 import { PinPicker } from "./pin-picker";
 import { searchPlaces, type PlaceSuggestion } from "./place-search";
+
+/** A business address has no receiving person: its draft is checked without the recipient fields. */
+function firstBusinessIssue(draft: Record<string, unknown>): { field: string } | null {
+  const r = businessAddressDraftSchema.safeParse(draft);
+  if (r.success) return null;
+  return { field: ISSUE_FIELD[r.error.issues[0]?.message ?? ""] ?? "characters" };
+}
 
 type Suggestion = { key: string; label: string; apply: () => void };
 
@@ -24,24 +31,42 @@ type Suggestion = { key: string; label: string; apply: () => void };
  */
 export function AddressForm({
   initial,
+  seed,
+  availableKinds,
   accountPhone,
   mapsConfig,
   isFirst,
+  save,
+  extraFields,
+  title,
   onSaved,
   onCancel,
 }: {
   initial: SavedAddress | null;
+  /** A new address starts with this location filled in (the one given at onboarding); the rest is the person's to complete. */
+  seed?: { governorate_key: string; area_key: string } | null;
+  /** The kinds still free for a NEW address (Home, Work, Other: one each); an existing address keeps its own kind. */
+  availableKinds?: readonly AddressKind[];
   accountPhone: string | null;
   mapsConfig: MapsConfig;
   isFirst: boolean;
+  /**
+   * A business address saves through its own action: no default flag and no account-phone claim (a business contact's number is
+   * the contact's, never the signed-in person's own phone). Left out, the form saves a personal (buyer) address.
+   */
+  save?: (draft: Record<string, unknown>) => Promise<{ ok: true } | { ok: false; code: string; field?: string }>;
+  /** Fields shown above the address (the new branch's names). */
+  extraFields?: React.ReactNode;
+  /** Replaces the default heading. */
+  title?: string;
   onSaved: () => void;
   onCancel: () => void;
 }) {
   const { t, locale } = useI18n();
   const [id] = useState(() => initial?.id ?? crypto.randomUUID());
-  const [kind, setKind] = useState<AddressKind>(initial?.kind ?? "home");
-  const [gov, setGov] = useState(initial?.governorate_key ?? "");
-  const [area, setArea] = useState(initial?.area_key ?? "");
+  const [kind, setKind] = useState<AddressKind>(initial?.kind ?? (seed && availableKinds?.includes("home") ? "home" : availableKinds?.[0]) ?? "home");
+  const [gov, setGov] = useState(initial?.governorate_key ?? seed?.governorate_key ?? "");
+  const [area, setArea] = useState(initial?.area_key ?? seed?.area_key ?? "");
   const [street, setStreet] = useState(initial?.street ?? "");
   const [building, setBuilding] = useState(initial?.building ?? "");
   const [floor, setFloor] = useState(initial?.floor ?? "");
@@ -117,7 +142,7 @@ export function AddressForm({
     })),
   ];
 
-  const showClaim = accountPhone === null && phone !== null && !initial;
+  const showClaim = !save && accountPhone === null && phone !== null && !initial;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -128,16 +153,16 @@ export function AddressForm({
     const draft = {
       id, kind, nickname, governorate_key: gov, area_key: area, street, building, floor, apartment, landmark,
       latitude: lat || null, longitude: lng || null, location_source: lat && lng ? (source === "device" ? "device" : "map") : source === "catalogue" ? "catalogue" : "manual",
-      recipient_first_name: first, recipient_last_name: last, recipient_phone_e164: e164, make_default: makeDefault,
+      ...(save ? {} : { recipient_first_name: first, recipient_last_name: last, recipient_phone_e164: e164, make_default: makeDefault }),
     };
-    const issue = firstAddressIssue(draft);
+    const issue = save ? firstBusinessIssue(draft) : firstAddressIssue(draft);
     if (issue) {
       setError({ field: issue.field, message: t(`buyerAddresses.field.${issue.field}`) });
       return;
     }
     setPending(true);
     setError(null);
-    const result = await saveBuyerAddressAction(draft, showClaim && claim && phone ? { countryIso2: phone.countryIso2, national: phone.national, e164: phone.e164 } : undefined);
+    const result = await (save ? save(draft) : saveBuyerAddressAction(draft, showClaim && claim && phone ? { countryIso2: phone.countryIso2, national: phone.national, e164: phone.e164 } : undefined));
     setPending(false);
     if (!result.ok) {
       setError({ field: result.field ?? "", message: result.field ? t(`buyerAddresses.field.${result.field}`) : t(result.code, { max: 10 }) });
@@ -152,15 +177,16 @@ export function AddressForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-md" data-testid="address-form" noValidate>
-      <h2 className="text-title text-fg">{t(initial ? "buyerAddresses.form.titleEdit" : "buyerAddresses.form.titleNew")}</h2>
+      <h2 className="text-title text-fg">{title ?? t(initial ? "buyerAddresses.form.titleEdit" : "buyerAddresses.form.titleNew")}{!save && !title && (initial || (availableKinds?.length ?? 3) < 2) ? ` - ${t(`buyerAddresses.kind.${kind}`)}` : ""}</h2>
+      {extraFields}
 
-      <div role="radiogroup" aria-label={t("buyerAddresses.form.kindLabel")} className="flex gap-xs">
-        {ADDRESS_KINDS.map((k) => (
+      {initial || (availableKinds?.length ?? 3) < 2 ? null : <div role="radiogroup" aria-label={t("buyerAddresses.form.kindLabel")} className="flex gap-xs">
+        {(availableKinds ?? ADDRESS_KINDS).map((k) => (
           <Button key={k} variant={kind === k ? "primary" : "outline"} size="sm" role="radio" aria-checked={kind === k} onClick={() => setKind(k)}>
             {t(`buyerAddresses.kind.${k}`)}
           </Button>
         ))}
-      </div>
+      </div>}
 
       <LabeledField label={t("buyerAddresses.form.searchLabel")} htmlFor="addr-search" hint={t("buyerAddresses.form.searchHint")}>
         <Input id="addr-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("buyerAddresses.form.searchPlaceholder")} autoComplete="off" />
@@ -225,7 +251,7 @@ export function AddressForm({
         <Input id="addr-nickname" value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={40} placeholder={t("buyerAddresses.form.nicknamePlaceholder")} autoComplete="off" />
       </LabeledField>
 
-      <fieldset className="flex flex-col gap-sm border-t pt-md">
+      {save ? null : <fieldset className="flex flex-col gap-sm border-t pt-md">
         <legend className="text-label font-medium text-fg-secondary">{t("buyerAddresses.form.recipientTitle")}</legend>
         <div className="grid gap-sm sm:grid-cols-2">
           <LabeledField label={t("buyerAddresses.form.firstName")} htmlFor="addr-first" error={fieldError("name")}>
@@ -246,9 +272,9 @@ export function AddressForm({
         {showClaim ? (
           <Checkbox id="addr-claim" name="claim" checked={claim} onChange={setClaim}>{t("buyerAddresses.form.claimPhone")}</Checkbox>
         ) : null}
-      </fieldset>
+      </fieldset>}
 
-      {initial?.is_default || isFirst ? null : (
+      {save || initial?.is_default || isFirst ? null : (
         <Checkbox id="addr-default" name="makeDefault" checked={makeDefault} onChange={setMakeDefault}>{t("buyerAddresses.form.makeDefault")}</Checkbox>
       )}
 

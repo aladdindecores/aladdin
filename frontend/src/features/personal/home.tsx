@@ -38,7 +38,7 @@ export async function PersonalMarketHome({ locale, completion }: {
           ar={ar}
           title={ar ? "أكمل ملفك ليسهل التواصل معك" : "Complete your profile so others can reach you"}
           body={ar ? "أضف صورتك ورقم موبايلك وأكّد اسمك." : "Add your photo and phone number, and confirm your name."}
-          href="/settings/profile"
+          href="/home/profile"
         />
       )}
 

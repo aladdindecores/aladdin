@@ -16,7 +16,9 @@ import { getPointsBalance } from "@/server/queries/points";
 import { createTranslator } from "@/lib/i18n/translate";
 import { resolveLocale, LOCALE_COOKIE } from "@/lib/i18n/config";
 import { ProfileHub } from "@/features/profile/profile-hub";
-import { NoProfessionalProfile } from "@/features/profile/no-professional-profile";
+import { ConsumerProfile } from "@/features/profile/consumer-profile";
+import { getCurrentUser } from "@/server/auth/session";
+import { userFacingEmail } from "@/lib/auth/craftsman-login-alias";
 
 import { InstallerProfilePage } from "@/features/installer/account/installer-profile-page";
 import { getIndividualOnboardingData } from "@/server/queries/onboarding";
@@ -71,7 +73,13 @@ export default async function ProfileHubPage() {
   const t = createTranslator(locale);
   if (isEngineer(data)) return <EngineerProfile locale={locale} />;
 
-  if (data.variant !== "professional") return <NoProfessionalProfile />;
+  if (data.variant !== "professional") {
+    // a personal account: Noon's profile page (contact + personal information), no professional tabs
+    const [identity, authUser] = await Promise.all([loadMyIdentity(), getCurrentUser()]);
+    if (!identity) redirect("/auth/sign-in");
+    // the person's own e-mail, in full (an installer phone account's internal login alias is never shown)
+    return <ConsumerProfile identity={identity} signInEmail={userFacingEmail(authUser?.email) ?? null} today={new Date().toISOString().slice(0, 10)} />;
+  }
 
   const [publication, assets, reviews, network, assignmentCounts, pointsBalance] = await Promise.all([
     loadProfilePublication(),

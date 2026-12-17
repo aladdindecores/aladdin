@@ -211,7 +211,7 @@ export async function AppHeader({
         displayName={identity?.displayName ?? undefined}
         capabilities={capabilities}
         workspaceSwitch={context}
-        profileHref={variant === "personal" ? "/settings/profile" : "/home/profile"}
+        profileHref="/home/profile"
         settingsHref="/home/settings"
         location={location}
         search={variant === "personal" ? <PersonalSearch /> : <EngineerSearch />}
