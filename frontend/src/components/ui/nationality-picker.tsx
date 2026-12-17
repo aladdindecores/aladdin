@@ -34,12 +34,8 @@ export function NationalityPicker({ id, value, onChange, locale, placeholder, cl
   const q = fold(query.trim());
   const visible = useMemo(() => (q ? options.filter((o) => o.search.includes(q)) : options), [options, q]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (event: MouseEvent) => { if (!boxRef.current?.contains(event.target as Node)) { setOpen(false); setQuery(""); } };
-    document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
-  }, [open]);
+  // No document `mousedown` handler of our own: the list is portaled out of this box, so a press on a country counted as "outside",
+  // closed the list first and lost the choice. FloatingMenu (below) closes on a press outside the input AND the list.
   useEffect(() => { document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: "nearest" }); }, [active, listId]);
 
   const choose = (iso: string) => { onChange(iso); setOpen(false); setQuery(""); };

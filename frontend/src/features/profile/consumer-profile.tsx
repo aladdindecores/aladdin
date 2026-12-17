@@ -179,7 +179,8 @@ export function ConsumerProfile({ identity, signInEmail, today }: { identity: My
           <div className="flex flex-col gap-sm" id="phone">
             <span className="text-label font-medium text-fg-secondary">{t("profileIdentity.phone.label")}</span>
             <div className="relative">
-              <Input id="phone-national" value={identity.phoneE164 ? formatPhone(identity.phoneE164) : ""} readOnly dir="ltr" placeholder={ar ? "أضف رقم هاتفك" : "Add your phone number"} className={cn(field, "pe-10")} />
+              {/* the box is dir=ltr (a number reads left to right) but the edit icon sits at the PAGE's end: on the left in Arabic, so the room for it is the box's start there */}
+              <Input id="phone-national" value={identity.phoneE164 ? formatPhone(identity.phoneE164) : ""} readOnly dir="ltr" placeholder={ar ? "أضف رقم هاتفك" : "Add your phone number"} className={cn(field, ar ? "ps-10" : "pe-10")} />
               {/* a number that is also the sign-in key cannot be moved from here */}
               {identity.phoneLogin ? null : (
                 <button type="button" aria-label={ar ? "تعديل رقم الهاتف" : "Change phone number"} onClick={() => setPhoneOpen(true)} className="absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted hover:text-fg" data-testid="phone-edit">
