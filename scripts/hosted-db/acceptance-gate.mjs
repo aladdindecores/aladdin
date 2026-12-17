@@ -1461,7 +1461,19 @@ PLANS["prod-marketplace-seller"] = { target: "production", fixes: ["marketplace-
     "public.audit_log.ck_audit_action_known",
   ] };
 
+// org-type / prod-org-type: 20261216090001 renames the organization_type labels design_office -> engineer and contractor_company -> contractor (PR #449). Acceptance and Production are both at 322 (latest
+// 20261215100001). No table is rewritten: the enum labels are renamed, the function bodies and text CHECKs that quote an old label are re-created, the two organization rows of offer_audience_types are merged
+// into the persona rows, and a before-image goes to app.org_type_rename_log. Production holds no text value with an old label (read-only count, 2026-12-17), so the pinned forward-fix gives the old state back
+// completely; it refuses once any text value was moved. "changed" is MEASURED by org-type-scratch-proof.mjs on a CI runner, not written by hand.
+export const ORG_TYPE_PENDING = ["20261216090001"];
+export const ORG_TYPE_CHANGED = [];
+PLANS["org-type"] = { fixes: ["org-type-engineer-contractor"], recovery: "forward-fix", applied: 322, latest: "20261215100001", pending: ORG_TYPE_PENDING,
+  preContract: "20261215090001", postContract: ORG_TYPE_PENDING[0], changed: ORG_TYPE_CHANGED };
+PLANS["prod-org-type"] = { ...PLANS["org-type"], target: "production" };
+
 export const FORWARD_FIX = {
+  // org-type-engineer-contractor: renames the two labels back and restores every rewritten function and CHECK from app.org_type_rename_log. Refuses (RAISE, nothing changed) after a later migration or once any text value was moved.
+  "org-type-engineer-contractor": { file: "forward-fix/org-type-engineer-contractor-restore-previous.sql", sha256: "64f6bd1e9cd9a9912f6b199af6f37f6bbe5b97fbef6691401feb2cf754f0bf68" },
   // marketplace-media-colors: drops the four RPCs, the two CHECKs and the two columns. Run it BEFORE marketplace-seller. Refuses (RAISE, nothing changed) after a later migration, once a colour is saved or a video is placed.
   "marketplace-media-colors": { file: "forward-fix/marketplace-media-colors-restore-previous.sql", sha256: "f00924e7e094a5db63fcc6c48f081523dcbba367130aecbdc84465bdf5cb387c" },
   // marketplace-media-colors-library: the media-colors fix for a database that took all four migrations of the plan in one push.
