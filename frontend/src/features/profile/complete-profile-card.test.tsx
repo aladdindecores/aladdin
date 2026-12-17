@@ -27,6 +27,11 @@ describe("CompleteProfileCard", () => {
     expect(a.getAttribute("href")).toBe("/supplier/settings");
   });
 
+  it("tells a tradesperson the profile is what makes showrooms find them", () => {
+    renderWithI18n(<CompleteProfileCard moduleRoot="/home" aboutVisibility completion={{ percent: 40, missing: ["bio"] }} />, "ar");
+    expect(screen.getByText("أكمل ملفك الشخصي لزيادة ظهورك للمعارض.")).toBeTruthy();
+  });
+
   it("disappears entirely at 100%", () => {
     const { container } = renderWithI18n(<CompleteProfileCard moduleRoot="/supplier" completion={{ percent: 100, missing: [] }} />, "en");
     expect(container.textContent).toBe("");
