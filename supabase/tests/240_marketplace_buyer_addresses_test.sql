@@ -109,7 +109,7 @@ update public.profiles set phone_verified_at = now() where user_id = current_set
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"70000001-0000-4000-8000-000000000001","role":"authenticated"}';
 select is((public.marketplace_buyer_addresses() -> 'items' -> 0 ->> 'recipient_phone_verified')::boolean, true, 'E2. the address whose recipient mobile is the proven account phone is verified');
-select is((public.marketplace_buyer_address_save(pg_temp.addr('a0000000-0000-4000-8000-00000000a004', '{"recipient_phone_e164":"+201999000099"}')) ->> 'recipient_phone_verified')::boolean, false,
+select is((public.marketplace_buyer_address_save(pg_temp.addr('a0000000-0000-4000-8000-00000000a004', '{"recipient_phone_e164":"+201999000099","kind":"other"}')) ->> 'recipient_phone_verified')::boolean, false,
   'E3. someone else''s number is stored but never verified');
 reset role;
 update public.profiles set phone_e164 = '+201999000002', phone_country_iso2 = 'EG', phone_national = '01999000002' where user_id = current_setting('t.a')::uuid;
@@ -132,13 +132,9 @@ select is(public.marketplace_buyer_checkout_readiness('a0000000-0000-4000-8000-0
 -- ===========================================================================
 -- C. Cap
 -- ===========================================================================
-do $$ begin
-  for i in 5..12 loop
-    perform public.marketplace_buyer_address_save(pg_temp.addr('a0000000-0000-4000-8000-0000000000' || lpad(i::text, 2, '0')));
-  end loop;
-end $$;
-select is((select count(*)::int from public.marketplace_buyer_addresses), 10, 'C1. ten addresses saved');
-select throws_ok($$select public.marketplace_buyer_address_save(pg_temp.addr('a0000000-0000-4000-8000-0000000000ff'))$$, '54000', null, 'C2. the eleventh is refused');
+do $$ begin perform public.marketplace_buyer_address_save(pg_temp.addr('a0000000-0000-4000-8000-00000000a005', '{"kind":"work"}')); end $$;
+select is((select count(*)::int from public.marketplace_buyer_addresses), 3, 'C1. one address of each kind (home, work, other) saved');
+select throws_ok($$select public.marketplace_buyer_address_save(pg_temp.addr('a0000000-0000-4000-8000-0000000000ff'))$$, '54000', null, 'C2. a second address of the same kind, or a fourth address, is refused');
 select lives_ok($$select public.marketplace_buyer_address_save(pg_temp.addr('a0000000-0000-4000-8000-00000000a001', '{"nickname":"Mum"}'))$$, 'C3. updating an existing address at the cap still works');
 
 -- ===========================================================================

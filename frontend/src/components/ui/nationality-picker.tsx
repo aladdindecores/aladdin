@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import { COUNTRY_NAMES } from "@/lib/contact/country-names";
+import { FloatingMenu } from "@/components/ui/floating-menu";
 import { cn } from "@/lib/ui/cn";
 
 type Option = { iso: string; label: string; search: string };
@@ -65,8 +66,7 @@ export function NationalityPicker({ id, value, onChange, locale, placeholder, cl
         className={cn("min-h-14 w-full rounded-lg border bg-surface px-md pe-10 text-body text-fg placeholder:text-fg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus", className)}
       />
       <ChevronDownIcon size={16} className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted" />
-      {open ? (
-        <ul id={listId} role="listbox" className="absolute start-0 top-full z-popover mt-1 max-h-64 w-full overflow-y-auto rounded-xl border bg-surface p-1 shadow-lg">
+      <FloatingMenu open={open} onClose={() => { setOpen(false); setQuery(""); }} anchorRef={boxRef} role="listbox" id={listId} matchAnchorWidth maxHeight={256} returnFocus={false} className="p-1">
           {visible.length === 0 ? <li className="px-3 py-2 text-body text-fg-muted">{locale === "ar" ? "لا توجد نتائج" : "No results"}</li> : null}
           {visible.map((o, i) => (
             <li key={o.iso} id={`${listId}-${i}`} role="option" aria-selected={o.iso === value}>
@@ -75,8 +75,7 @@ export function NationalityPicker({ id, value, onChange, locale, placeholder, cl
               </button>
             </li>
           ))}
-        </ul>
-      ) : null}
+        </FloatingMenu>
     </div>
   );
 }

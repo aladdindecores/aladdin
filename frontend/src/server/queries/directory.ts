@@ -376,15 +376,26 @@ export type ProfessionalRating = { average: number; count: number };
 export async function professionalRatings(supabase: DB, profileIds: string[]): Promise<Map<string, ProfessionalRating>> {
   const out = new Map<string, ProfessionalRating>();
   if (profileIds.length === 0) return out;
-  const { data, error } = await supabase.from("public_profile_reviews").select("profile_id, rating").in("profile_id", profileIds).limit(20000);
-  if (error) throw error;
+  // Paged: the API caps one response (max_rows = 1000), so a single wide request would silently average only a subset.
+  const PAGE = 1000;
   const sums = new Map<string, { total: number; count: number }>();
-  for (const row of data ?? []) {
-    if (!row.profile_id || row.rating == null) continue;
-    const s = sums.get(row.profile_id) ?? { total: 0, count: 0 };
-    s.total += row.rating;
-    s.count += 1;
-    sums.set(row.profile_id, s);
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from("public_profile_reviews")
+      .select("profile_id, rating")
+      .in("profile_id", profileIds)
+      .order("profile_id", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error) throw error;
+    for (const row of data ?? []) {
+      if (!row.profile_id || row.rating == null) continue;
+      const s = sums.get(row.profile_id) ?? { total: 0, count: 0 };
+      s.total += row.rating;
+      s.count += 1;
+      sums.set(row.profile_id, s);
+    }
+    if ((data?.length ?? 0) < PAGE) break;
   }
   for (const [id, s] of sums) out.set(id, { average: Math.round((s.total / s.count) * 10) / 10, count: s.count });
   return out;

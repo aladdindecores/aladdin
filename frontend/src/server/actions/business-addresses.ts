@@ -109,13 +109,17 @@ export async function saveBranchWithAddressAction(orgId: string, branchId: strin
     return { ok: false, code: `${ERROR_PREFIX}invalid`, field: ISSUE_FIELD[issue?.message ?? ""] ?? "characters" };
   }
   const supabase = await getServerSupabase();
+  // The legacy text address and timezone are kept as they are: branch_update_i18n turns an empty value into NULL, and the
+  // showroom live-address guard and the verification request still read them until those move to business_addresses.
+  const current = await supabase.from("branches").select("address_ar, address_en, timezone").eq("id", branchId).maybeSingle();
+  if (current.error || !current.data) return { ok: false, code: codeFor(current.error) };
   const renamed = await supabase.rpc("branch_update_i18n", {
     p_branch_id: branchId,
     p_name_ar: n.data.nameAr,
     p_name_en: n.data.nameEn,
-    p_address_ar: "",
-    p_address_en: "",
-    p_timezone: "",
+    p_address_ar: current.data.address_ar ?? "",
+    p_address_en: current.data.address_en ?? "",
+    p_timezone: current.data.timezone ?? "",
   });
   if (renamed.error) return { ok: false, code: codeFor(renamed.error) };
   const { error } = await supabase.rpc("business_address_save", { p_org: orgId, p_branch: branchId, p_address: parsed.data });

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { CalendarIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
+import { FloatingMenu } from "@/components/ui/floating-menu";
 import { cn } from "@/lib/ui/cn";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -72,8 +73,8 @@ export function BirthdayPicker({ id, value, onChange, max, today, locale, placeh
         <span>{label || placeholder}</span>
         <CalendarIcon size={18} className="text-fg-muted" />
       </button>
-      {open ? (
-        <div role="dialog" aria-label={ar ? "اختر تاريخ الميلاد" : "Choose your birthday"} className="absolute start-0 top-full z-popover mt-1 w-[19.5rem] max-w-[calc(100vw-2rem)] rounded-xl border bg-surface p-md shadow-lg" dir="ltr">
+        <FloatingMenu open={open} onClose={() => { setOpen(false); setChooser(null); }} anchorRef={boxRef} role="dialog" aria-label={ar ? "اختر تاريخ الميلاد" : "Choose your birthday"} returnFocus={false} className="w-[19.5rem] max-w-[calc(100vw-2rem)] p-md">
+        <div dir="ltr">
           <div className="mb-sm flex items-center gap-1">
             <button type="button" aria-label={ar ? "الشهر السابق" : "Previous month"} onClick={() => shift(-1)} className="grid size-8 shrink-0 place-items-center rounded-md hover:bg-surface-2"><ChevronLeftIcon size={16} /></button>
             <button type="button" aria-expanded={chooser === "month"} onClick={() => setChooser(chooser === "month" ? null : "month")} className={cn(chip, "flex-[3]")}>
@@ -125,7 +126,7 @@ export function BirthdayPicker({ id, value, onChange, max, today, locale, placeh
             <button type="button" onClick={() => { setYear(Number(max.slice(0, 4))); setMonth(Number(max.slice(5, 7)) - 1); }} className="hover:underline">{ar ? "اليوم" : "Today"}</button>
           </div>
         </div>
-      ) : null}
+        </FloatingMenu>
     </div>
   );
 }

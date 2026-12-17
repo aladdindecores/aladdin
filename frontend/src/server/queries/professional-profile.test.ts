@@ -161,7 +161,7 @@ describe("loadProfilePublication", () => {
     expect(asked.from).toEqual([]);
   });
 
-  it("reports a public profile for every account that has a profile row (there is no listing switch)", async () => {
+  it("reports a public profile whenever the public directory returns the profile (there is no listing switch)", async () => {
     getUser.mockResolvedValue({ data: { user: { id: "u-1" } } });
     for (const status of ["listed", "hidden", "pending", null, undefined]) {
       state.row = { id: ID, public_profile_status: status };
@@ -171,11 +171,11 @@ describe("loadProfilePublication", () => {
     expect(await loadProfilePublication()).toEqual({ profileId: null, listed: false });
   });
 
-  it("asks only about the caller's own profile row", async () => {
+  it("asks about the caller's own profile row, then whether the public directory returns it", async () => {
     getUser.mockResolvedValue({ data: { user: { id: "u-1" } } });
     state.row = { id: ID, public_profile_status: "listed" };
     await loadProfilePublication();
-    expect(asked.from).toEqual(["profiles"]);
-    expect(asked.eq).toEqual([["user_id", "u-1"]]);
+    expect(asked.from).toEqual(["profiles", "profile_public_directory"]);
+    expect(asked.eq).toEqual([["user_id", "u-1"], ["id", ID]]);
   });
 });

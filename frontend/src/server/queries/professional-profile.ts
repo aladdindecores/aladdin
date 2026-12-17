@@ -109,11 +109,11 @@ export const loadProfilePublication = cache(async function loadProfilePublicatio
     .eq("user_id", user.id)
     .maybeSingle();
 
-  return {
-    profileId: data?.id ?? null,
-    // there is no listing switch any more: every professional account has a public profile
-    listed: data?.id != null,
-  };
+  if (!data?.id) return { profileId: null, listed: false };
+  // Published = the public directory actually returns it (an unapproved persona or a suspended account is not there).
+  const { data: inDirectory } = await supabase.from("profile_public_directory").select("id").eq("id", data.id).maybeSingle();
+  return { profileId: data.id, listed: inDirectory != null };
+
 });
 
 /**

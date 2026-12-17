@@ -11,6 +11,7 @@ import type { MyIdentity, ProfileCompletion } from "@/server/queries/profile-ide
 import { IdentityCard } from "@/features/settings/identity-card";
 import { CompleteProfileCard } from "@/features/profile/complete-profile-card";
 import type { SignInMethod } from "@/features/settings/personal-settings";
+import { HomeSection } from "@/features/home/parts";
 
 export const CONSUMER_SETTINGS_SECTIONS = ["account", "appearance", "support"] as const;
 export type ConsumerSettingsSection = (typeof CONSUMER_SETTINGS_SECTIONS)[number];
@@ -91,7 +92,7 @@ export function ConsumerSettings({
           {section === "account" ? (
             <>
               {completion ? <CompleteProfileCard completion={completion} moduleRoot={moduleRoot} /> : null}
-              {identity ? <IdentityCard identity={identity} /> : null}
+              {identity ? <HomeSection title={t("profileIdentity.title")}><IdentityCard identity={identity} /></HomeSection> : null}
               <Card>
                 <SectionTitle icon={<ShieldIcon size={18} />}>{t("personalSettings.account.title")}</SectionTitle>
                 <div className="mt-md flex flex-col gap-sm">
