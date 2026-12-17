@@ -132,9 +132,9 @@ export function AuthGate({ locale, returnTo, onClose, initialMode = "sign-in", r
                 <button type="submit" className={styles.primary} disabled={!kind}>{t.next}</button>
               </form>
             ) : (
-              // the sign-up form of /auth/sign-up itself, with every rule, consent and its code step
+              // the sign-up form of /auth/sign-up itself, with every rule, consent and its code step; always a personal account, so no type to pick
               <div className={styles.signUp}>
-                <PasswordSignUpForm defaultContact={identifier} next={returnTo} />
+                <PasswordSignUpForm defaultContact={identifier} next={returnTo} initialAccountType="end_consumer" />
               </div>
             )}
           </div>
