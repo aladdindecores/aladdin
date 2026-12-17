@@ -4,11 +4,12 @@ import { renderWithI18n } from "@/test/render";
 
 const setName = vi.fn(async () => ({ ok: true as const }));
 const setGender = vi.fn(async () => ({ ok: true as const }));
+const setBirth = vi.fn(async () => ({ ok: true as const }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/server/actions/profile-identity", () => ({
   setNamePartsAction: (...a: unknown[]) => setName(...(a as [])),
   setNationalityAction: vi.fn(async () => ({ ok: true })),
-  setBirthDateAction: vi.fn(async () => ({ ok: true })),
+  setBirthDateAction: (...a: unknown[]) => setBirth(...(a as [])),
   setGenderAction: (...a: unknown[]) => setGender(...(a as [])),
   setPhoneAction: vi.fn(async () => ({ ok: true })),
   changeLoginPhoneAction: vi.fn(async () => ({ ok: true })),
@@ -41,5 +42,18 @@ describe("ConsumerProfile (Noon layout)", () => {
     fireEvent.change(screen.getByLabelText("Last name"), { target: { value: "Mohamed" } });
     fireEvent.click(screen.getByTestId("update-profile"));
     await waitFor(() => expect(setName).toHaveBeenCalledTimes(1));
+  });
+  it("a saved birthday is shown in the picker and can be changed: the new date is saved, the old one is not locked", async () => {
+    renderWithI18n(<ConsumerProfile identity={{ ...(identity as object), birthDate: "1990-05-10" } as never} signInEmail="h@x.com" today="2026-12-16" />, "en");
+    const button = screen.getByTestId("update-profile") as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(screen.queryByText(/cannot be changed later/i)).toBeNull();
+    fireEvent.click(screen.getByText("10 / 05 / 1990"));
+    fireEvent.click(screen.getByRole("button", { name: "12" }));
+    expect(button.disabled).toBe(false);
+    fireEvent.click(button);
+    await waitFor(() => expect(setBirth).toHaveBeenCalledTimes(1));
+    const sent = (setBirth.mock.calls[0] as unknown as [unknown, FormData])[1];
+    expect(sent.get("birthDate")).toBe("1990-05-12");
   });
 });

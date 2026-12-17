@@ -278,12 +278,12 @@ export async function setNationalityAction(_prev: IdentityFieldState, fd: FormDa
   return { ok: true };
 }
 
-/** The birthday, once: the database refuses to change one that is already set. */
+/** The birthday: added or changed (a real date, not in the future; the database checks it again). */
 export async function setBirthDateAction(_prev: IdentityFieldState, fd: FormData): Promise<IdentityFieldState> {
   const value = String(fd.get("birthDate") ?? "").trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value))) return { ok: false, code: "profileIdentity.personal.error" };
   const supabase = await getServerSupabase();
-  const { error } = await supabase.rpc("profile_set_birth_date_once", { p_birth_date: value });
+  const { error } = await supabase.rpc("profile_set_birth_date", { p_birth_date: value });
   if (error) return { ok: false, code: "profileIdentity.personal.error" };
   revalidateIdentity();
   return { ok: true };
