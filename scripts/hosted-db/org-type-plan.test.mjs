@@ -34,8 +34,8 @@ for (const [name, target] of [["org-type", "acceptance"], ["prod-org-type", "pro
 }
 
 test("the Production scripts accept prod-org-type and the Acceptance scripts org-type", () => {
-  for (const f of ["production-apply.sh", "production-preflight.sh"]) assert.ok(read(`./${f}`).includes('|| "$PLAN" = "prod-org-type" '), f);
-  for (const f of ["acceptance-apply.sh", "acceptance-preflight.sh"]) assert.ok(read(`./${f}`).includes("|org-type)$"), f);
+  for (const f of ["production-apply.sh", "production-preflight.sh"]) assert.ok(read(`./${f}`).includes('[ "$PLAN" = "prod-org-type" ]'), f);
+  for (const f of ["acceptance-apply.sh", "acceptance-preflight.sh"]) assert.ok(read(`./${f}`).includes('[ "$PLAN" = "org-type" ]'), f);
 });
 
 test("the forward-fix guard is the plan's own migration", () => {
