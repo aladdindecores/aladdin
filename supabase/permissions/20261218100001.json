@@ -1,6 +1,6 @@
 {
-  "version": "20261217100001",
-  "source": "Exact function permission contract after 20261217100001 (profile_birth_date_editable: adds profile_set_birth_date(date) (authenticated, definer); profile_set_birth_date_once only gets a new comment.) Written by hand from the reviewed shapes of the existing functions; regenerate from a real database inspection before relying on it.",
+  "version": "20261218100001",
+  "source": "Exact function permission contract after 20261218100001 (marketplace_seller_description: marketplace_public_seller(text) returns one more key, description; signature, definer setup and grants unchanged, so the function list is the one after 20261217100001.) Written by hand from the reviewed shapes of the existing functions; regenerate from a real database inspection before relying on it.",
   "publicRPCs": [
     "public.invitation_lookup(text)",
     "public.marketplace_public_browse(text,text,text,text,integer,integer,numeric,numeric,jsonb,boolean,integer,text,text,text,text[])",

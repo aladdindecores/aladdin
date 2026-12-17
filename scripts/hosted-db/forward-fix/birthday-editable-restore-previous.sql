@@ -3,6 +3,7 @@
 -- as a NEW migration (never the SQL Editor).
 --   20261217100001  drops public.profile_set_birth_date(date) and puts the previous comment back on profile_set_birth_date_once(date).
 -- No data is lost: a birthday saved or changed in the meantime stays in public.users.birth_date (it is just no longer editable through an RPC).
+-- ORDER: when 20261218100001 (seller-description) is applied too, run its forward-fix (seller-description-restore-previous.sql) FIRST.
 -- SAFETY: RAISES (nothing is changed) after a later migration. Proved by CI (birthday-editable-apply-proof).
 begin;
 
@@ -10,7 +11,7 @@ do $guard$
 declare
   n bigint;
 begin
-  select count(*) into n from supabase_migrations.schema_migrations where version > '20261217100001';
+  select count(*) into n from supabase_migrations.schema_migrations where version > '20261217100001' and version <> '20261218100001';
   if n <> 0 then raise exception 'birthday-editable forward-fix refused: % later migration(s) are applied', n; end if;
 end
 $guard$;
