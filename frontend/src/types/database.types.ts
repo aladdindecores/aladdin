@@ -10500,6 +10500,7 @@ export type Database = {
       profile_set_name_parts: { Args: { p_first: string; p_last: string }; Returns: undefined }
       profile_set_nationality: { Args: { p_iso2: string }; Returns: undefined }
       profile_set_birth_date_once: { Args: { p_birth_date: string }; Returns: undefined }
+      profile_set_birth_date: { Args: { p_birth_date: string }; Returns: undefined }
       my_birth_date: { Args: Record<PropertyKey, never>; Returns: string | null }
       revoke_my_session: {
         Args: { p_session_id: string }
