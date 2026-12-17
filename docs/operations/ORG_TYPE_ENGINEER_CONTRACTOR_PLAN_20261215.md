@@ -30,15 +30,16 @@ The before-image (function text, constraint text, counts of moved text values) i
 
 ## Governed plans (done in this PR)
 
-- `org-type` (Acceptance) and `prod-org-type` (Production) in `scripts/hosted-db/acceptance-gate.mjs`: 322 -> 323, pending `20261216090001`, contracts `20261215090001` -> `20261216090001`, no backup label (no table is rewritten; Production holds no text value with an old label, read-only count 2026-12-17).
+- `org-type` (Acceptance, applied 2026-12-17) in `scripts/hosted-db/acceptance-gate.mjs`: 322 -> 323, pending `20261216090001`, contracts `20261215090001` -> `20261216090001`, no backup label (no table is rewritten; Production holds no text value with an old label, read-only count 2026-12-17).
+- `prod-org-type` (Production) is **not** the same plan any more: PR #456 put four more migrations on `main` (`20261216100001` .. `20261216130001`, the plan `profile-addresses`), and `supabase db push` sends every unapplied local migration while the preflight needs `HEAD = origin/main`. So Production gets all five in one push: 322 -> 327, latest `20261215100001` -> `20261216130001`, contracts `20261215090001` -> `20261216130001`, `changed` = both plans' lists, recovery = the two forward-fixes in order (`profile-addresses`, then `org-type-engineer-contractor`).
 - `changed` was measured by the `org-type-apply-proof` workflow on a CI runner (21 catalog keys: 9 functions, the enum, 4 CHECKs, the before-image table).
-- The same run rehearses the pinned forward-fix `org-type-engineer-contractor`: it refuses after a later migration and once a text value was moved, and otherwise gives back the exact pre-state catalog.
+- `org-type-apply-proof` now rehearses the Production plan: it applies the five migrations on a database at Production's history, checks the catalog diff against the plan's list, checks both forward-fixes refuse after a later migration (and `org-type` once a text value was moved), then runs them in order and checks the exact pre-state catalog comes back. The `org-type` forward-fix ignores the four #456 migrations (they touch none of the objects it restores) and refuses on any other later one.
 
 ## Order of release (each step needs the owner's own GO)
 
 1. Merge this PR. From then on `main` sends `engineer` / `contractor`; do NOT upload the frontend of `main` to Production before step 3.
 2. Acceptance: `scripts/hosted-db/acceptance-preflight.sh org-type`, then `acceptance-apply.sh --plan org-type`; then deploy the preview frontend.
-3. Production: `production-preflight.sh prod-org-type`, then `production-apply.sh --plan prod-org-type --sha <origin/main> --backup-label <pinned label>`; upload the matching frontend RIGHT AWAY and promote it.
+3. Production (after the profile-addresses plan is applied to Acceptance and tested there): `production-preflight.sh prod-org-type`, then `production-apply.sh --plan prod-org-type --sha <origin/main> --backup-label <pinned label>` (five migrations in one push); upload the matching frontend RIGHT AWAY and promote it. The frontend of `main` needs all five.
 4. Between the apply and the promotion the OLD frontend sends the old labels and the renamed enum refuses them (new business registrations of those two types fail). Keep that gap to minutes.
 
 ## Recovery

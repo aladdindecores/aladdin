@@ -2,6 +2,8 @@
 -- NOT a down migration and NOT applied anywhere. Use only with the owner's explicit approval, on a hosted database, through the Supabase migration path
 -- as a NEW migration (never the SQL Editor). Renames the two organization_type labels back and restores every rewritten function and CHECK constraint from
 -- the before-image the migration kept in app.org_type_rename_log.
+-- The four migrations of PR #456 (20261216100001 .. 20261216130001) are known not to touch any object this restores, so they do not block it; any other later migration does.
+-- When both are needed run profile-addresses-restore-previous.sql FIRST.
 -- SAFETY: RAISES (nothing is changed) after a later migration, or when the migration moved any TEXT value (those cannot be told from the persona audiences
 -- of the same name afterwards, so they are restored from the fresh backup instead). Proved by CI (org-type-apply-proof) when that proof is added; until then
 -- verified by review only.
@@ -11,7 +13,7 @@ do $guard$
 declare
   n bigint;
 begin
-  select count(*) into n from supabase_migrations.schema_migrations where version > '20261216090001';
+  select count(*) into n from supabase_migrations.schema_migrations where version > '20261216090001' and version not in ('20261216100001', '20261216110001', '20261216120001', '20261216130001');
   if n <> 0 then raise exception 'org-type-engineer-contractor forward-fix refused: % later migration(s) are applied', n; end if;
   if to_regclass('app.org_type_rename_log') is null then raise exception 'org-type-engineer-contractor forward-fix refused: no before-image (app.org_type_rename_log)'; end if;
   select count(*) into n from app.org_type_rename_log where kind = 'text_values';

@@ -1,4 +1,4 @@
-# Temporary: proves the org-type apply plan on a throwaway runner database. No secrets and no hosted project. Remove it after the release.
+# Temporary: proves the Production plan prod-org-type (org-type + profile-addresses, 322 -> 327) on a throwaway runner database. No secrets and no hosted project. Remove it after the release.
 name: org-type-apply-proof
 
 on:
@@ -7,6 +7,7 @@ on:
     paths:
       - "supabase/migrations/202612*.sql"
       - "scripts/hosted-db/org-type-scratch-proof.mjs"
+      - "scripts/hosted-db/forward-fix/*.sql"
       - "scripts/hosted-db/acceptance-gate.mjs"
       - ".github/workflows/org-type-apply-proof.yml"
   workflow_dispatch:
