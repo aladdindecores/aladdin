@@ -86,7 +86,10 @@ export default async function PersonalHomePage() {
   // Informational only (never a gate): the persistent "Complete your profile"
   // card. A failed read yields null and the card simply does not render.
   const completion = await loadMyProfileCompletion();
-  const completionCard = completion ? <CompleteProfileCard completion={completion} moduleRoot={await moduleBase()} /> : null;
+  const moduleRoot = await moduleBase();
+  const completionCard = completion ? <CompleteProfileCard completion={completion} moduleRoot={moduleRoot} /> : null;
+  // A tradesperson's own card: the same checklist, worded around being found by showrooms.
+  const installerCompletionCard = completion ? <CompleteProfileCard completion={completion} moduleRoot={moduleRoot} aboutVisibility /> : null;
 
   const { entries, context } = await loadWorkspaces(supabase);
   if (!personalEntry(entries)) {
@@ -170,7 +173,7 @@ export default async function PersonalHomePage() {
 
   return (
     <div className="flex flex-col gap-lg">
-      {isInstaller ? null : completionCard}
+      {isInstaller ? installerCompletionCard : completionCard}
       <ProfessionalHome
         data={data}
         currentWork={featuredAssignment(assignments)}

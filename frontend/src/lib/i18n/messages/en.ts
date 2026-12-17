@@ -3753,6 +3753,7 @@ export const en = {
   completeProfile: {
     title: "Complete your profile",
     subtitle: "A few more details help others find and trust you.",
+    subtitleVisibility: "Complete your profile to be seen by more showrooms.",
     percent: "{percent}% complete",
     collapse: "Collapse",
     expand: "Show details",

@@ -3620,6 +3620,7 @@ export const ar: Messages = {
   completeProfile: {
     title: "أكمل حسابك",
     subtitle: "بعض التفاصيل الإضافية تساعد الآخرين على إيجادك والوثوق بك.",
+    subtitleVisibility: "أكمل ملفك الشخصي لزيادة ظهورك للمعارض.",
     percent: "اكتمل {percent}٪",
     collapse: "طي",
     expand: "عرض التفاصيل",
