@@ -1,6 +1,6 @@
 {
   "version": "20261217100001",
-  "source": "Exact function permission contract after 20261217100001 (marketplace_seller_description: same signature and grants as 20261216130001; only the body of public.marketplace_public_seller(text) gains a description key.) Copied from 20261216130001; regenerate from a real database inspection before relying on it.",
+  "source": "Exact function permission contract after 20261217100001 (profile_birth_date_editable: adds profile_set_birth_date(date) (authenticated, definer); profile_set_birth_date_once only gets a new comment.) Written by hand from the reviewed shapes of the existing functions; regenerate from a real database inspection before relying on it.",
   "publicRPCs": [
     "public.invitation_lookup(text)",
     "public.marketplace_public_browse(text,text,text,text,integer,integer,numeric,numeric,jsonb,boolean,integer,text,text,text,text[])",
@@ -40677,6 +40677,43 @@
         "supabase_storage_admin": false
       },
       "signature": "public.profile_contact_visibility_set(boolean,boolean,boolean)",
+      "schemaUsage": {
+        "anon": true,
+        "service_role": true,
+        "authenticated": true,
+        "authenticator": true,
+        "dashboard_user": true,
+        "supabase_auth_admin": true,
+        "supabase_storage_admin": true
+      }
+    },
+    {
+      "kind": "f",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "grants": [
+        {
+          "role": "authenticated",
+          "grantable": false
+        },
+        {
+          "role": "postgres",
+          "grantable": false
+        }
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "service_role": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "public.profile_set_birth_date(date)",
       "schemaUsage": {
         "anon": true,
         "service_role": true,

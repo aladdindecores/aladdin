@@ -27,7 +27,6 @@ function splitName(displayName: string): { first: string; last: string } {
 /** `+201012345678` shown as `+20-10-12345678` (country code, then the first two digits, then the rest), as Noon does. */
 const formatPhone = (e164: string) => e164.replace(/^(\+\d{1,3}?)(\d{2})(\d+)$/, "$1-$2-$3");
 
-const dmy = (iso: string) => iso.split("-").reverse().join(" / ");
 
 /**
  * `/home/profile` for a personal (consumer) account, laid out as Noon's profile page: a title and subtitle, a "Contact information"
@@ -51,7 +50,7 @@ export function ConsumerProfile({ identity, signInEmail, today }: { identity: My
   const [first, setFirst] = useState(initialName.first);
   const [last, setLast] = useState(initialName.last);
   const [nationality, setNationality] = useState(identity.nationalityIso2 ?? "");
-  const [birthDate, setBirthDate] = useState("");
+  const [birthDate, setBirthDate] = useState(identity.birthDate ?? "");
   const [gender, setGender] = useState<"female" | "male" | null>(identity.gender);
   const [failed, setFailed] = useState<string[]>([]);
   const [done, setDone] = useState(false);
@@ -60,8 +59,8 @@ export function ConsumerProfile({ identity, signInEmail, today }: { identity: My
 
   const nameChanged = first.trim().length > 0 && (first.trim() !== saved.first || last.trim() !== saved.last);
   const nationalityChanged = nationality !== saved.nationality;
-  // the birthday is added once; a saved one is shown as it is and never edited
-  const birthDateChanged = !saved.birthDate && birthDate !== "";
+  // the birthday can be added and changed later; it cannot be emptied (the picker's Clear just leaves the saved date as it was)
+  const birthDateChanged = birthDate !== "" && birthDate !== saved.birthDate;
   const genderChanged = gender !== saved.gender;
   const dirty = nameChanged || genderChanged || nationalityChanged || birthDateChanged;
 
@@ -135,12 +134,8 @@ export function ConsumerProfile({ identity, signInEmail, today }: { identity: My
               {pencil}
             </div>
           </LabeledField>
-          <LabeledField label={ar ? "تاريخ الميلاد" : "Birthday"} htmlFor="birthDate" hint={ar ? "لا يمكن تغييره لاحقاً" : "This cannot be changed later"}>
-            {saved.birthDate ? (
-              <Input id="birthDate" value={dmy(saved.birthDate)} readOnly dir="ltr" className={cn(field, "bg-surface-2")} />
-            ) : (
-              <BirthdayPicker id="birthDate" value={birthDate} onChange={setBirthDate} max={today} today={today} locale={ar ? "ar" : "en"} />
-            )}
+          <LabeledField label={ar ? "تاريخ الميلاد" : "Birthday"} htmlFor="birthDate">
+            <BirthdayPicker id="birthDate" value={birthDate} onChange={setBirthDate} max={today} today={today} locale={ar ? "ar" : "en"} />
           </LabeledField>
           <div className="flex flex-col gap-sm" role="group" aria-labelledby="gender-label">
             <span id="gender-label" className="text-label font-medium text-fg-secondary">{ar ? "النوع" : "Gender"}</span>
@@ -179,7 +174,8 @@ export function ConsumerProfile({ identity, signInEmail, today }: { identity: My
           <div className="flex flex-col gap-sm" id="phone">
             <span className="text-label font-medium text-fg-secondary">{t("profileIdentity.phone.label")}</span>
             <div className="relative">
-              <Input id="phone-national" value={identity.phoneE164 ? formatPhone(identity.phoneE164) : ""} readOnly dir="ltr" placeholder={ar ? "أضف رقم هاتفك" : "Add your phone number"} className={cn(field, "pe-10")} />
+              {/* the box is dir=ltr (a number reads left to right) but the edit icon sits at the PAGE's end: on the left in Arabic, so the room for it is the box's start there */}
+              <Input id="phone-national" value={identity.phoneE164 ? formatPhone(identity.phoneE164) : ""} readOnly dir="ltr" placeholder={ar ? "أضف رقم هاتفك" : "Add your phone number"} className={cn(field, ar ? "ps-10" : "pe-10")} />
               {/* a number that is also the sign-in key cannot be moved from here */}
               {identity.phoneLogin ? null : (
                 <button type="button" aria-label={ar ? "تعديل رقم الهاتف" : "Change phone number"} onClick={() => setPhoneOpen(true)} className="absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted hover:text-fg" data-testid="phone-edit">

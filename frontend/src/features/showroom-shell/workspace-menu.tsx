@@ -4,13 +4,20 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n/context";
 import type { WorkspaceEntry } from "@/lib/workspace/model";
-import { BuildingIcon, ChevronDownIcon, CheckIcon, PlusIcon, UserIcon } from "@/components/ui/icons";
+import { BuildingIcon, ChevronDownIcon, CheckIcon, MapPinIcon, PlusIcon, UserIcon } from "@/components/ui/icons";
 import { menuItemClass, menuSectionLabelClass, menuSurfaceClass } from "@/components/ui/menu";
 import { selectShowroomWorkspace } from "./workspace-action";
+import { selectBranch } from "@/server/actions/context";
 import { PERSONAL_CONTEXT } from "@/lib/workspace/model";
 import { eligibleWorkspaces, isShowroomBusinessType, personalWorkspace, SHOWROOM_BUSINESS_LABELS } from "./workspace-model";
 
-export function ShowroomWorkspaceMenu({ entries, activeKey, canCreate }: { entries: WorkspaceEntry[]; activeKey: string; canCreate: boolean }) {
+export type BranchChoice = { id: string; name: string; place: string | null };
+
+export function ShowroomWorkspaceMenu({ entries, activeKey, canCreate, branches = [], activeBranchId = null, orgWide = false }: {
+  entries: WorkspaceEntry[]; activeKey: string; canCreate: boolean;
+  /** The branches of the active business: choosing one narrows the data scope (the server re-checks every read). */
+  branches?: BranchChoice[]; activeBranchId?: string | null; orgWide?: boolean;
+}) {
   const { locale, t } = useI18n();
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
@@ -25,6 +32,7 @@ export function ShowroomWorkspaceMenu({ entries, activeKey, canCreate }: { entri
     setError(result.error);
   });
   const active = businesses.find((entry) => entry.organizationId === activeKey);
+  const chooseBranch = (value: string) => start(async () => { setError(false); await selectBranch(value); setOpen(false); });
   useEffect(() => {
     if (!open) return;
     root.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
@@ -51,6 +59,15 @@ export function ShowroomWorkspaceMenu({ entries, activeKey, canCreate }: { entri
       {businesses.map((entry) => <button key={entry.organizationId} type="button" role="menuitem" disabled={pending} className={menuItemClass(entry.organizationId === activeKey)} onClick={() => select(entry.organizationId)}>
         <BuildingIcon size={16} className="shrink-0" /><span className="flex min-w-0 flex-col"><span className="truncate">{entry.name}</span><span className="text-label text-fg-muted">{isShowroomBusinessType(entry.orgType) ? SHOWROOM_BUSINESS_LABELS[entry.orgType][locale] : ""}</span></span>{entry.organizationId === activeKey ? <CheckIcon size={16} className="ms-auto shrink-0" /> : null}
       </button>)}
+      {branches.length > 1 ? <>
+        <p className={`${menuSectionLabelClass} border-t px-3 pb-1 pt-2.5`}>{t("nav.branch")}</p>
+        <button type="button" role="menuitem" disabled={pending} className={menuItemClass(activeBranchId === null)} onClick={() => chooseBranch("all")}>
+          <MapPinIcon size={16} className="shrink-0" /><span className="truncate">{orgWide ? t("nav.allBranches") : t("nav.allAssignedBranches")}</span>{activeBranchId === null ? <CheckIcon size={16} className="ms-auto shrink-0" /> : null}
+        </button>
+        {branches.map((b) => <button key={b.id} type="button" role="menuitem" disabled={pending} className={menuItemClass(b.id === activeBranchId)} onClick={() => chooseBranch(b.id)}>
+          <MapPinIcon size={16} className="shrink-0" /><span className="flex min-w-0 flex-col"><span className="truncate">{b.name}</span>{b.place ? <span className="truncate text-label text-fg-muted">{b.place}</span> : null}</span>{b.id === activeBranchId ? <CheckIcon size={16} className="ms-auto shrink-0" /> : null}
+        </button>)}
+      </> : null}
       {canCreate ? <Link role="menuitem" href="/showroom/add-business" onClick={() => setOpen(false)} className={`${menuItemClass(false)} border-t`}><PlusIcon size={16} />{t("workspace.addBusiness")}</Link> : null}
       {canCreate ? <Link role="menuitem" href="/business/applications" onClick={() => setOpen(false)} className={menuItemClass(false)}><BuildingIcon size={16} />{t("orgApplications.title")}</Link> : null}
       {error ? <p role="alert" className="px-3 py-2 text-label text-danger">{locale === "ar" ? "تعذر التبديل. حدّث الصفحة للتحقق من صلاحياتك." : "Could not switch. Refresh to check your access."}</p> : null}

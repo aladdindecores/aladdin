@@ -29,20 +29,15 @@ export function BirthdayPicker({ id, value, onChange, max, today, locale, placeh
   const [year, setYear] = useState(Number(start.slice(0, 4)));
   const [month, setMonth] = useState(Number(start.slice(5, 7)) - 1);
 
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (event: MouseEvent) => { if (!boxRef.current?.contains(event.target as Node)) setOpen(false); };
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
-  }, [open]);
+  // Outside presses and Escape are FloatingMenu's job (below): the calendar is portaled out of this box, so a press on a day or on the
+  // month / year chooser is "outside" `boxRef`, and a handler of our own closed the menu before the click landed.
 
   // every year up to the current one stays in the list (days after `max` are simply not selectable), so the list is never cut short
   const currentYear = Number(today.slice(0, 4));
   const years = useMemo(() => Array.from({ length: currentYear - 1900 + 1 }, (_, i) => currentYear - i), [currentYear]);
   const monthNames = useMemo(() => Array.from({ length: 12 }, (_, m) => new Intl.DateTimeFormat(ar ? "ar-EG" : "en-GB", { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2000, m, 1)))), [ar]);
-  const weekdays = useMemo(() => Array.from({ length: 7 }, (_, d) => new Intl.DateTimeFormat(ar ? "ar-EG" : "en-GB", { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2023, 0, 1 + d)))), [ar]);
+  // one letter in Arabic ("الخميس" does not fit a 7-column grid 19.5rem wide and ran into its neighbours), the short name in English
+  const weekdays = useMemo(() => Array.from({ length: 7 }, (_, d) => new Intl.DateTimeFormat(ar ? "ar-EG" : "en-GB", { weekday: ar ? "narrow" : "short", timeZone: "UTC" }).format(new Date(Date.UTC(2023, 0, 1 + d)))), [ar]);
 
   useEffect(() => {
     if (chooser === "year") yearListRef.current?.querySelector("[data-selected]")?.scrollIntoView({ block: "center" });

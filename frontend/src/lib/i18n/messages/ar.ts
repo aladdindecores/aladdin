@@ -3620,6 +3620,7 @@ export const ar: Messages = {
   completeProfile: {
     title: "أكمل حسابك",
     subtitle: "بعض التفاصيل الإضافية تساعد الآخرين على إيجادك والوثوق بك.",
+    subtitleVisibility: "أكمل ملفك الشخصي لزيادة ظهورك للمعارض.",
     percent: "اكتمل {percent}٪",
     collapse: "طي",
     expand: "عرض التفاصيل",
@@ -5816,7 +5817,6 @@ export const ar: Messages = {
     description: {
       label: "وصف النشاط التجاري",
       placeholder: "ماذا يقدّم نشاطك التجاري؟ وصف مختصر لفريقك.",
-      hint: "يظهر لفريق مؤسستك.",
       chars: "حرفًا",
       empty: "لا يوجد وصف بعد.",
       save: "حفظ الوصف",

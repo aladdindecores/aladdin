@@ -56,7 +56,7 @@ export const ITEM_HREF: Record<ProfileCompletionItem, string> = {
 /** Where a checklist item sends the caller; `settingsRoot` is their module root (`moduleBase()`). */
 export const itemHref = (item: ProfileCompletionItem, moduleRoot: string) => ITEM_HREF[item].replace(/^\{module\}/, moduleRoot);
 
-export function CompleteProfileCard({ completion, moduleRoot }: { completion: ProfileCompletion; moduleRoot: string }) {
+export function CompleteProfileCard({ completion, moduleRoot, aboutVisibility = false }: { completion: ProfileCompletion; moduleRoot: string; /** A tradesperson's card: says the profile is what makes showrooms find them. */ aboutVisibility?: boolean }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(true);
 
@@ -68,7 +68,7 @@ export function CompleteProfileCard({ completion, moduleRoot }: { completion: Pr
         <div className="flex flex-wrap items-start justify-between gap-sm">
           <div className="min-w-0">
             <h2 className="text-title text-fg">{t("completeProfile.title")}</h2>
-            <p className="text-label text-fg-secondary">{t("completeProfile.subtitle")}</p>
+            <p className="text-label text-fg-secondary">{t(aboutVisibility ? "completeProfile.subtitleVisibility" : "completeProfile.subtitle")}</p>
           </div>
           <button
             type="button"

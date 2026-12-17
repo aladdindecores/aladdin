@@ -3753,6 +3753,7 @@ export const en = {
   completeProfile: {
     title: "Complete your profile",
     subtitle: "A few more details help others find and trust you.",
+    subtitleVisibility: "Complete your profile to be seen by more showrooms.",
     percent: "{percent}% complete",
     collapse: "Collapse",
     expand: "Show details",
@@ -5994,7 +5995,6 @@ export const en = {
     description: {
       label: "Business Description",
       placeholder: "What does your business offer? A short description for your team.",
-      hint: "Shown to your organization's team.",
       chars: "characters",
       empty: "No description yet.",
       save: "Save description",
