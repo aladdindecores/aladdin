@@ -1502,6 +1502,9 @@ export const PROFILE_ADDRESSES_CHANGED = [
   "public.business_address_save",
   "public.business_address_delete",
   "public.business_addresses*",
+  "public.ix_business_addr_org",
+  "public.ux_business_addr_branch",
+  "public.marketplace_buyer_addresses.trg_mp_buyer_addr_one_per_kind",
   "public.profiles.first_name*",
   "public.profiles.last_name*",
   "public.profiles.nationality_iso2*",
@@ -1521,7 +1524,7 @@ PLANS["prod-org-type"] = { target: "production", fixes: ["profile-addresses", "o
 
 export const FORWARD_FIX = {
   // profile-addresses: drops the business address table and RPCs, the one-per-kind trigger and the personal-detail columns and RPCs, and puts the listing condition back. Refuses (RAISE, nothing changed) after a later migration or once a business address, name part or nationality is saved.
-  "profile-addresses": { file: "forward-fix/profile-addresses-restore-previous.sql", sha256: "8e480cd91e5b5a0153972a5e3ca16f6f4ef20393c48fe2894c95f07b21632118" },
+  "profile-addresses": { file: "forward-fix/profile-addresses-restore-previous.sql", sha256: "6726b454cdf9a452f0f3b82fc16eb5548a4b0c3828292c3240048a35eb3e3b7c" },
   // org-type-engineer-contractor: renames the two labels back and restores every rewritten function and CHECK from app.org_type_rename_log. Refuses (RAISE, nothing changed) after a later migration (the four of PR #456 excepted) or once any text value was moved. Run profile-addresses first when both are needed.
   "org-type-engineer-contractor": { file: "forward-fix/org-type-engineer-contractor-restore-previous.sql", sha256: "9b673e8b90378538275297ffcb1b89986ff81f356e39636d2124ea5e9df3312f" },
   // marketplace-media-colors: drops the four RPCs, the two CHECKs and the two columns. Run it BEFORE marketplace-seller. Refuses (RAISE, nothing changed) after a later migration, once a colour is saved or a video is placed.
