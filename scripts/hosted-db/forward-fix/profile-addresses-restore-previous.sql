@@ -5,6 +5,7 @@
 --   120001  puts the listing condition (profiles.public_profile_status = 'listed') back into app._profile_public_directory().
 --   110001  drops the one-address-per-kind trigger on marketplace_buyer_addresses.
 --   100001  drops the four personal-detail RPCs and the first_name / last_name / nationality_iso2 columns of profiles.
+-- ORDER: when 20261217100001 (birthday-editable) is applied too, run its forward-fix (birthday-editable-restore-previous.sql) FIRST; it is the only migration after this plan that this guard lets through.
 -- SAFETY: RAISES (nothing is changed) after a later migration, or when any business address, name part or nationality was saved (dropping them loses data;
 -- restore from the fresh backup instead). Proved by CI (profile-addresses-apply-proof).
 begin;
@@ -13,7 +14,7 @@ do $guard$
 declare
   n bigint;
 begin
-  select count(*) into n from supabase_migrations.schema_migrations where version > '20261216130001';
+  select count(*) into n from supabase_migrations.schema_migrations where version > '20261216130001' and version <> '20261217100001';
   if n <> 0 then raise exception 'profile-addresses forward-fix refused: % later migration(s) are applied', n; end if;
   select count(*) into n from public.business_addresses;
   if n <> 0 then raise exception 'profile-addresses forward-fix refused: % business address(es) are saved', n; end if;

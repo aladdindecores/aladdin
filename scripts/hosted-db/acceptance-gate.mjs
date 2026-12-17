@@ -1521,12 +1521,24 @@ PLANS["prod-org-type"] = { target: "production", fixes: ["profile-addresses", "o
   pending: [...ORG_TYPE_PENDING, ...PROFILE_ADDRESSES_PENDING], preContract: "20261215090001", postContract: PROFILE_ADDRESSES_PENDING.at(-1),
   changed: [...ORG_TYPE_CHANGED, ...PROFILE_ADDRESSES_CHANGED] };
 
+// birthday-editable: 20261217100001 (PR #464) adds public.profile_set_birth_date(date) so a saved birthday can be changed; the older one-time function stays (the frontend live in Production calls it) and
+// only gets a new comment, which the catalog fingerprint does not see. Acceptance and Production are both at 327 / 20261216130001. No row is rewritten: recovery is the pinned forward-fix.
+// "changed" is MEASURED by birthday-editable-scratch-proof.mjs on a CI runner. Recovery order when profile-addresses must be undone too: birthday-editable FIRST.
+export const BIRTHDAY_EDITABLE_PENDING = ["20261217100001"];
+export const BIRTHDAY_EDITABLE_CHANGED = ["public.profile_set_birth_date"];
+PLANS["birthday-editable"] = { fixes: ["birthday-editable"], recovery: "forward-fix", applied: 327, latest: "20261216130001", pending: BIRTHDAY_EDITABLE_PENDING,
+  preContract: "20261216130001", postContract: BIRTHDAY_EDITABLE_PENDING.at(-1), changed: BIRTHDAY_EDITABLE_CHANGED };
+PLANS["prod-birthday-editable"] = { ...PLANS["birthday-editable"], target: "production" };
+
+
 
 export const FORWARD_FIX = {
+  // birthday-editable: drops profile_set_birth_date(date) and restores the comment of the one-time function. Refuses (RAISE, nothing changed) after a later migration. Run it BEFORE profile-addresses.
+  "birthday-editable": { file: "forward-fix/birthday-editable-restore-previous.sql", sha256: "a37f4b6efd181694c390a0409f9507b4fe1d4b94591edb2b2da145fca28b5700" },
   // profile-addresses: drops the business address table and RPCs, the one-per-kind trigger and the personal-detail columns and RPCs, and puts the listing condition back. Refuses (RAISE, nothing changed) after a later migration or once a business address, name part or nationality is saved.
-  "profile-addresses": { file: "forward-fix/profile-addresses-restore-previous.sql", sha256: "0f1fc586b449863b9c1b7e0c7db7186af37c115d7ea8915516a07d624d55c208" },
+  "profile-addresses": { file: "forward-fix/profile-addresses-restore-previous.sql", sha256: "1dbfab86dbaf95a7be2a48d0445069187b0379742f69f8d13bad2975346b65cb" },
   // org-type-engineer-contractor: renames the two labels back and restores every rewritten function and CHECK from app.org_type_rename_log. Refuses (RAISE, nothing changed) after a later migration (the four of PR #456 excepted) or once any text value was moved. Run profile-addresses first when both are needed.
-  "org-type-engineer-contractor": { file: "forward-fix/org-type-engineer-contractor-restore-previous.sql", sha256: "9b673e8b90378538275297ffcb1b89986ff81f356e39636d2124ea5e9df3312f" },
+  "org-type-engineer-contractor": { file: "forward-fix/org-type-engineer-contractor-restore-previous.sql", sha256: "95907208f1d2e8fd56d40fde5434978fe9d0e778e52ff7a4f94e72872eb8b023" },
   // marketplace-media-colors: drops the four RPCs, the two CHECKs and the two columns. Run it BEFORE marketplace-seller. Refuses (RAISE, nothing changed) after a later migration, once a colour is saved or a video is placed.
   "marketplace-media-colors": { file: "forward-fix/marketplace-media-colors-restore-previous.sql", sha256: "f00924e7e094a5db63fcc6c48f081523dcbba367130aecbdc84465bdf5cb387c" },
   // marketplace-media-colors-library: the media-colors fix for a database that took all four migrations of the plan in one push.
