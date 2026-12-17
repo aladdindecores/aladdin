@@ -28,10 +28,18 @@ The before-image (function text, constraint text, counts of moved text values) i
 - Frontend and database must go out together: the new frontend sends `engineer` / `contractor`, which the old enum refuses, and the old frontend sends the old names, which the new enum refuses. Apply the migration, then deploy the frontend immediately (the order used for every enum change in this repository).
 - `ALTER TYPE ... RENAME VALUE` takes a short `ACCESS EXCLUSIVE` lock on the type's catalog rows only; no table rewrite.
 
-## Not done yet (needs CI or the owner)
+## Governed plans (done in this PR)
 
-- The hosted-DB governed plan: an entry in `scripts/hosted-db/acceptance-gate.mjs` `PLANS` (pending version, `preContract`, `postContract`, the measured `changed` list) and a `FORWARD_FIX` entry that pins the sha256 of `scripts/hosted-db/forward-fix/org-type-engineer-contractor-restore-previous.sql`. `changed` must be measured by a scratch proof on a CI runner (as for `marketplace-seller`), not guessed; add it once the CI result shows which objects the migration touched. Production and Acceptance are at 322 (latest `20261215100001`), so this is the only pending migration.
-- Re-pointing the e2e specs (`frontend/e2e/**`) at the new names where they still assert URLs or labels.
+- `org-type` (Acceptance) and `prod-org-type` (Production) in `scripts/hosted-db/acceptance-gate.mjs`: 322 -> 323, pending `20261216090001`, contracts `20261215090001` -> `20261216090001`, no backup label (no table is rewritten; Production holds no text value with an old label, read-only count 2026-12-17).
+- `changed` was measured by the `org-type-apply-proof` workflow on a CI runner (21 catalog keys: 9 functions, the enum, 4 CHECKs, the before-image table).
+- The same run rehearses the pinned forward-fix `org-type-engineer-contractor`: it refuses after a later migration and once a text value was moved, and otherwise gives back the exact pre-state catalog.
+
+## Order of release (each step needs the owner's own GO)
+
+1. Merge this PR. From then on `main` sends `engineer` / `contractor`; do NOT upload the frontend of `main` to Production before step 3.
+2. Acceptance: `scripts/hosted-db/acceptance-preflight.sh org-type`, then `acceptance-apply.sh --plan org-type`; then deploy the preview frontend.
+3. Production: `production-preflight.sh prod-org-type`, then `production-apply.sh --plan prod-org-type --sha <origin/main> --backup-label <pinned label>`; upload the matching frontend RIGHT AWAY and promote it.
+4. Between the apply and the promotion the OLD frontend sends the old labels and the renamed enum refuses them (new business registrations of those two types fail). Keep that gap to minutes.
 
 ## Recovery
 
