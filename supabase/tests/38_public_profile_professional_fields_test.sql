@@ -219,10 +219,10 @@ select is(
 -- D. The listing predicate is unchanged
 -- ===========================================================================
 select is_empty(
-  $ select 1 from public.profile_public_directory
+  $$ select 1 from public.profile_public_directory
       where id in (select p.id from public.profiles p join public.users u on u.id = p.user_id
                     where p.deleted_at is not null or u.status <> 'active'::public.user_status
-                       or u.primary_account_type is null or u.primary_account_type = 'end_consumer'::public.persona_type) $,
+                       or u.primary_account_type is null or u.primary_account_type = 'end_consumer'::public.persona_type) $$,
   'a suspended, deleted or non-professional profile is still absent, new columns or not'
 );
 

@@ -178,8 +178,8 @@ select lives_ok($$select public.marketplace_buyer_address_save(pg_temp.addr('b00
 select is((select latitude::text from public.marketplace_buyer_addresses where id = 'b0000000-0000-4000-8000-00000000b002'), '30.044420', 'H8. coordinates are stored with bounded precision (6 decimals)');
 select is((public.marketplace_buyer_checkout_readiness('b0000000-0000-4000-8000-00000000b002') ->> 'area_key') is not null, true, 'H9. the place keys are still returned for the delivery estimate');
 reset role;
-select is((select count(*)::int from public.marketplace_buyer_address_events where user_id = current_setting('t.a')::uuid and kind = 'created'), 11,
-  'G6. every creation left an event (ten saved plus the deleted one)');
+select is((select count(*)::int from public.marketplace_buyer_address_events where user_id = current_setting('t.a')::uuid and kind = 'created'), 4,
+  'G6. every creation left an event (home, work, other and the deleted work one)');
 select throws_ok($$update public.marketplace_buyer_address_events set kind = 'deleted'$$, '23514', null, 'G7. the event trail is append-only');
 
 select * from finish();

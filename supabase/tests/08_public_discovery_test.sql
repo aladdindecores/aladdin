@@ -6,6 +6,9 @@ create extension if not exists pgtap;
 
 begin;
 select plan(14);
+select set_config('t.pros', (select count(*)::int from public.profiles p join public.users u on u.id = p.user_id where true and p.deleted_at is null and u.status = 'active'::public.user_status and u.primary_account_type is not null and u.primary_account_type <> 'end_consumer'::public.persona_type)::text, true);
+select set_config('t.karim', (select count(*)::int from public.profiles p join public.users u on u.id = p.user_id where p.display_name like 'Karim%' and p.deleted_at is null and u.status = 'active'::public.user_status and u.primary_account_type is not null and u.primary_account_type <> 'end_consumer'::public.persona_type)::text, true);
+
 
 -- The public views expose ONLY the approved column set (adversarial: no
 -- created_by, status, deleted_at, timestamps on orgs; no user_id/timestamps on profiles).
@@ -40,15 +43,11 @@ select is((select count(*)::int from public.organization_public_directory), 10,
 -- discovered through organization_public_directory instead. The 9 are the base
 -- interior designer, the Sprint-14 trades and consultants, and seed-pilot
 -- section 11's dedicated client-demo Tradesperson (Hossam Kandil).
-select is((select count(*)::int from public.profile_public_directory), (select count(*)::int from public.profiles p join public.users u on u.id = p.user_id
-    where p.deleted_at is null and u.status = 'active'::public.user_status
-      and u.primary_account_type is not null and u.primary_account_type <> 'end_consumer'::public.persona_type),
+select is((select count(*)::int from public.profile_public_directory), current_setting('t.pros')::int,
   'anon sees every active personal professional profile (there is no listing switch)');
 select is(
   (select count(*)::int from public.profile_public_directory where display_name like 'Karim%'),
-  (select count(*)::int from public.profiles p join public.users u on u.id = p.user_id
-    where p.display_name like 'Karim%' and p.deleted_at is null and u.status = 'active'::public.user_status
-      and u.primary_account_type is not null and u.primary_account_type <> 'end_consumer'::public.persona_type), 'a professional account appears in public discovery whatever its old listing flag');
+  current_setting('t.karim')::int, 'a professional account appears in public discovery whatever its old listing flag');
 
 -- Base tables remain private to anon (hard permission denial).
 select throws_ok('select count(*) from public.organizations', '42501', null,

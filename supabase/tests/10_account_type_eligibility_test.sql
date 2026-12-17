@@ -7,6 +7,9 @@ create extension if not exists pgtap;
 
 begin;
 select plan(12);
+select set_config('t.pros', (select count(*)::int from public.profiles p join public.users u on u.id = p.user_id where true and p.deleted_at is null and u.status = 'active'::public.user_status and u.primary_account_type is not null and u.primary_account_type <> 'end_consumer'::public.persona_type)::text, true);
+select set_config('t.karim', (select count(*)::int from public.profiles p join public.users u on u.id = p.user_id where p.display_name like 'Karim%' and p.deleted_at is null and u.status = 'active'::public.user_status and u.primary_account_type is not null and u.primary_account_type <> 'end_consumer'::public.persona_type)::text, true);
+
 
 -- ---- 1. An end consumer cannot directly UPDATE primary_account_type ------
 set local role authenticated;
@@ -62,9 +65,7 @@ set local role anon;
 set local request.jwt.claims = '';
 select is(
   (select count(*)::int from public.profile_public_directory where display_name like 'Karim%'),
-  (select count(*)::int from public.profiles p join public.users u on u.id = p.user_id
-    where p.display_name like 'Karim%' and p.deleted_at is null and u.status = 'active'::public.user_status
-      and u.primary_account_type is not null and u.primary_account_type <> 'end_consumer'::public.persona_type), 'a professional account appears whatever its old listing flag');
+  current_setting('t.karim')::int, 'a professional account appears whatever its old listing flag');
 reset role;
 update public.profiles set public_profile_status = 'listed'
   where user_id = '22222222-2222-4222-8222-222222222222';
