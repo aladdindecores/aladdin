@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Scratch proof for the plans `org-type` / `prod-org-type`. Runs on a throwaway CI database (.github/workflows/org-type-apply-proof.yml) that
+ * Scratch proof for the PRODUCTION plan `prod-org-type` (the org-type migration and the four profile-addresses migrations, 322 -> 327). Runs on a throwaway CI database (.github/workflows/org-type-apply-proof.yml) that
  * holds Production's history (`supabase db reset --version 20261215100001 --no-seed`). Never connects to a hosted database and needs no secret.
- * It applies the plan's migration, checks the catalog diff is exactly the plan's list, then runs the pinned forward-fix: refused after a later migration,
- * and otherwise back to the pre-state except the audit allow-list (its new action stays on purpose), twice safe by refusing to run again.
+ * It applies the plan's five migrations, checks the catalog diff is exactly the plan's list, then runs the pinned forward-fixes in the plan's order
+ * (profile-addresses, then org-type-engineer-contractor): each refused after a later migration, and together back to the exact pre-state catalog.
  */
 import { readFileSync, readdirSync, renameSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -13,10 +13,11 @@ import { load, diff, checkExpected } from "./catalog-diff.mjs";
 import { PLANS, FORWARD_FIX } from "./acceptance-gate.mjs";
 
 const C = process.env.SCRATCH_CONTAINER || "supabase_db_aladdin";
-const P = PLANS["org-type"];
+const P = PLANS["prod-org-type"];
 const here = dirname(fileURLToPath(import.meta.url));
 const fingerprint = readFileSync(join(here, "catalog-fingerprint.sql"), "utf8");
-const fix = readFileSync(join(here, FORWARD_FIX[P.fixes[0]].file), "utf8");
+const fixes = Object.fromEntries(P.fixes.map((k) => [k, readFileSync(join(here, FORWARD_FIX[k].file), "utf8")]));
+const orgFix = fixes["org-type-engineer-contractor"];
 const psql = (sql) => {
   const r = spawnSync("docker", ["exec", "-i", C, "psql", "-X", "-qAt", "-U", "supabase_admin", "-d", "postgres", "-v", "ON_ERROR_STOP=1"], { input: sql, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
   return { ok: r.status === 0, out: r.stdout.trim(), err: r.stderr };
@@ -50,8 +51,10 @@ console.log(`measured: ${changes.touched.size} object(s) changed\n` + [...change
 report("pre -> post: exactly the plan's list", checkExpected(changes.touched, P.changed));
 
 must("insert into supabase_migrations.schema_migrations (version, name) values ('29990101000000', 'scratch_later');");
-const refused = psql(fix);
-report("forward-fix refuses after a later migration", !refused.ok && refused.err.includes("forward-fix refused") ? [] : [refused.ok ? "it ran" : refused.err]);
+for (const [k, sql] of Object.entries(fixes)) {
+  const refused = psql(sql);
+  report(`forward-fix ${k} refuses after a later migration`, !refused.ok && refused.err.includes("forward-fix refused") ? [] : [refused.ok ? "it ran" : refused.err]);
+}
 must("delete from supabase_migrations.schema_migrations where version = '29990101000000';");
 
 const labels = must("select string_agg(e::text, ',' order by e::text) from unnest(enum_range(null::public.organization_type)) e;").split(",");
@@ -59,11 +62,13 @@ report("organization_type carries engineer and contractor, no old label", ["engi
 
 // A moved text value cannot be told apart afterwards: the forward-fix must refuse (nothing changed).
 must("insert into app.org_type_rename_log values ('text_values', 'scratch.proof', '1');");
-const moved = psql(fix);
+const moved = psql(orgFix);
 report("forward-fix refuses once a text value was moved", !moved.ok && moved.err.includes("forward-fix refused") ? [] : [moved.ok ? "it ran" : moved.err]);
 must("delete from app.org_type_rename_log where kind = 'text_values';");
 
-const run = psql(fix);
-report("the forward-fix gives back the pre-state catalog exactly", run.ok ? checkExpected(diff(pre, catalog()).touched, []) : [run.err]);
+// The plan's recovery order: every fix must run on top of the previous one, the four profile-addresses migrations still applied when org-type is restored.
+const problems = [];
+for (const [k, sql] of Object.entries(fixes)) { const run = psql(sql); if (!run.ok) { problems.push(`${k}: ${run.err}`); break; } }
+report("the forward-fixes, in order, give back the pre-state catalog exactly", problems.length ? problems : checkExpected(diff(pre, catalog()).touched, []));
 console.log(ok ? "org-type scratch proof: OK" : "org-type scratch proof: FAILED");
 process.exit(ok ? 0 : 1);

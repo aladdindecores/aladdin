@@ -1486,7 +1486,6 @@ export const ORG_TYPE_CHANGED = [
 ];
 PLANS["org-type"] = { fixes: ["org-type-engineer-contractor"], recovery: "forward-fix", applied: 322, latest: "20261215100001", pending: ORG_TYPE_PENDING,
   preContract: "20261215090001", postContract: ORG_TYPE_PENDING[0], changed: ORG_TYPE_CHANGED };
-PLANS["prod-org-type"] = { ...PLANS["org-type"], target: "production" };
 
 // profile-addresses: 20261216100001 .. 20261216130001 (the personal account and branch addresses release, PR #456). Acceptance is at 323 (latest 20261216090001, the org-type plan).
 // 100001 adds three columns and four RPCs for the personal details; 110001 a trigger (one buyer address per kind); 120001 re-creates app._profile_public_directory() without the listing
@@ -1512,13 +1511,19 @@ export const PROFILE_ADDRESSES_CHANGED = [
 ];
 PLANS["profile-addresses"] = { fixes: ["profile-addresses"], recovery: "forward-fix", applied: 323, latest: "20261216090001", pending: PROFILE_ADDRESSES_PENDING,
   preContract: "20261216090001", postContract: PROFILE_ADDRESSES_PENDING.at(-1), changed: PROFILE_ADDRESSES_CHANGED };
+// prod-org-type (PRODUCTION): `supabase db push` sends EVERY unapplied local migration and the preflight needs HEAD = origin/main, so Production gets the org-type migration and the four
+// profile-addresses migrations (PR #456) in ONE push: 322 -> 327, latest 20261215100001 -> 20261216130001. (Acceptance took them in two steps: "org-type" at 322, then "profile-addresses" at 323.)
+// Recovery is the two pinned forward-fixes, run in this order: profile-addresses, then org-type-engineer-contractor. "changed" is the union of both plans' lists.
+PLANS["prod-org-type"] = { target: "production", fixes: ["profile-addresses", "org-type-engineer-contractor"], recovery: "forward-fix", applied: 322, latest: "20261215100001",
+  pending: [...ORG_TYPE_PENDING, ...PROFILE_ADDRESSES_PENDING], preContract: "20261215090001", postContract: PROFILE_ADDRESSES_PENDING.at(-1),
+  changed: [...ORG_TYPE_CHANGED, ...PROFILE_ADDRESSES_CHANGED] };
 
 
 export const FORWARD_FIX = {
   // profile-addresses: drops the business address table and RPCs, the one-per-kind trigger and the personal-detail columns and RPCs, and puts the listing condition back. Refuses (RAISE, nothing changed) after a later migration or once a business address, name part or nationality is saved.
   "profile-addresses": { file: "forward-fix/profile-addresses-restore-previous.sql", sha256: "8e480cd91e5b5a0153972a5e3ca16f6f4ef20393c48fe2894c95f07b21632118" },
-  // org-type-engineer-contractor: renames the two labels back and restores every rewritten function and CHECK from app.org_type_rename_log. Refuses (RAISE, nothing changed) after a later migration or once any text value was moved.
-  "org-type-engineer-contractor": { file: "forward-fix/org-type-engineer-contractor-restore-previous.sql", sha256: "64f6bd1e9cd9a9912f6b199af6f37f6bbe5b97fbef6691401feb2cf754f0bf68" },
+  // org-type-engineer-contractor: renames the two labels back and restores every rewritten function and CHECK from app.org_type_rename_log. Refuses (RAISE, nothing changed) after a later migration (the four of PR #456 excepted) or once any text value was moved. Run profile-addresses first when both are needed.
+  "org-type-engineer-contractor": { file: "forward-fix/org-type-engineer-contractor-restore-previous.sql", sha256: "9b673e8b90378538275297ffcb1b89986ff81f356e39636d2124ea5e9df3312f" },
   // marketplace-media-colors: drops the four RPCs, the two CHECKs and the two columns. Run it BEFORE marketplace-seller. Refuses (RAISE, nothing changed) after a later migration, once a colour is saved or a video is placed.
   "marketplace-media-colors": { file: "forward-fix/marketplace-media-colors-restore-previous.sql", sha256: "f00924e7e094a5db63fcc6c48f081523dcbba367130aecbdc84465bdf5cb387c" },
   // marketplace-media-colors-library: the media-colors fix for a database that took all four migrations of the plan in one push.
