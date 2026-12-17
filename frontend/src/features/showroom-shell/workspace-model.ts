@@ -6,7 +6,7 @@ export const SHOWROOM_BUSINESS_LABELS = {
   supplier: { ar: "المورد", en: "Supplier" },
   manufacturer: { ar: "المصنع", en: "Manufacturer" },
   importer: { ar: "المستورد", en: "Importer" },
-  design_office: { ar: "المهندس", en: "Engineer" },
+  engineer: { ar: "المهندس", en: "Engineer" },
 } as const;
 export type ShowroomBusinessType = keyof typeof SHOWROOM_BUSINESS_LABELS;
 export function isShowroomBusinessType(value: string | null): value is ShowroomBusinessType {

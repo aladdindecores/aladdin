@@ -32,12 +32,12 @@ grant all on _ids to authenticated;
 
 set local role authenticated;
 set local request.jwt.claims = :'a1';
-select isnt(public.business_draft_save(p_display_name => 'Nile Showroom', p_legal_name => 'Nile Showroom LLC', p_org_type => 'design_office'), null, 'applicant 1 opens a draft');
+select isnt(public.business_draft_save(p_display_name => 'Nile Showroom', p_legal_name => 'Nile Showroom LLC', p_org_type => 'engineer'), null, 'applicant 1 opens a draft');
 insert into _ids select 'o1', public.business_draft_submit((select id from public.business_creation_drafts where user_id = '90000001-0000-4000-8000-000000000090' and completed_at is null));
 insert into _ids select 'v1', public.organization_application_submit((select id from _ids where k = 'o1'));
 
 set local request.jwt.claims = :'a2';
-select isnt(public.business_draft_save(p_display_name => 'Delta Showroom', p_legal_name => 'Delta Showroom LLC', p_org_type => 'design_office'), null, 'applicant 2 opens a draft');
+select isnt(public.business_draft_save(p_display_name => 'Delta Showroom', p_legal_name => 'Delta Showroom LLC', p_org_type => 'engineer'), null, 'applicant 2 opens a draft');
 insert into _ids select 'o2', public.business_draft_submit((select id from public.business_creation_drafts where user_id = '90000002-0000-4000-8000-000000000090' and completed_at is null));
 insert into _ids select 'v2', public.organization_application_submit((select id from _ids where k = 'o2'));
 

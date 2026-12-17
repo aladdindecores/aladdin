@@ -39,7 +39,7 @@ const personal: Row = {
   relationship: null,
   is_approved: true,
 };
-const business = (id: string, name: string, orgType = "design_office"): Row => ({
+const business = (id: string, name: string, orgType = "engineer"): Row => ({
   kind: "business",
   organization_id: id,
   name,

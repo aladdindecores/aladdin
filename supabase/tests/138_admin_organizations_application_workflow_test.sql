@@ -51,7 +51,7 @@ create function pg_temp.row_of(p jsonb, p_id uuid) returns jsonb language sql as
 -- ===========================================================================
 set local role authenticated;
 set local request.jwt.claims = :'owner';
-select isnt(public.business_draft_save(p_legal_name => 'Rho Flow One LLC', p_display_name => 'Rho Flow One', p_org_type => 'design_office'), null,
+select isnt(public.business_draft_save(p_legal_name => 'Rho Flow One LLC', p_display_name => 'Rho Flow One', p_org_type => 'engineer'), null,
   '1: the owner opens an application');
 insert into _ids select 'o1', public.business_draft_submit(
   (select id from public.business_creation_drafts where user_id = '13800001-0000-4000-8000-000000000138' and completed_at is null));
@@ -106,7 +106,7 @@ select is((select count(*)::int from public.verifications where organization_id 
 -- ===========================================================================
 set local role authenticated;
 set local request.jwt.claims = :'owner';
-select isnt(public.business_draft_save(p_legal_name => 'Rho Flow Two LLC', p_display_name => 'Rho Flow Two', p_org_type => 'design_office'), null,
+select isnt(public.business_draft_save(p_legal_name => 'Rho Flow Two LLC', p_display_name => 'Rho Flow Two', p_org_type => 'engineer'), null,
   '22: the owner opens a NEW application');
 insert into _ids select 'o2', public.business_draft_submit(
   (select id from public.business_creation_drafts where user_id = '13800001-0000-4000-8000-000000000138' and completed_at is null));

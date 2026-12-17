@@ -69,12 +69,11 @@ describe("parseUsersDirectoryParams", () => {
     expect(p).toMatchObject({ status: null, accountType: null, verification: null, governorate: null });
   });
 
-  it("accepts each of the nine account keys and none, never an internal organization type", () => {
+  it("accepts each of the nine account keys and none, never a retired type", () => {
     for (const type of ["showroom_dealer", "supplier", "manufacturer", "importer", "contractor", "engineer", "installer_technician", "sales", "end_consumer", "none"]) {
       expect(parseUsersDirectoryParams({ type }).accountType, type).toBe(type);
     }
-    expect(parseUsersDirectoryParams({ type: "contractor_company" }).accountType).toBeNull();
-    expect(parseUsersDirectoryParams({ type: "design_office" }).accountType).toBeNull();
+    expect(parseUsersDirectoryParams({ type: "wholesaler" }).accountType).toBeNull();
     expect(parseUsersDirectoryParams({ type: "salesperson" }).accountType).toBeNull();
   });
 

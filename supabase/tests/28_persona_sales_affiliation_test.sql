@@ -55,13 +55,13 @@ on conflict (user_id) do update
 select is(
   (select count(*)::int from unnest(enum_range(null::public.persona_type)) e
    where e::text in ('showroom_dealer','supplier','manufacturer','importer',
-                     'contractor_company','design_office')),
-  0, '1: persona_type contains NO business classification');
+                     'design_office','contractor_company')),
+  0, '1: persona_type contains NO business-only classification');
 select is(
   (select count(*)::int from unnest(enum_range(null::public.organization_type)) e
-   where e::text in ('end_consumer','engineer','installer_technician',
-                     'contractor','sales')),
-  0, '2: organization_type contains NO personal persona');
+   -- 'engineer' and 'contractor' name both a persona and a business type (20261216090001).
+   where e::text in ('end_consumer','installer_technician','sales')),
+  0, '2: organization_type contains NO persona-only label');
 
 -- The legitimate personal personas, including the legacy training ones, survive.
 select ok(
@@ -74,7 +74,7 @@ select is(
   5, '1: persona_type holds exactly the five personal personas (no interior_designer / trainer / trainee)');
 select ok(
   (select bool_and(v = any (enum_range(null::public.organization_type)::text[]))
-   from unnest(array['showroom_dealer','supplier','manufacturer','importer','contractor_company','design_office']) v),
+   from unnest(array['showroom_dealer','supplier','manufacturer','importer','contractor','engineer']) v),
   '2: every supported business classification is preserved');
 select is(
   (select count(*)::int from unnest(enum_range(null::public.organization_type))),
@@ -96,7 +96,7 @@ select throws_ok(
      where id = '44444444-4444-4444-8444-444444444444' $$,
   '22P02', null, '1: a business classification cannot be stored as a personal persona');
 select throws_ok(
-  $$ update public.organizations set org_type = 'engineer' where slug = 'cairo-ceramics' $$,
+  $$ update public.organizations set org_type = 'installer_technician' where slug = 'cairo-ceramics' $$,
   '22P02', null, '2: a personal persona cannot be stored as a business classification');
 -- The shared enum is GONE, not deprecated.
 select is(
@@ -111,10 +111,10 @@ select is(
 -- its branch — only the label changed.
 select is(
   (select o.org_type::text from public.organizations o where o.slug = 'horizon-contracting'),
-  'contractor_company', '3: the contracting business kept its row, reclassified');
+  'contractor', '3: the contracting business kept its row, reclassified');
 select is(
   (select o.org_type::text from public.organizations o where o.slug = 'delta-interiors'),
-  'design_office', '3: the design studio kept its row, reclassified');
+  'engineer', '3: the design studio kept its row, reclassified');
 select is(
   (select count(distinct o.id)::int from public.organizations o
    join public.memberships m on m.organization_id = o.id and m.status = 'active'

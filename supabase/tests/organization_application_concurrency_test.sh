@@ -27,7 +27,7 @@ values ('${uid}', '00000000-0000-0000-0000-000000000000', 'authenticated', 'auth
         '{"display_name":"C7","locale":"en"}'::jsonb, now(), now(), now());
 update public.users set primary_account_type = 'engineer' where id = '${uid}';
 insert into public.organizations (id, name, org_type, status, is_verified, created_by)
-values ('${oid}', 'C7 Approved Office', 'design_office', 'active', true, '${uid}');
+values ('${oid}', 'C7 Approved Office', 'engineer', 'active', true, '${uid}');
 insert into public.memberships (id, user_id, organization_id, status)
 values ('${mid}', '${uid}', '${oid}', 'active');
 insert into public.membership_capabilities (membership_id, capability_key)

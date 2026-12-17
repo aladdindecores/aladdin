@@ -210,7 +210,7 @@ select is((select count(*)::int from public.organizations o
 
 -- F. a second organization: own-organization guard and the delegated approver
 set local request.jwt.claims = :'out';
-select isnt(public.business_draft_save(p_display_name => 'Office 96', p_legal_name => 'Office 96 LLC', p_org_type => 'design_office'), null, 'F0: a second owner opens a draft');
+select isnt(public.business_draft_save(p_display_name => 'Office 96', p_legal_name => 'Office 96 LLC', p_org_type => 'engineer'), null, 'F0: a second owner opens a draft');
 insert into _ids select 'o2', public.business_draft_submit((select id from public.business_creation_drafts where user_id = '96000004-0000-4000-8000-000000000096' and completed_at is null))::text;
 insert into _ids select 'a2', public.organization_application_submit((select v::uuid from _ids where k = 'o2'))::text;
 set local request.jwt.claims = :'mod';

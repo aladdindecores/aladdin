@@ -154,7 +154,7 @@ describe("Organizations directory - approval vs lifecycle", () => {
 
 describe("Organizations directory - view the owner's account", () => {
   const SHOWROOM = org({ id: "13700000-0000-4000-8000-000000000011", name: "Showroom Org", orgType: "showroom_dealer", owner: { userId: "owner-s", displayName: "S" } });
-  const OFFICE = org({ id: "13700000-0000-4000-8000-000000000012", name: "Office Org", orgType: "design_office", owner: { userId: "owner-e", displayName: "E" } });
+  const OFFICE = org({ id: "13700000-0000-4000-8000-000000000012", name: "Office Org", orgType: "engineer", owner: { userId: "owner-e", displayName: "E" } });
   const SUPPLIER = org({ id: "13700000-0000-4000-8000-000000000013", name: "Supplier Org", orgType: "supplier", owner: { userId: "owner-x", displayName: "X" } });
   const types: Record<string, string> = { "owner-s": "showroom_dealer", "owner-e": "engineer", "owner-x": "supplier" };
   const eyeOf = (name: string) => rowOf(name).querySelector<HTMLFormElement>('form[action$="/view/start"]');

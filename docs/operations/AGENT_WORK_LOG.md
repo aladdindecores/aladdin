@@ -9400,3 +9400,12 @@ The plan now holds the four pending migrations (video position, product colours,
 ## 2026-12-16 - Production at 322 (plan `prod-marketplace-seller`)
 
 The owner applied the four pending migrations. The script stopped at a post check on a dropped Management API connection; permissions (1245) and the new objects were verified read-only. Open: upload the matching frontend (owner); PR #449 must renumber its `20261215100001` migration.
+
+## 2026-12-15 - organization types engineer/contractor prepared (PR from `feat/org-type-engineer-contractor`)
+
+- Migration `20261215100001_org_type_engineer_contractor.sql`, permission contract copy, pgTAP `486_*`, forward-fix `org-type-engineer-contractor-restore-previous.sql`, plan doc. Code, seeds, existing pgTAP tests and e2e literals renamed; `OWN_MODULES` now `engineer`/`contractor`.
+- NOT applied anywhere; NOT run against a database (no Docker). Unfinished: `PLANS`/`FORWARD_FIX` entry in `acceptance-gate.mjs` (needs the CI-measured `changed` list and the pinned sha256), e2e re-pointing.
+
+## 2026-12-16 - PR #449 rebased on `main`
+
+The organization-type migration is renumbered `20261215100001` -> `20261216090001` (`main` took `20261215100001` for the colour library). The forward-fix now restores the Contractor audience as feed-ready (as `20261015090011` left it). Still applied to no database.

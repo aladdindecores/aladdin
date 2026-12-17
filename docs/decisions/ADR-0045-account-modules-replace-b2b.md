@@ -37,3 +37,7 @@ The owner wants the Engineer account linked to an organization type `engineer` a
 ## Update 2026-12-15: the `/b2b` address is gone
 
 The forwarding handler `/b2b/[[...path]]` was deleted (owner decision). Nothing in the code builds a `/b2b` address any more: links, redirects and cache paths come from `moduleBase()` / `useNavBase()` (or a `base` prop), navigation templates are written `{module}/rfqs`, `sanitizeNext` falls back to `/home` (`DEFAULT_NEXT`), and the profile checklist's organization steps open `{moduleRoot}/settings`. An old `/b2b/...` link, e-mail or bookmark now answers 404. A caller with no business gets `/home` from `moduleBase()`.
+
+## Update 2026-12-15: organization types renamed (prepared, not applied)
+
+Migration `20261216090001_org_type_engineer_contractor.sql` renames `design_office` -> `engineer` and `contractor_company` -> `contractor`. The code, seeds, pgTAP tests and the `OWN_MODULES` map already use the new names, so this change must reach a database only together with that migration (plan: `docs/operations/ORG_TYPE_ENGINEER_CONTRACTOR_PLAN_20261215.md`). Nothing has been applied to Acceptance or Production.

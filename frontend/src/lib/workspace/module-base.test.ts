@@ -7,7 +7,7 @@ vi.mock("@/server/queries/request-workspace", () => ({ loadRequestWorkspaceConte
 describe("moduleBase", () => {
   it("is the module of the caller's business account", async () => {
     const { moduleBase } = await vi.importActual<typeof import("./module-base")>("./module-base");
-    for (const [orgType, base] of [["showroom_dealer", "/showroom"], ["supplier", "/supplier"], ["manufacturer", "/manufacturer"], ["importer", "/importer"], ["design_office", "/engineer"], ["contractor_company", "/contractor"]] as const) {
+    for (const [orgType, base] of [["showroom_dealer", "/showroom"], ["supplier", "/supplier"], ["manufacturer", "/manufacturer"], ["importer", "/importer"], ["engineer", "/engineer"], ["contractor", "/contractor"]] as const) {
       state.orgType = orgType;
       expect(await moduleBase()).toBe(base);
     }

@@ -7,8 +7,8 @@
  * with the `*_type_guard` triggers, `public.trades`, `public.product_audience_types`).
  *
  * Internal identifiers are NOT accounts:
- *   - `contractor_company` is the business workspace behind the Contractor account
- *     and `design_office` the business workspace behind the Engineer account. Neither
+ *   - `contractor` is the business workspace behind the Contractor account
+ *     and `engineer` the business workspace behind the Engineer account. Neither
  *     is offered at registration and neither adds a tenth account.
  *   - Sales staff roles (`sales_rep`, `sales_manager`) are internal roles, not
  *     business subtypes, and Sales Team is NOT a target audience: it inherits the
@@ -113,7 +113,7 @@ export const PUBLIC_ACCOUNTS: readonly PublicAccount[] = [
     choiceKey: "contractor",
     kind: "personal",
     persona: "contractor",
-    orgType: "contractor_company",
+    orgType: "contractor",
     audience: "contractor",
     subtypes: [],
     staffRoles: [],
@@ -123,7 +123,7 @@ export const PUBLIC_ACCOUNTS: readonly PublicAccount[] = [
     choiceKey: "engineer",
     kind: "personal",
     persona: "engineer",
-    orgType: "design_office",
+    orgType: "engineer",
     audience: "engineer",
     subtypes: ["finishing"],
     staffRoles: [],
@@ -168,7 +168,7 @@ export const ACCOUNT_BY_ID: Readonly<Record<PublicAccountId, PublicAccount>> = O
 export const REGISTRATION_ORDER: readonly string[] = PUBLIC_ACCOUNTS.map((a) => a.choiceKey);
 
 /** The organization types a NEW business may register as (the four public businesses + the Engineer business). */
-export const REGISTERABLE_BUSINESS_ORG_TYPES = ["showroom_dealer", "supplier", "manufacturer", "importer", "design_office"] as const satisfies readonly OrgType[];
+export const REGISTERABLE_BUSINESS_ORG_TYPES = ["showroom_dealer", "supplier", "manufacturer", "importer", "engineer"] as const satisfies readonly OrgType[];
 
 export function accountForOrgType(orgType: string | null | undefined): PublicAccount | null {
   return PUBLIC_ACCOUNTS.find((a) => a.orgType === orgType) ?? null;
