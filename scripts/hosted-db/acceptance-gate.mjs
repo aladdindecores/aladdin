@@ -1466,7 +1466,24 @@ PLANS["prod-marketplace-seller"] = { target: "production", fixes: ["marketplace-
 // into the persona rows, and a before-image goes to app.org_type_rename_log. Production holds no text value with an old label (read-only count, 2026-12-17), so the pinned forward-fix gives the old state back
 // completely; it refuses once any text value was moved. "changed" is MEASURED by org-type-scratch-proof.mjs on a CI runner, not written by hand.
 export const ORG_TYPE_PENDING = ["20261216090001"];
-export const ORG_TYPE_CHANGED = [];
+export const ORG_TYPE_CHANGED = [
+  // 9 functions rewritten in place, the enum, the four CHECKs that named an old label, and the before-image table (measured on a CI runner: 21 catalog keys).
+  "app.account_code_for_org_type",
+  "app.can_create_or_complete_business",
+  "app.guard_contractor_company_assignment",
+  "app.may_hold_contractor_company",
+  "app.org_product_audience",
+  "app.organization_create_owned",
+  "public.business_draft_save",
+  "public.business_draft_save_v2",
+  "public.onboarding_select_account_type",
+  "public.organization_type",
+  "app.org_type_rename_log*",
+  "public.business_creation_drafts.ck_business_draft_registerable_type",
+  "public.business_onboarding.ck_business_onboarding_registerable_type",
+  "public.onboarding_progress.ck_onboarding_progress_registerable_type",
+  "public.organization_referrals.ck_organization_referrals_registerable_type",
+];
 PLANS["org-type"] = { fixes: ["org-type-engineer-contractor"], recovery: "forward-fix", applied: 322, latest: "20261215100001", pending: ORG_TYPE_PENDING,
   preContract: "20261215090001", postContract: ORG_TYPE_PENDING[0], changed: ORG_TYPE_CHANGED };
 PLANS["prod-org-type"] = { ...PLANS["org-type"], target: "production" };
