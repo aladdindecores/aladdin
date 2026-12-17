@@ -8,6 +8,8 @@ import { en } from "@/lib/i18n/messages/en";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 const action = vi.hoisted(() => ({ select: vi.fn(async () => ({ error: false })) }));
 vi.mock("./workspace-action", () => ({ selectShowroomWorkspace: action.select }));
+const branchAction = vi.hoisted(() => ({ select: vi.fn(async () => undefined) }));
+vi.mock("@/server/actions/context", () => ({ selectBranch: branchAction.select }));
 
 const entries = [
   { kind: "business" as const, organizationId: "org-1", name: "Cairo Ceramics Showroom", orgType: "showroom_dealer", relationship: "owner" as never },
@@ -62,5 +64,21 @@ describe("workspace switcher terminology", () => {
     renderWithI18n(<ShowroomWorkspaceMenu entries={entries} activeKey="org-1" canCreate />, "en");
     fireEvent.click(screen.getByRole("button", { name: en.workspace.switch }));
     expect(screen.queryByRole("menuitem", { name: en.workspace.personal })).toBeNull();
+  });
+});
+
+describe("branches inside the workspace menu", () => {
+  const branches = [{ id: "b-1", name: "Main", place: "New Cairo, Cairo" }, { id: "b-2", name: "Zayed", place: null }];
+  it("lists the branches with their place and switches the data scope", () => {
+    renderWithI18n(<ShowroomWorkspaceMenu entries={entries} activeKey="org-1" canCreate={false} branches={branches} activeBranchId={null} orgWide />, "en");
+    fireEvent.click(screen.getByTestId("workspace-switcher"));
+    expect(screen.getByText("New Cairo, Cairo")).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitem", { name: /Zayed/ }));
+    expect(branchAction.select).toHaveBeenCalledWith("b-2");
+  });
+  it("shows no branch section for a single branch", () => {
+    renderWithI18n(<ShowroomWorkspaceMenu entries={entries} activeKey="org-1" canCreate={false} branches={[branches[0]!]} activeBranchId="b-1" orgWide />, "en");
+    fireEvent.click(screen.getByTestId("workspace-switcher"));
+    expect(screen.queryByText("New Cairo, Cairo")).toBeNull();
   });
 });
