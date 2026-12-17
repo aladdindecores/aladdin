@@ -16,7 +16,7 @@ import { allModulePaths } from "@/lib/workspace/showroom-routes";
  */
 
 const E164 = /^\+[1-9][0-9]{7,14}$/;
-const SETTINGS_PATHS = ["/home/settings", "/settings/profile", ...allModulePaths("/settings")];
+const SETTINGS_PATHS = ["/home/settings", "/home/profile", ...allModulePaths("/settings")];
 
 type Operation = "secondary_phone.reserve" | "secondary_phone.change" | "secondary_phone.convert";
 type Client = Awaited<ReturnType<typeof getServerSupabase>>;

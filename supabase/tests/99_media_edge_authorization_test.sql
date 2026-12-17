@@ -171,11 +171,6 @@ set local role authenticated;
 set local request.jwt.claims='{"sub":"70000009-0000-4000-8000-000000000009","role":"authenticated"}';
 select throws_ok(format('select public.media_edge_authorize(%L,%L,%L,%L,%L,null,now())','portfolio',:'pkey','original',:'pro',:'s_pro'),'42501',null,'even the owner cannot call the Worker function directly');
 reset role;
--- Delisting withdraws both public portfolio and avatar on the next request.
-update public.profiles set public_profile_status='hidden' where user_id=:'pro';
-select is(pg_temp.pub('portfolio',:'item','original'),null::jsonb,'delisting withdraws public portfolio');
-select is(pg_temp.pub('avatar',:'profile'::uuid,'original'),null::jsonb,'delisting withdraws public avatar');
-update public.profiles set public_profile_status='listed' where user_id=:'pro';
 update public.users set status='suspended' where id=:'pro';
 select is(pg_temp.pub('portfolio',:'item','original'),null::jsonb,'suspension withdraws public portfolio');
 select is(pg_temp.pub('avatar',:'profile'::uuid,'original'),null::jsonb,'suspension withdraws public avatar');

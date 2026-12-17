@@ -46,7 +46,7 @@ function toState(result: ContactEmailResult): ContactEmailState {
 }
 
 function revalidateSettings() {
-  for (const path of ["/home/settings", "/settings/profile", ...allModulePaths("/settings")]) revalidatePath(path);
+  for (const path of ["/home/settings", "/home/profile", ...allModulePaths("/settings")]) revalidatePath(path);
 }
 
 export async function startContactEmailAction(_prev: ContactEmailState, fd: FormData): Promise<ContactEmailState> {

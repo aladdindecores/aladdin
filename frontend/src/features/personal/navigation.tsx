@@ -67,7 +67,7 @@ function PromoCard() {
   const ar = locale === "ar";
   return (
     <div className="relative mb-2 overflow-hidden rounded-md border border-shell-line">
-      <Image src="/assets/personal/project-promo.webp" alt="" width={360} height={270} className="h-28 w-full object-cover" />
+      <Image src="/assets/personal/project-promo.webp" alt="" width={360} height={270} loading="eager" className="h-28 w-full object-cover" />
       <div className="p-2.5">
         <p className="text-label font-semibold text-shell-fg">{ar ? "ابدأ مشروعك مع علاء الدين" : "Start your project with Aladdin"}</p>
         <ButtonLink href="/home/discover/projects" variant="accent" size="sm" className="mt-2 w-full">
@@ -80,7 +80,7 @@ function PromoCard() {
 }
 
 /** The rail's order, collapsed and open alike, so the icon under the pointer stays put. */
-const RAIL = ["discover", "home", "messages", "projects", "payments", "shopping", "pros", "account", "offers"] as const;
+const RAIL = ["discover", "home", "messages", "projects", "payments", "shopping", "pros", "account", "offers", "settings"] as const;
 
 function link(id: PersonalLinkId) {
   return PERSONAL_LINKS.find((l) => l.id === id)!;
@@ -101,9 +101,11 @@ export function PersonalMarketSidebar({ initialMode }: { initialMode: SidebarMod
     { id: "projects", Icon: LayersIcon, title: t("مشاريعي", "My projects"), items: [pick("projects", ar), pick("favorites", ar)] },
     { id: "shopping", Icon: ShoppingBagIcon, title: t("التسوق", "Shopping"), items: [pick("products", ar), pick("offers", ar)] },
     { id: "pros", Icon: WrenchIcon, title: t("المحترفون", "Professionals"), items: [pick("technicians", ar), pick("engineers", ar), pick("showrooms", ar)] },
-    { id: "account", Icon: UserIcon, title: t("حسابي", "My account"), items: [{ href: "/settings/profile", label: t("الملف الشخصي", "Profile") }, pick("settings", ar)] },
+    { id: "account", Icon: UserIcon, title: t("حسابي", "My account"), items: [{ href: "/home/profile", label: t("الملف الشخصي", "Profile") }, { href: "/home/addresses", label: t("العناوين", "Addresses") }] },
     // The gift icon is a second door to Offers, which the list already shows under Shopping.
     { id: "offers", Icon: GiftIcon, title: t("العروض", "Offers"), items: [pick("offers", ar)] },
+    // Settings is its own door, never buried in a group (as in the showroom sidebar).
+    { id: "settings", Icon: SettingsIcon, title: t("الإعدادات", "Settings"), items: [pick("settings", ar)] },
   ];
   return (
     <SectionedSidebar

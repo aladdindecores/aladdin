@@ -18,9 +18,6 @@ describe("BranchIdentityDialog", () => {
         branchName="Nasr City Showroom"
         nameAr="فرع مدينة نصر"
         nameEn="Nasr City Showroom"
-        addressAr="مدينة نصر، القاهرة"
-        addressEn="Nasr City, Cairo"
-        timezone="Africa/Cairo"
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: ar.common.edit }));
@@ -28,28 +25,14 @@ describe("BranchIdentityDialog", () => {
     expect(dialog).toHaveTextContent(ar.settings.editBranchTitle.replace("{name}", "Nasr City Showroom"));
 
     expect((screen.getByLabelText(ar.settings.field.nameAr, { exact: false }) as HTMLInputElement).value).toBe("فرع مدينة نصر");
-    expect((screen.getByLabelText(ar.settings.field.addressEn, { exact: false }) as HTMLTextAreaElement).value).toBe(
-      "Nasr City, Cairo",
-    );
     expect((dialog.querySelector('input[name="branchId"]') as HTMLInputElement).value).toBe("branch-1");
   });
 
-  it("falls back to the not-set label when no timezone is configured", () => {
+  it("has no timezone field", () => {
     renderWithI18n(
-      <BranchIdentityDialog
-        m={ar}
-        branchId="branch-2"
-        branchName="Another Branch"
-        nameAr={null}
-        nameEn={null}
-        addressAr={null}
-        addressEn={null}
-        timezone={null}
-      />,
+      <BranchIdentityDialog m={ar} branchId="branch-2" branchName="Another Branch" nameAr={null} nameEn={null} />,
     );
     fireEvent.click(screen.getByRole("button", { name: ar.common.edit }));
-    expect((screen.getByLabelText(ar.settings.field.timezone, { exact: false }) as HTMLSelectElement).value).toBe("");
-    // The "not set" label is what the person SEES on the control (the native option behind it is hidden and says the same).
-    expect(screen.getAllByText(ar.settings.timezoneUnset).some((el) => !el.closest("select"))).toBe(true);
+    expect(screen.getByRole("dialog").querySelector('[name="timezone"]')).toBeNull();
   });
 });

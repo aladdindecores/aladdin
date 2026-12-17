@@ -67,7 +67,7 @@ describe("checkout delivery fee", () => {
     expect(summary("Delivery")).toHaveTextContent("Known after you choose an address");
     expect(summary("Total")).toHaveTextContent("—");
     expect(screen.queryByText("Free")).toBeNull();
-    expect(screen.getByRole("link", { name: "Add an address" })).toHaveAttribute("href", "/settings/addresses?from=checkout");
+    expect(screen.getByRole("link", { name: "Add an address" })).toHaveAttribute("href", "/home/addresses?from=checkout");
   });
 
   it("says so in Arabic", async () => {

@@ -13,6 +13,7 @@ import { THEME_COOKIE } from "@/lib/theme/config";
 import { maskEmail } from "@/lib/ui/mask-email";
 import { isCraftsmanLoginAlias, userFacingEmail } from "@/lib/auth/craftsman-login-alias";
 import { PersonalSettings } from "@/features/settings/personal-settings";
+import { ConsumerSettings } from "@/features/settings/consumer-settings";
 import { InstallerSettings } from "@/features/installer/settings/installer-settings";
 import { EngineerSettings } from "@/features/engineer/settings";
 import { isEngineer } from "@/features/engineer/links";
@@ -29,7 +30,7 @@ export const dynamic = "force-dynamic";
 export default async function PersonalSettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ link?: string; provider?: string }>;
+  searchParams: Promise<{ link?: string; provider?: string; section?: string }>;
 }) {
   const state = await getRegistrationState();
   if (state === "unverified") redirect("/auth/sign-in");
@@ -59,7 +60,7 @@ export default async function PersonalSettingsPage({
     engineer ? loadMySessions() : Promise.resolve([]),
     engineer ? loadMyDevices() : Promise.resolve([]),
   ]);
-  const { link, provider } = await searchParams;
+  const { link, provider, section } = await searchParams;
   const linkNotice = link === "connected" || link === "taken" || link === "failed" ? link : null;
   // An installer phone account's internal login alias is never shown (lib/auth/craftsman-login-alias.ts).
   const visibleEmail = userFacingEmail(authUser?.email);
@@ -118,6 +119,22 @@ export default async function PersonalSettingsPage({
         sessions={sessions}
         devices={devices}
         hasPassword={authUser?.app_metadata?.[PASSWORD_SET_FLAG] === true}
+      />
+    );
+  }
+  // a personal (consumer) account gets the showroom settings layout: a section list beside one section at a time
+  if (home.variant === "consumer") {
+    return (
+      <ConsumerSettings
+        locale={locale}
+        t={t}
+        section={section}
+        identity={identity}
+        completion={completion}
+        moduleRoot={common.moduleRoot}
+        signInEmail={signInEmail}
+        signInMethod={common.signInMethod}
+        theme={common.theme}
       />
     );
   }

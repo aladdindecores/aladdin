@@ -3,24 +3,21 @@ import { cookies } from "next/headers";
 import { getMessages, createTranslator } from "@/lib/i18n/translate";
 import type { Locale } from "@/lib/i18n/locales";
 import { resolveBilingualText } from "@/lib/i18n/bilingual";
-import { resolveTimezone } from "@/lib/workspace/timezone";
 import { THEME_COOKIE } from "@/lib/theme/config";
 import { allowedNavKeys } from "@/lib/nav/modules";
 import { Card, SectionTitle, Field, Badge } from "@/components/ui/primitives";
 import { LanguageSwitch, ThemeSwitch } from "@/components/layout/switchers";
-import { formatCount } from "@/lib/ui/format";
 import { maskEmail } from "@/lib/ui/mask-email";
 import { isCraftsmanLoginAlias, userFacingEmail } from "@/lib/auth/craftsman-login-alias";
 import { getCurrentUser } from "@/server/auth/session";
 import { OrganizationIdentityDialog } from "@/features/organization/organization-identity-dialog";
-import { BranchGovernance } from "@/features/organization/branch-governance";
-import { describeLocation, type BranchLocationValue } from "@/lib/location/describe-location";
 import { IdentityChangePanel } from "@/features/organization/identity-change-panel";
 import { ActivitySelector } from "@/features/profile/activity-selector";
 import { IdentityCard } from "@/features/settings/identity-card";
-import { loadIdentityState, loadManagedBranches } from "@/server/queries/organization-governance";
+import { loadIdentityState } from "@/server/queries/organization-governance";
 import { loadOrganizationActivities, loadOrganizationActivityCatalog } from "@/server/queries/activities";
 import { loadMyIdentity } from "@/server/queries/profile-identity";
+import { BranchesCard } from "@/features/organization/branches-card";
 import { loadOrganizationCoverUrl, loadOrganizationImageUrl } from "@/server/queries/organization-image";
 import { OrganizationImageField } from "@/features/organization/organization-image-field";
 import { OrganizationDescriptionField } from "@/features/organization/organization-description-field";
@@ -110,7 +107,7 @@ export async function ShowroomSettings({ ctx, locale, section: rawSection }: { c
         <div className="flex min-w-0 flex-col gap-lg [&>*]:min-w-0" data-testid={`settings-section-${section}`}>
           {section === "business" ? <BusinessSection ctx={ctx} locale={locale} canManageOrg={canManageOrg} /> : null}
           {section === "activities" ? <ActivitiesSection ctx={ctx} locale={locale} /> : null}
-          {section === "branches" ? <BranchesSection ctx={ctx} locale={locale} canManageBranches={canManageBranches} /> : null}
+          {section === "branches" ? <BranchesCard supabase={ctx.supabase} org={ctx.org} locale={locale} canManageBranches={canManageBranches} /> : null}
           {section === "access" ? <AccessSection base={base} ctx={ctx} locale={locale} canManagePeople={canManagePeople} /> : null}
           {section === "account" ? <AccountSection locale={locale} /> : null}
           {section === "appearance" ? <AppearanceSection locale={locale} /> : null}
@@ -242,57 +239,6 @@ async function ActivitiesSection({ ctx, locale }: { ctx: Ctx; locale: Locale }) 
       {catalog.length > 0 ? <ActivitySelector catalog={catalog} selected={selected} action={setOrganizationActivitiesAction} orgId={org.organizationId} /> : null}
       <p className="text-label text-fg-muted">{t("showroomSettings.activitiesNote")}</p>
     </>
-  );
-}
-
-async function BranchesSection({ ctx, locale, canManageBranches }: { ctx: Ctx; locale: Locale; canManageBranches: boolean }) {
-  const { supabase, org } = ctx;
-  const m = getMessages(locale);
-  const t = createTranslator(locale);
-  const [{ data: record }, { data: branchRows }, managed] = await Promise.all([
-    supabase.from("organizations").select("status, timezone").eq("id", org.organizationId).maybeSingle(),
-    org.branches.length > 0
-      ? supabase.from("branches").select("id, name, name_ar, name_en, address_ar, address_en, timezone, governorate_key, city_key, city_custom_name").in("id", org.branches.map((b) => b.id))
-      : Promise.resolve({ data: [] as never[] }),
-    canManageBranches ? loadManagedBranches(org.organizationId) : Promise.resolve([]),
-  ]);
-  const details = new Map((branchRows ?? []).map((b) => [b.id, b]));
-  // The governorate / city given at registration, per branch (read under the caller's own RLS).
-  const locations: Record<string, BranchLocationValue> = Object.fromEntries(
-    (branchRows ?? []).map((b) => [b.id, { governorate: b.governorate_key, city: b.city_key, cityCustomName: b.city_custom_name }]),
-  );
-  return (
-    <Card>
-      <SectionTitle icon={<MapPinIcon size={18} />}>
-        {m.settings.branches}
-        <span className="ms-2 text-label font-normal text-fg-muted">
-          {org.branches.length === 1 ? m.settings.branchCountOne : m.settings.branchCount.replace("{count}", formatCount(org.branches.length, locale))}
-        </span>
-      </SectionTitle>
-      <div className="mt-md">
-        {canManageBranches ? (
-          <BranchGovernance m={m} orgId={org.organizationId} rows={managed} orgIsApproved={record?.status === "active"} locations={locations} />
-        ) : org.branches.length === 0 ? (
-          <p className="text-body text-fg-muted">{m.settings.noBranches}</p>
-        ) : (
-          <ul className="grid gap-1.5 tablet:grid-cols-2">
-            {org.branches.map((b) => {
-              const detail = details.get(b.id);
-              const name = resolveBilingualText(locale, b.name, detail?.name_ar ?? null, detail?.name_en ?? null);
-              const tz = detail?.timezone ?? t("settings.timezoneInherited", { tz: resolveTimezone(null, record?.timezone) });
-              return (
-                <li key={b.id} className="flex flex-col gap-1 rounded-sm bg-surface-2/50 px-3 py-2 text-body text-fg-secondary">
-                  <span className="flex min-w-0 items-center gap-2"><MapPinIcon size={15} /><span className="min-w-0 truncate">{name}</span></span>
-                  {describeLocation(locations[b.id], locale) ? <span className="ms-6 text-label text-fg-muted" data-testid="branch-location">{describeLocation(locations[b.id], locale)}</span> : null}
-                  <span className="ms-6 text-label text-fg-muted">{tz}</span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        <p className="mt-md border-t pt-sm text-label text-fg-muted">{m.settings.branchNote}</p>
-      </div>
-    </Card>
   );
 }
 

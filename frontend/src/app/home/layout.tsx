@@ -33,6 +33,8 @@ import { listNotifications, countUnread } from "@/server/queries/notifications";
 import { toNotificationViews } from "@/features/notifications/view-model";
 import { NotificationsMenu } from "@/components/layout/header-panels";
 import { installerLocationLabel } from "@/lib/installer/opportunity-location";
+import { loadAccountBasics } from "@/server/queries/account-basics";
+import { loadBuyerAddresses } from "@/server/queries/marketplace-addresses";
 
 /** Bounded read backing the topbar's search overlay — a handful of recent,
  *  open opportunities to jump to, never the full board (see
@@ -176,6 +178,11 @@ export default async function HomeLayout({ children }: { children: ReactNode }) 
   if (home?.variant === "consumer" && navKeys.length > 0) {
     const g = home.consumer?.governorate;
     const t = createTranslator(locale);
+    // the location the person gave at sign-up (the basics step) is the one shown, the same one the Addresses page offers
+    const basics = await loadAccountBasics(await getServerSupabase()).catch(() => null);
+    // the Home address, when there is one, is the location shown; else the sign-up location
+    const homeAddress = (await loadBuyerAddresses().catch(() => null))?.addresses.find((a) => a.kind === "home");
+    const given = homeAddress ? installerLocationLabel({ governorate: homeAddress.governorate_key, city: homeAddress.area_key }, locale) : basics?.governorate ? installerLocationLabel({ governorate: basics.governorate, city: basics.city ?? basics.cityCustom }, locale) : null;
     return (
       <I18nProvider locale={locale} dir={dir}>
         <MobileNavProvider>
@@ -188,7 +195,7 @@ export default async function HomeLayout({ children }: { children: ReactNode }) 
                   hasWorkspace={false}
                   workspaceLabel={m.account.personal}
                   variant="personal"
-                  location={g ? t(`onboarding.consumer.governorates.${g}`) : locale === "ar" ? "القاهرة، مصر" : "Cairo, Egypt"}
+                  location={given ? (locale === "ar" ? given : given.replace("، ", ", ")) : g ? t(`onboarding.consumer.governorates.${g}`) : locale === "ar" ? "القاهرة، مصر" : "Cairo, Egypt"}
                   preferencesHref="/home/settings"
                   context={showSwitcher ? <WorkspaceSwitcher entries={entries} activeKey={PERSONAL_CONTEXT} /> : undefined}
                 />

@@ -16,8 +16,8 @@ describe("CompleteProfileCard", () => {
     expect(screen.getByText("Complete your profile")).toBeTruthy();
     expect(screen.getByTestId("complete-profile-percent").textContent).toBe("40% complete");
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("40");
-    expect(screen.getByRole("link", { name: "Add a profile photo" }).getAttribute("href")).toBe("/settings/profile#identity");
-    expect(screen.getByRole("link", { name: "Add your phone number" }).getAttribute("href")).toBe("/settings/profile#phone");
+    expect(screen.getByRole("link", { name: "Add a profile photo" }).getAttribute("href")).toBe("/home/profile#identity");
+    expect(screen.getByRole("link", { name: "Add your phone number" }).getAttribute("href")).toBe("/home/profile#phone");
     expect(screen.getByRole("link", { name: "Confirm your display name" })).toBeTruthy();
   });
 
@@ -48,21 +48,26 @@ describe("CompleteProfileCard", () => {
     expect(container.textContent).not.toMatch(/completeProfile\./);
   });
 
-  it("links every identity item to the workspace-independent /settings/profile", () => {
+  it("links every identity item to /home/profile", () => {
     // A business-intent account with zero organizations has neither /home nor
     // /b2b settings — these must never point there.
     for (const item of ["avatar", "phone", "display_name"] as const) {
-      expect(ITEM_HREF[item].startsWith("/settings/profile")).toBe(true);
+      expect(ITEM_HREF[item].startsWith("/home/profile")).toBe(true);
     }
   });
 
   it("points every checklist item at a route that actually exists", () => {
     const appDir = path.resolve(__dirname, "../../app");
-    // A route group such as `(workspace)` adds no URL segment, so a URL can live directly under `app/` or under a group.
-    const roots = [appDir, ...readdirSync(appDir, { withFileTypes: true }).filter((e) => e.isDirectory() && /^\(.+\)$/.test(e.name)).map((e) => path.join(appDir, e.name))];
+    // A route group such as `(workspace)` or `/home`'s `(account)` adds no URL segment, so a URL can sit under any chain of groups.
+    const groupsIn = (dir: string) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : []).filter((e) => e.isDirectory() && /^\(.+\)$/.test(e.name)).map((e) => path.join(dir, e.name));
+    const resolves = (dir: string, segments: string[]): boolean => {
+      if (segments.length === 0) return existsSync(path.join(dir, "page.tsx"));
+      const [head, ...rest] = segments;
+      return resolves(path.join(dir, head!), rest) || groupsIn(dir).some((group) => resolves(group, segments));
+    };
     for (const item of PROFILE_COMPLETION_ITEMS) {
       const route = (itemHref(item, "/supplier").split("#")[0] ?? "");
-      expect(roots.some((root) => existsSync(path.join(root, route, "page.tsx"))), `${item} -> ${route}`).toBe(true);
+      expect(resolves(appDir, route.split("/").filter(Boolean)), `${item} -> ${route}`).toBe(true);
     }
   });
 });

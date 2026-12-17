@@ -818,6 +818,69 @@ export type Database = {
           },
         ]
       }
+      business_addresses: {
+        Row: {
+          apartment: string | null
+          area_key: string
+          branch_id: string
+          building: string | null
+          created_at: string
+          district: string | null
+          floor: string | null
+          governorate_key: string
+          id: string
+          kind: string
+          landmark: string | null
+          latitude: number | null
+          location_source: string
+          longitude: number | null
+          nickname: string | null
+          organization_id: string
+          street: string | null
+          updated_at: string
+        }
+        Insert: {
+          apartment?: string | null
+          area_key: string
+          branch_id: string
+          building?: string | null
+          created_at?: string
+          district?: string | null
+          floor?: string | null
+          governorate_key: string
+          id: string
+          kind?: string
+          landmark?: string | null
+          latitude?: number | null
+          location_source?: string
+          longitude?: number | null
+          nickname?: string | null
+          organization_id: string
+          street?: string | null
+          updated_at?: string
+        }
+        Update: {
+          apartment?: string | null
+          area_key?: string
+          branch_id?: string
+          building?: string | null
+          created_at?: string
+          district?: string | null
+          floor?: string | null
+          governorate_key?: string
+          id?: string
+          kind?: string
+          landmark?: string | null
+          latitude?: number | null
+          location_source?: string
+          longitude?: number | null
+          nickname?: string | null
+          organization_id?: string
+          street?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       business_creation_drafts: {
         Row: {
           activity_type: string | null
@@ -6761,6 +6824,9 @@ export type Database = {
       profiles: {
         Row: {
           gender: string | null
+          first_name: string | null
+          last_name: string | null
+          nationality_iso2: string | null
           availability_updated_at: string | null
           available_for_work: boolean
           avatar_media_id: string | null
@@ -6791,6 +6857,9 @@ export type Database = {
         }
         Insert: {
           gender?: string | null
+          first_name?: string | null
+          last_name?: string | null
+          nationality_iso2?: string | null
           availability_updated_at?: string | null
           available_for_work?: boolean
           avatar_media_id?: string | null
@@ -6821,6 +6890,9 @@ export type Database = {
         }
         Update: {
           gender?: string | null
+          first_name?: string | null
+          last_name?: string | null
+          nationality_iso2?: string | null
           availability_updated_at?: string | null
           available_for_work?: boolean
           avatar_media_id?: string | null
@@ -10425,6 +10497,10 @@ export type Database = {
         }[]
       }
       profile_set_gender: { Args: { p_gender: string }; Returns: undefined }
+      profile_set_name_parts: { Args: { p_first: string; p_last: string }; Returns: undefined }
+      profile_set_nationality: { Args: { p_iso2: string }; Returns: undefined }
+      profile_set_birth_date_once: { Args: { p_birth_date: string }; Returns: undefined }
+      my_birth_date: { Args: Record<PropertyKey, never>; Returns: string | null }
       revoke_my_session: {
         Args: { p_session_id: string }
         Returns: boolean
@@ -10718,6 +10794,8 @@ export type Database = {
         Args: { p_branch_id: string; p_reason: string }
         Returns: undefined
       }
+      business_address_delete: { Args: { p_id: string; p_org: string }; Returns: undefined }
+      business_address_save: { Args: { p_address: Json; p_branch: string; p_org: string }; Returns: Json }
       business_contact: {
         Args: { p_organization_id: string; p_viewer_org_id: string }
         Returns: {

@@ -10,9 +10,8 @@ import type { ProfileCompletion, ProfileCompletionItem } from "@/server/queries/
  * Where each missing item is completed. Every target must be reachable by
  * every caller `my_profile_completion()` can return that item for:
  *
- *   * identity items → `/settings/profile`, the workspace-independent route
- *     (a business-intent account with zero organizations has neither `/home`
- *     nor `/b2b` settings);
+ *   * identity items → `/home/profile`, where a personal account edits its name,
+ *     photo and phone;
  *   * professional items → `/home/profile/edit` — only returned for a
  *     professional persona, which always has a Personal workspace;
  *   * organization_setup → `/business/new` (any caller with app access);
@@ -23,10 +22,10 @@ import type { ProfileCompletion, ProfileCompletionItem } from "@/server/queries/
  * returned today (no locality write path exists yet).
  */
 export const ITEM_HREF: Record<ProfileCompletionItem, string> = {
-  avatar: "/settings/profile#identity",
-  phone: "/settings/profile#phone",
-  display_name: "/settings/profile#display-name",
-  locality: "/settings/profile",
+  avatar: "/home/profile#identity",
+  phone: "/home/profile#phone",
+  display_name: "/home/profile#display-name",
+  locality: "/home/profile",
   headline: "/home/profile/edit",
   years_experience: "/home/profile#basic",
   activities: "/home/profile#basic",

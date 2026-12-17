@@ -160,13 +160,13 @@ select throws_ok($f$select public.profile_contact_visibility_set(false, true, fa
   '22023', null, 'a field cannot be exposed without an existing value');
 
 reset role;
-update public.profiles set public_profile_status = 'hidden' where user_id = '70000009-0000-4000-8000-000000000009';
+update public.users set status = 'suspended' where id = '70000009-0000-4000-8000-000000000009';
 set local role authenticated;
 set local request.jwt.claims = :'delta';
 select is((select count(*) from public.craftsman_contact(:'orgS'::uuid, (select id from _p))), 0::bigint,
-  'a hidden (unlisted) profile exposes nothing, whatever its flags');
+  'a suspended account exposes nothing, whatever its flags');
 reset role;
-update public.profiles set public_profile_status = 'listed' where user_id = '70000009-0000-4000-8000-000000000009';
+update public.users set status = 'active' where id = '70000009-0000-4000-8000-000000000009';
 
 -- E. network.refer ----------------------------------------------------------------------------
 set local role authenticated;

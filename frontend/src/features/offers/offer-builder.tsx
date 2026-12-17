@@ -19,6 +19,7 @@ import { countChars } from "@/lib/text/count-chars";
 import { OFFER_LIMITS } from "./offer-input";
 import { OFFER_AUDIENCE_GROUPS, audienceCodesForGroups, groupsForAudienceCodes, totalQuantity } from "./offer-model";
 import { OfferCollage } from "./offer-parts";
+import { pageScrollTop } from "@/lib/ui/page-scroll";
 
 export type BuilderInitial = {
   offerId: string | null;
@@ -72,7 +73,7 @@ function useFitViewport(ref: React.RefObject<HTMLDivElement | null>) {
         el.style.height = "";
         return;
       }
-      const top = el.getBoundingClientRect().top + window.scrollY;
+      const top = el.getBoundingClientRect().top + pageScrollTop();
       el.style.height = `${Math.max(520, Math.floor(window.innerHeight - top - 84))}px`;
     };
     fit();

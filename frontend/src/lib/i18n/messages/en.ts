@@ -3643,6 +3643,7 @@ export const en = {
       area: "Choose an area of that governorate.",
       pin: "The location is not valid.",
       pinOutside: "The location must be inside Egypt.",
+      branchName: "Enter the branch name in Arabic or English.",
       characters: "Remove special characters or line breaks.",
     },
   },

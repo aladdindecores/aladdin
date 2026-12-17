@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { pageScrollTop, scrollPageTo } from "@/lib/ui/page-scroll";
 import { useCartViewer } from "./viewer-context";
 
 /**
@@ -17,7 +18,7 @@ const here = () => `${window.location.pathname}${window.location.search}`;
 export function rememberPlace(): string {
   const url = window.location.pathname.startsWith("/market") ? here() : "/market";
   try {
-    window.sessionStorage.setItem(RETURN_PLACE_KEY, JSON.stringify({ url, y: window.scrollY, at: Date.now() }));
+    window.sessionStorage.setItem(RETURN_PLACE_KEY, JSON.stringify({ url, y: pageScrollTop(), at: Date.now() }));
   } catch {
     /* blocked storage: they still come back to the page, at its top */
   }
@@ -86,8 +87,8 @@ export function ReturnToPlace() {
     // the page is still filling in: keep trying for a moment until it is tall enough to reach the place
     let tries = 0;
     const restore = () => {
-      window.scrollTo({ top: y, behavior: "instant" });
-      if (Math.abs(window.scrollY - y) > 2 && (tries += 1) < 20) timer = window.setTimeout(restore, 100);
+      scrollPageTo(y);
+      if (Math.abs(pageScrollTop() - y) > 2 && (tries += 1) < 20) timer = window.setTimeout(restore, 100);
     };
     let timer = window.setTimeout(restore, 100);
     return () => window.clearTimeout(timer);

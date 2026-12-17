@@ -23,6 +23,12 @@ export type MyIdentity = {
   /** A phone + password (Craftsman) account: its main phone is its login and cannot be moved here. */
   phoneLogin: boolean;
   gender: "female" | "male" | null;
+  /** Personal-account details (null until set, or until the database has them). */
+  firstName: string | null;
+  lastName: string | null;
+  nationalityIso2: string | null;
+  /** `YYYY-MM-DD`; once set it cannot be changed. */
+  birthDate: string | null;
   /** The current unverified second phone reservation (V1, no OTP), or null. */
   secondaryPhone: SecondaryPhone | null;
 };
@@ -86,6 +92,22 @@ export const loadMyIdentity = cache(async function loadMyIdentity(): Promise<MyI
 
   const { data: secondary } = await supabase.rpc("my_secondary_phone");
 
+  // The personal details sit in their own read, so a database that has not applied the personal-details migration yet still
+  // serves the rest of the profile (these four then read as "not set").
+  let firstName: string | null = null;
+  let lastName: string | null = null;
+  let nationalityIso2: string | null = null;
+  let birthDate: string | null = null;
+  const details = await supabase.from("profiles").select("first_name, last_name, nationality_iso2").eq("user_id", user.id).maybeSingle();
+  if (!details.error && details.data) {
+    const row = details.data as { first_name: string | null; last_name: string | null; nationality_iso2: string | null };
+    firstName = row.first_name;
+    lastName = row.last_name;
+    nationalityIso2 = row.nationality_iso2;
+    const born = await supabase.rpc("my_birth_date");
+    if (!born.error && typeof born.data === "string") birthDate = born.data;
+  }
+
   return {
     displayName: profile.display_name,
     displayNameConfirmed: profile.display_name_confirmed_at !== null,
@@ -97,6 +119,10 @@ export const loadMyIdentity = cache(async function loadMyIdentity(): Promise<MyI
     avatarUrl,
     coverUrl,
     gender: profile.gender === "female" || profile.gender === "male" ? profile.gender : null,
+    firstName,
+    lastName,
+    nationalityIso2,
+    birthDate,
     phoneLogin: isCraftsmanLoginAlias(user.email),
     secondaryPhone: mapSecondaryPhone(secondary),
   };

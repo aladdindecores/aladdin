@@ -98,13 +98,13 @@ export function CheckoutPhoneStep({ account, recipientPhone, onChanged }: {
           <>
             <p className="text-body">{c.verify} <bdi dir="ltr">{maskPhone(account.e164)}</bdi></p>
             <PhoneVerifyPanel onVerified={onChanged} />
-            <Link href="/settings/profile" className={LINK}>{c.change}</Link>
+            <Link href="/home/profile" className={LINK}>{c.change}</Link>
           </>
         ) : null}
         {otherNumber ? (
           <>
             <p className="text-label text-warning" role="status">{c.otherNumber}</p>
-            <Link href="/settings/addresses?from=checkout" className={LINK}>{c.addresses}</Link>
+            <Link href="/home/addresses?from=checkout" className={LINK}>{c.addresses}</Link>
           </>
         ) : null}
       </div>

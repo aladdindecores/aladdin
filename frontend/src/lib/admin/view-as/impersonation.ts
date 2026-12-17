@@ -17,14 +17,14 @@ export const VIEW_AS_LANDING = "/home/profile";
 /** The landing pages a view may open on, by kind (registry); remembered in a cookie so the middleware redirects to the right one. */
 export const VIEW_AS_LANDINGS = ["/home/profile", "/showroom/settings"] as const;
 export const VIEW_AS_LANDING_COOKIE = "view_as_landing";
-export const VIEWABLE_PREFIXES = ["/home/profile", "/home/settings", "/showroom/settings", "/settings/profile"] as const;
+export const VIEWABLE_PREFIXES = ["/home/profile", "/home/settings", "/showroom/settings"] as const;
 
 /**
  * Where a refused page sends the view. A showroom lands on its business settings, but that page itself sends an account with no
  * business to `/b2b` (not viewable): so a refused page always goes to the person's own profile, which always renders. No loop.
  */
 export function viewAsRedirectTarget(landingCookie: string | null | undefined): string {
-  return resolveViewAsLanding(landingCookie) === "/showroom/settings" ? "/settings/profile" : resolveViewAsLanding(landingCookie);
+  return resolveViewAsLanding(landingCookie) === "/showroom/settings" ? VIEW_AS_LANDING : resolveViewAsLanding(landingCookie);
 }
 
 /** The landing a cookie value names, or the default. Anything that is not a listed landing is ignored. */

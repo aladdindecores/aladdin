@@ -42,7 +42,7 @@ export default async function SettingsLayout({ children }: { children: ReactNode
               hasWorkspace={false}
               workspaceLabel={null}
               variant="bar"
-              preferencesHref="/settings/profile"
+              preferencesHref="/home/settings"
             />
           ) : null
         }

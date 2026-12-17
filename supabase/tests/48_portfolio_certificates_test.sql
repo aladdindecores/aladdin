@@ -524,21 +524,21 @@ reset role;
 set local request.jwt.claims = '';
 
 -- ===========================================================================
--- H. Delisting withdraws the public portfolio without touching the choice
+-- H. Suspending the account withdraws the public portfolio without touching the choice
 -- ===========================================================================
-update public.profiles set public_profile_status = 'hidden'
-  where user_id = '70000009-0000-4000-8000-000000000009';
+update public.users set status = 'suspended'
+  where id = '70000009-0000-4000-8000-000000000009';
 
 select is(
   (select count(*)::int from public.public_portfolio_items
     where profile_id = current_setting('test.profile_a')::uuid),
   0,
-  'A profile that stops being listed loses its public portfolio immediately'
+  'A profile whose account is suspended loses its public portfolio immediately'
 );
 select is(
   app.is_published_portfolio_object(current_setting('test.key')),
   false,
-  'and Storage stops serving the object in the same instant — one definition of "listed", consulted by both'
+  'and Storage stops serving the object in the same instant — one definition of "public", consulted by both'
 );
 select is(
   (select visibility::text from public.portfolio_items where id = current_setting('test.item')::uuid),
@@ -546,8 +546,8 @@ select is(
   'but the OWNER''S CHOICE is untouched: nothing rewrote their visibility to hide the item'
 );
 
-update public.profiles set public_profile_status = 'listed'
-  where user_id = '70000009-0000-4000-8000-000000000009';
+update public.users set status = 'active'
+  where id = '70000009-0000-4000-8000-000000000009';
 
 select is(
   (select count(*)::int from public.public_portfolio_items

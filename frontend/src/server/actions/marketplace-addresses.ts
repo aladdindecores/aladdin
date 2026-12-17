@@ -58,9 +58,14 @@ export async function saveBuyerAddressAction(
     }
   }
 
+  // one address per kind (Home, Work, Other): a second one of a kind that is already taken is refused
+  const existing = await supabase.rpc("marketplace_buyer_addresses");
+  const items = (existing.data as { items?: { id: string; kind: string }[] } | null)?.items ?? [];
+  if (!existing.error && items.some((a) => a.kind === parsed.data.kind && a.id !== parsed.data.id)) return { ok: false, code: `${ERROR_PREFIX}failed` };
+
   const { data, error } = await supabase.rpc("marketplace_buyer_address_save", { p_address: parsed.data });
   if (error || !data) return { ok: false, code: codeFor(error) };
-  revalidatePath("/settings/addresses");
+  revalidatePath("/home/addresses");
   return { ok: true, value: data as unknown as SavedAddress };
 }
 
@@ -69,7 +74,7 @@ export async function deleteBuyerAddressAction(id: string): Promise<AddressActio
   const supabase = await getServerSupabase();
   const { error } = await supabase.rpc("marketplace_buyer_address_delete", { p_id: id });
   if (error) return { ok: false, code: codeFor(error) };
-  revalidatePath("/settings/addresses");
+  revalidatePath("/home/addresses");
   return { ok: true };
 }
 
@@ -78,6 +83,6 @@ export async function setDefaultBuyerAddressAction(id: string): Promise<AddressA
   const supabase = await getServerSupabase();
   const { data, error } = await supabase.rpc("marketplace_buyer_address_set_default", { p_id: id });
   if (error || data !== true) return { ok: false, code: codeFor(error) };
-  revalidatePath("/settings/addresses");
+  revalidatePath("/home/addresses");
   return { ok: true };
 }

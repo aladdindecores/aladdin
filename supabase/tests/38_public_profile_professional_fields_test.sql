@@ -209,7 +209,6 @@ select is(
      from public.profiles p
      join public.users u on u.id = p.user_id
     where p.deleted_at is null
-      and p.public_profile_status = 'listed'::public.public_profile_status
       and u.status = 'active'::public.user_status
       and u.primary_account_type is not null
       and u.primary_account_type <> 'end_consumer'::public.persona_type),
@@ -221,9 +220,10 @@ select is(
 -- ===========================================================================
 select is_empty(
   $$ select 1 from public.profile_public_directory
-      where id in (select id from public.profiles
-                    where public_profile_status <> 'listed') $$,
-  'an unlisted profile is still absent, new columns or not'
+      where id in (select p.id from public.profiles p join public.users u on u.id = p.user_id
+                    where p.deleted_at is not null or u.status <> 'active'::public.user_status
+                       or u.primary_account_type is null or u.primary_account_type = 'end_consumer'::public.persona_type) $$,
+  'a suspended, deleted or non-professional profile is still absent, new columns or not'
 );
 
 select is_empty(

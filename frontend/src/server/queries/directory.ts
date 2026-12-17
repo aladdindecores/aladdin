@@ -77,9 +77,12 @@ export async function listOrganizations(
   return data ?? [];
 }
 
+/** The Technicians page lists EVERY listed professional of its group, not a first page: a generous ceiling, not a page size. */
+const ALL_LIMIT = 1000;
+
 export async function listProfessionals(
   supabase: DB,
-  f: { personas: PersonaType[]; search?: string; persona?: string },
+  f: { personas: PersonaType[]; search?: string; persona?: string; all?: boolean },
 ): Promise<ProfileDirectoryRow[]> {
   const personas =
     f.persona && f.personas.includes(f.persona as PersonaType) ? [f.persona as PersonaType] : f.personas;
@@ -89,7 +92,7 @@ export async function listProfessionals(
     .select("*")
     .in("persona", personas)
     .order("display_name")
-    .limit(LIST_LIMIT);
+    .limit(f.all ? ALL_LIMIT : LIST_LIMIT);
 
   if (f.search?.trim()) {
     const term = sanitizeSearchTerm(f.search);
@@ -362,3 +365,38 @@ export async function customerOrganizations(
 
 /** The org types that BUY from the supply side — the "find new customers" set. */
 export const BUYER_ORG_TYPES: OrgType[] = ["showroom_dealer", "contractor", "engineer"];
+
+export type ProfessionalRating = { average: number; count: number };
+
+/**
+ * The average star rating and number of reviews of each listed professional, from `public_profile_reviews` - the unsuppressed
+ * reviews organizations wrote about finished work. A professional nobody has reviewed is simply absent from the map: no rating
+ * is shown for them, never a made-up one.
+ */
+export async function professionalRatings(supabase: DB, profileIds: string[]): Promise<Map<string, ProfessionalRating>> {
+  const out = new Map<string, ProfessionalRating>();
+  if (profileIds.length === 0) return out;
+  // Paged: the API caps one response (max_rows = 1000), so a single wide request would silently average only a subset.
+  const PAGE = 1000;
+  const sums = new Map<string, { total: number; count: number }>();
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from("public_profile_reviews")
+      .select("profile_id, rating")
+      .in("profile_id", profileIds)
+      .order("profile_id", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error) throw error;
+    for (const row of data ?? []) {
+      if (!row.profile_id || row.rating == null) continue;
+      const s = sums.get(row.profile_id) ?? { total: 0, count: 0 };
+      s.total += row.rating;
+      s.count += 1;
+      sums.set(row.profile_id, s);
+    }
+    if ((data?.length ?? 0) < PAGE) break;
+  }
+  for (const [id, s] of sums) out.set(id, { average: Math.round((s.total / s.count) * 10) / 10, count: s.count });
+  return out;
+}

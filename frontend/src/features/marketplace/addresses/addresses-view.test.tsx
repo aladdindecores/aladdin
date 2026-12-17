@@ -40,7 +40,8 @@ beforeEach(() => {
 describe("addresses view", () => {
   it("shows the empty state and lets the buyer add", () => {
     renderWithI18n(<AddressesView addresses={[]} accountPhone={null} mapsConfig={none} />, "en");
-    expect(screen.getByText("You have no saved address yet.")).toBeTruthy();
+    // no count line ("0 of 10") and no limit text: there is simply one address per kind
+    expect(screen.queryByText(/of \d+ addresses/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Add an address" }));
     expect(screen.getByTestId("address-form")).toBeTruthy();
     // no map provider: no map, and the browser-location button is offered
@@ -81,11 +82,10 @@ describe("addresses view", () => {
     expect(start).toHaveBeenCalledWith(); // no number, no user id: the server knows the account
   });
 
-  it("disables adding at the limit", () => {
-    const ten = Array.from({ length: 10 }, (_, i) => address({ id: `11111111-1111-4111-8111-1111111111${String(i).padStart(2, "0")}`, is_default: i === 0 }));
-    renderWithI18n(<AddressesView addresses={ten} accountPhone={ACCT} mapsConfig={none} />, "en");
+  it("allows one address per kind (Home, Work, Other) and disables adding once all three exist", () => {
+    const three = (["home", "work", "other"] as const).map((kind, i) => address({ id: `11111111-1111-4111-8111-1111111111${String(i).padStart(2, "0")}`, kind, is_default: i === 0 }));
+    renderWithI18n(<AddressesView addresses={three} accountPhone={ACCT} mapsConfig={none} />, "en");
     expect((screen.getByRole("button", { name: "Add an address" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText("You have reached the limit of 10 addresses. Delete one to add another.")).toBeTruthy();
   });
 
   it("confirms before deleting, then deletes and refreshes", async () => {

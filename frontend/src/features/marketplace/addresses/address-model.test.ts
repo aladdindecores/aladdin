@@ -121,8 +121,8 @@ describe("address presentation", () => {
   });
 
   it("caps the list at ten", () => {
-    expect(MAX_ADDRESSES).toBe(10);
-    expect(canAddAddress(9)).toBe(true);
-    expect(canAddAddress(10)).toBe(false);
+    expect(MAX_ADDRESSES).toBe(3);
+    expect(canAddAddress(2)).toBe(true);
+    expect(canAddAddress(3)).toBe(false);
   });
 });

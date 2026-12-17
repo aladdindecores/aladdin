@@ -183,7 +183,7 @@ describe("KEYSET paging: offset paging is gone from Jobs and My Work", () => {
 });
 
 describe("the dashboard and profile 'completed jobs' come from the database's exact count, not from a capped list", () => {
-  for (const rel of ["app/home/page.tsx", "app/home/profile/page.tsx"]) {
+  for (const rel of ["app/home/page.tsx", "app/home/(account)/profile/page.tsx"]) {
     it(`${rel} reads my_work_counts and never derives a count from rows`, () => {
       const page = code(rel);
       expect(page).toMatch(/countMyAssignments\(/);
@@ -193,7 +193,7 @@ describe("the dashboard and profile 'completed jobs' come from the database's ex
   }
 
   it("the profile page no longer reads the capped assignment list at all", () => {
-    expect(code("app/home/profile/page.tsx")).not.toMatch(/listMyAssignments/);
+    expect(code("app/home/(account)/profile/page.tsx")).not.toMatch(/listMyAssignments/);
   });
 
   it("countMyAssignments is one RPC (a COUNT per status), with no row limit", () => {

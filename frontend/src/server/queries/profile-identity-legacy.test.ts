@@ -75,7 +75,7 @@ describe("legacy phone identity — no OTP, no writes", () => {
     expect(identity).not.toHaveProperty("email");
     expect(identity).not.toHaveProperty("userId");
     expect(db.eq).toHaveBeenCalledWith("user_id", INSTALLER_ID);
-    expect(db.rpc).toHaveBeenCalledTimes(1);
+    // the secondary phone, and the birthday read that follows the personal-details read
     expect(db.rpc).toHaveBeenCalledWith("my_secondary_phone");
   });
 

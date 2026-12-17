@@ -2,16 +2,13 @@
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Badge } from "@/components/ui/primitives";
-import { Input, LabeledField, Select } from "@/components/ui/controls";
-import { BadgeCheckIcon, MapPinIcon, PlusIcon } from "@/components/ui/icons";
+import { BadgeCheckIcon, MapPinIcon } from "@/components/ui/icons";
 import { BranchIdentityDialog } from "@/features/organization/branch-identity-dialog";
 import { BranchLocationDialog } from "@/features/organization/branch-location-dialog";
 import { describeLocation, type BranchLocationValue } from "@/lib/location/describe-location";
 import { useI18n } from "@/lib/i18n/context";
 import { resolveBilingualText } from "@/lib/i18n/bilingual";
-import { TIMEZONE_OPTIONS } from "@/lib/workspace/timezone-options";
 import {
-  createBranchAction,
   requestBranchVerificationAction,
   setBranchActiveAction,
 } from "@/server/actions/organization-governance";
@@ -42,7 +39,7 @@ export function branchState(row: Pick<BranchGovernanceRow, "locationVerified" | 
   return row.locationVerified ? "verified" : "internal";
 }
 
-const TONE = {
+export const TONE = {
   internal: "neutral",
   pending_review: "info",
   needs_changes: "warning",
@@ -58,7 +55,6 @@ const TONE = {
  */
 export function BranchGovernance({
   m,
-  orgId,
   rows,
   orgIsApproved,
   locations = {},
@@ -74,53 +70,11 @@ export function BranchGovernance({
 
   return (
     <div className="flex flex-col gap-md" data-testid="branch-governance">
-      {orgIsApproved ? (
-        <div className="flex justify-end">
-          <ConfirmDialog
-            trigger={t("governance.branches.add")}
-            triggerVariant="outline"
-            triggerIcon={<PlusIcon size={15} />}
-            title={t("governance.branches.addTitle")}
-            confirmLabel={t("governance.branches.confirmAdd")}
-            confirmVariant="accent"
-            formAction={createBranchAction}
-          >
-            <input type="hidden" name="orgId" value={orgId} />
-            <p className="text-body text-fg-secondary">{t("governance.branches.addHelp")}</p>
-            <LabeledField label={t("governance.branches.fieldName")} htmlFor="nb-name">
-              <Input id="nb-name" name="name" maxLength={120} required />
-            </LabeledField>
-            <LabeledField label={t("settings.field.nameAr")} htmlFor="nb-name-ar" optional={t("common.optional")}>
-              <Input id="nb-name-ar" name="nameAr" dir="rtl" maxLength={120} />
-            </LabeledField>
-            <LabeledField label={t("settings.field.nameEn")} htmlFor="nb-name-en" optional={t("common.optional")}>
-              <Input id="nb-name-en" name="nameEn" dir="ltr" maxLength={120} />
-            </LabeledField>
-            <LabeledField label={t("settings.field.addressAr")} htmlFor="nb-addr-ar" optional={t("common.optional")}>
-              <Input id="nb-addr-ar" name="addressAr" dir="rtl" maxLength={300} />
-            </LabeledField>
-            <LabeledField label={t("settings.field.addressEn")} htmlFor="nb-addr-en" optional={t("common.optional")}>
-              <Input id="nb-addr-en" name="addressEn" dir="ltr" maxLength={300} />
-            </LabeledField>
-            <LabeledField label={t("settings.field.timezone")} htmlFor="nb-tz" optional={t("common.optional")}>
-              <Select id="nb-tz" name="timezone" defaultValue="">
-                <option value="">{t("settings.timezoneUnset")}</option>
-                {TIMEZONE_OPTIONS.map((tz) => (
-                  <option key={tz} value={tz}>
-                    {tz}
-                  </option>
-                ))}
-              </Select>
-            </LabeledField>
-          </ConfirmDialog>
-        </div>
-      ) : null}
 
       <ul className="grid gap-sm tablet:grid-cols-2" data-testid="branch-list">
         {rows.map((b) => {
           const state = branchState(b);
           const displayName = resolveBilingualText(locale, b.name, b.nameAr, b.nameEn);
-          const address = locale === "ar" ? (b.addressAr ?? b.addressEn) : (b.addressEn ?? b.addressAr);
           const canRequest =
             orgIsApproved && b.isActive && state !== "pending_review" && (!b.locationVerified || b.hasUnreviewedChanges);
           return (
@@ -145,7 +99,6 @@ export function BranchGovernance({
                 </span>
               </span>
               {describeLocation(locations[b.id], locale) ? <span className="ms-6 text-label text-fg-muted" data-testid="branch-location">{describeLocation(locations[b.id], locale)}</span> : null}
-              {address ? <span className="ms-6 text-label text-fg-muted">{address}</span> : null}
               {b.hasUnreviewedChanges && state !== "pending_review" ? (
                 <span className="ms-6 text-label text-warning" data-testid="branch-unreviewed">
                   {t("governance.branches.unreviewed")}
@@ -163,9 +116,6 @@ export function BranchGovernance({
                   branchName={displayName}
                   nameAr={b.nameAr}
                   nameEn={b.nameEn}
-                  addressAr={b.addressAr}
-                  addressEn={b.addressEn}
-                  timezone={b.timezone}
                 />
                 <BranchLocationDialog branchId={b.id} branchName={displayName} location={locations[b.id]} />
                 {canRequest ? (
