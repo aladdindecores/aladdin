@@ -1524,7 +1524,7 @@ PLANS["prod-org-type"] = { target: "production", fixes: ["profile-addresses", "o
 
 export const FORWARD_FIX = {
   // profile-addresses: drops the business address table and RPCs, the one-per-kind trigger and the personal-detail columns and RPCs, and puts the listing condition back. Refuses (RAISE, nothing changed) after a later migration or once a business address, name part or nationality is saved.
-  "profile-addresses": { file: "forward-fix/profile-addresses-restore-previous.sql", sha256: "6726b454cdf9a452f0f3b82fc16eb5548a4b0c3828292c3240048a35eb3e3b7c" },
+  "profile-addresses": { file: "forward-fix/profile-addresses-restore-previous.sql", sha256: "0f1fc586b449863b9c1b7e0c7db7186af37c115d7ea8915516a07d624d55c208" },
   // org-type-engineer-contractor: renames the two labels back and restores every rewritten function and CHECK from app.org_type_rename_log. Refuses (RAISE, nothing changed) after a later migration (the four of PR #456 excepted) or once any text value was moved. Run profile-addresses first when both are needed.
   "org-type-engineer-contractor": { file: "forward-fix/org-type-engineer-contractor-restore-previous.sql", sha256: "9b673e8b90378538275297ffcb1b89986ff81f356e39636d2124ea5e9df3312f" },
   // marketplace-media-colors: drops the four RPCs, the two CHECKs and the two columns. Run it BEFORE marketplace-seller. Refuses (RAISE, nothing changed) after a later migration, once a colour is saved or a video is placed.

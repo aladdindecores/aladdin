@@ -27,7 +27,7 @@ drop function public.business_address_delete(uuid, uuid);
 drop function public.business_address_save(uuid, uuid, jsonb);
 drop table public.business_addresses;
 
--- 120001: the listing condition again, byte for byte the body and comment Production holds today (same signature, columns and grants).
+-- 120001: the previous body and comment, verbatim from 20260901090001_trade_taxonomy.sql (same signature, columns and grants).
 create or replace function app._profile_public_directory()
 returns table (
   id                      uuid,
