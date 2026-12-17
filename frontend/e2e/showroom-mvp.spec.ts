@@ -37,19 +37,17 @@ function guardConsole(page: Page): string[] {
 }
 
 const ROUTES = [
-  "/b2b",
-  "/b2b/rfqs",
-  "/b2b/quotations",
-  "/b2b/orders",
-  "/b2b/projects",
-  "/b2b/catalog",
-  "/b2b/saved",
-  "/b2b/suppliers",
-  "/b2b/technicians",
-  "/b2b/institutions",
-  "/b2b/organization",
-  "/b2b/reports",
-  "/b2b/settings",
+  "/showroom/home",
+  "/showroom/rfqs",
+  "/showroom/quotations",
+  "/showroom/orders",
+  "/showroom/projects",
+  "/showroom/catalog",
+  "/showroom/saved",
+  "/showroom/technicians",
+  "/showroom/organization",
+  "/showroom/reports",
+  "/showroom/settings",
 ] as const;
 
 /**
@@ -131,7 +129,6 @@ test.describe("showroom workspace", () => {
       "Saved products",
       "My products",
       "My offers",
-      "Suppliers",
       "Craftsmen",
       "Job opportunities",
       "Projects",
@@ -142,6 +139,8 @@ test.describe("showroom workspace", () => {
       expect(seen, `sidebar lists "${label}"`).toContain(label);
     }
     expect(seen).not.toContain("Purchase requests");
+    // The suppliers directory page was deleted with every link to it.
+    expect(seen).not.toContain("Suppliers");
     // Shared purchase requests (Milestone D) has no screen yet, so it is never offered (asserted above).
   });
 
@@ -154,15 +153,10 @@ test.describe("showroom workspace", () => {
 
     // Supplier is one of the nine canonical public account types (lib/taxonomy/accounts.ts), so the directory's
     // type labels say "Supplier", "Manufacturer" and "Importer". What must never show is the database identifier.
-    for (const route of ["/b2b", "/b2b/suppliers", "/b2b/saved", "/b2b/reports", "/b2b/catalog"]) {
+    for (const route of ["/showroom/home", "/showroom/saved", "/showroom/reports", "/showroom/catalog"]) {
       await page.goto(route);
       const text = await page.locator("main").innerText();
       expect(text, `raw org_type on ${route}`).not.toMatch(/\b(showroom_dealer|design_office|contractor_company)\b/);
-    }
-    await page.goto("/b2b/suppliers");
-    const table = page.locator("main").getByRole("table");
-    for (const label of ["Supplier", "Manufacturer", "Importer"]) {
-      await expect(table.getByRole("cell", { name: label, exact: true }).first()).toBeVisible();
     }
   });
 
@@ -196,7 +190,7 @@ test.describe("showroom workspace", () => {
   test("reports filters narrow the report and stay in the URL", async ({ page, request }) => {
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b/reports");
+    await page.goto("/showroom/reports");
 
     await expect(page.locator("main h1")).toHaveText("Reports & analytics");
     await expect(page.getByRole("img", { name: "Purchase value over time" })).toBeVisible();
@@ -204,12 +198,12 @@ test.describe("showroom workspace", () => {
 
     // A filtered report must be a shareable URL, and the page must survive being
     // loaded straight from that URL rather than only through the control.
-    await page.goto("/b2b/reports?category=finishing");
+    await page.goto("/showroom/reports?category=finishing");
     await expect(page.locator("main h1")).toHaveText("Reports & analytics");
     await expect(page.getByRole("img", { name: "Spend by category" })).toBeVisible();
 
     // An unknown filter value is ignored rather than passed to the database.
-    await page.goto("/b2b/reports?category=not-a-category&period=forever");
+    await page.goto("/showroom/reports?category=not-a-category&period=forever");
     await expect(page.locator("main h1")).toHaveText("Reports & analytics");
   });
 
@@ -220,7 +214,7 @@ test.describe("showroom workspace", () => {
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.showroom);
 
-    await page.goto("/b2b/rfqs");
+    await page.goto("/showroom/rfqs");
     await expect(page.locator("main h1")).toHaveText("Direct RFQs");
     // The showroom both buys and sells, so the sell side is present — as a TAB,
     // not a second stacked list competing for the same heading.
@@ -231,43 +225,19 @@ test.describe("showroom workspace", () => {
     // Assert the tab's TARGET rather than racing the client router's hydration.
     await expect(rfqTabs.getByRole("link", { name: /Asked of us/ })).toHaveAttribute(
       "href",
-      "/b2b/rfqs?view=received",
+      "/showroom/rfqs?view=received",
     );
-    await page.goto("/b2b/rfqs?view=received");
+    await page.goto("/showroom/rfqs?view=received");
     await expect(
       page.getByRole("navigation", { name: "Direct RFQs" }).getByRole("link", {
         name: /Asked of us/,
       }),
     ).toHaveAttribute("aria-current", "page");
 
-    await page.goto("/b2b/quotations");
+    await page.goto("/showroom/quotations");
     await expect(page.locator("main h1")).toHaveText("Incoming offers");
     const offerTabs = page.getByRole("navigation", { name: "Incoming offers" });
     await expect(offerTabs.getByRole("link", { name: /Offers we received/ })).toBeVisible();
-  });
-
-  test("the distributor directory lists what each business sells", async ({ page, request }) => {
-    await prefs(page, "en");
-    await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b/suppliers");
-    await expect(page.locator("main h1")).toHaveText("Distributors");
-
-    // The seeded distributors are verified businesses, so the directory must have
-    // rows — an empty directory here was the Sprint 14 gap.
-    await expect(visibleText(page, "Alexandria Glass & Aluminium")).toBeVisible();
-    // The label is deliberately reused as a KPI tile, a column header and a
-    // mobile card row, so this targets the tile — the one that proves the
-    // directory counted real published products.
-    await expect(page.getByRole("link", { name: /Products you can browse/ })).toBeVisible();
-    // Category coverage is what turns the directory into a sourcing module. The
-    // column header only exists in the tablet-and-up table; on mobile the same
-    // data renders as a labelled card row, so this asserts the LABEL either way.
-    await expect(visibleText(page, "Sells")).toBeVisible();
-
-    const first = page.getByRole("link", { name: "View products" }).first();
-    await expect(first).toBeVisible();
-    await first.click();
-    await expect(page).toHaveURL(/\/(b2b|showroom)\/catalog\?supplier=/);
   });
 
   test("technicians leads with trades and consultants stay a secondary view", async ({
@@ -276,7 +246,7 @@ test.describe("showroom workspace", () => {
   }) => {
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b/technicians");
+    await page.goto("/showroom/technicians");
 
     await expect(page.locator("main h1")).toHaveText("Technicians");
     await expect(visibleText(page, "Installers and on-site trades you can bring onto a job.")).toBeVisible();
@@ -286,29 +256,14 @@ test.describe("showroom workspace", () => {
     await expect(tabs.getByRole("link", { name: /Trades/ })).toHaveAttribute("aria-current", "page");
     await expect(visibleText(page, "Ceramic and porcelain tiling")).toBeVisible();
 
-    await page.goto("/b2b/technicians?group=consultants");
+    await page.goto("/showroom/technicians?group=consultants");
     await expect(visibleText(page, "Engineers, designers and contractors you can consult on a job.")).toBeVisible();
-  });
-
-  test("institutions shows the network the showroom has actually worked with", async ({
-    page,
-    request,
-  }) => {
-    await prefs(page, "en");
-    await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b/institutions");
-
-    await expect(page.locator("main h1")).toHaveText("Institutions");
-    await expect(visibleText(page, "You have worked with")).toBeVisible();
-    // New Cairo Design Studio has two orders with the showroom in the seed.
-    await expect(visibleText(page, "New Cairo Design Studio")).toBeVisible();
-    await expect(visibleText(page, /\d+ orders/)).toBeVisible();
   });
 
   test("projects shows value, site and dates for real delivery work", async ({ page, request }) => {
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b/projects");
+    await page.goto("/showroom/projects");
 
     await expect(page.locator("main h1")).toHaveText("Projects");
     await expect(visibleText(page, "Maadi apartment finishing")).toBeVisible();
@@ -319,7 +274,7 @@ test.describe("showroom workspace", () => {
   test("the team screen never shows a raw capability key", async ({ page, request }) => {
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b/organization");
+    await page.goto("/showroom/organization");
 
     await expect(page.locator("main h1")).toHaveText("Team");
     const text = await page.locator("main").innerText();
@@ -335,7 +290,7 @@ test.describe("showroom workspace", () => {
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.showroom);
     // RC2: one Settings page with a section rail (business, activities, branches, members, the person's own
-    // account, appearance, support); /b2b/settings is framed by the Showroom shell and lands here.
+    // account, appearance, support); /showroom/settings is framed by the Showroom shell and lands here.
     await page.goto("/showroom/settings");
     await expect(page.locator("main h1")).toHaveText("Settings");
     const sections = page.getByRole("navigation", { name: "Settings sections" });
@@ -379,10 +334,10 @@ test.describe("showroom workspace", () => {
       await prefs(page, "en");
       await signIn(page, request, IDENTITIES.showroom);
 
-      await page.goto("/b2b/catalog");
+      await page.goto("/showroom/catalog");
       await expect(page.locator("main li").filter({ hasText: BROWSED }).first()).toBeVisible();
 
-      await page.goto("/b2b/saved");
+      await page.goto("/showroom/saved");
       await expect(page.locator("main h1")).toHaveText("Saved products");
       await expect(page.locator("main li").filter({ hasText: SHORTLISTED }).first()).toBeVisible();
     });
@@ -393,7 +348,7 @@ test.describe("showroom workspace", () => {
     }) => {
       await prefs(page, "en");
       await signIn(page, request, IDENTITIES.showroom);
-      await page.goto("/b2b/catalog");
+      await page.goto("/showroom/catalog");
 
       const card = page.locator("main li").filter({ hasText: BROWSED }).first();
       const save = card.getByRole("button", { name: "Save product" });
@@ -433,7 +388,7 @@ test.describe("showroom workspace", () => {
     }
 
     await sheet.getByRole("link", { name: "Projects", exact: true }).click();
-    await page.waitForURL(/\/b2b\/projects/);
+    await page.waitForURL(/\/showroom\/projects/);
     // Navigating closes the sheet rather than leaving it over the new page.
     await expect(sheet).toBeHidden();
   });
@@ -489,20 +444,15 @@ test.describe("showroom workspace", () => {
     // The same rule for the headings of every module this sprint touched, where
     // new copy is most likely to have been left untranslated.
     for (const route of [
-      "/b2b/suppliers",
-      "/b2b/technicians",
-      "/b2b/institutions",
-      "/b2b/reports",
-      "/b2b/settings",
-      "/b2b/projects",
+      "/showroom/technicians",
+      "/showroom/reports",
+      "/showroom/settings",
+      "/showroom/projects",
     ]) {
       await page.goto(route);
       const heading = (await page.locator("main h1").first().innerText()).trim();
       expect(heading.match(/[A-Za-z]{3,}/g) ?? [], `English heading on ${route}: ${heading}`).toEqual([]);
     }
 
-    // The directory's heading stays the Distributors page; its type labels use the canonical account names.
-    await page.goto("/b2b/suppliers");
-    await expect(page.locator("main h1")).toHaveText("الموزعون");
   });
 });

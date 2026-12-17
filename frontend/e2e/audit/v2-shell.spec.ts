@@ -3,7 +3,7 @@ import { IDENTITIES, signIn } from "../helpers/auth";
 import { prefs } from "../regression/util";
 import { capture, DESK_EN_L, MOB_AR_D } from "./audit-util";
 
-/** Showroom V2 release evidence: the converged shell (finished /b2b modules inside the V2 frame) and Settings. SHOT_ROOT_NAME=v2-release. */
+/** Showroom V2 release evidence: the converged shell (finished /showroom/home modules inside the V2 frame) and Settings. SHOT_ROOT_NAME=v2-release. */
 const SUITE = "/showroom";
 const P = "Showroom/Dealer (hana, buyer + seller data)";
 
@@ -15,14 +15,14 @@ test("V2-2 finished modules render inside the V2 shell and highlight their own e
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const modules: Array<[string, string, string]> = [
-    ["/b2b/rfqs", "Direct RFQs", "m01-direct-rfqs"],
-    ["/b2b/rfqs?view=received", "Direct RFQs received", "m02-direct-rfqs-received"],
-    ["/b2b/quotations", "Supplier quotations received", "m03-quotations"],
-    ["/b2b/orders", "Purchase orders", "m04-orders"],
-    ["/b2b/projects", "Projects", "m05-projects"],
-    ["/b2b/reports", "Reports & analytics", "m06-reports"],
-    ["/b2b/organization", "Team & members", "m07-team"],
-    ["/b2b/customers", "Customers", "m08-customers"],
+    ["/showroom/rfqs", "Direct RFQs", "m01-direct-rfqs"],
+    ["/showroom/rfqs?view=received", "Direct RFQs received", "m02-direct-rfqs-received"],
+    ["/showroom/quotations", "Supplier quotations received", "m03-quotations"],
+    ["/showroom/orders", "Purchase orders", "m04-orders"],
+    ["/showroom/projects", "Projects", "m05-projects"],
+    ["/showroom/reports", "Reports & analytics", "m06-reports"],
+    ["/showroom/organization", "Team & members", "m07-team"],
+    ["/showroom/customers", "Customers", "m08-customers"],
   ];
   for (const [route, navLabel, name] of modules) {
     await page.goto(route);
@@ -32,7 +32,7 @@ test("V2-2 finished modules render inside the V2 shell and highlight their own e
     await expect(page.getByText("This page is not available yet")).toHaveCount(0);
     await capture(page, route, { area: "v2-release", name, persona: P, state: `${navLabel} inside the V2 shell`, data: "real" }, [DESK_EN_L]);
   }
-  // /b2b itself lands on the V2 Home
+  // /showroom/home itself lands on the V2 Home
   await page.goto("/showroom/home");
   await expect(page).toHaveURL(/\/showroom\/home/);
   // no visible sidebar entry leads to a placeholder

@@ -32,6 +32,7 @@ import { loadMyReviewSummary } from "@/server/queries/reviews";
 import { listMyNetworkOrganizations } from "@/server/queries/network";
 import { loadMyProfileCompletion } from "@/server/queries/profile-identity";
 import { CompleteProfileCard } from "@/features/profile/complete-profile-card";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
 
@@ -85,7 +86,7 @@ export default async function PersonalHomePage() {
   // Informational only (never a gate): the persistent "Complete your profile"
   // card. A failed read yields null and the card simply does not render.
   const completion = await loadMyProfileCompletion();
-  const completionCard = completion ? <CompleteProfileCard completion={completion} /> : null;
+  const completionCard = completion ? <CompleteProfileCard completion={completion} moduleRoot={await moduleBase()} /> : null;
 
   const { entries, context } = await loadWorkspaces(supabase);
   if (!personalEntry(entries)) {

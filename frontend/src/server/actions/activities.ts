@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getServerSupabase } from "@/lib/supabase/server";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 /**
  * Whole-set writes for the org/persona subtype vocabulary. Every rule lives in
@@ -36,6 +37,7 @@ export async function setMyActivitiesAction(_prev: ActivitiesState, fd: FormData
 }
 
 export async function setOrganizationActivitiesAction(_prev: ActivitiesState, fd: FormData): Promise<ActivitiesState> {
+  const b2b = await moduleBase();
   const orgId = String(fd.get("orgId") ?? "").trim();
   if (!orgId) return { ok: false, code: "profileActivities.saveFailed" };
   const supabase = await getServerSupabase();
@@ -44,7 +46,7 @@ export async function setOrganizationActivitiesAction(_prev: ActivitiesState, fd
     p_activity_keys: keysFrom(fd),
   });
   if (error) return { ok: false, code: codeFor(error.code) };
-  revalidatePath("/b2b/settings");
+  revalidatePath(`${b2b}/settings`);
   revalidatePath("/home");
   return { ok: true };
 }

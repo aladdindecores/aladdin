@@ -18,6 +18,7 @@ import { OpenConversationButton } from "@/features/chat/open-conversation-button
 import { formatDateTime } from "@/lib/ui/format";
 import { formatMoney, formatQuantity } from "@/features/commerce/constants";
 import type { OrderRow, OrderItemRow, ProjectRow } from "@/server/queries/execution";
+import { useNavBase } from "@/components/layout/workspace-nav";
 
 const initial: FormState = { ok: false };
 
@@ -40,6 +41,7 @@ export function OrderDetail({
   role: Role;
   locale: Locale;
 }) {
+  const b2b = useNavBase();
   const { t } = useI18n();
   const canStart = role.isSupplier && role.canManage && order.status === "confirmed";
   const canCancel = role.canManage && order.status === "confirmed";
@@ -57,7 +59,7 @@ export function OrderDetail({
               <OrderStatusBadge status={order.status} />
             </div>
             <Link
-              href={`/b2b/quotations/${order.quotation_id}`}
+              href={`${b2b}/quotations/${order.quotation_id}`}
               className="text-label text-fg-secondary hover:text-fg"
             >
               {t("execution.order.viewQuotation")}
@@ -183,7 +185,7 @@ export function OrderDetail({
           <SectionTitle icon={<ActivityIcon size={18} />}>{t("execution.order.projectLinked")}</SectionTitle>
           <p className="mt-1 text-label text-fg-muted">{t("execution.order.projectLinkedHint")}</p>
           <div className="mt-md">
-            <Link href={`/b2b/projects/${project.id}`}>
+            <Link href={`${b2b}/projects/${project.id}`}>
               <Button variant="outline">{t("execution.order.openProject")}</Button>
             </Link>
           </div>

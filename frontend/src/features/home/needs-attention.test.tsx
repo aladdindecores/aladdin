@@ -24,6 +24,7 @@ function baseProps() {
     canSeeJoinRequests: true,
     locale: "en" as const,
     m: en,
+    base: "/b2b",
   };
 }
 

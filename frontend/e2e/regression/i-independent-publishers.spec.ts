@@ -45,7 +45,7 @@ test.afterAll(() => {
 
 test("I1 an independent Contractor requests approval; nothing can be published before it", async ({ page, request }) => {
   await prefs(page, { locale: "en" });
-  await signIn(page, request, PRO, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, PRO, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   const errors = guardConsole(page);
   await open(page, "/home/independent-publishing");
   await expect(page.getByTestId("publishing-can_request")).toBeVisible();
@@ -70,7 +70,7 @@ test("I2 after Admin approval the professional manages products under their own 
                    and user_id = (select id from auth.users where email = '${PRO}')`);
   await decide(vid);
   await prefs(page, { locale: "en" });
-  await signIn(page, request, PRO, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, PRO, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   await open(page, "/home/independent-publishing");
   await expect(page.getByTestId("publishing-active")).toBeVisible();
   await expect(page.getByText("not shown to other people yet", { exact: false })).toBeVisible();
@@ -164,7 +164,7 @@ test("I4 with the gate opened (isolated test) an eligible buyer sees the profess
 
 test("I5 a suspended professional sees their history and cannot write; revocation allows a fresh request", async ({ page, request }) => {
   await prefs(page, { locale: "en" });
-  await signIn(page, request, PRO, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, PRO, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   await open(page, "/home/independent-publishing");
   await expect(page.getByTestId("publishing-suspended")).toBeVisible();
   await expect(page.getByTestId("publishing-reason")).toContainText("Under investigation");
@@ -182,7 +182,7 @@ test("I5 a suspended professional sees their history and cannot write; revocatio
 
 test("I6 a person who is not a Contractor/Engineer has no independent publishing", async ({ page, request }) => {
   await prefs(page, { locale: "en" });
-  await signIn(page, request, IDENTITIES.consumer, /\/(home|b2b|onboarding)(\/|$)/);
+  await signIn(page, request, IDENTITIES.consumer, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor|onboarding)(\/|$)/);
   await page.goto("/home/independent-publishing");
   await page.waitForLoadState("load");
   await expect(page.getByTestId("independent-publishing")).toHaveCount(0);
@@ -191,7 +191,7 @@ test("I6 a person who is not a Contractor/Engineer has no independent publishing
 test("I7 the professional area renders in Arabic, dark, 390px with no overflow", async ({ page, request }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await prefs(page, { locale: "ar", theme: "dark" });
-  await signIn(page, request, PRO, /\/(home|b2b)(\/|$)/);
+  await signIn(page, request, PRO, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
   const errors = guardConsole(page);
   await open(page, "/home/independent-publishing");
   await expect(page.getByTestId("independent-publishing")).toBeVisible();

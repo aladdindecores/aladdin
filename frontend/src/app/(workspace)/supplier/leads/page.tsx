@@ -1,4 +1,4 @@
-import Page from "@/app/(workspace)/b2b/leads/page";
+import Page from "@/app/(workspace)/_shared/leads/page";
 
 export const dynamic = "force-dynamic";
 

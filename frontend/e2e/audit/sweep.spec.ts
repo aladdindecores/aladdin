@@ -52,7 +52,7 @@ test("sweep anonymous", async ({ page }) => {
     "/auth/recovery", "/auth/support", "/auth/verify", "/auth/finish-registration", "/auth/invite/not-a-token",
     "/legal/privacy", "/legal/terms", "/preview/landing",
     "/preview/auth-password/sign-in", "/preview/auth-password/sign-up", "/preview/installer-account", "/preview/installer-dashboard",
-    "/b2b", "/home", "/business/applications", "/home/independent-publishing", "/admin", "/onboarding",
+    "/showroom/home", "/home", "/business/applications", "/home/independent-publishing", "/admin", "/onboarding",
   ], false);
 });
 
@@ -66,12 +66,12 @@ test("sweep showroom owner (hana)", async ({ page, request }) => {
   await prefs(page, { locale: "en", theme: "light" });
   await signIn(page, request, IDENTITIES.showroom);
   const routes = [
-    "/b2b", "/b2b/activity", "/b2b/buyers", "/b2b/catalog", `/b2b/catalog/${other}`, "/b2b/customers", ...(cust ? [`/b2b/customers/${cust}`, `/b2b/customers/${cust}/edit`] : []), "/b2b/customers/new",
-    "/b2b/follow-ups", "/b2b/institutions", "/b2b/jobs", "/b2b/jobs/new", "/b2b/leads", ...(lead ? [`/b2b/leads/${lead}`, `/b2b/leads/${lead}/edit`] : []), "/b2b/leads/new",
-    "/b2b/offers", `/b2b/offers/${offer}`, "/b2b/orders", "/b2b/orders/da000001-0000-4000-8000-000000000001", "/b2b/organization", "/b2b/points",
+    "/showroom/home", "/showroom/activity", "/showroom/catalog", `/showroom/catalog/${other}`, "/showroom/customers", ...(cust ? [`/showroom/customers/${cust}`, `/showroom/customers/${cust}/edit`] : []), "/showroom/customers/new",
+    "/showroom/follow-ups", "/showroom/jobs", "/showroom/jobs/new", "/showroom/leads", ...(lead ? [`/showroom/leads/${lead}`, `/showroom/leads/${lead}/edit`] : []), "/showroom/leads/new",
+    "/showroom/offers", `/showroom/offers/${offer}`, "/showroom/orders", "/showroom/orders/da000001-0000-4000-8000-000000000001", "/showroom/organization", "/showroom/points",
     
-    "/b2b/projects", "/b2b/projects/db000001-0000-4000-8000-000000000001", "/b2b/quotations", "/b2b/quotations/d3000001-0000-4000-8000-000000000001",
-    "/b2b/reports", "/b2b/rfqs", "/b2b/rfqs/d8000001-0000-4000-8000-000000000001", "/b2b/rfqs/new", "/b2b/saved", "/b2b/settings", "/b2b/suppliers", "/b2b/technicians",
+    "/showroom/projects", "/showroom/projects/db000001-0000-4000-8000-000000000001", "/showroom/quotations", "/showroom/quotations/d3000001-0000-4000-8000-000000000001",
+    "/showroom/reports", "/showroom/rfqs", "/showroom/rfqs/d8000001-0000-4000-8000-000000000001", "/showroom/rfqs/new", "/showroom/saved", "/showroom/settings", "/showroom/technicians",
     `${SUITE}`, `${SUITE}/home`, `${SUITE}/catalog`, `${SUITE}/catalog/${other}`, `${SUITE}/offers`, `${SUITE}/offers/${offer}`, `${SUITE}/my-products`,
     `${SUITE}/my-products/new`, `${SUITE}/my-products/${product}/edit`, `${SUITE}/my-offers`, `${SUITE}/my-offers/new`, `${SUITE}/my-offers/${offer}/edit`,
     `${SUITE}/saved`, `${SUITE}/add-business`, "/business/applications", "/business/new", "/settings/profile", "/home", "/home/independent-publishing", "/admin",
@@ -82,19 +82,19 @@ test("sweep showroom owner (hana)", async ({ page, request }) => {
 test("sweep consumer (personal)", async ({ page, request }) => {
   test.setTimeout(1_800_000);
   await prefs(page, { locale: "en", theme: "light" });
-  await signIn(page, request, IDENTITIES.consumer, /\/(home|b2b|onboarding)(\/|$)/);
+  await signIn(page, request, IDENTITIES.consumer, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor|onboarding)(\/|$)/);
   const profile = q(`select id from public.profiles limit 1`);
   await sweep(page, "consumer", [
     "/home", "/home/jobs", "/home/jobs/applications", "/home/network", "/home/network/refer", "/home/offers", "/home/points", "/home/profile", "/home/profile/certificates",
     "/home/profile/edit", "/home/profile/portfolio", "/home/reviews", "/home/settings", "/home/showroom", "/home/showroom/refer", "/home/work", "/home/independent-publishing",
-    "/business/applications", "/business/new", "/onboarding", "/onboarding/account-type", "/onboarding/profile", "/settings/profile", `/p/${profile}`, "/b2b", "/admin",
+    "/business/applications", "/business/new", "/onboarding", "/onboarding/account-type", "/onboarding/profile", "/settings/profile", `/p/${profile}`, "/showroom/home", "/admin",
   ], true);
 });
 
 test("sweep admin", async ({ page, request }) => {
   test.setTimeout(900_000);
   await prefs(page, { locale: "en", theme: "light" });
-  await signIn(page, request, IDENTITIES.admin, /\/(home|b2b|admin|onboarding)(\/|$)/);
+  await signIn(page, request, IDENTITIES.admin, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor|admin|onboarding)(\/|$)/);
   const org = q(`select id from public.organizations limit 1`);
   const usr = q(`select id from public.users limit 1`);
   await sweep(page, "admin", ["/admin", "/admin/audit", "/admin/organizations", `/admin/organizations/${org}`, "/admin/users", `/admin/users/${usr}`, "/admin/verifications"], true);

@@ -9,6 +9,7 @@ import { ProductMedia } from "@/features/commerce/product-media";
 import { Badge } from "@/components/ui/primitives";
 import { BadgeCheckIcon } from "@/components/ui/icons";
 import { marketplacePrivateImageUrls } from "@/server/media/marketplace-public-images";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 type Detail = {
   id: string; organization_id: string; name_ar: string; name_en: string; description_ar: string | null; description_en: string | null;
@@ -41,6 +42,7 @@ export async function UnifiedProductDetail({
   productId: string;
   backHref: string;
 }) {
+  const b2b = await moduleBase();
   const t = createTranslator(locale);
   const ar = locale === "ar";
 
@@ -104,7 +106,7 @@ export async function UnifiedProductDetail({
           {description ? <p className="text-body text-fg-secondary" dir="auto">{description}</p> : null}
           <div className="flex flex-wrap items-center gap-sm pt-2">
             {canRfq ? (
-              <Link href={`/b2b/rfqs/new?product=${product.id}`} className="inline-flex h-10 items-center rounded-sm bg-accent-solid px-4 text-label font-medium text-on-accent">
+              <Link href={`${b2b}/rfqs/new?product=${product.id}`} className="inline-flex h-10 items-center rounded-sm bg-accent-solid px-4 text-label font-medium text-on-accent">
                 {t("engineerCatalog.requestQuote")}
               </Link>
             ) : null}

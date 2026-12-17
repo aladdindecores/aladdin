@@ -7,7 +7,7 @@ import { E2E_PASSWORD, answerBusinessContactIfAsked, pickBusinessActivity, regis
  * canonical `/auth/sign-up` (Turnstile-gated like every Create Account; run where challenges.cloudflare.com loads).
  *
  *   Sign Up -> Email OTP -> /onboarding/business (type preset, never asked again) -> the organization is created with that
- *   exact org_type, its creator becomes the owner, it becomes the active workspace -> /b2b.
+ *   exact org_type, its creator becomes the owner, it becomes the active workspace -> its own module (/showroom, /supplier, ...).
  *
  * There is no /home and no "you have no workspace" page in between, the registration resumes after sign-out / sign-in,
  * and a business registration never writes `users.primary_account_type` (the registered type is INTENT; the organization
@@ -81,7 +81,7 @@ async function finishWizardFromLocation(page: Page, branch = "Cairo HQ"): Promis
   await page.getByRole("button", { name: /^continue$/i }).click();
   await expect(page.getByRole("heading", { name: /review and create your business/i })).toBeVisible();
   await page.getByRole("button", { name: /^create business$/i }).click();
-  await page.waitForURL(/\/b2b(\/|$)/, { waitUntil: "commit", timeout: 30_000 });
+  await page.waitForURL(/\/(showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/, { waitUntil: "commit", timeout: 30_000 });
 }
 
 function userId(email: string): string {
@@ -92,7 +92,7 @@ test.describe("Business registration: the first business is mandatory", () => {
   test.setTimeout(150_000);
 
   for (const { label, tag, orgType } of BUSINESS_CHOICES) {
-    test(`${orgType}: sign up -> OTP -> business onboarding -> organization created -> /b2b`, async ({ page, request, context }) => {
+    test(`${orgType}: sign up -> OTP -> business onboarding -> organization created -> its module`, async ({ page, request, context }) => {
       await english(context);
       const { email, visited } = await register(page, request, label, tag, BUSINESS_SETUP);
 
@@ -106,7 +106,7 @@ test.describe("Business registration: the first business is mandatory", () => {
       await fillIdentity(page, `Nile ${tag} Co`);
       await expect(page.getByRole("heading", { name: /what kind of business/i })).toHaveCount(0);
       await finishWizardFromLocation(page);
-      await expect(page).toHaveURL(/\/b2b(\/|$)/);
+      await expect(page).toHaveURL(/\/(showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
 
       // The organization carries that exact org_type; the creator is its active owner (full capabilities).
       const uid = userId(email);
@@ -124,11 +124,11 @@ test.describe("Business registration: the first business is mandatory", () => {
       const cookies = await context.cookies();
       expect(cookies.find((c) => c.name === "aladdin-org")?.value).toBe(orgId);
 
-      // /b2b is canonical from now on: the resume funnel and /home both lead there, never to a generic Personal landing.
+      // the module is canonical from now on: the resume funnel and /home both lead there, never to a generic Personal landing.
       await page.goto("/onboarding");
-      await expect(page).toHaveURL(/\/b2b(\/|$)/);
+      await expect(page).toHaveURL(/\/(showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
       await page.goto("/home");
-      await expect(page).toHaveURL(/\/b2b(\/|$)/);
+      await expect(page).toHaveURL(/\/(showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
     });
   }
 
@@ -149,7 +149,7 @@ test.describe("Business registration: the first business is mandatory", () => {
     expect(sql(`select count(*) from public.business_creation_drafts where user_id = '${userId(email)}' and completed_at is null`)).toBe("1");
 
     await page.getByRole("button", { name: /^create business$/i }).click();
-    await page.waitForURL(/\/b2b(\/|$)/, { waitUntil: "commit", timeout: 30_000 });
+    await page.waitForURL(/\/(showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/, { waitUntil: "commit", timeout: 30_000 });
     expect(sql(`select count(*) from public.organizations where created_by = '${userId(email)}'`)).toBe("1");
   });
 
@@ -163,11 +163,11 @@ test.describe("Business registration: the first business is mandatory", () => {
     await expect(page.getByRole("heading", { name: /set up your business/i })).toBeVisible();
   });
 
-  test("direct /home, /home/jobs and /b2b while the first business is outstanding go back to the business setup", async ({ page, request, context }) => {
+  test("direct /home, /home/jobs and /supplier while the first business is outstanding go back to the business setup", async ({ page, request, context }) => {
     await english(context);
     await register(page, request, /^manufacturer/i, "direct", BUSINESS_SETUP);
 
-    for (const target of ["/home", "/home/jobs", "/home/settings", "/b2b", "/b2b/jobs"]) {
+    for (const target of ["/home", "/home/jobs", "/home/settings", "/supplier", "/supplier/jobs"]) {
       await page.goto(target);
       await expect(page, `${target} must not be reachable before the first business exists`).toHaveURL(BUSINESS_SETUP);
       await expect(page.getByRole("heading", { name: /set up your business/i })).toBeVisible();

@@ -1,3 +1,19 @@
+## 2026-12-16 - Wishlist lists layout and saved popup
+
+- Branch `feat/wishlist-guest-collections`. Owner requests with Noon references: "My Lists" layout (side list of collections, card menu to add to a collection or remove, fade on switching), a popup at the bottom when the heart saves a product (stacked, animated, "Change" files it into a collection), and bouncing dots while the list loads.
+- Still stored in the browser; no migration.
+- Checks: Vitest `wishlist.test.tsx` 14 passed; ESLint 0 errors. `tsc` reports only unrelated local errors (stale `.next/types`, `lucide-react` not installed here, untracked `flip-demo`). Not checked in a browser: the signed-in popup and lists, English LTR, phones.
+
+## 2026-12-16 - Wishlist page for guests, with collections
+
+- Branch `feat/wishlist-guest-collections`. Owner request: a guest sees the whole wishlist page (title, "Create a new collection", empty text, "Start adding items") and every button opens the sign-in dialog; an account holder gets working collections.
+- `live/wishlist-collections.ts` keeps collections per account in the browser (max 12, name up to 40 characters); the page has a create form, filter chips, a per-product collection select and delete. No migration, no database change; the list still does not follow the account to another device.
+- Checks: Vitest `wishlist.test.tsx` 12 passed; guest page and dialog opened in a browser. Not checked: a real signed-in round trip, English LTR, phones.
+
+## 2026-12-16 - README rewritten
+
+- Branch `docs/readme-refresh`. Owner request: fix the project README. Removed the stale claims ("no product features", "no CI"); now describes the product, stack, layout, setup, checks, migrations, deployment and security. All relative links verified; commands taken from `package.json` and the docs, not all run. There is still no LICENSE file.
+
 ## 2026-12-12 - Marketplace wishlist for account holders
 
 - Branch `feat/market-wishlist`. Owner request: a wishlist in the market; a visitor without an account cannot save and is asked (Noon-style dialog) to sign in or create one.
@@ -9359,3 +9375,28 @@ Update (same day, step 5 part 2): migration `20261209200001` adds `marketplace_s
 ## 2026-12-15 - Supplier module (ADR-0045, stage 3)
 
 - `/supplier/*` serves every `/b2b` page (re-exports) under a layout that admits only `supplier` organizations; other types are sent to their own home. `/b2b` (template, header `x-aladdin-path`) forwards a Supplier to the same `/supplier` address; the Showroom redirect moved from the layout to the template so it runs on every navigation. Workspace navigation derives its base from the path; `businessHomeFor('supplier')` is `/supplier`. e2e specs that assert `/b2b` URLs for Supplier accounts were not run locally (CI only).
+
+## 2026-12-15 - Manufacturer and Importer modules (ADR-0045, stage 3)
+
+- `/manufacturer/*` and `/importer/*` mirror `/supplier/*` (re-exported pages, `features/workspace/module-layout.tsx` guard, `/b2b` template forwards by organization type via `OWN_MODULES`, nav base from the path, landing `/manufacturer`, `/importer`). Only stage 4 (deleting `/b2b`, rewriting the `/b2b` literals) and the `buyers`/`institutions`/`material-requests` decision remain.
+
+## 2026-12-15 - /b2b/buyers, /b2b/institutions, /b2b/material-requests deleted
+
+- Removed in every tree (b2b, supplier, manufacturer, importer), with the nav keys `buyers` and `institutions`, global-search entries, the Home quick action, the supply dashboard and report links, the RFQ-page link, the organization search hits for non-supply businesses, and the e2e cases. The `nav.buyers`, `nav.institutions` and `institutions.*` message keys are now unused.
+
+## 2026-12-16 - Production plan `prod-marketplace-seller` rewritten for 318 -> 322 (prepared, nothing applied)
+
+The plan now holds the four pending migrations (video position, product colours, audit action, colour library), with a new pinned forward-fix `marketplace-media-colors-library`, its test and scratch proof. Acceptance is at 322; Production stays at 318. Apply is the owner's step (`MARKETPLACE_SELLER_PRODUCTION_PLAN_20261213.md`), before any newer migration lands on main. PR #449's migration shares version `20261215100001` with the colour library and must be renumbered before it can merge.
+
+## 2026-12-15 - /b2b retired (ADR-0045, stage 4)
+
+- Pages moved to `app/(workspace)/_shared/`; trees `/showroom`, `/supplier`, `/manufacturer`, `/importer`, `/engineer`, `/contractor` re-export them. `/b2b/[[...path]]` is a redirect handler only. `businessHomeFor` returns the module (or `/home` for an unknown type). Unused `buyers`/`institutions` i18n keys removed. e2e specs that assert `/b2b` URLs were not run locally. The organization type rename (`design_office` -> `engineer`, `contractor_company` -> `contractor`) is a separate database task, not done.
+
+## 2026-12-15 - /b2b handler deleted (ADR-0045 follow-up)
+
+- Deleted `app/(workspace)/b2b`, `ownAddressOf`/`moduleAddressOf`/`showroomAddressOf`/`SHOWROOM_MODULES`. `sanitizeNext` default is `DEFAULT_NEXT = "/home"`; `isAuthRequiredPath` uses `OWN_MODULE_PREFIXES`; `CompleteProfileCard` takes `moduleRoot`; nav templates use `{module}`.
+- Unfinished: `frontend/e2e/**` still asserts `/b2b` URLs (about 150 occurrences) and must be re-pointed per account (`/showroom`, `/supplier`, ...) from the CI run; not run locally.
+
+## 2026-12-16 - Production at 322 (plan `prod-marketplace-seller`)
+
+The owner applied the four pending migrations. The script stopped at a post check on a dropped Management API connection; permissions (1245) and the new objects were verified read-only. Open: upload the matching frontend (owner); PR #449 must renumber its `20261215100001` migration.

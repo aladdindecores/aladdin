@@ -7,6 +7,7 @@ import * as jobs from "@/server/actions/jobs";
 import { mapJobError } from "@/server/actions/error-mapping";
 import { readWorkContact } from "@/lib/jobs/work-contact";
 import { CITIES_BY_GOVERNORATE, GOVERNORATE_OPTIONS } from "@/lib/installer/location-data";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 /**
  * Server Actions the organization Jobs forms bind to.
@@ -99,6 +100,7 @@ function readContent(fd: FormData) {
  * offer freezes on first application) a side effect of filling in a form.
  */
 export async function createJobAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const orgId = str(fd, "orgId");
   if (!orgId) return { ok: false, code: "states.genericRetry" };
   const { fieldErrors, values } = readContent(fd);
@@ -119,15 +121,16 @@ export async function createJobAction(_p: FormState, fd: FormData): Promise<Form
       await jobs.setJobWorkContact(supabase, { jobId: newId, ...contact.values });
     } catch {
       // The draft exists; send the poster to its edit page rather than leave them to re-create it.
-      revalidatePath("/b2b/jobs");
-      redirect(`/b2b/jobs/${newId}/edit?contact=failed`);
+      revalidatePath(`${b2b}/jobs`);
+      redirect(`${b2b}/jobs/${newId}/edit?contact=failed`);
     }
   }
-  revalidatePath("/b2b/jobs");
-  redirect(`/b2b/jobs/${newId}?created=1`);
+  revalidatePath(`${b2b}/jobs`);
+  redirect(`${b2b}/jobs/${newId}?created=1`);
 }
 
 export async function updateJobAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const jobId = str(fd, "jobId");
   const expectedVersion = int(fd, "expectedVersion");
   if (!jobId || expectedVersion === undefined) return { ok: false, code: "states.genericRetry" };
@@ -144,12 +147,13 @@ export async function updateJobAction(_p: FormState, fd: FormData): Promise<Form
   } catch (e) {
     return { ok: false, code: mapJobError(e) };
   }
-  revalidatePath(`/b2b/jobs/${jobId}`);
-  revalidatePath("/b2b/jobs");
-  redirect(`/b2b/jobs/${jobId}?saved=1`);
+  revalidatePath(`${b2b}/jobs/${jobId}`);
+  revalidatePath(`${b2b}/jobs`);
+  redirect(`${b2b}/jobs/${jobId}?saved=1`);
 }
 
 export async function publishJobAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const jobId = str(fd, "jobId");
   const expectedVersion = int(fd, "expectedVersion");
   if (!jobId || expectedVersion === undefined) return { ok: false, code: "states.genericRetry" };
@@ -160,12 +164,13 @@ export async function publishJobAction(_p: FormState, fd: FormData): Promise<For
   } catch (e) {
     return { ok: false, code: mapJobError(e) };
   }
-  revalidatePath(`/b2b/jobs/${jobId}`);
-  revalidatePath("/b2b/jobs");
+  revalidatePath(`${b2b}/jobs/${jobId}`);
+  revalidatePath(`${b2b}/jobs`);
   return { ok: true, code: "jobs.flash.published" };
 }
 
 export async function closeJobAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const jobId = str(fd, "jobId");
   const expectedVersion = int(fd, "expectedVersion");
   if (!jobId || expectedVersion === undefined) return { ok: false, code: "states.genericRetry" };
@@ -176,12 +181,13 @@ export async function closeJobAction(_p: FormState, fd: FormData): Promise<FormS
   } catch (e) {
     return { ok: false, code: mapJobError(e) };
   }
-  revalidatePath(`/b2b/jobs/${jobId}`);
-  revalidatePath("/b2b/jobs");
+  revalidatePath(`${b2b}/jobs/${jobId}`);
+  revalidatePath(`${b2b}/jobs`);
   return { ok: true, code: "jobs.flash.closed" };
 }
 
 export async function cancelJobAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const jobId = str(fd, "jobId");
   const expectedVersion = int(fd, "expectedVersion");
   if (!jobId || expectedVersion === undefined) return { ok: false, code: "states.genericRetry" };
@@ -192,8 +198,8 @@ export async function cancelJobAction(_p: FormState, fd: FormData): Promise<Form
   } catch (e) {
     return { ok: false, code: mapJobError(e) };
   }
-  revalidatePath(`/b2b/jobs/${jobId}`);
-  revalidatePath("/b2b/jobs");
+  revalidatePath(`${b2b}/jobs/${jobId}`);
+  revalidatePath(`${b2b}/jobs`);
   return { ok: true, code: "jobs.flash.cancelled" };
 }
 
@@ -208,6 +214,7 @@ export async function cancelJobAction(_p: FormState, fd: FormData): Promise<Form
  * in the running.
  */
 export async function acceptApplicationAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const applicationId = str(fd, "applicationId");
   const jobId = str(fd, "jobId");
   if (!applicationId || !jobId) return { ok: false, code: "states.genericRetry" };
@@ -218,13 +225,14 @@ export async function acceptApplicationAction(_p: FormState, fd: FormData): Prom
   } catch (e) {
     return { ok: false, code: mapJobError(e) };
   }
-  revalidatePath(`/b2b/jobs/${jobId}/applicants`);
-  revalidatePath(`/b2b/jobs/${jobId}`);
-  revalidatePath("/b2b/jobs");
-  redirect(`/b2b/jobs/${jobId}?awarded=1`);
+  revalidatePath(`${b2b}/jobs/${jobId}/applicants`);
+  revalidatePath(`${b2b}/jobs/${jobId}`);
+  revalidatePath(`${b2b}/jobs`);
+  redirect(`${b2b}/jobs/${jobId}?awarded=1`);
 }
 
 export async function rejectApplicationAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const applicationId = str(fd, "applicationId");
   const jobId = str(fd, "jobId");
   const reason = str(fd, "reason");
@@ -239,7 +247,7 @@ export async function rejectApplicationAction(_p: FormState, fd: FormData): Prom
   } catch (e) {
     return { ok: false, code: mapJobError(e) };
   }
-  revalidatePath(`/b2b/jobs/${jobId}/applicants`);
-  revalidatePath(`/b2b/jobs/${jobId}`);
+  revalidatePath(`${b2b}/jobs/${jobId}/applicants`);
+  revalidatePath(`${b2b}/jobs/${jobId}`);
   return { ok: true, code: "jobs.flash.rejected" };
 }

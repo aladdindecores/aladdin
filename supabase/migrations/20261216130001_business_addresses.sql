@@ -9,8 +9,8 @@
 -- address, and no receiving person: the receiver (name and mobile) belongs to
 -- a person's own address only.
 --
--- Who edits: a member with org.manage or branch.manage. Anyone in the
--- organization can read them.
+-- Who edits: a member with org.manage or branch.manage. Who reads: a member
+-- who can read that branch (the policy inherits the branches RLS).
 --
 -- The table is read through RLS (members of the organization only) and written
 -- only through the two RPCs below, which re-check membership, capability and
@@ -67,8 +67,15 @@ create trigger set_business_addresses_updated_at
 alter table public.business_addresses enable row level security;
 revoke all on public.business_addresses from public, anon, authenticated, service_role;
 grant select on public.business_addresses to authenticated;
+-- Same branch scope as the branch itself: the subquery runs under the caller's own RLS on public.branches
+-- (branches_select_member: org.manage, branch.manage, sales management, or an assigned branch), so a member
+-- limited to some branches never reads another branch's address.
 create policy business_addresses_select_member on public.business_addresses
-  for select to authenticated using (app.is_org_member(organization_id));
+  for select to authenticated
+  using (
+    app.is_org_member(organization_id)
+    and exists (select 1 from public.branches b where b.id = branch_id)
+  );
 
 -- ---------------------------------------------------------------------------
 -- Save (create or update) the address of one branch. The client supplies the

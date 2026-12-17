@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { moduleBase } from "@/lib/workspace/module-base";
 import { cookies } from "next/headers";
 import { getRegistrationState, hasAppAccess } from "@/server/queries/registration";
 import { getServerSupabase } from "@/lib/supabase/server";
@@ -87,6 +88,7 @@ export default async function PersonalSettingsPage({
   }
 
   const common = {
+    moduleRoot: await moduleBase(),
     locale,
     home,
     signInEmail,

@@ -125,12 +125,12 @@ test.describe("shared onboarding", () => {
     await expect(page.getByLabel(/^password$/i)).toHaveCount(0);
   });
 
-  test("an active existing member skips onboarding and reaches /b2b", async ({ page, request }) => {
+  test("an active existing member skips onboarding and reaches /supplier", async ({ page, request }) => {
     await prefs(page, "en", "light");
     await signIn(page, request, IDENTITIES.manager);
-    await expect(page).toHaveURL(/\/b2b(\/|$)/);
+    await expect(page).toHaveURL(/\/supplier(\/|$)/);
     // Visiting /onboarding forwards an active member straight to the workspace.
     await page.goto("/onboarding");
-    await expect(page).toHaveURL(/\/b2b(\/|$)/);
+    await expect(page).toHaveURL(/\/supplier(\/|$)/);
   });
 });

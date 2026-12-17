@@ -21,11 +21,14 @@ import type { RfqListRow, QuotationListRow } from "@/server/queries/commerce";
  * Server components — they take the resolved catalog, so no client bundle grows.
  */
 export function RfqTable({
+  base,
   rfqs,
   perspective,
   locale,
   m,
 }: {
+  /** The caller's module root: "/showroom", "/supplier", ... */
+  base: string;
   rfqs: RfqListRow[];
   perspective: "requester" | "supplier";
   locale: Locale;
@@ -39,7 +42,7 @@ export function RfqTable({
         <RecordCell
           title={r.title ?? "—"}
           meta={m.commerce.rfq.itemCountShort.replace("{count}", formatCount(r.item_count ?? 0, locale))}
-          href={`/b2b/rfqs/${r.id}`}
+          href={`${base}/rfqs/${r.id}`}
         />
       ),
     },
@@ -86,12 +89,15 @@ export function RfqTable({
 }
 
 export function QuotationTable({
+  base,
   quotations,
   perspective,
   locale,
   m,
   compact,
 }: {
+  /** The caller's module root: "/showroom", "/supplier", ... */
+  base: string;
   quotations: QuotationListRow[];
   perspective: "supplier" | "requester";
   locale: Locale;
@@ -117,7 +123,7 @@ export function QuotationTable({
         <RecordCell
           title={q.rfq_title ?? "—"}
           meta={perspective === "requester" ? (q.supplier_name ?? undefined) : (q.requester_name ?? undefined)}
-          href={`/b2b/quotations/${q.id}`}
+          href={`${base}/quotations/${q.id}`}
         />
       ),
     },

@@ -77,7 +77,7 @@ for (const width of WIDTHS) {
       test(`E applications page @${width} ${theme}`, async ({ page, request }) => {
         await page.setViewportSize({ width, height: 844 });
         await prefs(page, { locale: "en", theme });
-        await signIn(page, request, REG.multiEmail, /\/(b2b|home)(\/|$)/);
+        await signIn(page, request, REG.multiEmail, /\/(showroom|supplier|manufacturer|importer|engineer|contractor|home)(\/|$)/);
         const errors = guardConsole(page);
         await open(page, "/business/applications");
         await expectNoHorizontalOverflow(page, `applications @${width}`);

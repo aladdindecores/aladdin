@@ -12,12 +12,13 @@ vi.mock("@/server/actions/auth-password-preview", () => ({ passwordSignIn: auth.
 vi.mock("@/features/auth/password-preview/turnstile-widget", () => ({ TurnstileWidget: () => null }));
 vi.mock("@/features/auth/password-preview/password-input", () => ({ PasswordInput: (props: Record<string, unknown>) => <input type="password" {...props} /> }));
 vi.mock("@/components/ui/otp-input", () => ({ OtpInput: ({ name }: { name: string }) => <input aria-label="code" name={name} /> }));
-vi.mock("./product-card", () => ({ ProductCard: ({ item }: { item: { slug: string } }) => <span>card:{item.slug}</span> }));
+vi.mock("./product-card", () => ({ ProductCard: ({ item, action }: { item: { slug: string }; action?: React.ReactNode }) => <><span>card:{item.slug}</span>{action}</> }));
 
 import { WishlistButton } from "./wishlist-button";
 import { WishlistPage } from "./wishlist-page";
 import { RETURN_PLACE_KEY, ResumeAfterSignUp, ReturnToPlace, forgetPlace, markSignUp, rememberPlace } from "./return-to-place";
 import { ViewerContext } from "./viewer-context";
+import { collectionsKey, createCollection, parseCollections } from "./wishlist-collections";
 import { WISHLIST_MAX, WISHLIST_PENDING_KEY, parseWishlist, toggleWishlist, wishlistKey } from "./wishlist-store";
 
 vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ locale: "en", t: (key: string) => key }) }));
@@ -128,11 +129,68 @@ describe("wishlist", () => {
     expect(stored()).toEqual([]);
   });
 
-  it("sends a guest on the wishlist page to sign in, without asking the server", async () => {
+  it("says where the heart saved a product, and lets the buyer file it elsewhere", async () => {
+    render(member(<WishlistButton slug="oak" title="Oak" locale="en" />));
+    fireEvent.click(screen.getByRole("button", { name: "Add Oak to wishlist" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Saved to All Saved Items");
+    fireEvent.click(screen.getByRole("button", { name: "Change: Oak" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Collection name" }), { target: { value: "Hall" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Saved to Hall");
+    fireEvent.click(screen.getByRole("button", { name: "Remove Oak from wishlist" }));
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+  });
+
+  it("stacks the popups of two products saved one after the other", () => {
+    render(member(<><WishlistButton slug="oak" title="Oak" locale="en" /><WishlistButton slug="pine" title="Pine" locale="en" /></>));
+    fireEvent.click(screen.getByRole("button", { name: "Add Oak to wishlist" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add Pine to wishlist" }));
+    expect(screen.getAllByRole("status")).toHaveLength(2);
+  });
+
+  it("shows a guest the whole page, and every button on it asks them to sign in", async () => {
     render(<WishlistPage locale="en" />);
-    const dialog = await screen.findByRole("dialog");
-    expect(dialog).toHaveTextContent("Hello! Let's get started");
+    expect(screen.getByRole("heading", { name: "My Lists" })).toBeInTheDocument();
+    expect(screen.getByText("Nothing saved yet")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Create New" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Hello! Let's get started");
     expect(items).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Start adding items" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("an account holder creates a collection, files a product in it from the card menu and deletes it", async () => {
+    window.localStorage.setItem(wishlistKey("acc"), '["oak","pine"]');
+    items.mockResolvedValue({ items: [{ slug: "oak", name_en: "Oak" }, { slug: "pine", name_en: "Pine" }], missing: [], images: {} });
+    render(member(<WishlistPage locale="en" />));
+    expect(await screen.findByText("card:oak")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Create New" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Collection name" }), { target: { value: "  Kitchen  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+    expect(await screen.findByRole("button", { name: /Kitchen\s*0 Items/ })).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: /^Options for/ })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Add to collection" }));
+    fireEvent.click(screen.getByRole("button", { name: "Kitchen" }));
+    fireEvent.click(screen.getByRole("button", { name: /Kitchen\s*1 Item/ }));
+    expect(screen.getByText("card:oak")).toBeInTheDocument();
+    expect(screen.queryByText("card:pine")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Options for Kitchen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete list" }));
+    expect(JSON.parse(window.localStorage.getItem(collectionsKey("acc"))!)).toEqual([]);
+    fireEvent.click(screen.getAllByRole("button", { name: /^Options for/ })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Remove from list" }));
+    expect(stored()).toEqual(["pine"]);
+  });
+
+  it("refuses an empty or repeated collection name", () => {
+    expect(createCollection("acc", "  ")).toBe("invalid");
+    expect(createCollection("acc", "Hall")).toBe("created");
+    expect(createCollection("acc", "hall")).toBe("exists");
+    expect(parseCollections('[{"id":"a","name":"x","slugs":["p","p"]},{"id":"b","name":"y","slugs":["p"]},{"id":"..","name":"z","slugs":[]}]'))
+      .toEqual([{ id: "a", name: "x", slugs: ["p"] }, { id: "b", name: "y", slugs: [] }]);
   });
 
   it("shows the saved products, offers to drop the unavailable ones, and does not ask again after a removal", async () => {
@@ -143,7 +201,7 @@ describe("wishlist", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove them" }));
     await waitFor(() => expect(stored()).toEqual(["oak"]));
     act(() => void toggleWishlist("acc", "oak"));
-    expect(screen.getByText("Your wishlist is empty")).toBeInTheDocument();
+    expect(screen.getByText("Nothing saved yet")).toBeInTheDocument();
     expect(items).toHaveBeenCalledTimes(1);
   });
 });

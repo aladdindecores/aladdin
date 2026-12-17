@@ -67,7 +67,6 @@ export const SHOWROOM_GROUPS = [
     legacy("marketplace-payments", "/showroom/marketplace/payments", "طرق الدفع", "Payment methods", MoneyIcon, [MARKETPLACE_SELL_ENTITLEMENT]),
   ] },
   { label: { ar: "الشبكة", en: "Network" }, items: [
-    legacy("suppliers", `${LEGACY}/suppliers`, "الموردون", "Suppliers", StorefrontIcon),
     legacy("craftsmen", `${LEGACY}/technicians`, "الصنايعية", "Craftsmen", UserIcon),
     legacy("jobs", `${LEGACY}/jobs`, "فرص العمل", "Job opportunities", BriefcaseIcon, NAV_CAPS.jobs ?? []),
   ] },

@@ -39,7 +39,7 @@ const personal: Row = {
   relationship: null,
   is_approved: true,
 };
-const business = (id: string, name: string, orgType = "manufacturer"): Row => ({
+const business = (id: string, name: string, orgType = "design_office"): Row => ({
   kind: "business",
   organization_id: id,
   name,
@@ -75,18 +75,18 @@ describe("resolveActiveLanding", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("routes a BUSINESS-ONLY identity to /b2b — never a fake personal home", async () => {
+  it("routes a BUSINESS-ONLY identity to its module — never a fake personal home", async () => {
     // No personal entry at all: the person has no personal persona.
     const { client } = clientWithWorkspaces([business("org-1", "Cairo Ceramics")]);
 
-    await expect(resolveActiveLanding(client)).resolves.toBe("/b2b");
+    await expect(resolveActiveLanding(client)).resolves.toBe("/engineer");
   });
 
   it("a pending-only identity lands in its LIMITED workspace (profile, settings, draft products)", async () => {
     cookieValue.current = "org-pending";
     const { client } = clientWithWorkspaces([pendingBusiness("org-pending", "Under Review")]);
     // Product decision (rc2): a pending owner works in a limited workspace; the database withholds every commercial authority.
-    await expect(resolveActiveLanding(client)).resolves.toBe("/b2b");
+    await expect(resolveActiveLanding(client)).resolves.toBe("/engineer");
   });
 
   it("an approved organization stays the default workspace when a pending application sits beside it", async () => {
@@ -95,17 +95,19 @@ describe("resolveActiveLanding", () => {
       pendingBusiness("org-pending", "Under Review"),
       business("org-ok", "Cairo Ceramics"),
     ]);
-    await expect(resolveActiveLanding(client)).resolves.toBe("/b2b");
+    await expect(resolveActiveLanding(client)).resolves.toBe("/engineer");
   });
 
-  it("opens a Showroom on its own Home, never on /b2b", async () => {
+  it("opens a Showroom on its own Home, never on a /b2b address", async () => {
     const { client } = clientWithWorkspaces([business("org-1", "Nile Showroom", "showroom_dealer")]);
     await expect(resolveActiveLanding(client)).resolves.toBe("/showroom/home");
   });
 
-  it("opens a Supplier on its own /supplier module", async () => {
-    const { client } = clientWithWorkspaces([business("org-1", "Nile Supply", "supplier")]);
-    await expect(resolveActiveLanding(client)).resolves.toBe("/supplier");
+  it("opens a Supplier, a Manufacturer and an Importer on their own module", async () => {
+    for (const orgType of ["supplier", "manufacturer", "importer"]) {
+      const { client } = clientWithWorkspaces([business("org-1", "Nile Trade", orgType)]);
+      await expect(resolveActiveLanding(client)).resolves.toBe(`/${orgType}`);
+    }
   });
 
   it("routes a personal-only identity to /home", async () => {
@@ -125,7 +127,7 @@ describe("resolveActiveLanding", () => {
     cookieValue.current = "org-1";
     const { client } = clientWithWorkspaces([personal, business("org-1", "AH Design Studio")]);
 
-    await expect(resolveActiveLanding(client)).resolves.toBe("/b2b");
+    await expect(resolveActiveLanding(client)).resolves.toBe("/engineer");
   });
 
   it("falls back safely when the selected workspace is no longer available", async () => {
@@ -134,7 +136,7 @@ describe("resolveActiveLanding", () => {
     cookieValue.current = "org-revoked";
     const { client } = clientWithWorkspaces([business("org-2", "Delta Wholesale")]);
 
-    await expect(resolveActiveLanding(client)).resolves.toBe("/b2b");
+    await expect(resolveActiveLanding(client)).resolves.toBe("/engineer");
   });
 
   it("sends a caller with no usable workspace to the account-safe /home", async () => {
@@ -166,10 +168,10 @@ describe("resolveActiveLanding - a business registration whose first business is
     await expect(resolveActiveLanding(clientWithWorkspaces([]).client)).resolves.toBe("/admin");
   });
 
-  it("once the first organization exists the business workspace is canonical: /b2b, not /home", async () => {
+  it("once the first organization exists the business workspace is canonical: its module, not /home", async () => {
     computeMandatoryBusinessSetup.mockResolvedValue({ required: false, orgType: null });
     const { client } = clientWithWorkspaces([business("org-1", "Nile Showroom")]);
-    await expect(resolveActiveLanding(client)).resolves.toBe("/b2b");
+    await expect(resolveActiveLanding(client)).resolves.toBe("/engineer");
   });
 
   it("leaves everyone else unchanged: an installer/sales/engineer-with-business keeps /home", async () => {

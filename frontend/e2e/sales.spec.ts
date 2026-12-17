@@ -37,19 +37,19 @@ const createBtn = /create|إضافة|حفظ/i;
 const saveChangesBtn = /save changes|حفظ التغييرات/i;
 
 async function createCustomer(page: Page, name: string): Promise<string> {
-  await page.goto("/b2b/customers/new");
+  await page.goto("/supplier/customers/new");
   await page.locator("#displayName").fill(name);
   await page.getByRole("button", { name: createBtn }).click();
-  await page.waitForURL(/\/b2b\/customers\/[0-9a-f-]{36}(\?|$)/, { waitUntil: "commit" });
+  await page.waitForURL(/\/supplier\/customers\/[0-9a-f-]{36}(\?|$)/, { waitUntil: "commit" });
   await expect(page.getByRole("heading", { name })).toBeVisible();
   return page.url().split("?")[0]!;
 }
 
 async function createLead(page: Page, title: string): Promise<string> {
-  await page.goto("/b2b/leads/new");
+  await page.goto("/supplier/leads/new");
   await page.locator("#title").fill(title);
   await page.getByRole("button", { name: createBtn }).click();
-  await page.waitForURL(/\/b2b\/leads\/[0-9a-f-]{36}(\?|$)/, { waitUntil: "commit" });
+  await page.waitForURL(/\/supplier\/leads\/[0-9a-f-]{36}(\?|$)/, { waitUntil: "commit" });
   return page.url().split("?")[0]!;
 }
 
@@ -60,8 +60,8 @@ test.describe("manager — daily sales workflow", () => {
 
   test("cockpit and customer list load with seeded data", async ({ page }) => {
     desktopOnly();
-    await expect(page).toHaveURL(/\/(b2b|supplier)(\/|$)/);
-    await page.goto("/b2b/customers");
+    await expect(page).toHaveURL(/\/supplier(\/|$)/);
+    await page.goto("/supplier/customers");
     await expect(page.getByRole("main").getByRole("link", { name: /النيل|Nile|Sheikh Zayed|الزهور/ }).first()).toBeVisible();
   });
 
@@ -132,7 +132,7 @@ test.describe("manager — daily sales workflow", () => {
 
     // Edit route: change title + description, verify persisted on the board.
     await page.getByRole("link", { name: /^(edit|تعديل)$/i }).first().click();
-    await page.waitForURL(/\/b2b\/follow-ups\/[0-9a-f-]{36}\/edit/, { waitUntil: "commit" });
+    await page.waitForURL(/\/supplier\/follow-ups\/[0-9a-f-]{36}\/edit/, { waitUntil: "commit" });
     const editedFu = `${fuTitle} edited`;
     await page.locator("#title").fill(editedFu);
     await page.locator("#description").fill("call the site engineer");
@@ -147,7 +147,7 @@ test.describe("manager — daily sales workflow", () => {
     await clickUntil(page.getByRole("button", { name: /reassign|إعادة إسناد/i }), page.getByRole("status"));
 
     // Complete then reopen from the board (state toggles; guard each transition).
-    await page.goto("/b2b/follow-ups");
+    await page.goto("/supplier/follow-ups");
     const row = () => page.locator("li", { hasText: editedFu });
     await clickUntil(
       row().getByRole("button", { name: /^(complete|إكمال)$/i }),
@@ -168,7 +168,7 @@ test.describe("manager — daily sales workflow", () => {
     const szLink = main.getByRole("link", { name: "Full villa finishing" });
     const cairoLink = main.getByRole("link", { name: /توريد أرضيات|صيانة دورية|تشطيب/ });
 
-    await page.goto("/b2b/leads");
+    await page.goto("/supplier/leads");
     await expect(szLink).toBeVisible(); // visible at "all branches"
     await expect(cairoLink.first()).toBeVisible();
 
@@ -210,15 +210,15 @@ test.describe("manager — daily sales workflow", () => {
 
   test("mobile bottom navigation reaches the sections", async ({ page }) => {
     mobileOnly();
-    await page.goto("/b2b");
+    await page.goto("/supplier");
     // Scope to the bottom-nav landmark (the only navigation in the mobile a11y
     // tree — the desktop sidebar is display:none). Avoids a page-wide `.first()`
     // that could resolve to a cockpit link once seeded/created data grows.
     const bottomNav = page.getByRole("navigation", { name: /sales workspace|مساحة المبيعات/i }).last();
     await bottomNav.getByRole("link", { name: /customers|العملاء/i }).click();
-    await page.waitForURL(/\/b2b\/customers/, { waitUntil: "commit" });
+    await page.waitForURL(/\/supplier\/customers/, { waitUntil: "commit" });
     await bottomNav.getByRole("link", { name: /leads|الفرص/i }).click();
-    await page.waitForURL(/\/b2b\/leads/, { waitUntil: "commit" });
+    await page.waitForURL(/\/supplier\/leads/, { waitUntil: "commit" });
   });
 });
 
@@ -226,11 +226,11 @@ test.describe("branch-limited salesperson — scope enforcement", () => {
   test("out-of-scope record is absent from the list and its direct URL is blocked", async ({ page, request }) => {
     desktopOnly();
     // Karim also holds a personal persona, so sign-in may land on either surface; the check below must run inside his
-    // business workspace, so /b2b/leads has to stay on /b2b/leads.
-    await signIn(page, request, IDENTITIES.branchLimited, /\/(b2b|supplier|home)(\/|$)/);
+    // business workspace, so /supplier/leads has to stay on /supplier/leads.
+    await signIn(page, request, IDENTITIES.branchLimited, /\/(showroom|supplier|manufacturer|importer|engineer|contractor|home)(\/|$)/);
 
-    await page.goto("/b2b/leads");
-    await expect(page).toHaveURL(/\/(b2b|supplier)\/leads$/);
+    await page.goto("/supplier/leads");
+    await expect(page).toHaveURL(/\/supplier\/leads$/);
     await expect(page.getByRole("main").getByText(/Sheikh Zayed|شيخ زايد/i)).toHaveCount(0);
 
     // Locate a Sheikh Zayed lead via service-role (test harness only) and prove the
@@ -245,7 +245,7 @@ test.describe("branch-limited salesperson — scope enforcement", () => {
       if (r.ok()) sz = (await r.json())[0];
     }
     if (sz?.id) {
-      await page.goto(`/b2b/leads/${sz.id}`);
+      await page.goto(`/supplier/leads/${sz.id}`);
       await expect(page.getByText(/not found|permission|غير موجود|صلاحية/i).first()).toBeVisible();
       expect(await page.content()).not.toContain(sz.title);
     }

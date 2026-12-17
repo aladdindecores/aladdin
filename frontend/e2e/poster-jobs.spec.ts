@@ -3,7 +3,7 @@ import { signIn } from "./helpers/auth";
 import { POSTER, POSTER_ORG, cleanupE2eJobs, expectNoHorizontalOverflow, psqlValue, unique, setLocale } from "./helpers/jobs-work";
 
 /**
- * Batch 1B — the POSTING side: an organization creates and edits a job at `/b2b/jobs/new` and `/b2b/jobs/[id]/edit`.
+ * Batch 1B — the POSTING side: an organization creates and edits a job at `/contractor/jobs/new` and `/contractor/jobs/[id]/edit`.
  *
  * Signs in as the seeded poster (the owner of a verified organization) through the real password flow, creates a draft
  * through the real form and checks what the DATABASE stored — the canonical catalogue keys for the place, the optional
@@ -20,19 +20,19 @@ const jobRow = (jobId: string) =>
   );
 
 async function idFromUrl(page: Page): Promise<string> {
-  await expect(page).toHaveURL(/\/b2b\/jobs\/[0-9a-f-]{36}(\/edit)?\?/);
-  return /\/b2b\/jobs\/([0-9a-f-]{36})/.exec(page.url())![1]!;
+  await expect(page).toHaveURL(/\/contractor\/jobs\/[0-9a-f-]{36}(\/edit)?\?/);
+  return /\/contractor\/jobs\/([0-9a-f-]{36})/.exec(page.url())![1]!;
 }
 
-test.describe("poster: create and edit a job (/b2b/jobs)", () => {
+test.describe("poster: create and edit a job (/contractor/jobs)", () => {
   test.beforeEach(async ({ page, request }) => {
     await setLocale(page, "en");
-    await signIn(page, request, POSTER, /\/(home|b2b|supplier)/);
+    await signIn(page, request, POSTER, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)/);
   });
 
   test("creates a draft with a canonical place and work contact, then edits and persists the changes", async ({ page }) => {
     const tag = unique();
-    await page.goto("/b2b/jobs/new");
+    await page.goto("/contractor/jobs/new");
     await expect(page.getByRole("heading", { level: 1, name: "New job" })).toBeVisible();
 
     await page.getByLabel("Job title").fill(`${tag} Poster job`);
@@ -102,7 +102,7 @@ test.describe("poster: create and edit a job (/b2b/jobs)", () => {
     expect(psqlValue(`select published_at is null from public.jobs where id = '${jobId}';`)).toBe("t");
 
     // Edit: the place and the contact are pre-filled from what was saved.
-    await page.goto(`/b2b/jobs/${jobId}/edit`);
+    await page.goto(`/contractor/jobs/${jobId}/edit`);
     await expect(page.getByLabel("Job title")).toHaveValue(`${tag} Poster job`);
     await expect(page.getByRole("button", { name: /^Governorate/ })).toContainText("Cairo");
     await expect(page.getByRole("button", { name: /^City/ })).toContainText("New Cairo");
@@ -115,14 +115,14 @@ test.describe("poster: create and edit a job (/b2b/jobs)", () => {
     await page.getByRole("option", { name: "Nasr City" }).click();
     await page.getByLabel("E-mail").fill("site@e2e-poster.test");
     await page.getByRole("button", { name: "Save changes" }).click();
-    await expect(page).toHaveURL(new RegExp(`/b2b/jobs/${jobId}\\?saved=1`));
+    await expect(page).toHaveURL(new RegExp(`/contractor/jobs/${jobId}\\?saved=1`));
 
     const edited = jobRow(jobId).split("|");
     expect(edited[1]).toBe("cairo");
     expect(edited[2]).toBe("nasr-city");
     expect(edited.slice(5)).toEqual(["E2E Foreman", "+201012345678", "site@e2e-poster.test"]);
 
-    await page.goto(`/b2b/jobs/${jobId}/edit`);
+    await page.goto(`/contractor/jobs/${jobId}/edit`);
     await expect(page.getByRole("button", { name: /^City/ })).toContainText("Nasr City");
     await expect(page.getByLabel("E-mail")).toHaveValue("site@e2e-poster.test");
     await expect(page.getByLabel("Phone number")).toHaveValue(/1012345678/);
@@ -131,10 +131,10 @@ test.describe("poster: create and edit a job (/b2b/jobs)", () => {
 
   test("an invalid draft is refused with field messages and nothing is created", async ({ page }) => {
     const tag = unique();
-    await page.goto("/b2b/jobs/new");
+    await page.goto("/contractor/jobs/new");
     await page.getByLabel("Job title").fill(`${tag} incomplete`);
     await page.getByRole("button", { name: "Create draft" }).click();
-    await expect(page).toHaveURL(/\/b2b\/jobs\/new/);
+    await expect(page).toHaveURL(/\/contractor\/jobs\/new/);
     await expect(page.getByRole("alert").or(page.locator("[data-invalid='true']")).first()).toBeVisible();
     expect(psqlValue(`select count(*) from public.jobs where title = '${tag} incomplete' and poster_org_id = '${POSTER_ORG}';`)).toBe("0");
   });

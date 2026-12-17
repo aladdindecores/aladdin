@@ -111,7 +111,7 @@ test.describe("Workspace sidebar display modes", () => {
   }) => {
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b/catalog");
+    await page.goto("/showroom/catalog");
 
     const wide = await restingWidth(page);
     await setMode(page, "collapsed");
@@ -191,7 +191,7 @@ test.describe("Workspace sidebar display modes", () => {
     await sidebar(page).getByRole("link", { name: "Home" }).focus();
     await expect(sidebar(page)).toHaveAttribute("data-sidebar-open", "true");
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/b2b$/);
+    await expect(page).toHaveURL(/\/showroom\/home$/);
   });
 
   test("the preference survives a reload without a flash of the wrong width", async ({
@@ -210,11 +210,11 @@ test.describe("Workspace sidebar display modes", () => {
 
     // The width is server-rendered, so it is correct in the FIRST HTML response —
     // this is what rules out the post-hydration snap.
-    const html = await (await page.request.get("/b2b")).text();
+    const html = await (await page.request.get("/showroom/home")).text();
     expect(html).toContain('data-sidebar-mode="collapsed"');
 
     // And it carries across a navigation, not just a refresh.
-    await page.goto("/b2b/reports");
+    await page.goto("/showroom/reports");
     expect(await restingWidth(page)).toBe(narrow);
   });
 
@@ -345,7 +345,7 @@ test.describe("Horizontal card rails", () => {
   test("Reports keeps its money figures whole", async ({ page, request }) => {
     await prefs(page, "en");
     await signIn(page, request, IDENTITIES.showroom);
-    await page.goto("/b2b/reports");
+    await page.goto("/showroom/reports");
 
     // The rail this used to assert has been replaced by the shared KPI strip,
     // but the DEFECT it was written for is the one that matters and is still

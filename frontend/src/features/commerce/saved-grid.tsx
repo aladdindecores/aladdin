@@ -12,6 +12,7 @@ import { BookmarkIcon, BadgeCheckIcon } from "@/components/ui/icons";
 import { SaveProductButton } from "@/features/commerce/save-product-button";
 import { ProductMedia } from "@/features/commerce/product-media";
 import type { SavedProductRow } from "@/server/queries/commerce";
+import { useNavBase } from "@/components/layout/workspace-nav";
 
 /**
  * The buying team's shortlist.
@@ -43,6 +44,7 @@ export function SavedGrid({
   orgId: string;
   canRequestQuote: boolean;
 }) {
+  const b2b = useNavBase();
   const { t } = useI18n();
   const load = useCallback<PagedLoad<SavedCard>>(
     async (offset) => {
@@ -61,7 +63,7 @@ export function SavedGrid({
         body={t("saved.emptyBody")}
         action={
           <Link
-            href="/b2b/catalog"
+            href={`${b2b}/catalog`}
             className="inline-flex min-h-9 items-center rounded-sm bg-accent-solid px-md py-1.5 text-label font-medium text-on-accent hover:opacity-90"
           >
             {t("saved.browse")}
@@ -93,7 +95,7 @@ export function SavedGrid({
 
             <div className="min-w-0 flex-1">
               <h3 className="line-clamp-2 font-medium text-fg">
-                <Link href={`/b2b/catalog/${p.product_id}`} className="hover:text-accent hover:underline">
+                <Link href={`${b2b}/catalog/${p.product_id}`} className="hover:text-accent hover:underline">
                   {p.name}
                 </Link>
               </h3>
@@ -119,7 +121,7 @@ export function SavedGrid({
               </span>
               {canRequestQuote && p.supplier_org_id ? (
                 <Link
-                  href={`/b2b/rfqs/new?product=${p.product_id}`}
+                  href={`${b2b}/rfqs/new?product=${p.product_id}`}
                   className="shrink-0 font-medium text-accent hover:underline"
                 >
                   {t("saved.requestQuote")}

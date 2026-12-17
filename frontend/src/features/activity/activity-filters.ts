@@ -6,7 +6,7 @@ import {
 
 type ActivitySearchState = ActivityFilterInput & { before?: string };
 
-function buildActivityHref(filters: ActivityFilters, before?: string): string {
+function buildActivityHref(base: string, filters: ActivityFilters, before?: string): string {
   const query = new URLSearchParams();
   if (filters.family) query.set("family", filters.family);
   if (filters.from) query.set("from", filters.from);
@@ -14,10 +14,11 @@ function buildActivityHref(filters: ActivityFilters, before?: string): string {
   if (before) query.set("before", before);
 
   const search = query.toString();
-  return search ? `/b2b/activity?${search}` : "/b2b/activity";
+  return search ? `${base}/activity?${search}` : `${base}/activity`;
 }
 
 export function activityFilterHref(
+  base: string,
   current: ActivitySearchState,
   patch: Partial<ActivityFilters>,
 ): string {
@@ -32,9 +33,9 @@ export function activityFilterHref(
 
   // A filter change intentionally omits `before`: a cursor belongs only to the
   // exact predicate set that produced it.
-  return buildActivityHref(normalizeActivityFilters(next));
+  return buildActivityHref(base, normalizeActivityFilters(next));
 }
 
-export function activityPageHref(filters: ActivityFilterInput, before: string): string {
-  return buildActivityHref(normalizeActivityFilters(filters), before);
+export function activityPageHref(base: string, filters: ActivityFilterInput, before: string): string {
+  return buildActivityHref(base, normalizeActivityFilters(filters), before);
 }

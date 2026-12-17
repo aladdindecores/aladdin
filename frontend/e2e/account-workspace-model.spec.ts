@@ -83,7 +83,7 @@ async function createBusiness(page: Page, name: string, branch: string, opts: { 
   await next();
   await expect(page.getByRole("heading", { name: /review and create/i })).toBeVisible();
   await page.getByRole("button", { name: /submit for review/i }).click();
-  await page.waitForURL(/\/(b2b|showroom)(\/|$)/, { waitUntil: "commit" });
+  await page.waitForURL(/\/(showroom|supplier|manufacturer|importer|engineer|contractor|showroom)(\/|$)/, { waitUntil: "commit" });
 }
 
 // The B2B shell renders the switcher twice — a desktop slot and a mobile row —
@@ -91,7 +91,7 @@ async function createBusiness(page: Page, name: string, branch: string, opts: { 
 // run on both viewports.
 const switcher = (page: Page) => page.locator('[data-testid="workspace-switcher"]:visible').first();
 
-// The narrow WORKPLACE control (inside /b2b) for people who work in an
+// The narrow WORKPLACE control (inside /showroom) for people who work in an
 // organization without being one of the approved five categories: no "Workspace"
 // framing, no Add business, no ownership semantics. Tablet-and-up header only.
 const workplaceSwitcher = (page: Page) => page.locator('[data-testid="workplace-switcher"]:visible').first();
@@ -188,7 +188,7 @@ test.describe("2 + 5 — an existing professional applies for a business", () =>
     await page.context().addCookies([
       { name: "aladdin-org", value: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", url: "http://127.0.0.1" },
     ]);
-    await page.goto("/b2b");
+    await page.goto("/supplier");
     await expect(page.getByText("Nile Finishing Supplies", { exact: true })).toHaveCount(0);
     await noOverflow(page);
   });
@@ -221,7 +221,7 @@ test.describe("7 — invitation regression", () => {
     // The seeded pending invitation belongs to Karim's address; global setup
     // recreates it each run.
     const { E2E_INVITE_TOKEN } = await import("./global-setup");
-    await signIn(page, request, IDENTITIES.branchLimited, /\/(b2b|supplier|home)(\/|$)/);
+    await signIn(page, request, IDENTITIES.branchLimited, /\/(showroom|supplier|manufacturer|importer|engineer|contractor|home)(\/|$)/);
     await page.goto(`/auth/invite/${E2E_INVITE_TOKEN}`);
 
     const accept = page.getByRole("button", { name: /accept|join/i }).first();
@@ -230,7 +230,7 @@ test.describe("7 — invitation regression", () => {
       // Where acceptance lands depends on the caller's work context, and Karim
       // already holds a personal persona — so this asserts that it RESOLVED, not
       // that it went to one particular surface.
-      await page.waitForURL(/\/(b2b|supplier|home)(\/|$)/, { waitUntil: "commit" });
+      await page.waitForURL(/\/(showroom|supplier|manufacturer|importer|engineer|contractor|home)(\/|$)/, { waitUntil: "commit" });
     }
 
     // The invariant that matters: he joined the EXISTING organization. Exactly one
@@ -239,7 +239,7 @@ test.describe("7 — invitation regression", () => {
     // here. He is an employee, not one of the approved five: no generic switcher.
     await page.goto("/home");
     await expect(page.getByTestId("workspace-switcher")).toHaveCount(0);
-    await page.goto("/b2b");
+    await page.goto("/supplier");
     await workplaceSwitcher(page).click();
     const menu = workplaceMenu(page);
     await expect(menu.getByRole("menuitem", { name: /Nile Finishing Supplies/ })).toHaveCount(1);
@@ -255,8 +255,8 @@ test.describe("6 — revoked membership", () => {
     await prefs(page, "en", "light");
 
     // Karim (the Cairo branch rep) belongs to exactly one organization.
-    await signIn(page, request, IDENTITIES.branchLimited, /\/(home|b2b|supplier)(\/|$)/);
-    await page.goto("/b2b");
+    await signIn(page, request, IDENTITIES.branchLimited, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
+    await page.goto("/supplier");
     await workplaceSwitcher(page).click();
     await expect(workplaceMenu(page).getByRole("menuitem", { name: /Nile Finishing Supplies/ })).toBeVisible();
     await page.keyboard.press("Escape");
@@ -264,8 +264,8 @@ test.describe("6 — revoked membership", () => {
     await page.waitForURL(/\/auth\/sign-in/, { waitUntil: "commit" });
 
     // Amina (the org manager) revokes him through the existing people-ops path.
-    await signIn(page, request, IDENTITIES.manager, /\/(home|b2b|supplier)(\/|$)/);
-    await page.goto("/b2b/organization");
+    await signIn(page, request, IDENTITIES.manager, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
+    await page.goto("/supplier/organization");
     // Member cards are identified by display name — the email is masked in this UI.
     const card = page.locator("div.shadow-card").filter({ hasText: "Karim" }).first();
     await card.getByRole("button", { name: /^revoke$/i }).click();
@@ -278,8 +278,8 @@ test.describe("6 — revoked membership", () => {
 
     // Karim now has no business workspace: the organization is gone from the
     // selector, and direct navigation cannot reach it.
-    await signIn(page, request, IDENTITIES.branchLimited, /\/(home|b2b|supplier)(\/|$)/);
-    await page.goto("/b2b");
+    await signIn(page, request, IDENTITIES.branchLimited, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
+    await page.goto("/supplier");
     await expect(page.getByText("Nile Finishing Supplies", { exact: true })).toHaveCount(0);
   });
 });
@@ -296,7 +296,7 @@ test.describe("8 — migrated pilot owners", () => {
   ] as const) {
     test(`${who} still lands in ${org}`, async ({ page, request }) => {
       await prefs(page, "en", "light");
-      await signIn(page, request, who, /\/(b2b|supplier|showroom\/home)(\/|$)/);
+      await signIn(page, request, who, /\/(showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
       await expect(page.getByText(org, { exact: true }).first()).toBeAttached();
 
       // Business-only: no Personal entry is offered (it would be empty and fake).
@@ -314,7 +314,7 @@ test.describe("bilingual + responsive — changed surfaces", () => {
     request,
   }) => {
     await prefs(page, "ar", "light");
-    await signIn(page, request, "hana@example.test", /\/(b2b|supplier|showroom\/home)(\/|$)/);
+    await signIn(page, request, "hana@example.test", /\/(showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
 
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await openSwitcher(page);

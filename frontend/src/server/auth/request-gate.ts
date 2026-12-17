@@ -4,6 +4,8 @@
  * it directly. See `server/auth/session.ts` for why identity is read the way it is.
  */
 
+import { OWN_MODULE_PREFIXES } from "@/lib/workspace/showroom-routes";
+
 /** The caller as a locally verified access token describes them. */
 export type SessionIdentity = {
   /** `auth.users.id` — the same value RLS reads as `auth.uid()`. */
@@ -50,12 +52,16 @@ export function isPrefetchRequest(method: string, headers: Headers): boolean {
   return purpose.includes("prefetch");
 }
 
+/** An address under one of the business modules that left /b2b (ADR-0045): the list is OWN_MODULES, so a new module cannot miss the gate. */
+function isOwnModulePath(path: string): boolean {
+  return OWN_MODULE_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+}
+
 /** Surfaces that require a session (others render signed-out). */
 export function isAuthRequiredPath(path: string): boolean {
   return (
-    path.startsWith("/b2b") ||
-    // A Supplier works under /supplier (ADR-0045): the same sign-in return and suspended-account / revoked-session handling as /b2b.
-    /^\/supplier(\/|$)/.test(path) ||
+    // The business modules (ADR-0045) keep the sign-in return and suspended-account / revoked-session handling.
+    isOwnModulePath(path) ||
     path.startsWith("/admin") ||
     path.startsWith("/home") ||
     path.startsWith("/onboarding")

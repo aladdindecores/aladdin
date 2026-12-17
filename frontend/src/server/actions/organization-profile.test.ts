@@ -27,7 +27,7 @@ describe("saveLegalNameAction", () => {
     expect(res).toEqual({ ok: true, value: "Alpha Trading Co." });
     expect(state.rpc).toHaveBeenCalledWith("organization_legal_name_set", { p_org_id: ORG, p_legal_name: "Alpha Trading Co." });
     expect(state.revalidate).toHaveBeenCalledWith("/showroom/settings");
-    expect(state.revalidate).toHaveBeenCalledWith("/b2b/settings");
+    expect(state.revalidate).toHaveBeenCalledWith("/supplier/settings");
   });
 
   it("refuses a too-short or too-long name before any round trip", async () => {
@@ -121,7 +121,7 @@ describe("saveSocialLinksAction", () => {
       p_website_url: canonical.website,
     });
     expect(state.revalidate).toHaveBeenCalledWith("/showroom/settings");
-    expect(state.revalidate).toHaveBeenCalledWith("/b2b/settings");
+    expect(state.revalidate).toHaveBeenCalledWith("/supplier/settings");
   });
 
   it("falls back to the normalised input when the payload is unusable", async () => {

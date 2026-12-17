@@ -6,6 +6,7 @@ import { getServerSupabase } from "@/lib/supabase/server";
 import { getContactEmailAdminClient } from "@/lib/supabase/admin-server";
 import { resolveLocale, LOCALE_COOKIE } from "@/lib/i18n/config";
 import { linkOrigin, sendTransactionalEmail } from "@/server/email/transactional";
+import { allModulePaths } from "@/lib/workspace/showroom-routes";
 import {
   CONTACT_EMAIL_CODES,
   confirmContactEmailLink,
@@ -45,7 +46,7 @@ function toState(result: ContactEmailResult): ContactEmailState {
 }
 
 function revalidateSettings() {
-  for (const path of ["/home/settings", "/home/profile", "/showroom/settings", "/b2b/settings"]) revalidatePath(path);
+  for (const path of ["/home/settings", "/home/profile", ...allModulePaths("/settings")]) revalidatePath(path);
 }
 
 export async function startContactEmailAction(_prev: ContactEmailState, fd: FormData): Promise<ContactEmailState> {

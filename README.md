@@ -1,163 +1,130 @@
-# Aladdin
+# Aladdin (علاء الدين)
 
-**AI-first operating system for Egypt's finishing, construction, interior design, furnishing, supply, and professional-services sector.** B2B-first, with a connected B2C consultation/discovery/project layer. Consultation-first — **not** an add-to-cart / price-war marketplace.
+**AI-first operating system for Egypt's finishing, construction, interior design, furnishing, supply and professional-services sector.**
+B2B-first, with a connected consumer layer for advice, discovery and projects. Live at **[aladdindecore.com](https://aladdindecore.com)**.
 
-Value chain: **Need → Advice → Discovery → Trusted Match → RFQ → Quote → Decision → Execution → Follow-up.** Three surfaces: B2C, B2B (Sales is the key daily-active user), Admin.
+Aladdin is **consultation-first**, not a price-war marketplace. It follows one value chain:
 
-## Private Pilot MVP goal
+**Need → Advice → Discovery → Trusted Match → RFQ → Quote → Decision → Execution → Follow-up.**
 
-Ship the core value journey with **Sales-first sequencing** (05C → 05A → 05B → 05D → 05E). Full scope and ordering: [`docs/product/mvp-scope.md`](docs/product/mvp-scope.md).
+It has three surfaces: **B2C** (buyers and homeowners), **B2B** (showrooms, suppliers, contractors, Sales teams) and **Admin**. The product is bilingual, **English and Arabic (RTL)**, with light and dark themes, built for Egypt (EGP, real Cairo localities).
 
-## Project Memory — Read First
+## What is in the box
 
-Five files are **persistent project memory and part of the core architecture**, not optional docs. Product, architecture, UI, and unfinished-work decisions must **not** live only in prompts or chat history — they live here. Read them before making changes:
+| Area | What it covers |
+|---|---|
+| **Marketplace** (`/market`) | Public storefront: product types, product pages, search and filters, cart, checkout and orders, returns, ratings and reviews, a wishlist for account holders, delivery estimates by area, product photos and video. |
+| **Accounts** | One identity per person. Nine public account types (Showroom, Supplier, Manufacturer, Importer, Contractor, Engineer, Craftsman, Sales Team, Personal). Businesses are organizations with memberships, branches and capabilities. Sign in with a mobile number or email and a password, or Google / Facebook. |
+| **Showroom workspace** (`/showroom`, `/b2b`) | Catalog, offers, orders, returns, quotations, customers and leads, team and verification. |
+| **Admin** (`/admin`) | Users and organizations, business verification, marketplace moderation, site content builder, read-only View-As, backups console. |
+| **Media** | Images and video stored in Cloudflare R2, served by a media Worker. Video is transcoded to adaptive HLS. |
 
-1. [`docs/product/PRODUCT_DIRECTION_GUIDE.md`](docs/product/PRODUCT_DIRECTION_GUIDE.md) — product direction & guardrails
-2. [`docs/architecture/ARCHITECTURE_GUIDE.md`](docs/architecture/ARCHITECTURE_GUIDE.md) — currently active architecture (complements the ADRs)
-3. [`UI-UX/UI_UX_SYSTEM_GUIDE.md`](UI-UX/UI_UX_SYSTEM_GUIDE.md) — design system, tokens, UX rules
-4. [`docs/operations/AGENT_WORK_LOG.md`](docs/operations/AGENT_WORK_LOG.md) — append-only session log & unfinished work
-5. [`docs/operations/RUNTIME_STATE.md`](docs/operations/RUNTIME_STATE.md) — current live repository state
-
-Authority rules and the end-of-session checklist live in root [`AGENTS.md`](AGENTS.md) and [`docs/AGENTS.md`](docs/AGENTS.md). Full documentation map: [`docs/README.md`](docs/README.md).
-
-> **Status:** Architecture foundation established. **No product features are implemented yet.** Authentication, catalog, sales, RFQ, quotations, projects, and AI features are scaffolded as boundaries only. See [Current status](#current-status).
-
-## Approved stack
+## Tech stack
 
 | Layer | Choice |
 |---|---|
-| Web app | Next.js (App Router), React, TypeScript strict, Tailwind, Radix/shadcn, RHF+Zod, next-intl |
-| Data platform | Supabase — Postgres, Auth, Storage, RLS, Realtime, Queues, FTS, pg_trgm, pgvector, PostGIS |
-| Schema source of truth | Supabase SQL migrations (`supabase/migrations/*.sql`) — **no Alembic** |
-| Specialized service | Python 3.12+ / FastAPI — AI, OCR, RAG, documents, embeddings, workers (**not** the CRUD backend) |
-| Hosting | **Cloudflare Workers** (web app) + **Cloudflare Containers** (FastAPI) · Supabase (data) · OpenAI · Sentry — Vercel retired ([ADR-0024](docs/decisions/ADR-0024-vercel-retired.md)) |
+| Web app | Next.js (App Router), React, TypeScript strict, Tailwind, Zod |
+| Data | Supabase: Postgres, Auth, Storage, RLS, Realtime. The schema lives only in SQL migrations. |
+| Specialized service | Python 3.12 / FastAPI (`backend/`): AI, documents and video workers. It is not the CRUD backend. |
+| Hosting | Cloudflare Workers (the web app, through OpenNext) and Cloudflare Containers (FastAPI) |
+| Edge workers | `edge/`: backend, media, WhatsApp OTP and marketplace-timers Workers |
+| Tooling | `pnpm` (Node) and `uv` (Python) only |
 
-Rationale is recorded in ADRs: [ADR-0001](docs/decisions/ADR-0001-approved-architecture.md) · [ADR-0002](docs/decisions/ADR-0002-database-migrations.md) · [ADR-0003](docs/decisions/ADR-0003-agent-instruction-hierarchy.md) · [ADR-0004](docs/decisions/ADR-0004-deployment-platforms.md) · [ADR-0005](docs/decisions/ADR-0005-python-data-access.md).
+The reasoning is recorded as ADRs in [`docs/decisions/`](docs/decisions/). Start with [ADR-0001](docs/decisions/ADR-0001-approved-architecture.md) (architecture), [ADR-0002](docs/decisions/ADR-0002-database-migrations.md) (migrations) and [ADR-0021](docs/decisions/ADR-0021-cloudflare-workers-frontend.md) (Cloudflare).
 
-## Architecture overview
-
-A **modular monolith**: one Next.js web app, one Supabase data platform, one specialized FastAPI service, background workers where needed. Full picture: [`docs/architecture/overview.md`](docs/architecture/overview.md).
-
-## Repository structure
+## Repository layout
 
 ```
 aladdin/
-├── AGENTS.md              # universal agent/coding rules (+ scoped AGENTS.md per area)
-├── frontend/             # Next.js App Router web app (pnpm)
-├── backend/              # specialized FastAPI AI/document service (uv)
-├── supabase/             # migrations (schema source of truth), seed, tests, config
-├── assets/brand/         # canonical brand source assets
-├── data/                 # local dev data (templates/seed/samples/imports)
-├── docs/                 # architecture, product, decisions (ADRs), database, security, operations, guides
-├── agents/               # reusable agent personas (source material, not authoritative)
-├── scripts/              # repo scripts
-└── UI-UX/                # Pencil design files (gitignored; design.pen is canonical)
+├── frontend/     Next.js web app (pnpm)
+├── backend/      FastAPI service (uv)
+├── edge/         Cloudflare Workers: backend, media, WhatsApp OTP, marketplace timers
+├── supabase/     migrations (the schema), seed, pgTAP tests, permission contracts
+├── docs/         architecture, product, ADRs, database, security, operations, guides
+├── scripts/      repo and hosted-database tooling
+├── design/       design tokens
+├── assets/       brand source assets
+├── data/         local dev data and samples
+└── .github/      CI and deployment workflows
 ```
 
-## Prerequisites
+## Getting started
 
-- Node.js ≥ 20 and **pnpm ≥ 9**
-- Python ≥ 3.12 and **uv**
-- Docker (Supabase local stack + backend container)
-
-## Local setup
+**You need:** Node.js 20.9 or newer, pnpm 9, Python 3.12 with [uv](https://docs.astral.sh/uv/), and Docker (for the local Supabase stack).
 
 ```bash
-# 1. Install Node deps (pnpm workspace) + the Supabase CLI
-pnpm install
+pnpm install                                  # Node dependencies and the Supabase CLI
 
-# 2. Start the Supabase local stack (Docker)
-pnpm supabase start
-pnpm supabase db reset            # apply migrations + seed
+pnpm supabase start                           # local Supabase (Docker)
+pnpm supabase db reset                        # apply migrations and seed
 
-# 3. Backend (specialized FastAPI service)
-cd backend && uv sync && cp .env.example .env && cd ..
-
-# 4. Frontend env
-cp frontend/.env.example frontend/.env.local
-# put the local Supabase URL + anon key (from `pnpm supabase status`) into both env files
+cp frontend/.env.example frontend/.env.local  # then fill it in, see below
+pnpm dev                                      # web app on http://localhost:3000
 ```
 
-Detailed guides: [frontend](docs/guides/frontend-setup.md) · [backend](docs/guides/backend-setup.md) · [supabase](docs/guides/supabase-setup.md). Environment rules: [`docs/security/secrets-and-environments.md`](docs/security/secrets-and-environments.md).
+Fill `frontend/.env.local` from `pnpm supabase status` (the local URL and anon key). Only `NEXT_PUBLIC_*` values reach the browser; everything else is server-only. Never commit `.env.local`. Setup guides: [frontend](docs/guides/frontend-setup.md), [backend](docs/guides/backend-setup.md), [Supabase](docs/guides/supabase-setup.md), [environment rules](docs/security/secrets-and-environments.md).
 
-## Running
+Without Docker you can point the local app at the shared Acceptance project instead; read the warning in [`docs/guides/supabase-setup.md`](docs/guides/supabase-setup.md) first, because local actions then write shared data.
+
+**Backend (optional):**
 
 ```bash
-pnpm --filter frontend dev                        # web app → http://localhost:3000
-cd backend && uv run uvicorn app.main:app --reload # API → http://localhost:8000/health
+cd backend && uv sync && cp .env.example .env
+uv run uvicorn app.main:app --reload          # http://localhost:8000/health
 ```
 
-## Tests
+## Checks
 
 ```bash
-pnpm --filter frontend typecheck && pnpm --filter frontend lint && pnpm --filter frontend test
-cd backend && uv run pytest && uv run ruff check .
-pnpm supabase db lint                              # migration lint (RLS/isolation tests once tables exist)
+pnpm typecheck && pnpm lint && pnpm test      # frontend: types, lint, unit tests
+pnpm --filter frontend e2e                    # Playwright end-to-end
+
+cd backend && uv run ruff check . && uv run pytest
+pnpm supabase test db                         # pgTAP database tests (needs the local stack)
 ```
 
-## Continuous integration (recommended sequence)
+Pull requests run these in GitHub Actions: frontend, backend, docs, the Cloudflare build, migration policy, Supabase RLS tests and the auth CAPTCHA suite.
 
-No CI pipeline is wired yet (deferred), but the foundation exposes stable commands ready to drop into CI. Recommended gate, in order:
+## Database migrations
+
+SQL migrations in `supabase/migrations/` are the only source of truth for the schema ([ADR-0002](docs/decisions/ADR-0002-database-migrations.md)).
 
 ```bash
-# Frontend
-pnpm install --frozen-lockfile
-pnpm --filter frontend typecheck
-pnpm --filter frontend lint
-pnpm --filter frontend test
-pnpm --filter frontend build
-
-# Backend (uv-managed Python 3.12)
-cd backend
-uv sync --frozen
-uv run ruff check .
-uv run pytest
-docker build -t aladdin-backend ./backend   # from repo root
-cd ..
-
-# Supabase (requires Docker; validates config + clean migration apply)
-pnpm exec supabase start
-pnpm exec supabase db reset                  # applies all migrations + seed from clean
-pnpm exec supabase db lint
-pnpm exec supabase stop
+pnpm supabase migration new <descriptive_name>
+pnpm supabase db reset                         # re-apply everything locally
 ```
 
-## Migration workflow
+- A migration that adds or changes a function needs its permission contract in `supabase/permissions/`.
+- Never push migrations or reset a hosted database from a laptop. Hosted changes go through the reviewed workflow: [`docs/database/migration-strategy.md`](docs/database/migration-strategy.md).
 
-Supabase SQL migrations are the **only** schema source of truth (ADR-0002).
+## Deployment
 
-```bash
-pnpm supabase migration new <descriptive_name>   # new supabase/migrations/*.sql
-pnpm supabase db reset                            # re-apply all migrations + seed locally
-```
+The web app runs on **Cloudflare Workers** and FastAPI on **Cloudflare Containers**, reached only through a service binding at `/api/backend`. Each environment is built with its own values. Production is released only by a manual, approval-gated workflow. See [`docs/guides/cloudflare-frontend.md`](docs/guides/cloudflare-frontend.md) and [`docs/operations/deployment-overview.md`](docs/operations/deployment-overview.md).
 
-Never edit Production schema by hand; never use Alembic or `Base.metadata.create_all()` in Staging/Production. Details: [`docs/database/migration-strategy.md`](docs/database/migration-strategy.md).
+## Security
 
-## Agent-instruction reading order
+- Row Level Security is mandatory on tenant, user, verification, sales and file data, and every policy has a test.
+- Service-role keys and other server secrets never reach the browser.
+- The FastAPI service takes identity from the verified Supabase JWT, never from the request body.
+- Sign-in and sign-up are protected by Cloudflare Turnstile, verified by Supabase Auth.
 
-1. Root [`AGENTS.md`](AGENTS.md) → 2. the four [core-memory files](#project-memory--read-first) + [`RUNTIME_STATE.md`](docs/operations/RUNTIME_STATE.md) → 3. nearest scoped `AGENTS.md` → 4. relevant [ADRs](docs/decisions/) → 5. relevant [product spec](docs/product/) → 6. existing tests/conventions → 7. run validation before reporting done.
+Details: [`docs/security/security-model.md`](docs/security/security-model.md). To report a vulnerability, contact the maintainers privately rather than opening a public issue.
 
-> Before touching any file, read the root `AGENTS.md` and every applicable scoped `AGENTS.md` between the repo root and the target file.
+## Contributing
 
-## Security rules (must-read)
+1. Read [`AGENTS.md`](AGENTS.md) and the `AGENTS.md` closest to the files you change. They are the source of truth for coding conventions.
+2. Work on a branch and open a pull request against `main`.
+3. Add or update tests, and run the checks above.
+4. Add a short entry to [`docs/operations/AGENT_WORK_LOG.md`](docs/operations/AGENT_WORK_LOG.md), newest first.
 
-- RLS is mandatory on tenant/user/verification/sales/project/file/AI data; every policy needs tests.
-- Service-role and other server secrets never reach the browser; only validated `NEXT_PUBLIC_*` vars do.
-- FastAPI verifies the Supabase JWT and derives identity from the token, never the request body.
-- AI retrieval applies authorization filters before returning content (no cross-org leakage).
+## Project memory
 
-Full model: [`docs/security/security-model.md`](docs/security/security-model.md).
+These files carry decisions that must not live only in chat or prompts. Read them before changing product, architecture or UI:
 
-## Deployment overview
+1. [`docs/product/PRODUCT_DIRECTION_GUIDE.md`](docs/product/PRODUCT_DIRECTION_GUIDE.md): product direction and guardrails
+2. [`docs/architecture/ARCHITECTURE_GUIDE.md`](docs/architecture/ARCHITECTURE_GUIDE.md): the active architecture
+3. [`UI-UX/UI_UX_SYSTEM_GUIDE.md`](UI-UX/UI_UX_SYSTEM_GUIDE.md): design system and UX rules
+4. [`docs/operations/AGENT_WORK_LOG.md`](docs/operations/AGENT_WORK_LOG.md): session log and unfinished work
+5. [`docs/operations/RUNTIME_STATE.md`](docs/operations/RUNTIME_STATE.md): the current live state
 
-**Cloudflare Workers** hosts the Next.js web app (`frontend/wrangler.jsonc`) and **Cloudflare Containers** the FastAPI service (`edge/backend-worker`), same-origin at `/api/backend` through a service binding. Vercel is retired ([ADR-0024](docs/decisions/ADR-0024-vercel-retired.md)). Plus Supabase (data) · Sentry (errors). Staging before Production; backward-compatible migrations. Details: [`docs/operations/deployment-overview.md`](docs/operations/deployment-overview.md) · [ADR-0009](docs/decisions/ADR-0009-vercel-services-deployment.md).
-
-## Current status
-
-**Implemented:** repository architecture foundation — AGENTS hierarchy, ADRs, docs, Next.js scaffold (typecheck/lint/tests green), FastAPI scaffold (health + config tests), Supabase migrations/seed/test structure, env examples, CI-ready validation commands.
-
-**Not implemented yet:** Authentication, Onboarding/Profiles, Catalog, Inventory, Sales workflow, RFQ, Quotations, Projects, Notifications, Advertisements, Analytics, Admin, and AI product features. Production connections and the CI/CD pipeline are also deferred.
-
-## Design files
-
-`UI-UX/design.pen` is the canonical Pencil design (gitignored, private IP). Coding tasks must never edit `.pen` files. See [`UI-UX/AGENTS.md`](UI-UX/AGENTS.md).
+Full documentation map: [`docs/README.md`](docs/README.md). The product design lives in a private Pencil file (`UI-UX/design.pen`, not in this repository).

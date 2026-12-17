@@ -36,7 +36,7 @@ jobs:
       - name: Start a database at the hosted migration state
         run: |
           pnpm exec supabase db start
-          pnpm exec supabase db reset --version 20261213100002 --no-seed
+          pnpm exec supabase db reset --version 20261213130001 --no-seed
 
       - name: Measure the changes
         run: node scripts/hosted-db/marketplace-seller-scratch-proof.mjs

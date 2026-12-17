@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getServerSupabase } from "@/lib/supabase/server";
 import * as execution from "@/server/actions/execution";
 import { mapExecutionError, isStaleVersion } from "@/server/actions/error-mapping";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 /**
  * Server Actions the execution (order/project) forms bind to. They translate
@@ -28,6 +29,7 @@ function str(fd: FormData, key: string): string | undefined {
 // Orders
 // ===========================================================================
 export async function createOrderAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const quotationId = str(fd, "quotationId");
   if (!quotationId) return { ok: false, code: "states.genericRetry" };
   const supabase = await getServerSupabase();
@@ -37,11 +39,12 @@ export async function createOrderAction(_p: FormState, fd: FormData): Promise<Fo
   } catch (e) {
     return { ok: false, code: mapExecutionError(e) };
   }
-  revalidatePath("/b2b/orders");
-  redirect(`/b2b/orders/${orderId}?created=1`);
+  revalidatePath(`${b2b}/orders`);
+  redirect(`${b2b}/orders/${orderId}?created=1`);
 }
 
 export async function startOrderAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const orderId = str(fd, "orderId");
   const version = Number(str(fd, "expectedVersion"));
   if (!orderId || !Number.isInteger(version)) return { ok: false, code: "states.genericRetry" };
@@ -52,12 +55,13 @@ export async function startOrderAction(_p: FormState, fd: FormData): Promise<For
     if (isStaleVersion(e)) return { ok: false, code: "execution.errors.conflict" };
     return { ok: false, code: mapExecutionError(e) };
   }
-  revalidatePath(`/b2b/orders/${orderId}`);
-  revalidatePath("/b2b/orders");
+  revalidatePath(`${b2b}/orders/${orderId}`);
+  revalidatePath(`${b2b}/orders`);
   return { ok: true, code: "execution.flash.orderStarted" };
 }
 
 export async function cancelOrderAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const orderId = str(fd, "orderId");
   if (!orderId) return { ok: false, code: "states.genericRetry" };
   const supabase = await getServerSupabase();
@@ -66,8 +70,8 @@ export async function cancelOrderAction(_p: FormState, fd: FormData): Promise<Fo
   } catch (e) {
     return { ok: false, code: mapExecutionError(e) };
   }
-  revalidatePath(`/b2b/orders/${orderId}`);
-  revalidatePath("/b2b/orders");
+  revalidatePath(`${b2b}/orders/${orderId}`);
+  revalidatePath(`${b2b}/orders`);
   return { ok: true, code: "execution.flash.orderCancelled" };
 }
 
@@ -75,6 +79,7 @@ export async function cancelOrderAction(_p: FormState, fd: FormData): Promise<Fo
 // Projects
 // ===========================================================================
 export async function createProjectAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const orderId = str(fd, "orderId");
   const title = str(fd, "title");
   if (!orderId) return { ok: false, code: "states.genericRetry" };
@@ -99,12 +104,13 @@ export async function createProjectAction(_p: FormState, fd: FormData): Promise<
   } catch (e) {
     return { ok: false, code: mapExecutionError(e) };
   }
-  revalidatePath("/b2b/projects");
-  revalidatePath(`/b2b/orders/${orderId}`);
-  redirect(`/b2b/projects/${projectId}?created=1`);
+  revalidatePath(`${b2b}/projects`);
+  revalidatePath(`${b2b}/orders/${orderId}`);
+  redirect(`${b2b}/projects/${projectId}?created=1`);
 }
 
 export async function activateProjectAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const projectId = str(fd, "projectId");
   const version = Number(str(fd, "expectedVersion"));
   if (!projectId || !Number.isInteger(version)) return { ok: false, code: "states.genericRetry" };
@@ -115,12 +121,13 @@ export async function activateProjectAction(_p: FormState, fd: FormData): Promis
     if (isStaleVersion(e)) return { ok: false, code: "execution.errors.conflict" };
     return { ok: false, code: mapExecutionError(e) };
   }
-  revalidatePath(`/b2b/projects/${projectId}`);
-  revalidatePath("/b2b/projects");
+  revalidatePath(`${b2b}/projects/${projectId}`);
+  revalidatePath(`${b2b}/projects`);
   return { ok: true, code: "execution.flash.projectActivated" };
 }
 
 export async function completeProjectAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const projectId = str(fd, "projectId");
   const version = Number(str(fd, "expectedVersion"));
   if (!projectId || !Number.isInteger(version)) return { ok: false, code: "states.genericRetry" };
@@ -131,7 +138,7 @@ export async function completeProjectAction(_p: FormState, fd: FormData): Promis
     if (isStaleVersion(e)) return { ok: false, code: "execution.errors.conflict" };
     return { ok: false, code: mapExecutionError(e) };
   }
-  revalidatePath(`/b2b/projects/${projectId}`);
-  revalidatePath("/b2b/projects");
+  revalidatePath(`${b2b}/projects/${projectId}`);
+  revalidatePath(`${b2b}/projects`);
   return { ok: true, code: "execution.flash.projectCompleted" };
 }

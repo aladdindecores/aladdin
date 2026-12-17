@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getServerSupabase } from "@/lib/supabase/server";
 import * as commerce from "@/server/actions/commerce";
 import { mapCommerceError, isStaleVersion } from "@/server/actions/error-mapping";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 /**
  * Server Actions the commerce forms bind to. They translate FormData → the typed
@@ -41,6 +42,7 @@ function optionalPatch(fd: FormData, key: string): { value?: string; clear?: boo
 // RFQ
 // ===========================================================================
 export async function createRfqAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const requesterOrgId = str(fd, "requesterOrgId");
   const supplierOrgId = str(fd, "supplierOrgId");
   const title = str(fd, "title");
@@ -67,11 +69,12 @@ export async function createRfqAction(_p: FormState, fd: FormData): Promise<Form
   } catch (e) {
     return { ok: false, code: mapCommerceError(e) };
   }
-  revalidatePath("/b2b/rfqs");
-  redirect(`/b2b/rfqs/${rfqId}?created=1`);
+  revalidatePath(`${b2b}/rfqs`);
+  redirect(`${b2b}/rfqs/${rfqId}?created=1`);
 }
 
 export async function addRfqItemAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const rfqId = str(fd, "rfqId");
   const productId = str(fd, "productId");
   const quantity = num(fd, "quantity");
@@ -86,11 +89,12 @@ export async function addRfqItemAction(_p: FormState, fd: FormData): Promise<For
   } catch (e) {
     return { ok: false, code: mapCommerceError(e) };
   }
-  revalidatePath(`/b2b/rfqs/${rfqId}`);
+  revalidatePath(`${b2b}/rfqs/${rfqId}`);
   return { ok: true, code: "commerce.flash.itemAdded" };
 }
 
 export async function removeRfqItemAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const itemId = str(fd, "itemId");
   const rfqId = str(fd, "rfqId");
   if (!itemId || !rfqId) return { ok: false, code: "states.genericRetry" };
@@ -100,11 +104,12 @@ export async function removeRfqItemAction(_p: FormState, fd: FormData): Promise<
   } catch (e) {
     return { ok: false, code: mapCommerceError(e) };
   }
-  revalidatePath(`/b2b/rfqs/${rfqId}`);
+  revalidatePath(`${b2b}/rfqs/${rfqId}`);
   return { ok: true };
 }
 
 export async function submitRfqAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const rfqId = str(fd, "rfqId");
   const version = num(fd, "expectedVersion");
   if (!rfqId || version === undefined) return { ok: false, code: "states.genericRetry" };
@@ -115,12 +120,13 @@ export async function submitRfqAction(_p: FormState, fd: FormData): Promise<Form
     if (isStaleVersion(e)) return { ok: false, code: "commerce.errors.conflict" };
     return { ok: false, code: mapCommerceError(e) };
   }
-  revalidatePath(`/b2b/rfqs/${rfqId}`);
-  revalidatePath("/b2b/rfqs");
+  revalidatePath(`${b2b}/rfqs/${rfqId}`);
+  revalidatePath(`${b2b}/rfqs`);
   return { ok: true, code: "commerce.flash.rfqSubmitted" };
 }
 
 export async function cancelRfqAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const rfqId = str(fd, "rfqId");
   if (!rfqId) return { ok: false, code: "states.genericRetry" };
   const supabase = await getServerSupabase();
@@ -129,8 +135,8 @@ export async function cancelRfqAction(_p: FormState, fd: FormData): Promise<Form
   } catch (e) {
     return { ok: false, code: mapCommerceError(e) };
   }
-  revalidatePath(`/b2b/rfqs/${rfqId}`);
-  revalidatePath("/b2b/rfqs");
+  revalidatePath(`${b2b}/rfqs/${rfqId}`);
+  revalidatePath(`${b2b}/rfqs`);
   return { ok: true, code: "commerce.flash.rfqCancelled" };
 }
 
@@ -138,6 +144,7 @@ export async function cancelRfqAction(_p: FormState, fd: FormData): Promise<Form
 // Quotation
 // ===========================================================================
 export async function createQuotationAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const rfqId = str(fd, "rfqId");
   if (!rfqId) return { ok: false, code: "states.genericRetry" };
   const supabase = await getServerSupabase();
@@ -151,8 +158,8 @@ export async function createQuotationAction(_p: FormState, fd: FormData): Promis
   } catch (e) {
     return { ok: false, code: mapCommerceError(e) };
   }
-  revalidatePath("/b2b/quotations");
-  redirect(`/b2b/quotations/${quotationId}?created=1`);
+  revalidatePath(`${b2b}/quotations`);
+  redirect(`${b2b}/quotations/${quotationId}?created=1`);
 }
 
 /**
@@ -160,6 +167,7 @@ export async function createQuotationAction(_p: FormState, fd: FormData): Promis
  * field maps to a `set_quotation_item_price` RPC call (the RPC recomputes totals).
  */
 export async function saveQuotationPricesAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const quotationId = str(fd, "quotationId");
   if (!quotationId) return { ok: false, code: "states.genericRetry" };
   const supabase = await getServerSupabase();
@@ -190,11 +198,12 @@ export async function saveQuotationPricesAction(_p: FormState, fd: FormData): Pr
     if (isStaleVersion(e)) return { ok: false, code: "commerce.errors.conflict" };
     return { ok: false, code: mapCommerceError(e) };
   }
-  revalidatePath(`/b2b/quotations/${quotationId}`);
+  revalidatePath(`${b2b}/quotations/${quotationId}`);
   return { ok: true, code: "commerce.flash.pricesSaved" };
 }
 
 export async function submitQuotationAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const quotationId = str(fd, "quotationId");
   const version = num(fd, "expectedVersion");
   if (!quotationId || version === undefined) return { ok: false, code: "states.genericRetry" };
@@ -205,12 +214,13 @@ export async function submitQuotationAction(_p: FormState, fd: FormData): Promis
     if (isStaleVersion(e)) return { ok: false, code: "commerce.errors.conflict" };
     return { ok: false, code: mapCommerceError(e) };
   }
-  revalidatePath(`/b2b/quotations/${quotationId}`);
-  revalidatePath("/b2b/quotations");
+  revalidatePath(`${b2b}/quotations/${quotationId}`);
+  revalidatePath(`${b2b}/quotations`);
   return { ok: true, code: "commerce.flash.quotationSubmitted" };
 }
 
 export async function decideQuotationAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
   const quotationId = str(fd, "quotationId");
   const version = num(fd, "expectedVersion");
   const accept = str(fd, "accept") === "true";
@@ -222,7 +232,7 @@ export async function decideQuotationAction(_p: FormState, fd: FormData): Promis
     if (isStaleVersion(e)) return { ok: false, code: "commerce.errors.conflict" };
     return { ok: false, code: mapCommerceError(e) };
   }
-  revalidatePath(`/b2b/quotations/${quotationId}`);
-  revalidatePath("/b2b/quotations");
+  revalidatePath(`${b2b}/quotations/${quotationId}`);
+  revalidatePath(`${b2b}/quotations`);
   return { ok: true, code: accept ? "commerce.flash.accepted" : "commerce.flash.rejected" };
 }

@@ -11,13 +11,13 @@ describe("showroom phase 1 navigation", () => {
   const items = SHOWROOM_GROUPS.flatMap((group) => group.items);
   it("has the agreed group order, directional commerce and no institutions", () => {
     expect(SHOWROOM_GROUPS.map((group) => group.label.ar)).toEqual(["", "المشتريات", "المبيعات", "المنتجات", "الماركت", "الشبكة", "الفريق", "إدارة النشاط"]);
-    expect(items.map((item) => item.id)).toEqual(["home", "purchase-requests", "pricing-requests-sent", "quotes-received", "purchase-orders", "customer-rfqs", "customer-quotes", "customers", "leads", "follow-ups", "catalog", "offers", "saved", "my-products", "my-offers", "marketplace-approval", "marketplace-products", "marketplace-gallery", "marketplace-orders", "marketplace-returns", "marketplace-areas", "marketplace-delivery", "marketplace-payments", "suppliers", "craftsmen", "jobs", "sales-team", "projects", "reports", "activity", "points", "verification", "settings"]);
+    expect(items.map((item) => item.id)).toEqual(["home", "purchase-requests", "pricing-requests-sent", "quotes-received", "purchase-orders", "customer-rfqs", "customer-quotes", "customers", "leads", "follow-ups", "catalog", "offers", "saved", "my-products", "my-offers", "marketplace-approval", "marketplace-products", "marketplace-gallery", "marketplace-orders", "marketplace-returns", "marketplace-areas", "marketplace-delivery", "marketplace-payments", "craftsmen", "jobs", "sales-team", "projects", "reports", "activity", "points", "verification", "settings"]);
     // Suite pages live under the suite root; finished modules keep their existing routes inside the same shell.
     for (const item of items) expect(item.href.startsWith(`${SHOWROOM_ROOT}/`) || item.href.startsWith("/b2b/")).toBe(true);
   });
   it("filters nav and direct-page authorization with the same capability rule", () => {
     const visible = showroomNavigation([]).flatMap((group) => group.items);
-    expect(visible.map((item) => item.id)).toEqual(["home", "suppliers", "craftsmen", "points", "settings"]);
+    expect(visible.map((item) => item.id)).toEqual(["home", "craftsmen", "points", "settings"]);
     for (const item of items) expect(visible.includes(item)).toBe(canNavigate(item, []));
     // org.manage unlocks every visible module except the exact-capability ones (the activity log and the admin-granted
     // Marketplace selling items); hidden placeholders never show.

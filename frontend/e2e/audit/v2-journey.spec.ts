@@ -30,16 +30,16 @@ test("J1 buyer Showroom: finds a supplier product, creates and submits a Direct 
   await page.locator('a[href*="rfqs/new?product="]').first().click();
   await page.waitForLoadState("networkidle");
   // capture() navigates to the route itself, so it runs BEFORE the form is filled
-  await capture(page, `/b2b/rfqs/new?product=${product}`, { area: "v2-release", name: "j02-rfq-form", persona: "Showroom buyer", state: "Direct RFQ form inside the V2 shell", data: "real" }, [DESK_EN_L]);
+  await capture(page, `/showroom/rfqs/new?product=${product}`, { area: "v2-release", name: "j02-rfq-form", persona: "Showroom buyer", state: "Direct RFQ form inside the V2 shell", data: "real" }, [DESK_EN_L]);
   await page.waitForLoadState("networkidle");
   await page.getByLabel(/RFQ title|Title/i).first().fill(TITLE);
   await page.getByRole("button", { name: "Create draft RFQ" }).click();
-  await expect(page).toHaveURL(/\/b2b\/rfqs\/[0-9a-f-]{36}/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/showroom\/rfqs\/[0-9a-f-]{36}/, { timeout: 30_000 });
   rfqId = page.url().match(/rfqs\/([0-9a-f-]{36})/)![1]!;
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Submit to distributor" }).click();
   await expect.poll(() => q(`select status from public.rfqs where id = '${rfqId}'`), { timeout: 20_000 }).toBe("submitted");
-  await capture(page, `/b2b/rfqs/${rfqId}`, { area: "v2-release", name: "j03-rfq-submitted", persona: "Showroom buyer", state: "Direct RFQ submitted", data: "real" }, [DESK_EN_L]);
+  await capture(page, `/showroom/rfqs/${rfqId}`, { area: "v2-release", name: "j03-rfq-submitted", persona: "Showroom buyer", state: "Direct RFQ submitted", data: "real" }, [DESK_EN_L]);
 });
 
 test("J2 supplier: receives the Direct RFQ, prices and submits a quotation", async ({ page, request }) => {
@@ -48,10 +48,10 @@ test("J2 supplier: receives the Direct RFQ, prices and submits a quotation", asy
   await prefs(page, { locale: "en", theme: "light" });
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, request, IDENTITIES.distributor);
-  await page.goto(`/b2b/rfqs/${rfqId}`);
+  await page.goto(`/supplier/rfqs/${rfqId}`);
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Create quotation" }).click();
-  await expect(page).toHaveURL(/\/b2b\/quotations\/[0-9a-f-]{36}/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/supplier\/quotations\/[0-9a-f-]{36}/, { timeout: 30_000 });
   quotationId = page.url().match(/quotations\/([0-9a-f-]{36})/)![1]!;
   await page.waitForLoadState("networkidle");
   const price = page.getByLabel(/Unit price/i).first();
@@ -76,7 +76,7 @@ test("J3 buyer Showroom: sees the quotation on Home and in the list, accepts it 
   await page.goto(`${SUITE}/home`);
   await expect(page.getByTestId("showroom-quotes")).toContainText(TITLE);
   await capture(page, `${SUITE}/home`, { area: "v2-release", name: "j04-home-with-incoming-quotation", persona: "Showroom buyer", state: "Home lists the new incoming quotation", data: "real" }, [DESK_EN_L]);
-  await page.goto(`/b2b/quotations/${quotationId}`);
+  await page.goto(`/showroom/quotations/${quotationId}`);
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Accept" }).click();
   await expect.poll(() => q(`select status from public.quotations where id = '${quotationId}'`), { timeout: 20_000 }).toBe("accepted");
@@ -84,8 +84,8 @@ test("J3 buyer Showroom: sees the quotation on Home and in the list, accepts it 
   await page.getByRole("button", { name: "Create order" }).click();
   await expect.poll(() => q(`select count(*) from public.orders where quotation_id = '${quotationId}'`), { timeout: 20_000 }).toBe("1");
   const orderId = q(`select id from public.orders where quotation_id = '${quotationId}'`);
-  await page.goto(`/b2b/orders/${orderId}`);
+  await page.goto(`/showroom/orders/${orderId}`);
   await expect(page.locator("[data-preview-sidebar] a[aria-current='page']").first()).toContainText("Purchase orders");
-  await capture(page, `/b2b/orders/${orderId}`, { area: "v2-release", name: "j05-order", persona: "Showroom buyer", state: "Order created from the accepted quotation, inside the V2 shell", data: "real" }, [DESK_EN_L, MOB_AR_D]);
+  await capture(page, `/showroom/orders/${orderId}`, { area: "v2-release", name: "j05-order", persona: "Showroom buyer", state: "Order created from the accepted quotation, inside the V2 shell", data: "real" }, [DESK_EN_L, MOB_AR_D]);
   // cross-tenant: a different organization (Engineering office owner) cannot open the buyer's RFQ or order
 });

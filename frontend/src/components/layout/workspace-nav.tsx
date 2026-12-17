@@ -26,7 +26,6 @@ import {
   MapPinIcon,
   WrenchIcon,
   BriefcaseIcon,
-  LandmarkIcon,
   BarChartIcon,
   ActivityIcon,
   GaugeIcon,
@@ -44,6 +43,7 @@ import {
 import type { NavKey, NavSection } from "@/lib/nav/modules";
 import { allowedNavSections, navLabelKey } from "@/lib/nav/modules";
 import type { CommerceStance } from "@/lib/workspace/supply-side";
+import { OWN_MODULE_PREFIXES, type OwnModulePrefix } from "@/lib/workspace/showroom-routes";
 
 /**
  * Primary workspace navigation — the implemented modules (no dead links). A
@@ -58,36 +58,33 @@ import type { CommerceStance } from "@/lib/workspace/supply-side";
 type Item = NavItem;
 
 const ITEMS: Record<NavKey, Item> = {
-  home: { href: "/b2b", key: "nav.home", exact: true, Icon: HomeIcon },
+  home: { href: "{module}", key: "nav.home", exact: true, Icon: HomeIcon },
 
-  purchaseRequests: { href: "/b2b/rfqs", key: "nav.purchaseRequests", exact: false, Icon: ShoppingBagIcon },
-  offers: { href: "/b2b/quotations", key: "nav.offers", exact: false, Icon: InboxIcon },
-  orders: { href: "/b2b/orders", key: "nav.orders", exact: false, Icon: ClipboardIcon },
-  productOffers: { href: "/b2b/offers", key: "nav.productOffers", exact: false, Icon: TagIcon },
-  catalog: { href: "/b2b/catalog", key: "nav.catalog", exact: false, Icon: SearchIcon },
-  saved: { href: "/b2b/saved", key: "nav.saved", exact: false, Icon: BookmarkIcon },
+  purchaseRequests: { href: "{module}/rfqs", key: "nav.purchaseRequests", exact: false, Icon: ShoppingBagIcon },
+  offers: { href: "{module}/quotations", key: "nav.offers", exact: false, Icon: InboxIcon },
+  orders: { href: "{module}/orders", key: "nav.orders", exact: false, Icon: ClipboardIcon },
+  productOffers: { href: "{module}/offers", key: "nav.productOffers", exact: false, Icon: TagIcon },
+  catalog: { href: "{module}/catalog", key: "nav.catalog", exact: false, Icon: SearchIcon },
+  saved: { href: "{module}/saved", key: "nav.saved", exact: false, Icon: BookmarkIcon },
 
-  suppliers: { href: "/b2b/suppliers", key: "nav.suppliers", exact: false, Icon: TruckIcon },
-  buyers: { href: "/b2b/buyers", key: "nav.buyers", exact: false, Icon: StorefrontIcon },
-  technicians: { href: "/b2b/technicians", key: "nav.technicians", exact: false, Icon: WrenchIcon },
-  jobs: { href: "/b2b/jobs", key: "nav.jobs", exact: false, Icon: BriefcaseIcon },
-  institutions: { href: "/b2b/institutions", key: "nav.institutions", exact: false, Icon: LandmarkIcon },
+  technicians: { href: "{module}/technicians", key: "nav.technicians", exact: false, Icon: WrenchIcon },
+  jobs: { href: "{module}/jobs", key: "nav.jobs", exact: false, Icon: BriefcaseIcon },
 
-  customers: { href: "/b2b/customers", key: "nav.customers", exact: false, Icon: UsersIcon },
-  leads: { href: "/b2b/leads", key: "nav.leads", exact: false, Icon: TargetIcon },
-  followUps: { href: "/b2b/follow-ups", key: "nav.followUps", exact: false, Icon: CalendarCheckIcon },
+  customers: { href: "{module}/customers", key: "nav.customers", exact: false, Icon: UsersIcon },
+  leads: { href: "{module}/leads", key: "nav.leads", exact: false, Icon: TargetIcon },
+  followUps: { href: "{module}/follow-ups", key: "nav.followUps", exact: false, Icon: CalendarCheckIcon },
   products: { href: "/showroom/my-products", key: "nav.products", exact: false, Icon: PackageIcon },
   marketplaceApproval: { href: "/showroom/marketplace", key: "nav.marketplaceApproval", exact: true, Icon: StorefrontIcon },
   marketplaceProducts: { href: "/showroom/marketplace/products", key: "nav.marketplaceProducts", exact: false, Icon: StorefrontIcon },
   marketplaceAreas: { href: "/showroom/marketplace/areas", key: "nav.marketplaceAreas", exact: false, Icon: MapPinIcon },
   marketplaceDelivery: { href: "/showroom/marketplace/delivery", key: "nav.marketplaceDelivery", exact: false, Icon: TruckIcon },
 
-  points: { href: "/b2b/points", key: "nav.points", exact: false, Icon: GaugeIcon },
-  projects: { href: "/b2b/projects", key: "nav.projects", exact: false, Icon: LayersIcon },
-  team: { href: "/b2b/organization", key: "nav.team", exact: false, Icon: UsersIcon },
-  reports: { href: "/b2b/reports", key: "nav.reports", exact: false, Icon: BarChartIcon },
-  activity: { href: "/b2b/activity", key: "nav.activity", exact: false, Icon: ActivityIcon },
-  settings: { href: "/b2b/settings", key: "nav.settings", exact: false, Icon: SettingsIcon },
+  points: { href: "{module}/points", key: "nav.points", exact: false, Icon: GaugeIcon },
+  projects: { href: "{module}/projects", key: "nav.projects", exact: false, Icon: LayersIcon },
+  team: { href: "{module}/organization", key: "nav.team", exact: false, Icon: UsersIcon },
+  reports: { href: "{module}/reports", key: "nav.reports", exact: false, Icon: BarChartIcon },
+  activity: { href: "{module}/activity", key: "nav.activity", exact: false, Icon: ActivityIcon },
+  settings: { href: "{module}/settings", key: "nav.settings", exact: false, Icon: SettingsIcon },
 };
 
 /**
@@ -105,14 +102,17 @@ const SELLER_ICONS: Partial<Record<NavKey, ComponentType<{ size?: number }>>> = 
   offers: FileTextIcon,
 };
 
-/** The address prefix of the module the caller is in: a Supplier works under /supplier (ADR-0045), every other business still under /b2b. */
-export function useNavBase(): "/b2b" | "/supplier" {
-  return usePathname().startsWith("/supplier") ? "/supplier" : "/b2b";
+/** The address prefix of the module the caller is in (ADR-0045). Outside any module (never rendered there) it is `/home`. */
+export function useNavBase(): "/home" | "/showroom" | OwnModulePrefix {
+  const pathname = usePathname() ?? "";
+  const modules: readonly string[] = ["/showroom", ...OWN_MODULE_PREFIXES];
+  return (modules.find((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)) as "/showroom" | OwnModulePrefix | undefined) ?? "/home";
 }
 
-export const withNavBase = (href: string, base: string) => (base === "/b2b" ? href : href.replace(/^\/b2b(?=\/|$)/, base));
+/** Nav addresses are written `{module}/rfqs`; this puts the caller's module root in front. */
+export const withNavBase = (href: string, base: string) => (href.startsWith("{module}") ? `${base}${href.slice("{module}".length)}` : href);
 
-export function itemFor(key: NavKey, stance: CommerceStance, navBase: string = "/b2b"): Item {
+export function itemFor(key: NavKey, stance: CommerceStance, navBase: string): Item {
   const base = ITEMS[key];
   const own = { ...base, href: withNavBase(base.href, navBase) };
   if (stance !== "seller") return own;

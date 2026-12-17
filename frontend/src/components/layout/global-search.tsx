@@ -6,6 +6,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { isAdminPaletteRoute, requestAdminPalette } from "@/lib/admin/palette-bridge";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/ui/cn";
+import { useNavBase, withNavBase } from "@/components/layout/workspace-nav";
 import { allowedNavSections, navLabelKey, type NavKey } from "@/lib/nav/modules";
 import type { CommerceStance } from "@/lib/workspace/supply-side";
 import { searchWorkspace } from "@/server/actions/search";
@@ -26,7 +27,6 @@ import {
   MapPinIcon,
   WrenchIcon,
   BriefcaseIcon,
-  LandmarkIcon,
   BarChartIcon,
   ActivityIcon,
   SettingsIcon,
@@ -80,11 +80,8 @@ const NAV_ICONS: Record<NavKey, ComponentType<{ size?: number }>> = {
   productOffers: TagIcon,
   catalog: SearchIcon,
   saved: BookmarkIcon,
-  suppliers: TruckIcon,
-  buyers: StorefrontIcon,
   technicians: WrenchIcon,
   jobs: BriefcaseIcon,
-  institutions: LandmarkIcon,
   customers: UsersIcon,
   leads: TargetIcon,
   followUps: CalendarCheckIcon,
@@ -108,32 +105,29 @@ const SELLER_NAV_ICONS: Partial<Record<NavKey, ComponentType<{ size?: number }>>
 };
 
 const NAV_HREFS: Record<NavKey, string> = {
-  home: "/b2b",
-  points: "/b2b/points",
-  purchaseRequests: "/b2b/rfqs",
-  offers: "/b2b/quotations",
-  orders: "/b2b/orders",
-  productOffers: "/b2b/offers",
-  catalog: "/b2b/catalog",
-  saved: "/b2b/saved",
-  suppliers: "/b2b/suppliers",
-  buyers: "/b2b/buyers",
-  technicians: "/b2b/technicians",
-  jobs: "/b2b/jobs",
-  institutions: "/b2b/institutions",
-  customers: "/b2b/customers",
-  leads: "/b2b/leads",
-  followUps: "/b2b/follow-ups",
+  home: "{module}",
+  points: "{module}/points",
+  purchaseRequests: "{module}/rfqs",
+  offers: "{module}/quotations",
+  orders: "{module}/orders",
+  productOffers: "{module}/offers",
+  catalog: "{module}/catalog",
+  saved: "{module}/saved",
+  technicians: "{module}/technicians",
+  jobs: "{module}/jobs",
+  customers: "{module}/customers",
+  leads: "{module}/leads",
+  followUps: "{module}/follow-ups",
   products: "/showroom/my-products",
   marketplaceApproval: "/showroom/marketplace",
   marketplaceProducts: "/showroom/marketplace/products",
   marketplaceAreas: "/showroom/marketplace/areas",
   marketplaceDelivery: "/showroom/marketplace/delivery",
-  projects: "/b2b/projects",
-  team: "/b2b/organization",
-  reports: "/b2b/reports",
-  activity: "/b2b/activity",
-  settings: "/b2b/settings",
+  projects: "{module}/projects",
+  team: "{module}/organization",
+  reports: "{module}/reports",
+  activity: "{module}/activity",
+  settings: "{module}/settings",
 };
 
 /**
@@ -225,6 +219,7 @@ export function GlobalSearch({
   canAdmin?: boolean;
 }) {
   const { t, dir } = useI18n();
+  const navBase = useNavBase();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -276,11 +271,11 @@ export function GlobalSearch({
         id: `nav-${key}`,
         title: t(navLabelKey(key, stance, `nav.${key}`)),
         description: t(descKey(key, stance)),
-        href: NAV_HREFS[key],
+        href: withNavBase(NAV_HREFS[key], navBase),
         Icon: (stance === "seller" ? SELLER_NAV_ICONS[key] : undefined) ?? NAV_ICONS[key],
         groupLabel: label,
       }));
-  }, [capabilities, stance, hasWorkspace, t]);
+  }, [capabilities, stance, hasWorkspace, t, navBase]);
 
   const adminEntries = useMemo<Entry[]>(() => {
     if (!canAdmin) return [];

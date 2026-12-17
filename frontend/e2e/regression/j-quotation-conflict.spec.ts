@@ -31,7 +31,7 @@ test.describe("quotation conflict", () => {
   test("J1 supplier saves prices and submits on the same page, no reload: no false conflict", async ({ page, request }) => {
     const { quotationId } = await draftQuotation();
     await signIn(page, request, IDENTITIES.distributor);
-    await open(page, `/b2b/quotations/${quotationId}`);
+    await open(page, `/supplier/quotations/${quotationId}`);
     await page.getByLabel(/Unit price/i).first().fill("125");
     await page.getByRole("button", { name: "Save prices" }).click();
     await expect(page.getByText("Prices saved.")).toBeVisible({ timeout: 20_000 });
@@ -53,7 +53,7 @@ test.describe("quotation conflict", () => {
     const item = q(`select id from public.quotation_items where quotation_id = '${quotationId}' limit 1`);
     await ok(rania.rpc("set_quotation_item_price", { p_item_id: item, p_unit_price: 90 }), "price");
     await signIn(page, request, IDENTITIES.distributor);
-    await open(page, `/b2b/quotations/${quotationId}`);
+    await open(page, `/supplier/quotations/${quotationId}`);
     const shown = version(quotationId);
     // someone else (another tab / colleague) changes the quotation after this page loaded
     await ok(rania.rpc("update_quotation", { p_quotation_id: quotationId, p_expected_version: shown, p_note: "edited elsewhere" }), "edit elsewhere");
@@ -84,7 +84,7 @@ test.describe("quotation conflict", () => {
     await ok(rania.rpc("set_quotation_item_price", { p_item_id: item, p_unit_price: 70 }), "price");
     await ok(rania.rpc("submit_quotation", { p_quotation_id: quotationId, p_expected_version: version(quotationId) }), "submit");
     await signIn(page, request, IDENTITIES.showroom);
-    await open(page, `/b2b/quotations/${quotationId}`);
+    await open(page, `/showroom/quotations/${quotationId}`);
     q(`update public.quotations set version = version + 1 where id = '${quotationId}'`); // a concurrent change after the page loaded
     const t0 = Date.now();
     await page.getByRole("button", { name: "Accept" }).click();

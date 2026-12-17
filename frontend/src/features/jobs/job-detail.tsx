@@ -21,6 +21,7 @@ import { useActionState } from "react";
 import type { JobListRow, JobAssignmentRow } from "@/server/queries/jobs";
 import type { ProgressUpdateRow } from "@/server/queries/job-assignments";
 import { placeLabel } from "@/lib/installer/opportunity-location";
+import { useNavBase } from "@/components/layout/workspace-nav";
 
 const initial: FormState = { ok: false };
 
@@ -68,6 +69,7 @@ export function JobDetail({
   role: JobRole;
   locale: Locale;
 }) {
+  const b2b = useNavBase();
   const { t } = useI18n();
 
   const isDraft = job.status === "draft";
@@ -102,7 +104,7 @@ export function JobDetail({
           </div>
           <div className="flex flex-wrap items-center gap-sm">
             {editable ? (
-              <ButtonLink href={`/b2b/jobs/${job.id}/edit`} variant="outline" size="sm">
+              <ButtonLink href={`${b2b}/jobs/${job.id}/edit`} variant="outline" size="sm">
                 {t("jobs.edit")}
               </ButtonLink>
             ) : null}
@@ -111,7 +113,7 @@ export function JobDetail({
                 applied still matters. It is NOT shown on a draft, which cannot
                 have applicants by construction. */}
             {!isDraft ? (
-              <ButtonLink href={`/b2b/jobs/${job.id}/applicants`} variant="accent" size="sm">
+              <ButtonLink href={`${b2b}/jobs/${job.id}/applicants`} variant="accent" size="sm">
                 {t("jobs.viewApplications")}
                 {job.applicationCount > 0 ? ` (${job.applicationCount})` : ""}
               </ButtonLink>
@@ -215,7 +217,7 @@ export function JobDetail({
                 />
                 <div className="flex flex-wrap items-center gap-md">
                   <Link
-                    href="/b2b/organization"
+                    href={`${b2b}/organization`}
                     className="text-label font-medium text-accent hover:underline"
                   >
                     {t("jobs.publish.unverifiedLink")} →
