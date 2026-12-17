@@ -10,7 +10,7 @@
 --   E. after approval: the first is operational; a second may be applied for and starts pending;
 --      approval is never inherited; the approved one stays usable meanwhile
 --   F. bypass attempts: self-assigned status / type, direct verification writes, non-admin approval,
---      a non-Contractor taking contractor_company
+--      a non-Contractor taking contractor
 --   G. Contractor: individual persona applies for a contractor company; audience only once approved
 create extension if not exists pgtap;
 
@@ -49,7 +49,7 @@ set local role authenticated;
 set local request.jwt.claims = :'eng';
 
 select isnt(public.business_draft_save(
-  p_legal_name => 'Nile Design Office LLC', p_display_name => 'Nile Design Office', p_org_type => 'design_office',
+  p_legal_name => 'Nile Design Office LLC', p_display_name => 'Nile Design Office', p_org_type => 'engineer',
   p_primary_branch_name => 'Maadi'), null, 'A1: a signed-in engineer opens the first organization application');
 
 create temp table _o1 as
@@ -185,15 +185,15 @@ select throws_ok(format($q$update public.organizations set status = 'active' whe
   '42501', null, 'F1: an owner cannot self-activate an organization');
 select throws_ok(format($q$update public.organizations set is_verified = true where id = %L$q$, (select id from _o2)),
   '42501', null, 'F2: an owner cannot self-verify an organization');
-select throws_ok(format($q$update public.organizations set org_type = 'contractor_company' where id = %L$q$, (select id from _o2)),
-  '42501', null, 'F3: an owner cannot retype an organization to contractor_company');
+select throws_ok(format($q$update public.organizations set org_type = 'contractor' where id = %L$q$, (select id from _o2)),
+  '42501', null, 'F3: an owner cannot retype an organization to contractor');
 select throws_ok($$ insert into public.organizations (name, org_type, status) values ('Mine', 'supplier', 'active') $$,
   '42501', null, 'F4: a client cannot insert an already-active organization');
 select throws_ok(format($q$update public.verifications set status = 'approved' where id = %L$q$, (select id from _a1)),
   '42501', null, 'F5: a client cannot write verification decisions directly');
 select throws_ok(format($q$select public.review_approve(%L, false)$q$, (select id from _a1)),
   '42501', null, 'F6: a non-admin cannot approve an application');
-select throws_ok($$ select public.business_draft_save(p_legal_name => 'Sneaky LLC', p_display_name => 'Sneaky', p_org_type => 'contractor_company') $$,
+select throws_ok($$ select public.business_draft_save(p_legal_name => 'Sneaky LLC', p_display_name => 'Sneaky', p_org_type => 'contractor') $$,
   '42501', 'this organization type cannot be self-assigned',
   'F7: a non-Contractor cannot apply for a contractor company');
 select throws_ok(format($q$select public.organization_application_submit(%L)$q$, (select id from _o1)),
@@ -206,15 +206,15 @@ set local request.jwt.claims = :'con';
 select throws_ok($$ select public.business_draft_save(p_legal_name => 'Cheat LLC', p_display_name => 'Cheat', p_org_type => 'showroom_dealer') $$,
   '42501', 'a Contractor applies for a contractor organization',
   'G1: the Contractor persona cannot open any other kind of business');
-select isnt(public.business_draft_save(p_legal_name => 'Horizon Contracting LLC', p_display_name => 'Horizon Contracting', p_org_type => 'contractor_company'), null,
+select isnt(public.business_draft_save(p_legal_name => 'Horizon Contracting LLC', p_display_name => 'Horizon Contracting', p_org_type => 'contractor'), null,
   'G2: a Contractor can apply for a contractor company');
 create temp table _o3 as
 select public.business_draft_submit(
   (select id from public.business_creation_drafts
     where user_id = '76000002-0000-4000-8000-000000000076' and completed_at is null)) as id;
 grant all on _o3 to authenticated;
-select is((select org_type::text from public.organizations where id = (select id from _o3)), 'contractor_company',
-  'G3: the application creates a contractor_company, pending');
+select is((select org_type::text from public.organizations where id = (select id from _o3)), 'contractor',
+  'G3: the application creates a contractor, pending');
 select is(app.org_product_audience((select id from _o3)), null,
   'G4: a pending contractor company grants NO Contractor audience');
 create temp table _a3 as select public.organization_application_submit((select id from _o3)) as id;

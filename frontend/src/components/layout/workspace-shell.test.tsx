@@ -84,7 +84,7 @@ describe("B2B WorkspaceShell — workplace access is kept apart from the generic
   );
 
   it("an engineer working in a business keeps the generic switcher", async () => {
-    await renderShell([{ kind: "personal", name: "P", persona: "engineer" }, business("design_office", "member")], "design_office");
+    await renderShell([{ kind: "personal", name: "P", persona: "engineer" }, business("engineer", "member")], "engineer");
     expect(screen.getByTestId("workspace-switcher")).toBeTruthy();
   });
 });

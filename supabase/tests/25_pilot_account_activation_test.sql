@@ -173,7 +173,7 @@ select is(public.my_registration_state(), 'access_ready',
 -- (20260928090001_business_creation_entitlement.sql). A concrete approved type chosen
 -- at registration (supplier, showroom_dealer, ...) is what authorizes it.
 select throws_ok(
-  $$ select public.business_save('Zayed Marble LLC', 'Zayed Marble', 'contractor_company'::public.organization_type,
+  $$ select public.business_save('Zayed Marble LLC', 'Zayed Marble', 'contractor'::public.organization_type,
        null, 'giza', 'sheikh_zayed', 'Main branch', true) $$,
   '42501', null, 'the generic owner/manager choice cannot open a business draft');
 -- A consumer type on the business track is still refused.
@@ -182,7 +182,7 @@ select throws_ok(
   '22023', null, 'the business track still refuses a consumer account type');
 -- So is an individual-professional type (owner/manager is not a persona).
 select throws_ok(
-  $$ select public.onboarding_select_account_type('business', 'engineer') $$,
+  $$ select public.onboarding_select_account_type('business', 'installer_technician') $$,
   '22023', null, 'the business track still refuses a non-business account type');
 
 reset role;

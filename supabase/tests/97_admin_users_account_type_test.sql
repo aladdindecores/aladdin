@@ -69,7 +69,7 @@ update public.users set status = 'suspended' where id = :'craft2';
 -- Business owners: org.manage on an active membership.
 insert into public.organizations (id, name, org_type, status, created_by) values
   (:'orgS', 'Theta Showroom', 'showroom_dealer', 'active', :'showr'),
-  (:'orgD', 'Theta Design', 'design_office', 'active', :'design'),
+  (:'orgD', 'Theta Design', 'engineer', 'active', :'design'),
   (:'orgS2', 'Theta Showroom Two', 'showroom_dealer', 'active', :'engown');
 insert into public.memberships (id, user_id, organization_id, status) values
   ('68000000-0000-4000-8000-00000000c001', :'showr', :'orgS', 'active'),
@@ -93,7 +93,7 @@ update public.users set primary_account_type = 'engineer' where id = :'engown';
 -- ---------------------------------------------------------------------------
 select is(app.user_account_type(:'craft'), 'installer_technician', 'A1 declared Craftsman persona is the account type');
 select is(app.user_account_type(:'showr'), 'showroom_dealer', 'A2 a showroom owner is a Showroom account');
-select is(app.user_account_type(:'design'), 'engineer', 'A3 a design_office owner is an Engineer account');
+select is(app.user_account_type(:'design'), 'engineer', 'A3 an engineer owner is an Engineer account');
 select is(app.user_account_type(:'bizsel'), 'supplier', 'A4 a business choice during onboarding counts');
 select is(app.user_account_type(:'consum'), 'end_consumer', 'A5 the consumer track is a Personal account');
 select is(app.user_account_type(:'nobody'), null, 'A6 no choice yet: NULL');
@@ -133,7 +133,7 @@ select is(jsonb_array_length(pg_temp.ul($$p_search => 'Theta Kind', p_page_size 
 select is((pg_temp.ul($$p_search => 'Theta Kind', p_account_type => 'engineer', p_page => 2, p_page_size => 10$$) ->> 'page')::int, 1,
           'C5 a page past the end is clamped');
 select is(pg_temp.ul($$p_account_type => 'showroom'$$) ->> 'sqlstate', '22023', 'C6 an unknown type is refused, not ignored');
-select is(pg_temp.ul($$p_account_type => 'contractor_company'$$) ->> 'sqlstate', '22023', 'C7 internal org types are not account keys');
+select is(pg_temp.ul($$p_account_type => 'wholesaler'$$) ->> 'sqlstate', '22023', 'C7 a retired type is not an account key');
 select is(pg_temp.call_as(:'craft', $$public.admin_users_directory(p_account_type => 'installer_technician')$$) ->> 'sqlstate', '42501',
           'C8 a non-staff caller is refused');
 

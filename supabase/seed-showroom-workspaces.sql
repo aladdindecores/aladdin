@@ -7,11 +7,11 @@
 -- Creates two users (password = the documented E2E password, see
 -- frontend/e2e/helpers/auth.ts):
 --   switch@example.test     owner of a showroom_dealer, a supplier and a
---                           design_office organization (canonical value behind
+--                           engineer organization (canonical value behind
 --                           the "المهندس" label) -> real multi-workspace switching
 --                           and business-creation entitlement (org.manage on a
 --                           showroom_dealer/supplier org).
---   ineligible@example.test member of a contractor_company only -> its active
+--   ineligible@example.test member of a contractor only -> its active
 --                           workspace is not eligible for the showroom suite.
 begin;
 
@@ -43,9 +43,9 @@ insert into public.organizations (id, name, slug, org_type, status, is_verified,
    '7a000001-0000-4000-8000-000000000001', 'معرض التبديل', 'Switch Showroom'),
   ('7b000002-0000-4000-8000-000000000002', 'Switch Supplier', 'switch-supplier', 'supplier', 'active', false, 'en',
    '7a000001-0000-4000-8000-000000000001', 'مورد التبديل', 'Switch Supplier'),
-  ('7b000003-0000-4000-8000-000000000003', 'Switch Engineer Office', 'switch-engineer', 'design_office', 'active', false, 'en',
+  ('7b000003-0000-4000-8000-000000000003', 'Switch Engineer Office', 'switch-engineer', 'engineer', 'active', false, 'en',
    '7a000001-0000-4000-8000-000000000001', 'مكتب مهندس التبديل', 'Switch Engineer Office'),
-  ('7b000004-0000-4000-8000-000000000004', 'Ineligible Contracting', 'ineligible-contracting', 'contractor_company', 'active', false, 'en',
+  ('7b000004-0000-4000-8000-000000000004', 'Ineligible Contracting', 'ineligible-contracting', 'contractor', 'active', false, 'en',
    '7a000002-0000-4000-8000-000000000002', null, null);
 
 insert into public.branches (id, organization_id, name, is_active, name_ar, name_en, address_ar, address_en) values

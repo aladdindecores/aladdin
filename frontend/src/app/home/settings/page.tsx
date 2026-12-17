@@ -131,6 +131,7 @@ export default async function PersonalSettingsPage({
         section={section}
         identity={identity}
         completion={completion}
+        moduleRoot={common.moduleRoot}
         signInEmail={signInEmail}
         signInMethod={common.signInMethod}
         theme={common.theme}

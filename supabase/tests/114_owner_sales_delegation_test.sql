@@ -6,7 +6,7 @@
 -- the UNCHANGED membership_set_capabilities (no-escalation rule intact).
 --
 --   A. creation: the public first-business path and every eligible type get the
---      four keys; design_office does not;
+--      four keys; engineer does not;
 --   B. delegation: the owner grants the Sales Manager and Sales Rep presets and
 --      limits the rep to one branch;
 --   C. no escalation: rep, manager and a members-only manager still cannot grant
@@ -28,7 +28,7 @@ alter table public.organizations disable trigger showroom_activation_complete;
 -- Fixtures: twelve confirmed users (11400001..12).
 --   1 showroom founder (public path)   2..5 owners created by the helper
 --   6 Sales Manager   7 Sales Rep   8 members-only manager   9 other-org owner
---   10 legacy owner   11 legacy design_office owner   12 consumer
+--   10 legacy owner   11 legacy engineer owner   12 consumer
 -- ---------------------------------------------------------------------------
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data,
                         raw_user_meta_data, email_confirmed_at, created_at, updated_at)
@@ -80,7 +80,7 @@ select app.organization_create_owned('P114 Manufacturer', 'manufacturer', 'en', 
 select set_config('request.jwt.claims', '{"sub":"11400004-0000-4000-8000-000000000114","role":"authenticated"}', true);
 select app.organization_create_owned('P114 Importer', 'importer', 'en', 'Main');
 select set_config('request.jwt.claims', '{"sub":"11400005-0000-4000-8000-000000000114","role":"authenticated"}', true);
-select app.organization_create_owned('P114 Design Office', 'design_office', 'en', 'Main', 'P114 Design LLC');
+select app.organization_create_owned('P114 Design Office', 'engineer', 'en', 'Main', 'P114 Design LLC');
 select set_config('request.jwt.claims', '', true);
 
 truncate p114_caps;
@@ -99,9 +99,9 @@ select ok((select caps @> array['sales.assign','sales.manage','sales.read','sale
 select ok((select caps @> array['sales.assign','sales.manage','sales.read','sales.write'] from p114_caps where name = 'P114 Importer'),
   'A2: importer owner (4-argument overload) holds the four keys');
 select ok((select not (caps && array['sales.assign','sales.manage','sales.read','sales.write']) from p114_caps where name = 'P114 Design Office'),
-  'A2: design_office (not an eligible type) gets none of the four keys');
+  'A2: engineer (not an eligible type) gets none of the four keys');
 select is((select count(*)::int from p114_caps where name = 'P114 Design Office' and 'org.manage' = any(caps)), 1,
-  'A2: the design_office owner keeps its unchanged owner capabilities');
+  'A2: the engineer owner keeps its unchanged owner capabilities');
 select is((select array_length(caps, 1) from p114_caps where name = 'P114 Supplier')
           - (select array_length(caps, 1) from p114_caps where name = 'P114 Design Office'), 4,
   'A2: an eligible owner differs from the unchanged owner set by exactly the four keys');
@@ -203,10 +203,10 @@ reset role;
 -- them first, so E1 counts only the fixtures below.
 select app.owner_sales_delegation_backfill() >= 0 as normalized;
 -- E fixtures: a legacy eligible owner (org.manage, no Sales keys, plus a historical
--- key), a legacy design_office owner, a SUSPENDED legacy owner, a deleted org owner.
+-- key), a legacy engineer owner, a SUSPENDED legacy owner, a deleted org owner.
 insert into public.organizations (id, name, org_type, status, created_by, deleted_at)
 values ('114aaa10-0000-4000-8000-000000000114', 'P114 Legacy Importer', 'importer', 'active', '11400010-0000-4000-8000-000000000114', null),
-       ('114aaa11-0000-4000-8000-000000000114', 'P114 Legacy Design', 'design_office', 'active', '11400011-0000-4000-8000-000000000114', null),
+       ('114aaa11-0000-4000-8000-000000000114', 'P114 Legacy Design', 'engineer', 'active', '11400011-0000-4000-8000-000000000114', null),
        ('114aaa12-0000-4000-8000-000000000114', 'P114 Legacy Deleted', 'supplier', 'active', '11400009-0000-4000-8000-000000000114', now());
 insert into public.memberships (id, user_id, organization_id, status, accepted_at)
 values ('114e0010-0000-4000-8000-000000000114', '11400010-0000-4000-8000-000000000114', '114aaa10-0000-4000-8000-000000000114', 'active', now()),
@@ -230,7 +230,7 @@ select is((select count(*)::int from public.membership_capabilities
            where membership_id in ('114e0011-0000-4000-8000-000000000114', '114e0012-0000-4000-8000-000000000114',
                                    '114e0013-0000-4000-8000-000000000114')
              and capability_key like 'sales.%'), 0,
-  'E2: design_office, deleted-organization and suspended owners are untouched');
+  'E2: engineer, deleted-organization and suspended owners are untouched');
 select is((select count(*)::int from public.audit_log
            where action = 'membership.role_changed' and subject_id = '114e0010-0000-4000-8000-000000000114'
              and metadata->>'source' = 'migration_20261026090001_owner_sales_delegation'), 1,

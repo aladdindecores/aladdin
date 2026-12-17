@@ -3,7 +3,7 @@
 - Production (`kkpkgjrweysgvhvkhzun`): 318 -> 322 (`20261214100001`, `20261214110001`, `20261215090001`, `20261215100001`), applied by the owner with `production-apply.sh --plan prod-marketplace-seller`. Acceptance holds the same 322.
 - The script ended `FAIL` at `post: permissions inventory` AFTER a successful push: the Supabase Management API connection dropped. Verified afterwards: `verify-permissions-readonly.sh production 20261215090001` PASS (1245 functions), history 322, both columns and CHECKs, `product.colors_set` allowed, the four new functions authenticated-only, 74 colour options.
 - Not run: the script's table-count, structure and catalog-diff post checks.
-- The frontend was NOT uploaded to Production with this apply (the owner's step).
+- Frontend: the owner promoted version `d593681b-ed77-4212-9105-683c512650dd` (`main` `89c98b12`, includes the `/b2b` retirement) to 100% on 2026-12-16; previous version `bd1b73b6-ba42-4b83-ac6f-d184091afbaf`.
 
 ## Acceptance at 321: product colours, video position and `product.colors_set` applied (2026-12-15)
 

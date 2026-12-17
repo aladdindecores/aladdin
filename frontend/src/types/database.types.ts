@@ -13787,8 +13787,8 @@ export type Database = {
         | "supplier"
         | "manufacturer"
         | "importer"
-        | "contractor_company"
-        | "design_office"
+        | "contractor"
+        | "engineer"
       persona_type:
         | "end_consumer"
         | "engineer"
@@ -14111,8 +14111,8 @@ export const Constants = {
         "supplier",
         "manufacturer",
         "importer",
-        "contractor_company",
-        "design_office",
+        "contractor",
+        "engineer",
       ],
       persona_type: [
         "end_consumer",

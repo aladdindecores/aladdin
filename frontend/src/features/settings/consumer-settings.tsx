@@ -31,13 +31,14 @@ const buttonLink = "inline-flex min-h-9 w-fit items-center gap-2 rounded-sm bord
  * shared identity card, the language and theme switches, the sign-in text and sign-out - and adds none.
  */
 export function ConsumerSettings({
-  locale, t, section: rawSection, identity, completion, signInEmail, signInMethod, theme,
+  locale, t, section: rawSection, identity, completion, moduleRoot = "/home", signInEmail, signInMethod, theme,
 }: {
   locale: Locale;
   t: TranslateFn;
   section?: string;
   identity: MyIdentity | null;
   completion: ProfileCompletion | null;
+  moduleRoot?: string;
   /** Already masked (or null when the auth read failed) - never the raw address. */
   signInEmail: string | null;
   signInMethod: SignInMethod;
@@ -89,7 +90,7 @@ export function ConsumerSettings({
         <div className="flex min-w-0 flex-col gap-lg [&>*]:min-w-0" data-testid={`settings-section-${section}`}>
           {section === "account" ? (
             <>
-              {completion ? <CompleteProfileCard completion={completion} /> : null}
+              {completion ? <CompleteProfileCard completion={completion} moduleRoot={moduleRoot} /> : null}
               {identity ? <IdentityCard identity={identity} /> : null}
               <Card>
                 <SectionTitle icon={<ShieldIcon size={18} />}>{t("personalSettings.account.title")}</SectionTitle>

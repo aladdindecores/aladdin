@@ -13,7 +13,7 @@ describe("isSupplySide", () => {
   });
 
   it("rejects the demand-side and partner org types", () => {
-    for (const t of ["showroom_dealer", "contractor_company", "design_office"]) {
+    for (const t of ["showroom_dealer", "contractor", "engineer"]) {
       expect(isSupplySide(t)).toBe(false);
     }
   });
@@ -41,8 +41,8 @@ describe("commerceStance", () => {
 
   it("leaves the showroom and its peers in the buyer seat", () => {
     expect(commerceStance("showroom_dealer")).toBe("buyer");
-    expect(commerceStance("contractor_company")).toBe("buyer");
-    expect(commerceStance("design_office")).toBe("buyer");
+    expect(commerceStance("contractor")).toBe("buyer");
+    expect(commerceStance("engineer")).toBe("buyer");
   });
 
   it("degrades an unknown or missing type to the buyer surface", () => {

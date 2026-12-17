@@ -157,7 +157,7 @@ describe("/business/new — server-side entitlement (direct URL)", () => {
     state.entries = [personal("contractor")];
     state.data = onboarding({ selectedAccountType: "contractor" });
     const r = await visit("organization");
-    expect((r as { container: HTMLElement }).container.textContent).toContain("contractor_company|nodraft|contractor_company");
+    expect((r as { container: HTMLElement }).container.textContent).toContain("contractor|nodraft|contractor");
   });
 
   it("an Engineer who chooses the organization model keeps the approved business types", async () => {
@@ -165,8 +165,8 @@ describe("/business/new — server-side entitlement (direct URL)", () => {
     state.data = onboarding({ selectedAccountType: "engineer" });
     const r = await visit("organization");
     const text = (r as { container: HTMLElement }).container.textContent!;
-    expect(text).toContain("design_office");
-    expect(text).not.toContain("contractor_company");
+    expect(text).toContain("engineer");
+    expect(text).not.toContain("contractor");
   });
 
   it("an unverified caller is sent to sign in; one still mid-registration finishes that first", async () => {

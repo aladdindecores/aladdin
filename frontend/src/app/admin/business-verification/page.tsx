@@ -17,7 +17,7 @@ import type { Database } from "@/types/database.types";
 export const dynamic = "force-dynamic";
 
 type OrgType = Database["public"]["Enums"]["organization_type"];
-const ORG_TYPES: readonly OrgType[] = ["showroom_dealer", "supplier", "manufacturer", "importer", "contractor_company", "design_office"];
+const ORG_TYPES: readonly OrgType[] = ["showroom_dealer", "supplier", "manufacturer", "importer", "contractor", "engineer"];
 const FILTER_STATUSES: readonly BvStatus[] = ["pending", "under_review", "needs_info", "verified", "rejected"];
 const OPEN: BvStatus[] = ["pending", "under_review", "needs_info"];
 const PAGE = 25;

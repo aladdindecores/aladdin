@@ -7,7 +7,7 @@
 --     Engineer 2 (civil engineer, architect; the placeholder finishing retired by 20261029090002); Contractor, Craftsman and Personal carry none; Sales has staff roles only.
 --   * The database refuses a subtype on the wrong account (trigger) as well as the RPCs do.
 --   * Wholesaler is valid only under Supplier.
---   * The business registration track cannot open contractor_company or a retired value.
+--   * The business registration track cannot open contractor or a retired value.
 --   * The 14 active craftsman specialties are multi-select and persist.
 --   * A Sales Team member's audience is exactly the active workspace's audience; never combined.
 --   * Offer audiences follow the same taxonomy.
@@ -33,7 +33,7 @@ select is((select array_agg(e::text order by e::text) from unnest(enum_range(nul
   array['contractor','end_consumer','engineer','installer_technician','sales'],
   'personal personas are exactly contractor, end customer, engineer, craftsman and sales');
 select is((select array_agg(e::text order by e::text) from unnest(enum_range(null::public.organization_type)) e),
-  array['contractor_company','design_office','importer','manufacturer','showroom_dealer','supplier'],
+  array['contractor','engineer','importer','manufacturer','showroom_dealer','supplier'],
   'business types are exactly the four public businesses plus the internal contractor and engineer businesses');
 select throws_ok($$ select 'interior_designer'::public.persona_type $$, '22P02', null, 'interior_designer is no longer a value');
 select throws_ok($$ select 'trainer'::public.persona_type $$, '22P02', null, 'trainer is no longer a value');
@@ -52,7 +52,7 @@ select is((select array_agg(key order by sort_order) from public.activities wher
 select is((select array_agg(key order by sort_order) from public.activities where persona_type = 'engineer' and is_active),
   array['civil_engineer','architect'], 'Engineer has exactly two active subtypes: civil engineer and architect');
 select is((select count(*)::int from public.activities
-            where organization_type in ('design_office','contractor_company')
+            where organization_type in ('engineer','contractor')
                or persona_type in ('contractor','installer_technician','end_consumer')),
   0, 'Contractor, Craftsman, Personal and the internal businesses carry no business subtype');
 select is((select array_agg(key order by sort_order) from public.activities where persona_type = 'sales'),
@@ -99,8 +99,8 @@ select throws_ok($$ select public.user_activities_set(array['sales_rep']) $$, '2
 
 -- E. Registration: the business track is limited to approved businesses ------------------------------
 set local request.jwt.claims = :'installer';
-select throws_ok($$ select public.onboarding_select_account_type('business', 'contractor_company') $$,
-  '22023', null, 'contractor_company is not a public business registration choice');
+select throws_ok($$ select public.onboarding_select_account_type('business', 'contractor') $$,
+  '22023', null, 'contractor is not a public business registration choice');
 select throws_ok($$ select public.onboarding_select_account_type('business', 'wholesaler') $$,
   '22023', null, 'wholesaler is not a registration choice (it is a Supplier subtype)');
 select throws_ok($$ select public.onboarding_select_account_type('professional', 'interior_designer') $$,
@@ -154,12 +154,12 @@ select ok(not exists (select 1 from public.product_audiences pa where pa.audienc
 select is((select count(*)::int from public.users where primary_account_type::text not in ('contractor','end_consumer','engineer','installer_technician','sales')), 0,
   'every user holds a supported account type');
 
--- J. contractor_company cannot be self-assigned ---------------------------------------------------------
+-- J. contractor cannot be self-assigned ---------------------------------------------------------
 set local role authenticated;
 set local request.jwt.claims = :'hana';
-select throws_ok($$ select public.business_draft_save(null, 'Probe LLC', 'Probe', 'contractor_company'::public.organization_type, null, null, null, null) $$,
+select throws_ok($$ select public.business_draft_save(null, 'Probe LLC', 'Probe', 'contractor'::public.organization_type, null, null, null, null) $$,
   null, null, 'a business draft cannot be opened as a contractor company');
-select throws_ok(format($f$ update public.organizations set org_type = 'contractor_company' where id = %L::uuid $f$, :'orgC'),
+select throws_ok(format($f$ update public.organizations set org_type = 'contractor' where id = %L::uuid $f$, :'orgC'),
   null, null, 'a signed-in caller cannot turn an organization into a contractor company');
 reset role;
 

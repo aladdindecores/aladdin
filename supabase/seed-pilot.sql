@@ -145,10 +145,10 @@ values
   -- (attached below) is what preserves the original classification.
   ('9f000000-ffff-4fff-8fff-000000000004', 'Delta Wholesale Supply', 'delta-wholesale',
    'supplier', 'active', false, 'en', '70000005-0000-4000-8000-000000000005', null, null),
-  -- A contracting BUSINESS is `contractor_company`; its owner is separately an
+  -- A contracting BUSINESS is `contractor`; its owner is separately an
   -- individual `contractor` PERSONA (two enums since Sprint 13, never one value).
   ('9a000000-aaaa-4aaa-8aaa-000000000005', 'Horizon Contracting', 'horizon-contracting',
-   'contractor_company', 'active', false, 'en', '70000006-0000-4000-8000-000000000006', null, null);
+   'contractor', 'active', false, 'en', '70000006-0000-4000-8000-000000000006', null, null);
 
 -- Delta Wholesale Supply is seeded above with org_type='supplier' — this
 -- attaches the 'wholesaler' activity so its original classification is still
@@ -510,7 +510,7 @@ values
   ('91000003-1111-4111-8111-000000000003', 'Cairo Sanitary Ware Trading', 'cairo-sanitary',
    'importer', 'active', true, 'en', '71000003-0000-4000-8000-000000000003'),
   ('91000004-1111-4111-8111-000000000004', 'New Cairo Design Studio', 'newcairo-design',
-   'design_office', 'active', true, 'en', '71000004-0000-4000-8000-000000000004'),
+   'engineer', 'active', true, 'en', '71000004-0000-4000-8000-000000000004'),
   ('91000005-1111-4111-8111-000000000005', 'Zayed Home Showroom', 'zayed-home',
    'showroom_dealer', 'active', true, 'ar', '71000005-0000-4000-8000-000000000005');
 
@@ -1108,7 +1108,7 @@ values
 -- that is supposed to produce it. The pgTAP suite generates every one of them.
 --
 -- Both jobs belong to Horizon Contracting, which is a verified
--- contractor_company that already buys finishing work in this world — so the
+-- contractor that already buys finishing work in this world — so the
 -- opening is something that organization would plausibly post, not a row
 -- invented to give the table a value.
 -- ---------------------------------------------------------------------------

@@ -66,7 +66,7 @@ on conflict do nothing;
 -- ambient permission: it must match one of the CONVERSATION's two party columns.
 insert into public.organizations (id, name, slug, org_type, status, is_verified, primary_locale, created_by)
 values ('ccccffff-cccc-4ccc-8ccc-cccccccccccc', 'Gamma Contracting', 'gamma-contracting',
-        'contractor_company', 'active', true, 'en', '44444444-4444-4444-8444-444444444444');
+        'contractor', 'active', true, 'en', '44444444-4444-4444-8444-444444444444');
 insert into public.memberships (id, user_id, organization_id, primary_branch_id, status, accepted_at)
 values ('e4444444-eeee-4eee-8eee-eeeeeeeeeee4', '44444444-4444-4444-8444-444444444444',
         'ccccffff-cccc-4ccc-8ccc-cccccccccccc', null, 'active', now());

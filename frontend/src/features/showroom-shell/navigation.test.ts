@@ -79,18 +79,18 @@ describe("product offers navigation", () => {
 });
 
 describe("canonical business mappings", () => {
-  it("adds design_office without changing registration personas or the four business types", () => {
-    expect(BUSINESS_ORG_TYPES).toEqual(["showroom_dealer", "supplier", "manufacturer", "importer", "design_office"]);
-    expect(businessOrgTypeFromAccountType("design_office")).toBe("design_office");
-    expect(businessOrgTypeFromAccountType("engineer")).toBeNull();
-    expect(SHOWROOM_BUSINESS_LABELS.design_office).toEqual({ ar: "المهندس", en: "Engineer" });
-    expect(REGISTRATION_CHOICE_ORDER).not.toContain("design_office");
+  it("adds engineer without changing registration personas or the four business types", () => {
+    expect(BUSINESS_ORG_TYPES).toEqual(["showroom_dealer", "supplier", "manufacturer", "importer", "engineer"]);
+    expect(businessOrgTypeFromAccountType("engineer")).toBe("engineer");
+    expect(businessOrgTypeFromAccountType("installer_technician")).toBeNull();
+    expect(SHOWROOM_BUSINESS_LABELS.engineer).toEqual({ ar: "المهندس", en: "Engineer" });
     expect(CHOICE_GROUPS.find((group) => group.group === "business")?.keys).toEqual(["showroom_dealer", "supplier", "manufacturer", "importer"]);
   });
   it("offers only supported actual business memberships, not synthetic types or personal contexts", () => {
     const entries: WorkspaceEntry[] = BUSINESS_ORG_TYPES.map((orgType, i) => ({ kind: "business", organizationId: String(i), name: orgType, orgType, relationship: "member" }));
     expect(eligibleWorkspaces([...entries, { kind: "personal", name: "Person", persona: "engineer" }])).toEqual(entries);
-    expect(isShowroomBusinessType("engineer")).toBe(false);
+    expect(isShowroomBusinessType("engineer")).toBe(true);
+    expect(isShowroomBusinessType("installer_technician")).toBe(false);
     expect(isShowroomBusinessType("toString")).toBe(false);
     expect(isShowroomBusinessType(null)).toBe(false);
   });

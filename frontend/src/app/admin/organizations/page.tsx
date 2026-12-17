@@ -32,7 +32,7 @@ export const dynamic = "force-dynamic";
 type Row = AdminDirectoryOrg;
 
 /** The organization types that have an account view, and the kind their owner must have for it. */
-const ORG_VIEW_KINDS: Readonly<Record<string, ViewAsKind>> = { showroom_dealer: "showroom", design_office: "engineer" };
+const ORG_VIEW_KINDS: Readonly<Record<string, ViewAsKind>> = { showroom_dealer: "showroom", engineer: "engineer" };
 
 /**
  * Organizations Directory — Admin Core Phase 1B-A. The approved Phase 0D table

@@ -451,7 +451,7 @@ select is((select count(*)::int from (select public.branch_create((select id fro
 -- co-ownership of an Engineering Office makes the person eligible to APPLY - and nothing else
 reset role;
 select set_config('request.jwt.claims', '{"sub":"78000008-0000-4000-8000-000000000078","role":"authenticated"}', true);
-insert into _ids select 'beta', app.organization_create_owned('Beta Engineering Office', 'design_office', 'en', 'HQ');
+insert into _ids select 'beta', app.organization_create_owned('Beta Engineering Office', 'engineer', 'en', 'HQ');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"78000008-0000-4000-8000-000000000078","role":"authenticated"}';
 insert into _ids select 'beta_appl', public.organization_application_submit((select id from _ids where k = 'beta'));
@@ -480,7 +480,7 @@ select is(app.can_create_or_complete_business('78000005-0000-4000-8000-000000000
   'D14: their unverified colleague with the same capability is not');
 set local role authenticated;
 set local request.jwt.claims = :'u4';
-select throws_ok($$ select public.business_draft_save(p_legal_name => 'Sneaky Contracting LLC', p_display_name => 'Sneaky Contracting', p_org_type => 'contractor_company') $$,
+select throws_ok($$ select public.business_draft_save(p_legal_name => 'Sneaky Contracting LLC', p_display_name => 'Sneaky Contracting', p_org_type => 'contractor') $$,
   '42501', 'this organization type cannot be self-assigned', 'D15: eligibility does not unlock a Contractor Organization');
 select isnt(public.business_draft_save(p_legal_name => 'Gamma Showroom LLC', p_display_name => 'Gamma Showroom', p_org_type => 'showroom_dealer'), null,
   'D16: it does let them apply for an organization type they may request');
