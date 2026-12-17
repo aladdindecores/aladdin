@@ -82,7 +82,6 @@ export function OrganizationDescriptionField({ orgId, description, canManage }: 
             <Button type="button" size="sm" onClick={onSave} disabled={busy || over || unchanged} data-testid="organization-description-save">
               {busy ? t("showroomSettings.description.saving") : t("showroomSettings.description.save")}
             </Button>
-            <p className="text-label text-fg-muted">{t("showroomSettings.description.hint")}</p>
           </div>
         </>
       ) : (
