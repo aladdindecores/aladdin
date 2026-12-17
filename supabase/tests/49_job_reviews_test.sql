@@ -346,14 +346,14 @@ select is(
   'attributed to the organization');
 reset role;
 
--- Delisting withdraws every review at once, without touching a row.
-update public.profiles set public_profile_status = 'hidden' where user_id = :'installer';
+-- Suspending the account withdraws every review at once, without touching a row.
+update public.users set status = 'suspended' where id = :'installer';
 set local role anon;
 set local request.jwt.claims = '';
 select is(
   (select count(*)::int from public.public_profile_reviews),
   0,
-  'DELISTING the profile removes its reviews from the public projection immediately');
+  'SUSPENDING the account removes its reviews from the public projection immediately');
 reset role;
 select is(
   (select count(*)::int from public.job_reviews),
@@ -369,7 +369,7 @@ select is(
 reset role;
 set local request.jwt.claims = '';
 
-update public.profiles set public_profile_status = 'listed' where user_id = :'installer';
+update public.users set status = 'active' where id = :'installer';
 set local role anon;
 set local request.jwt.claims = '';
 select is(

@@ -1,5 +1,5 @@
 begin;
-select plan(13);
+select plan(12);
 update public.profiles set username = 'Test.Public.Route' where user_id = '70000009-0000-4000-8000-000000000009';
 select has_view('public', 'profile_public_routes', 'public route projection exists');
 select columns_are('public', 'profile_public_routes', array['id','persona','username']);
@@ -9,11 +9,8 @@ select is((select count(*)::int from public.profile_public_routes where username
 select is((select count(*)::int from public.profile_public_routes r left join public.profile_public_directory d on d.id=r.id where d.id is null), 0, 'no handle outside the approved publication boundary');
 select is((select count(*)::int from public.profile_public_routes where username='test.public.route' and persona='engineer'), 0, 'wrong account type cannot resolve installer handle');
 reset role;
-update public.profiles set public_profile_status='hidden' where user_id='70000009-0000-4000-8000-000000000009';
 set local role anon;
-select is((select count(*)::int from public.profile_public_routes where username='test.public.route'), 0, 'unlisted handles cannot be discovered');
 reset role;
-update public.profiles set public_profile_status='listed' where user_id='70000009-0000-4000-8000-000000000009';
 update public.users set status='suspended' where id='70000009-0000-4000-8000-000000000009';
 set local role anon;
 select is((select count(*)::int from public.profile_public_routes where username='test.public.route'), 0, 'suspended accounts lose their named route');

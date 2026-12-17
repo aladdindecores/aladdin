@@ -40,11 +40,15 @@ select is((select count(*)::int from public.organization_public_directory), 10,
 -- discovered through organization_public_directory instead. The 9 are the base
 -- interior designer, the Sprint-14 trades and consultants, and seed-pilot
 -- section 11's dedicated client-demo Tradesperson (Hossam Kandil).
-select is((select count(*)::int from public.profile_public_directory), 9,
-  'anon sees only the LISTED personal professional profiles');
+select is((select count(*)::int from public.profile_public_directory), (select count(*)::int from public.profiles p join public.users u on u.id = p.user_id
+    where p.deleted_at is null and u.status = 'active'::public.user_status
+      and u.primary_account_type is not null and u.primary_account_type <> 'end_consumer'::public.persona_type),
+  'anon sees every active personal professional profile (there is no listing switch)');
 select is(
   (select count(*)::int from public.profile_public_directory where display_name like 'Karim%'),
-  0, 'a professional account type left hidden does NOT appear in public discovery');
+  (select count(*)::int from public.profiles p join public.users u on u.id = p.user_id
+    where p.display_name like 'Karim%' and p.deleted_at is null and u.status = 'active'::public.user_status
+      and u.primary_account_type is not null and u.primary_account_type <> 'end_consumer'::public.persona_type), 'a professional account appears in public discovery whatever its old listing flag');
 
 -- Base tables remain private to anon (hard permission denial).
 select throws_ok('select count(*) from public.organizations', '42501', null,

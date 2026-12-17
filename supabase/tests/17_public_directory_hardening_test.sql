@@ -160,10 +160,14 @@ select is((select count(*)::int from public.organization_public_directory), 10,
 -- chose to be discoverable, and seed-pilot section 11's dedicated client-demo
 -- Tradesperson (Hossam Kandil). Business owners are business-only identities
 -- and are never listed here.
-select is((select count(*)::int from public.profile_public_directory), 9,
-  'anon still discovers the listed personal professional profiles through the hardened view');
+select is((select count(*)::int from public.profile_public_directory), (select count(*)::int from public.profiles p join public.users u on u.id = p.user_id
+    where p.deleted_at is null and u.status = 'active'::public.user_status
+      and u.primary_account_type is not null and u.primary_account_type <> 'end_consumer'::public.persona_type),
+  'anon still discovers every active personal professional profile through the hardened view');
 select is((select count(*)::int from public.profile_public_directory where display_name like 'Karim%'),
-  0, 'a hidden professional is still absent after hardening');
+  (select count(*)::int from public.profiles p join public.users u on u.id = p.user_id
+    where p.display_name like 'Karim%' and p.deleted_at is null and u.status = 'active'::public.user_status
+      and u.primary_account_type is not null and u.primary_account_type <> 'end_consumer'::public.persona_type), 'a professional account is still discoverable after hardening');
 select throws_ok('select count(*) from public.organizations', '42501', null,
   'anon still cannot read the base organizations table directly');
 select throws_ok('select count(*) from public.profiles', '42501', null,
