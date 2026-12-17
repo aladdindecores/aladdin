@@ -29,7 +29,7 @@ describe("birthday picker", () => {
     fireEvent.click(screen.getByRole("button", { name: /ديسمبر|December/ }));
     fireEvent.mouseDown(screen.getByRole("listbox", { name: /الشهر|Month/ }));
     expect(screen.queryByRole("dialog")).not.toBeNull();
-    fireEvent.click(screen.getAllByRole("option")[0]);
+    fireEvent.click(screen.getAllByRole("option")[0] as HTMLElement);
     expect(screen.queryByRole("dialog")).not.toBeNull();
   });
 
@@ -50,9 +50,10 @@ describe("birthday picker", () => {
   it("the Arabic weekday header is one letter each (a full name does not fit seven columns)", () => {
     render(<Birthday onValue={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: /DD \/ MM \/ YYYY/ }));
-    const headers = screen.getByRole("dialog").querySelectorAll(".grid.grid-cols-7")[0].querySelectorAll("span");
+    const header = screen.getByRole("dialog").querySelector(".grid.grid-cols-7");
+    const headers = Array.from(header?.querySelectorAll("span") ?? []);
     expect(headers).toHaveLength(7);
-    for (const h of Array.from(headers)) expect(h.textContent?.length).toBeLessThanOrEqual(2);
+    for (const h of headers) expect(h.textContent?.length).toBeLessThanOrEqual(2);
   });
 });
 
