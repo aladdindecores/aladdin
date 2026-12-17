@@ -1488,7 +1488,38 @@ PLANS["org-type"] = { fixes: ["org-type-engineer-contractor"], recovery: "forwar
   preContract: "20261215090001", postContract: ORG_TYPE_PENDING[0], changed: ORG_TYPE_CHANGED };
 PLANS["prod-org-type"] = { ...PLANS["org-type"], target: "production" };
 
+// profile-addresses: 20261216100001 .. 20261216130001 (the personal account and branch addresses release, PR #456). Acceptance is at 323 (latest 20261216090001, the org-type plan).
+// 100001 adds three columns and four RPCs for the personal details; 110001 a trigger (one buyer address per kind); 120001 re-creates app._profile_public_directory() without the listing
+// condition; 130001 creates public.business_addresses and two RPCs. No row is rewritten, so no fresh backup is required: the recovery is the pinned forward-fix, which refuses once a business
+// address, name part or nationality exists. "changed" is MEASURED by profile-addresses-scratch-proof.mjs on a CI runner, not written by hand.
+export const PROFILE_ADDRESSES_PENDING = ["20261216100001", "20261216110001", "20261216120001", "20261216130001"];
+export const PROFILE_ADDRESSES_CHANGED = [
+  "app._profile_public_directory",
+  "app.mp_buyer_addr_one_per_kind",
+  "public.my_birth_date",
+  "public.profile_set_birth_date_once",
+  "public.profile_set_name_parts",
+  "public.profile_set_nationality",
+  "public.business_address_save",
+  "public.business_address_delete",
+  "public.business_addresses*",
+  "public.ix_business_addr_org",
+  "public.ux_business_addr_branch",
+  "public.marketplace_buyer_addresses.trg_mp_buyer_addr_one_per_kind",
+  "public.profiles.first_name*",
+  "public.profiles.last_name*",
+  "public.profiles.nationality_iso2*",
+  "public.profiles.ck_profiles_first_name_len",
+  "public.profiles.ck_profiles_last_name_len",
+  "public.profiles.ck_profiles_nationality_iso2",
+];
+PLANS["profile-addresses"] = { fixes: ["profile-addresses"], recovery: "forward-fix", applied: 323, latest: "20261216090001", pending: PROFILE_ADDRESSES_PENDING,
+  preContract: "20261216090001", postContract: PROFILE_ADDRESSES_PENDING.at(-1), changed: PROFILE_ADDRESSES_CHANGED };
+
+
 export const FORWARD_FIX = {
+  // profile-addresses: drops the business address table and RPCs, the one-per-kind trigger and the personal-detail columns and RPCs, and puts the listing condition back. Refuses (RAISE, nothing changed) after a later migration or once a business address, name part or nationality is saved.
+  "profile-addresses": { file: "forward-fix/profile-addresses-restore-previous.sql", sha256: "0f1fc586b449863b9c1b7e0c7db7186af37c115d7ea8915516a07d624d55c208" },
   // org-type-engineer-contractor: renames the two labels back and restores every rewritten function and CHECK from app.org_type_rename_log. Refuses (RAISE, nothing changed) after a later migration or once any text value was moved.
   "org-type-engineer-contractor": { file: "forward-fix/org-type-engineer-contractor-restore-previous.sql", sha256: "64f6bd1e9cd9a9912f6b199af6f37f6bbe5b97fbef6691401feb2cf754f0bf68" },
   // marketplace-media-colors: drops the four RPCs, the two CHECKs and the two columns. Run it BEFORE marketplace-seller. Refuses (RAISE, nothing changed) after a later migration, once a colour is saved or a video is placed.
