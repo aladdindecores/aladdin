@@ -27,7 +27,7 @@ drop function public.business_address_delete(uuid, uuid);
 drop function public.business_address_save(uuid, uuid, jsonb);
 drop table public.business_addresses;
 
--- 120001: the listing condition again (same signature, columns and grants).
+-- 120001: the previous body and comment, verbatim from 20260901090001_trade_taxonomy.sql (same signature, columns and grants).
 create or replace function app._profile_public_directory()
 returns table (
   id                      uuid,
@@ -65,7 +65,11 @@ as $$
          tr.primary_key
   from public.profiles p
   join public.users u on u.id = p.user_id
+  -- LEFT: a listed professional with no onboarding row must not disappear.
+  -- (`20260831090002` — the seeded Pilot professionals are exactly that case.)
   left join public.individual_onboarding io on io.user_id = p.user_id
+  -- LEFT for the same reason, and it is the COMMON case: declaring trades is
+  -- optional, and a profile without them is complete, listed and findable.
   left join lateral (
     select array_agg(t.key order by ut.is_primary desc, t.sort_order, t.key) as keys,
            max(t.key) filter (where ut.is_primary)                           as primary_key
@@ -80,6 +84,9 @@ as $$
     and u.primary_account_type is not null
     and u.primary_account_type <> 'end_consumer'::public.persona_type;
 $$;
+
+comment on function app._profile_public_directory() is
+  'Internal SECURITY DEFINER reader backing public.profile_public_directory. Returns ONLY approved display columns of listed, active, non-deleted PERSONAL professional profiles: identity (name/headline/bio/languages), the persona that gates listing, the four self-declared practice columns LEFT JOINed from individual_onboarding, self-declared availability with the timestamp of its last change, and the caller''s ACTIVE canonical trades as keys (primary first, then sort_order) plus the primary key on its own. Never user_id, contacts, created_at/updated_at, deleted_at, travel radius, base address, prof_availability (the private lead-time preference), inactive trades, or any consumer_* column. A business-only identity (null persona) is never listed. Trades are projected for DISPLAY and never filter the listing (O5). Not in an exposed schema; PUBLIC execute revoked.';
 
 -- 110001
 drop trigger trg_mp_buyer_addr_one_per_kind on public.marketplace_buyer_addresses;
