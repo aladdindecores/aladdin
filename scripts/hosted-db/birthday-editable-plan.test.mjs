@@ -43,7 +43,7 @@ test("the forward-fix guard is the plan's own migration", () => {
 });
 
 test("the older forward-fixes let the birthday migration through, and name the order", () => {
-  assert.ok(read("./forward-fix/profile-addresses-restore-previous.sql").includes("version <> '20261217100001'"));
+  assert.ok(read("./forward-fix/profile-addresses-restore-previous.sql").includes("'20261217100001'"));
   assert.ok(read("./forward-fix/org-type-engineer-contractor-restore-previous.sql").includes("'20261217100001'"));
   assert.ok(read("./forward-fix/profile-addresses-restore-previous.sql").includes("run its forward-fix (birthday-editable-restore-previous.sql) FIRST"));
 });

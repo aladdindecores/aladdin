@@ -1530,15 +1530,26 @@ PLANS["birthday-editable"] = { fixes: ["birthday-editable"], recovery: "forward-
   preContract: "20261216130001", postContract: BIRTHDAY_EDITABLE_PENDING.at(-1), changed: BIRTHDAY_EDITABLE_CHANGED };
 PLANS["prod-birthday-editable"] = { ...PLANS["birthday-editable"], target: "production" };
 
+// seller-description: 20261218100001 (PR #462) makes public.marketplace_public_seller(text) return one more key, 'description' (the owner's business description); signature, grants and data are unchanged.
+// Acceptance and Production are both at 328 / 20261217100001. Recovery is the pinned forward-fix (previous body, verbatim). "changed" is MEASURED by seller-description-scratch-proof.mjs on a CI runner.
+// Recovery order when older releases must be undone too: seller-description FIRST, then birthday-editable, profile-addresses, org-type-engineer-contractor.
+export const SELLER_DESCRIPTION_PENDING = ["20261218100001"];
+export const SELLER_DESCRIPTION_CHANGED = ["public.marketplace_public_seller"];
+PLANS["seller-description"] = { fixes: ["seller-description"], recovery: "forward-fix", applied: 328, latest: "20261217100001", pending: SELLER_DESCRIPTION_PENDING,
+  preContract: "20261217100001", postContract: SELLER_DESCRIPTION_PENDING.at(-1), changed: SELLER_DESCRIPTION_CHANGED };
+PLANS["prod-seller-description"] = { ...PLANS["seller-description"], target: "production" };
+
 
 
 export const FORWARD_FIX = {
+  // seller-description: puts the previous marketplace_public_seller body back (no description key). Refuses (RAISE, nothing changed) after a later migration. Run it BEFORE the older fixes.
+  "seller-description": { file: "forward-fix/seller-description-restore-previous.sql", sha256: "901e3380eed2275885a5e04afff919f532a3831313c889cb558c1fbbf7fe41db" },
   // birthday-editable: drops profile_set_birth_date(date) and restores the comment of the one-time function. Refuses (RAISE, nothing changed) after a later migration. Run it BEFORE profile-addresses.
-  "birthday-editable": { file: "forward-fix/birthday-editable-restore-previous.sql", sha256: "a37f4b6efd181694c390a0409f9507b4fe1d4b94591edb2b2da145fca28b5700" },
+  "birthday-editable": { file: "forward-fix/birthday-editable-restore-previous.sql", sha256: "5f22adcffae8177090dcad6550454f9429a2dc1788ff4372cd4ddd947336c5e2" },
   // profile-addresses: drops the business address table and RPCs, the one-per-kind trigger and the personal-detail columns and RPCs, and puts the listing condition back. Refuses (RAISE, nothing changed) after a later migration or once a business address, name part or nationality is saved.
-  "profile-addresses": { file: "forward-fix/profile-addresses-restore-previous.sql", sha256: "1dbfab86dbaf95a7be2a48d0445069187b0379742f69f8d13bad2975346b65cb" },
+  "profile-addresses": { file: "forward-fix/profile-addresses-restore-previous.sql", sha256: "b2291d978f0950724f8e668d6101cf01aa5da5d0413f753851f111436a095354" },
   // org-type-engineer-contractor: renames the two labels back and restores every rewritten function and CHECK from app.org_type_rename_log. Refuses (RAISE, nothing changed) after a later migration (the four of PR #456 excepted) or once any text value was moved. Run profile-addresses first when both are needed.
-  "org-type-engineer-contractor": { file: "forward-fix/org-type-engineer-contractor-restore-previous.sql", sha256: "95907208f1d2e8fd56d40fde5434978fe9d0e778e52ff7a4f94e72872eb8b023" },
+  "org-type-engineer-contractor": { file: "forward-fix/org-type-engineer-contractor-restore-previous.sql", sha256: "d4415151ecb9779b9971f5418bac104fb739ba69d8957bcdaf26181e6bcb4fb2" },
   // marketplace-media-colors: drops the four RPCs, the two CHECKs and the two columns. Run it BEFORE marketplace-seller. Refuses (RAISE, nothing changed) after a later migration, once a colour is saved or a video is placed.
   "marketplace-media-colors": { file: "forward-fix/marketplace-media-colors-restore-previous.sql", sha256: "f00924e7e094a5db63fcc6c48f081523dcbba367130aecbdc84465bdf5cb387c" },
   // marketplace-media-colors-library: the media-colors fix for a database that took all four migrations of the plan in one push.

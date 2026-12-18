@@ -14,7 +14,7 @@ do $guard$
 declare
   n bigint;
 begin
-  select count(*) into n from supabase_migrations.schema_migrations where version > '20261216130001' and version <> '20261217100001';
+  select count(*) into n from supabase_migrations.schema_migrations where version > '20261216130001' and version not in ('20261217100001', '20261218100001');
   if n <> 0 then raise exception 'profile-addresses forward-fix refused: % later migration(s) are applied', n; end if;
   select count(*) into n from public.business_addresses;
   if n <> 0 then raise exception 'profile-addresses forward-fix refused: % business address(es) are saved', n; end if;
