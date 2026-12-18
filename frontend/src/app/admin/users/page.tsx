@@ -216,6 +216,20 @@ export default async function PreviewUsersPage({
       cell: (u) => <StatusBadge status={u.verificationState} label={verificationStateLabels[u.verificationState]} />,
     },
     {
+      key: "directory",
+      header: cols.directory,
+      minWidth: "9rem",
+      nowrap: true,
+      secondary: true,
+      // Approval (not the badge) decides the directory: a professional account shows whether it is visible there.
+      cell: (u) =>
+        u.accountType && u.accountType !== "end_consumer" ? (
+          <StatusBadge status={u.publicProfileAvailable ? "approved" : "none"} label={u.publicProfileAvailable ? cols.directoryOn : cols.directoryOff} />
+        ) : (
+          <span className="text-fg-muted">—</span>
+        ),
+    },
+    {
       key: "registration",
       header: cols.registration,
       minWidth: "9rem",

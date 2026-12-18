@@ -262,17 +262,19 @@ export type OrgVerificationState = "verified" | "pending" | "unverified";
  * (20261116090001_admin_organizations_approval_state.sql) and the frontend REQUIRES it: a database without that migration yields a
  * safe error state (shape failure), never a guessed state. `organizationApprovalState` below is the mirror the tests use to pin the
  * SQL and the frontend rule to each other; it is not a runtime fallback.
- *   approved - is_verified or status = 'active'
+ *   approved - is_verified
+ *   revoked  - status = 'active' but is_verified is false: an Admin took the approval back (hidden from the directory)
  *   rejected - not approved and the latest ORGANIZATION request (type 'organization', newest submitted_at, created_at, id) is rejected
  *   pending  - not approved/rejected and a request is open (submitted / under_review / needs_more_info) or status = 'pending_verification'
  *   none     - everything else (draft, archived, an abandoned application whose latest request is cancelled, ...)
  */
-export type OrgApprovalState = "approved" | "pending" | "rejected" | "none";
-const ORG_APPROVAL_STATES: readonly string[] = ["approved", "pending", "rejected", "none"];
+export type OrgApprovalState = "approved" | "pending" | "rejected" | "revoked" | "none";
+const ORG_APPROVAL_STATES: readonly string[] = ["approved", "pending", "rejected", "revoked", "none"];
 const OPEN_REQUEST = ["submitted", "under_review", "needs_more_info"];
 
 export function organizationApprovalState(i: { isVerified: boolean; status: string; latestStatus: string | null }): OrgApprovalState {
-  if (i.isVerified || i.status === "active") return "approved";
+  if (i.isVerified) return "approved";
+  if (i.status === "active") return "revoked";
   if (i.latestStatus === "rejected") return "rejected";
   if ((i.latestStatus !== null && OPEN_REQUEST.includes(i.latestStatus)) || i.status === "pending_verification") return "pending";
   return "none";
