@@ -77,7 +77,7 @@ insert into public.verifications (subject_type, user_id, verification_type, requ
 values ('user', '24200000-0000-4000-8000-0000000000b1', 'professional', 'installer_technician', 'approved', now(), now(), now());
 select is((select count(*)::int from app._profile_verified_ids() v join t_p on t_p.id = v.id), 1, 'an approved verification gives the badge');
 create temp table t_rev on commit drop as select pg_temp.q('24200000-0000-4000-8000-0000000000a1', $$public.admin_verification_revoke('24200000-0000-4000-8000-0000000000b1', null)$$) r;
-select is((select r from t_rev), '{"revoked": true, "changed": true, "verification_id": "' || (select id from public.verifications where user_id = '24200000-0000-4000-8000-0000000000b1' and status = 'revoked') || '"}', 'the badge can be taken back');
+select is((select r::jsonb from t_rev), ('{"revoked": true, "changed": true, "verification_id": "' || (select id from public.verifications where user_id = '24200000-0000-4000-8000-0000000000b1' and status = 'revoked') || '"}')::jsonb, 'the badge can be taken back');
 select is((select count(*)::int from app._profile_verified_ids() v join t_p on t_p.id = v.id)
         + (select count(*)::int from app._profile_public_directory() d join t_p on t_p.id = d.id) * 10, 10, 'no badge, but the profile is still in the directory');
 select is((select count(*)::int from public.notifications where recipient_user_id = '24200000-0000-4000-8000-0000000000b1' and event_type = 'verification.revoked'), 1, 'the owner is told about the badge');

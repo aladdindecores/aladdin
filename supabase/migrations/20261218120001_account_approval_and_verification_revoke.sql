@@ -63,6 +63,76 @@ insert into public.notification_templates
 on conflict (key) do nothing;
 
 -- ---------------------------------------------------------------------------
+-- 0. The verification immutability guard (20260804090001) forbids any change to a decided verification, which is right for
+--     everything except one step: an Admin (or the completion rule) taking an APPROVED badge back. That single transition
+--     approved -> revoked is now allowed (applied_at is cleared by the revoke); a revoked verification is terminal like a rejected one.
+--     Everything else the guard enforced is unchanged.
+create or replace function app.guard_verification_update()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_revoking boolean := old.status = 'approved' and new.status = 'revoked' and new.applied_at is null;
+begin
+  if row(
+      new.subject_type, new.user_id, new.organization_id,
+      new.verification_type, new.requested_account_type,
+      new.submitted_at, new.created_at, new.metadata
+    ) is distinct from row(
+      old.subject_type, old.user_id, old.organization_id,
+      old.verification_type, old.requested_account_type,
+      old.submitted_at, old.created_at, old.metadata
+    ) then
+    raise exception 'verification subject, type, target, submission, and metadata are immutable'
+      using errcode = '23514';
+  end if;
+
+  if old.applied_at is not null and not v_revoking and row(
+      new.status, new.reviewer_id, new.reason, new.decided_at,
+      new.grants_public_listing, new.applied_at, new.expires_at
+    ) is distinct from row(
+      old.status, old.reviewer_id, old.reason, old.decided_at,
+      old.grants_public_listing, old.applied_at, old.expires_at
+    ) then
+    raise exception 'an applied verification is immutable' using errcode = '23514';
+  end if;
+
+  if old.status in ('approved', 'rejected', 'expired', 'revoked') then
+    if not (
+      v_revoking
+      or (
+        old.status = 'approved'
+        and new.status = 'approved'
+        and old.applied_at is null
+        and new.applied_at is not null
+        and row(
+          new.reviewer_id, new.reason, new.decided_at,
+          new.grants_public_listing, new.expires_at
+        ) is not distinct from row(
+          old.reviewer_id, old.reason, old.decided_at,
+          old.grants_public_listing, old.expires_at
+        )
+      )
+    ) then
+      raise exception 'a decided or expired verification is immutable'
+        using errcode = '23514';
+    end if;
+  end if;
+
+  if new.grants_public_listing is distinct from old.grants_public_listing
+     and not (old.status = 'under_review' and new.status = 'approved') then
+    raise exception 'public-listing eligibility is set only by approval'
+      using errcode = '23514';
+  end if;
+
+  return new;
+end;
+$$;
+
+revoke execute on function app.guard_verification_update() from public;
+
+-- ---------------------------------------------------------------------------
 -- 1. Directory: approval gate back (signature and columns unchanged)
 -- ---------------------------------------------------------------------------
 create or replace function app._profile_public_directory()
@@ -442,3 +512,27 @@ end;
 $$;
 revoke execute on function public.admin_subject_review_state(text, uuid) from public, anon;
 grant execute on function public.admin_subject_review_state(text, uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 6. The Admin organization list and detail say "revoked" for an active organization whose approval was taken back
+--    (is_verified = false while status = 'active'); before, an active organization always read as approved.
+-- ---------------------------------------------------------------------------
+do $do$
+declare
+  v_oid regprocedure;
+  v_def text;
+  v_old constant text := 'o.is_verified or o.status = ''active'' then ''approved''';
+  v_new constant text := 'o.is_verified then ''approved'' when o.status = ''active'' then ''revoked''';
+begin
+  for v_oid in
+    select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.proname in ('admin_organizations_list', 'admin_organization_detail')
+  loop
+    v_def := replace(pg_get_functiondef(v_oid), chr(13), '');
+    if (length(v_def) - length(replace(v_def, v_old, ''))) <> length(v_old) then
+      raise exception 'approval_state patch: % must contain the expression exactly once', v_oid;
+    end if;
+    execute replace(v_def, v_old, v_new);
+  end loop;
+end;
+$do$;
