@@ -6,7 +6,7 @@
 create extension if not exists pgtap;
 
 begin;
-select plan(24);
+select plan(26);
 
 create function pg_temp.q(p_user uuid, p_sql text) returns text language plpgsql as $$
 declare r text;
@@ -40,6 +40,7 @@ values ('24200000-0000-4000-8000-0000000000a1', 'administrator', '24200000-0000-
 
 update public.users set primary_account_type = 'installer_technician'
  where id in ('24200000-0000-4000-8000-0000000000b1', '24200000-0000-4000-8000-0000000000b2');
+update public.users set status = 'active' where id in ('24200000-0000-4000-8000-0000000000b1', '24200000-0000-4000-8000-0000000000b2');
 update public.users set primary_account_type = 'end_consumer' where id = '24200000-0000-4000-8000-0000000000b3';
 
 do $$
@@ -75,7 +76,8 @@ select pg_temp.q('24200000-0000-4000-8000-0000000000a1', $$public.admin_account_
 insert into public.verifications (subject_type, user_id, verification_type, requested_account_type, status, submitted_at, decided_at, applied_at)
 values ('user', '24200000-0000-4000-8000-0000000000b1', 'professional', 'installer_technician', 'approved', now(), now(), now());
 select is((select count(*)::int from app._profile_verified_ids() v join t_p on t_p.id = v.id), 1, 'an approved verification gives the badge');
-select is((pg_temp.q('24200000-0000-4000-8000-0000000000a1', $$public.admin_verification_revoke('24200000-0000-4000-8000-0000000000b1', null)$$)::jsonb ->> 'revoked'), 'true', 'the badge can be taken back');
+create temp table t_rev on commit drop as select pg_temp.q('24200000-0000-4000-8000-0000000000a1', $$public.admin_verification_revoke('24200000-0000-4000-8000-0000000000b1', null)$$) r;
+select is((select r from t_rev), '{"revoked": true, "changed": true, "verification_id": "' || (select id from public.verifications where user_id = '24200000-0000-4000-8000-0000000000b1' and status = 'revoked') || '"}', 'the badge can be taken back');
 select is((select count(*)::int from app._profile_verified_ids() v join t_p on t_p.id = v.id)
         + (select count(*)::int from app._profile_public_directory() d join t_p on t_p.id = d.id) * 10, 10, 'no badge, but the profile is still in the directory');
 select is((select count(*)::int from public.notifications where recipient_user_id = '24200000-0000-4000-8000-0000000000b1' and event_type = 'verification.revoked'), 1, 'the owner is told about the badge');
@@ -95,7 +97,11 @@ select is((pg_temp.q('24200000-0000-4000-8000-0000000000a1', $$public.admin_orga
 select is((select is_verified::text from public.organizations where id = (select o1 from t_org)), 'false', 'the organization is hidden from the directory');
 select is((pg_temp.q('24200000-0000-4000-8000-0000000000a1', $$public.admin_organization_verification_revoke((select o1 from t_org), null)$$)::jsonb ->> 'revoked'), 'false', 'an organization without a badge has nothing to revoke');
 
--- F. grants
+-- F. the read for the Admin screens
+select is(pg_temp.q('24200000-0000-4000-8000-0000000000b2', $$public.admin_subject_review_state('user', '24200000-0000-4000-8000-0000000000b1')$$), 'ERR:42501', 'an ordinary account cannot read the review state');
+select is((pg_temp.q('24200000-0000-4000-8000-0000000000a1', $$public.admin_subject_review_state('user', '24200000-0000-4000-8000-0000000000b1')$$)::jsonb ->> 'approved'), 'true', 'the review state says approved');
+
+-- G. grants
 select ok(not has_function_privilege('anon', 'public.admin_account_approval_set(uuid,boolean,text)', 'execute')
       and has_function_privilege('authenticated', 'public.admin_account_approval_set(uuid,boolean,text)', 'execute'), 'only signed-in callers can execute the admin RPCs');
 

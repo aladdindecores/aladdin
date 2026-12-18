@@ -247,6 +247,9 @@ begin
   if p_user_id = a.user_id then
     raise exception 'you cannot change the approval of your own account' using errcode = '42501';
   end if;
+  if not a.is_super and app.admin_rank_of(p_user_id) >= a.rank then
+    raise exception 'you cannot change the approval of Admin Staff at or above your own rank' using errcode = '42501';
+  end if;
   v_persona := app.effective_persona(p_user_id);
   if v_persona is null or v_persona not in ('engineer', 'installer_technician', 'contractor', 'sales') then
     raise exception 'only a professional account can be approved' using errcode = '22023';
@@ -294,6 +297,9 @@ begin
   select * into a from app.admin_actor();
   if p_user_id = a.user_id then
     raise exception 'you cannot revoke the verification of your own account' using errcode = '42501';
+  end if;
+  if not a.is_super and app.admin_rank_of(p_user_id) >= a.rank then
+    raise exception 'you cannot revoke the verification of Admin Staff at or above your own rank' using errcode = '42501';
   end if;
   select v.id into v_id from public.verifications v
    where v.subject_type = 'user' and v.user_id = p_user_id and v.verification_type = 'professional' and v.status = 'approved'
@@ -466,3 +472,43 @@ begin
   execute replace(v_def, v_old2, v_new2);
 end;
 $do$;
+
+-- ---------------------------------------------------------------------------
+-- 5. What the Admin screens need to draw the two decisions of ONE account (read only)
+-- ---------------------------------------------------------------------------
+create or replace function public.admin_subject_review_state(p_subject_type text, p_subject_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_org public.organizations;
+begin
+  if p_subject_type = 'user' then
+    perform app.admin_require('users.verify');
+    return (
+      select jsonb_build_object(
+        'approved', p.public_profile_status = 'listed'::public.public_profile_status,
+        'verified', exists (select 1 from public.verifications v
+                             where v.subject_type = 'user' and v.user_id = p_subject_id
+                               and v.verification_type = 'professional' and v.status = 'approved'),
+        'persona', u.primary_account_type)
+      from public.users u
+      join public.profiles p on p.user_id = u.id and p.deleted_at is null
+      where u.id = p_subject_id);
+  elsif p_subject_type = 'organization' then
+    perform app.admin_require('organizations.verify');
+    select * into v_org from public.organizations where id = p_subject_id and deleted_at is null;
+    if not found then
+      return null;
+    end if;
+    return jsonb_build_object('approved', v_org.is_verified, 'verified', v_org.business_verified_at is not null,
+                              'status', v_org.status);
+  end if;
+  raise exception 'a user or organization subject is required' using errcode = '22023';
+end;
+$$;
+revoke execute on function public.admin_subject_review_state(text, uuid) from public, anon;
+grant execute on function public.admin_subject_review_state(text, uuid) to authenticated;
