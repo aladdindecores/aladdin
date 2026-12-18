@@ -84,6 +84,7 @@ export function SellerStorefront({ locale, seller, page, pageNo, logo = null, co
             {seller.name}
             {seller.official ? <OfficialBadge locale={locale} /> : null}
           </h1>
+          {seller.description ? <p className={styles.spAbout} data-testid="seller-description">{seller.description}</p> : null}
           <p className={styles.storeCount}>{d.storeProducts(fmtNum(total, locale))}</p>
           <div className={styles.spCards}>
             <div className={styles.spCard}>
