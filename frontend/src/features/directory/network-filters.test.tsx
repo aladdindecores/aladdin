@@ -22,11 +22,19 @@ describe("Network pages", () => {
     expect(isNetworkKind("constructor")).toBe(false);
   });
 
-  it("the filter bar is a GET form with search and verified-only", () => {
-    render(<NetworkFilters ar={false} defaults={{ q: "nile", verified: true }} />);
+  it("the filter bar is a GET form with search, region and verified-only", () => {
+    render(<NetworkFilters ar={false} defaults={{ q: "nile", verified: true, region: "" }} regions={[["cairo", "Cairo"]]} />);
     const form = screen.getByTestId("network-filters") as HTMLFormElement;
     expect(form.method).toBe("get");
     expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("nile");
     expect((screen.getByRole("checkbox", { name: "Verified only" }) as HTMLInputElement).checked).toBe(true);
+    expect(document.querySelector('[name="region"]')).not.toBeNull();
+  });
+});
+
+describe("NetworkFilters without regions", () => {
+  it("offers no region filter when no organization has a recorded region", () => {
+    render(<NetworkFilters ar={false} defaults={{ q: "", verified: false, region: "" }} regions={[]} />);
+    expect(document.querySelector('[name="region"]')).toBeNull();
   });
 });

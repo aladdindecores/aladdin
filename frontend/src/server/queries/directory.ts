@@ -90,6 +90,20 @@ export async function listOrganizations(
   return data ?? [];
 }
 
+/**
+ * Governorate key of the main branch of each given approved organization (`organization_public_location`).
+ * Organizations without a recorded governorate are absent from the map. A failed read returns an empty map: the region
+ * filter then simply is not offered; the list itself is never affected.
+ */
+export async function organizationRegions(supabase: DB, ids: string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const { data, error } = await supabase.from("organization_public_location").select("id, governorate_key").in("id", ids);
+  if (error || !data) return new Map();
+  const out = new Map<string, string>();
+  for (const r of data) if (r.id && r.governorate_key) out.set(r.id, r.governorate_key);
+  return out;
+}
+
 /** The Technicians page lists EVERY listed professional of its group, not a first page: a generous ceiling, not a page size. */
 const ALL_LIMIT = 1000;
 
