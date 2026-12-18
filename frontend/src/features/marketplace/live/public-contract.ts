@@ -92,6 +92,8 @@ export type PublicSeller = {
   rating_avg?: number | null;
   rating_count?: number;
   rating_hist?: number[];
+  /** the business description the owner wrote in Settings (up to 250 characters); null or absent when there is none */
+  description?: string | null;
 };
 
 /** The buyer's place: governorate key and optional area key (both from the platform's place list). */

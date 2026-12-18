@@ -18,12 +18,19 @@ import styles from "./landing-brand.module.css";
  * Brand header: logo and anchor navigation, then for a guest sign in and the account-type dropdown (opens under its button),
  * and for a signed-in caller their account (and orders, when the cart is on).
  */
+/** One glyph per business type in the account menu. */
+const TYPE_ICONS: Record<string, "bag" | "layers" | "building" | "cart" | "compass" | "wrench" | "users" | "home"> = {
+  showroom_dealer: "bag", supplier: "layers", manufacturer: "building", importer: "cart", engineer: "compass", installer_technician: "wrench", salesperson: "users", contractor: "home",
+};
+
 export function LandingBrandHeader({ showCart = false, signedIn = false, theme = "system" }: { showCart?: boolean; signedIn?: boolean; theme?: ThemePreference } = {}) {
   const { dir, locale, t: tr } = useI18n();
   const copy = brandCopy(locale);
   const t = copy.nav;
   const [menuOpen, setMenuOpen] = useState(false);
   const [signupOpen, setSignupOpen] = useState(false);
+  // Nothing is chosen at first: Personal goes straight to sign-up, Business reveals its types.
+  const [businessOpen, setBusinessOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
@@ -76,8 +83,20 @@ export function LandingBrandHeader({ showCart = false, signedIn = false, theme =
               {signupOpen ? (
                 <div id="brand-register" className={styles.registerMenu} dir={dir} role="group" aria-label={t.registerTitle}>
                   <p className={styles.registerTitle}>{t.registerTitle}</p>
-                  <ul>
-                    {REGISTRATION_CHOICE_ORDER.map((key) => {
+                  <div className={styles.registerKinds}>
+                    <a className={styles.registerKind} href="/auth/sign-up?type=end_consumer" onClick={() => setSignupOpen(false)}>
+                      <span className={styles.registerIcon}><BrandIcon name="user-plus" size={22} /></span>
+                      <span><strong>{t.personal}</strong><small>{t.personalDesc}</small></span>
+                      <i className={styles.registerRadio} aria-hidden="true" />
+                    </a>
+                    <button type="button" aria-expanded={businessOpen} aria-controls="brand-business-types" className={`${styles.registerKind} ${businessOpen ? styles.registerKindOn : ""}`} onClick={() => setBusinessOpen(!businessOpen)}>
+                      <span className={styles.registerIcon}><BrandIcon name="building" size={22} /></span>
+                      <span><strong>{t.business}</strong><small>{t.businessDesc}</small></span>
+                      <i className={styles.registerRadio} aria-hidden="true" />
+                    </button>
+                  </div>
+                  {businessOpen ? <ul id="brand-business-types">
+                    {REGISTRATION_CHOICE_ORDER.filter((key) => key !== "end_consumer").map((key) => {
                       const soon = CHOICES_BY_KEY[key]?.comingSoon === true;
                       const label = tr(`onboarding.accountType.types.${key}`);
                       const desc = tr(`onboarding.accountType.types.${key}Desc`);
@@ -85,19 +104,22 @@ export function LandingBrandHeader({ showCart = false, signedIn = false, theme =
                         <li key={key}>
                           {soon ? (
                             <span className={`${styles.registerItem} ${styles.registerSoon}`} aria-disabled="true">
-                              <span className={styles.registerLabel}>{label}<small>{t.soon}</small></span>
-                              <span className={styles.registerDesc}>{desc}</span>
+                              <span className={styles.registerIcon}><BrandIcon name={TYPE_ICONS[key] ?? "building"} size={22} /></span>
+                              <span><span className={styles.registerLabel}>{label}<small>{t.soon}</small></span>
+                              <span className={styles.registerDesc}>{desc}</span></span>
                             </span>
                           ) : (
                             <a className={styles.registerItem} href={`/auth/sign-up?type=${key}`} onClick={() => setSignupOpen(false)}>
-                              <span className={styles.registerLabel}>{label}</span>
-                              <span className={styles.registerDesc}>{desc}</span>
+                              <span className={styles.registerIcon}><BrandIcon name={TYPE_ICONS[key] ?? "building"} size={22} /></span>
+                              <span><span className={styles.registerLabel}>{label}</span>
+                              <span className={styles.registerDesc}>{desc}</span></span>
+                              <span className={styles.registerChevron}><BrandIcon name="chevron" size={14} /></span>
                             </a>
                           )}
                         </li>
                       );
                     })}
-                  </ul>
+                  </ul> : null}
                 </div>
               ) : null}
             </div>

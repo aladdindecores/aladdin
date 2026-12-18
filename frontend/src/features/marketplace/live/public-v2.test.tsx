@@ -100,6 +100,15 @@ describe("SellerStorefront and ClosedState", () => {
     expect(screen.queryByText("Seller since")).toBeNull();
   });
 
+  it("shows the business description under the name, and nothing when there is none", () => {
+    const items = [card()];
+    const { unmount } = en(<SellerStorefront locale="en" seller={{ slug: "nile", name: "Nile Interiors", official: false, product_count: 1, description: "Italian marble and ceramics since 1998." }} page={{ total: 1, limit: 24, offset: 0, items }} pageNo={1} />);
+    expect(screen.getByTestId("seller-description").textContent).toBe("Italian marble and ceramics since 1998.");
+    unmount();
+    en(<SellerStorefront locale="en" seller={{ slug: "nile", name: "Nile Interiors", official: false, product_count: 1, description: null }} page={{ total: 1, limit: 24, offset: 0, items }} pageNo={1} />);
+    expect(screen.queryByTestId("seller-description")).toBeNull();
+  });
+
   it("shows the closed and the missing-showroom states", () => {
     const { unmount } = en(<ClosedState locale="en" />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("The store is temporarily closed");

@@ -55,6 +55,7 @@ a.official:hover { text-decoration: underline; }
 /* seller storefront */
 .storeHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 20px clamp(16px, 3vw, 32px); border: 1px solid var(--quartz-line); border-radius: 16px; background: var(--quartz-raised); }
 .storeName { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 1.625rem; color: var(--shell-deep); }
+.spAbout { margin: 8px 0 0; color: var(--shell-deep); font-size: 0.9375rem; line-height: 1.6; overflow-wrap: anywhere; }
 .storeCount { margin: 4px 0 0; color: var(--stone); font-size: 1.0625rem; }
 
 /* closed state */

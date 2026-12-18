@@ -1,22 +1,23 @@
-# Temporary: proves the profile-addresses apply plan on a throwaway runner database. No secrets and no hosted project. Remove it after the release.
-name: profile-addresses-apply-proof
+# Temporary: proves the seller-description apply plan on a throwaway runner database. No secrets and no hosted project. Remove it after the release.
+name: seller-description-apply-proof
 
 on:
   pull_request:
     branches: [main]
     paths:
       - "supabase/migrations/202612*.sql"
-      - "scripts/hosted-db/profile-addresses-scratch-proof.mjs"
+      - "scripts/hosted-db/forward-fix/*.sql"
+      - "scripts/hosted-db/seller-description-scratch-proof.mjs"
       - "scripts/hosted-db/acceptance-gate.mjs"
-      - ".github/workflows/profile-addresses-apply-proof.yml"
+      - ".github/workflows/seller-description-apply-proof.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  profile-addresses-apply-proof:
-    name: profile-addresses-apply-proof
+  seller-description-apply-proof:
+    name: seller-description-apply-proof
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -36,10 +37,10 @@ jobs:
       - name: Start a database at the hosted migration state
         run: |
           pnpm exec supabase db start
-          pnpm exec supabase db reset --version 20261216090001 --no-seed
+          pnpm exec supabase db reset --version 20261217100001 --no-seed
 
       - name: Measure the changes
-        run: node scripts/hosted-db/profile-addresses-scratch-proof.mjs
+        run: node scripts/hosted-db/seller-description-scratch-proof.mjs
 
       - name: Stop the database
         if: always()
