@@ -177,6 +177,9 @@ begin
   if p_user_id = a.user_id then
     raise exception 'you cannot change the approval of your own account' using errcode = '42501';
   end if;
+  if not a.is_super and app.admin_rank_of(p_user_id) >= a.rank then
+    raise exception 'you cannot change the approval of Admin Staff at or above your own rank' using errcode = '42501';
+  end if;
   v_persona := app.effective_persona(p_user_id);
   if v_persona is null or v_persona not in ('engineer', 'installer_technician', 'contractor', 'sales') then
     raise exception 'only a professional account can be approved' using errcode = '22023';
@@ -224,6 +227,9 @@ begin
   select * into a from app.admin_actor();
   if p_user_id = a.user_id then
     raise exception 'you cannot revoke the verification of your own account' using errcode = '42501';
+  end if;
+  if not a.is_super and app.admin_rank_of(p_user_id) >= a.rank then
+    raise exception 'you cannot revoke the verification of Admin Staff at or above your own rank' using errcode = '42501';
   end if;
   select v.id into v_id from public.verifications v
    where v.subject_type = 'user' and v.user_id = p_user_id and v.verification_type = 'professional' and v.status = 'approved'
