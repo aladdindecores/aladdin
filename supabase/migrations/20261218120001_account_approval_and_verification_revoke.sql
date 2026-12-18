@@ -396,3 +396,43 @@ begin
   execute replace(v_def, v_old2, v_new2);
 end;
 $do$;
+
+-- ---------------------------------------------------------------------------
+-- 5. What the Admin screens need to draw the two decisions of ONE account (read only)
+-- ---------------------------------------------------------------------------
+create or replace function public.admin_subject_review_state(p_subject_type text, p_subject_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_org public.organizations;
+begin
+  if p_subject_type = 'user' then
+    perform app.admin_require('users.verify');
+    return (
+      select jsonb_build_object(
+        'approved', p.public_profile_status = 'listed'::public.public_profile_status,
+        'verified', exists (select 1 from public.verifications v
+                             where v.subject_type = 'user' and v.user_id = p_subject_id
+                               and v.verification_type = 'professional' and v.status = 'approved'),
+        'persona', u.primary_account_type)
+      from public.users u
+      join public.profiles p on p.user_id = u.id and p.deleted_at is null
+      where u.id = p_subject_id);
+  elsif p_subject_type = 'organization' then
+    perform app.admin_require('organizations.verify');
+    select * into v_org from public.organizations where id = p_subject_id and deleted_at is null;
+    if not found then
+      return null;
+    end if;
+    return jsonb_build_object('approved', v_org.is_verified, 'verified', v_org.business_verified_at is not null,
+                              'status', v_org.status);
+  end if;
+  raise exception 'a user or organization subject is required' using errcode = '22023';
+end;
+$$;
+revoke execute on function public.admin_subject_review_state(text, uuid) from public, anon;
+grant execute on function public.admin_subject_review_state(text, uuid) to authenticated;

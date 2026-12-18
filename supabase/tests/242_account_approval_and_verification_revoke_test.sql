@@ -6,7 +6,7 @@
 create extension if not exists pgtap;
 
 begin;
-select plan(24);
+select plan(26);
 
 create function pg_temp.q(p_user uuid, p_sql text) returns text language plpgsql as $$
 declare r text;
@@ -97,7 +97,11 @@ select is((pg_temp.q('24200000-0000-4000-8000-0000000000a1', $$public.admin_orga
 select is((select is_verified::text from public.organizations where id = (select o1 from t_org)), 'false', 'the organization is hidden from the directory');
 select is((pg_temp.q('24200000-0000-4000-8000-0000000000a1', $$public.admin_organization_verification_revoke((select o1 from t_org), null)$$)::jsonb ->> 'revoked'), 'false', 'an organization without a badge has nothing to revoke');
 
--- F. grants
+-- F. the read for the Admin screens
+select is(pg_temp.q('24200000-0000-4000-8000-0000000000b2', $$public.admin_subject_review_state('user', '24200000-0000-4000-8000-0000000000b1')$$), 'ERR:42501', 'an ordinary account cannot read the review state');
+select is((pg_temp.q('24200000-0000-4000-8000-0000000000a1', $$public.admin_subject_review_state('user', '24200000-0000-4000-8000-0000000000b1')$$)::jsonb ->> 'approved'), 'true', 'the review state says approved');
+
+-- G. grants
 select ok(not has_function_privilege('anon', 'public.admin_account_approval_set(uuid,boolean,text)', 'execute')
       and has_function_privilege('authenticated', 'public.admin_account_approval_set(uuid,boolean,text)', 'execute'), 'only signed-in callers can execute the admin RPCs');
 

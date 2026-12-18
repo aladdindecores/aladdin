@@ -1,6 +1,6 @@
 {
   "version": "20261218120001",
-  "source": "Exact function permission contract after 20261218120001 (account approval, verification revoke: adds admin_account_approval_set, admin_verification_revoke, admin_organization_approval_set, admin_organization_verification_revoke (authenticated, definer) and app._profile_verified_ids (anon/authenticated/service_role, definer); craftsman_profile_verification_submit and app._profile_public_directory are re-defined with unchanged grants.) Written by hand from the reviewed shapes of the existing functions; regenerate from a real database inspection before relying on it.",
+  "source": "Exact function permission contract after 20261218120001 (account approval, verification revoke: adds admin_account_approval_set, admin_verification_revoke, admin_organization_approval_set, admin_organization_verification_revoke and admin_subject_review_state (authenticated, definer) and app._profile_verified_ids (anon/authenticated/service_role, definer); craftsman_profile_verification_submit and app._profile_public_directory are re-defined with unchanged grants.) Written by hand from the reviewed shapes of the existing functions; regenerate from a real database inspection before relying on it.",
   "publicRPCs": [
     "public.invitation_lookup(text)",
     "public.marketplace_public_browse(text,text,text,text,integer,integer,numeric,numeric,jsonb,boolean,integer,text,text,text,text[])",
@@ -23578,6 +23578,43 @@
         "supabase_storage_admin": false
       },
       "signature": "public.admin_staff_unassign(uuid,text)",
+      "schemaUsage": {
+        "anon": true,
+        "service_role": true,
+        "authenticated": true,
+        "authenticator": true,
+        "dashboard_user": true,
+        "supabase_auth_admin": true,
+        "supabase_storage_admin": true
+      }
+    },
+    {
+      "kind": "f",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "grants": [
+        {
+          "role": "authenticated",
+          "grantable": false
+        },
+        {
+          "role": "postgres",
+          "grantable": false
+        }
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "service_role": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "public.admin_subject_review_state(text,uuid)",
       "schemaUsage": {
         "anon": true,
         "service_role": true,
