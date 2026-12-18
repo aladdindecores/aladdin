@@ -43,8 +43,21 @@ export const INSTITUTION_ORG_TYPES: OrgType[] = ["contractor", "engineer", "show
 /** On-site trades — الصنايعية. */
 export const TECHNICIAN_PERSONAS: PersonaType[] = ["installer_technician"];
 
-/** Professionals a showroom consults or refers work to, other than trades. */
-export const CONSULTANT_PERSONAS: PersonaType[] = ["engineer", "contractor"];
+/**
+ * The Network pages of a Showroom: one directory per kind of BUSINESS. A kind is an organization type
+ * (`organizations.org_type`), never a person's persona: engineers and contractors exist here only as organizations.
+ * Only organizations an Admin approved appear (the public directory view enforces it); the verified badge is separate.
+ */
+export const NETWORK_KINDS = {
+  showrooms: "showroom_dealer",
+  manufacturers: "manufacturer",
+  importers: "importer",
+  suppliers: "supplier",
+  contractors: "contractor",
+  engineers: "engineer",
+} as const satisfies Record<string, OrgType>;
+export type NetworkKind = keyof typeof NETWORK_KINDS;
+export const isNetworkKind = (v: string): v is NetworkKind => Object.prototype.hasOwnProperty.call(NETWORK_KINDS, v);
 
 export async function listOrganizations(
   supabase: DB,
