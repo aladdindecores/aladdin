@@ -6,7 +6,7 @@
 create extension if not exists pgtap;
 
 begin;
-select plan(26);
+select plan(29);
 
 create function pg_temp.q(p_user uuid, p_sql text) returns text language plpgsql as $$
 declare r text;
@@ -100,6 +100,11 @@ select is((pg_temp.q('24200000-0000-4000-8000-0000000000a1', $$public.admin_orga
 -- F. the read for the Admin screens
 select is(pg_temp.q('24200000-0000-4000-8000-0000000000b2', $$public.admin_subject_review_state('user', '24200000-0000-4000-8000-0000000000b1')$$), 'ERR:42501', 'an ordinary account cannot read the review state');
 select is((pg_temp.q('24200000-0000-4000-8000-0000000000a1', $$public.admin_subject_review_state('user', '24200000-0000-4000-8000-0000000000b1')$$)::jsonb ->> 'approved'), 'true', 'the review state says approved');
+
+-- F2. region of approved organizations, and a revoked verification is never read as verified
+select is(app.admin_user_verification_state(true, 'revoked'::public.verification_status), 'unverified', 'a revoked verification reads as unverified even with the users.is_verified fallback');
+select is(app.admin_user_verification_state(true, 'approved'::public.verification_status), 'verified', 'an approved verification still reads as verified');
+select ok(has_table_privilege('anon', 'public.organization_public_location', 'select') and not has_table_privilege('anon', 'public.organizations', 'select'), 'the region view is public, the base table is not');
 
 -- G. grants
 select ok(not has_function_privilege('anon', 'public.admin_account_approval_set(uuid,boolean,text)', 'execute')
