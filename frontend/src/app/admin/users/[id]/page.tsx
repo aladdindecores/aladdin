@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/server/auth/session";
-import { loadUnappliedApproval, loadUserDetail } from "@/server/queries/admin-directory";
+import { loadAccountReviewState, loadUnappliedApproval, loadUserDetail } from "@/server/queries/admin-directory";
 import { previewUserPointsLedger, previewSubjectAudit } from "@/server/queries/admin-preview";
 import { localizedName } from "@/features/admin/preview/directory-mappers";
 import { can } from "@/lib/permissions/admin";
@@ -16,6 +16,7 @@ import { Card, Badge, Field, SectionTitle, StatePanel } from "@/components/ui/pr
 import { TabLinks } from "@/components/ui/stat-tiles";
 import { PreviewActionDialog } from "@/features/admin/preview/preview-action-dialog";
 import { UserVerificationControls } from "@/features/admin/user-verification-controls";
+import { AccountReviewCards } from "@/features/admin/account-review-cards";
 import { VerificationHistory } from "@/features/admin/verification-history";
 import { canStartVerification, isOpenVerificationStatus } from "@/lib/admin/verification-status";
 import { FollowUpPanel } from "@/features/admin/preview/follow-up-panel";
@@ -145,6 +146,7 @@ export default async function PreviewUserDetailPage({
   const cases = tab === "report" && can(access, "cases.read") ? await loadCases(supabase, "user", user.id) : null;
   const auditEntries = canAudit && tab === "audit" ? await previewSubjectAudit(supabase, "user", user.id) : null;
 
+  const reviewState = can(access, "users.verify") && user.accountType && user.accountType !== "end_consumer" ? await loadAccountReviewState(supabase, "user", user.id) : null;
   const flags: string[] = [];
   if (user.status === "suspended") flags.push(statusLabels.suspended ?? user.status);
   if (user.verificationState === "rejected") flags.push(t.flagLabels.verification_issue);
@@ -204,6 +206,8 @@ export default async function PreviewUserDetailPage({
       </div>
 
       {user.status === "suspended" ? <SuspensionBanner m={m} locale={locale} subjectType="user" suspension={suspension} /> : null}
+
+      {reviewState ? <AccountReviewCards subjectType="user" subjectId={user.id} state={reviewState} /> : null}
 
       <TabLinks
         basePath={`/admin/users/${id}`}

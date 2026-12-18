@@ -29,7 +29,9 @@ const loadUnappliedApproval = vi.fn(async (..._a: unknown[]): Promise<{ id: stri
 vi.mock("@/server/queries/admin-directory", () => ({
   loadUserDetail: (...a: unknown[]) => loadUserDetail(...a),
   loadUnappliedApproval: (...a: unknown[]) => loadUnappliedApproval(...a),
+  loadAccountReviewState: vi.fn(async () => ({ approved: false, verified: false })),
 }));
+vi.mock("@/server/actions/admin-account-review", () => ({ setAccountApprovalAction: vi.fn(), revokeVerificationAction: vi.fn() }));
 vi.mock("@/server/actions/admin-forms", () => ({ approveVerificationAction: vi.fn(), rejectVerificationAction: vi.fn(), adminInitiateVerificationAction: vi.fn() }));
 vi.mock("@/server/queries/admin-rbac", () => ({ loadStaffRanks: (...a: unknown[]) => loadStaffRanks(...a) }));
 vi.mock("@/server/queries/admin-preview", () => ({

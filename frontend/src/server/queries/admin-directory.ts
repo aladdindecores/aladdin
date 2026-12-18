@@ -231,3 +231,15 @@ export async function loadUnappliedApproval(
   if (error || !data) return null;
   return { id: data.id, status: data.status, verificationType: data.verification_type };
 }
+
+/** Approval (directory visibility) and verification (badge) of one account, from `admin_subject_review_state`. Null when not readable. */
+export async function loadAccountReviewState(
+  supabase: Awaited<ReturnType<typeof import("@/lib/supabase/server").getServerSupabase>>,
+  subjectType: "user" | "organization",
+  subjectId: string,
+): Promise<{ approved: boolean; verified: boolean } | null> {
+  const { data, error } = await supabase.rpc("admin_subject_review_state", { p_subject_type: subjectType, p_subject_id: subjectId });
+  if (error || !data || typeof data !== "object" || Array.isArray(data)) return null;
+  const o = data as Record<string, unknown>;
+  return { approved: o.approved === true, verified: o.verified === true };
+}

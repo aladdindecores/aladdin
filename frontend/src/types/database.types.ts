@@ -10426,6 +10426,26 @@ export type Database = {
         Args: { p_organization_id: string; p_reason?: string }
         Returns: Json
       }
+      admin_account_approval_set: {
+        Args: { p_user_id: string; p_approved: boolean; p_reason?: string }
+        Returns: Json
+      }
+      admin_verification_revoke: {
+        Args: { p_user_id: string; p_reason?: string }
+        Returns: Json
+      }
+      admin_organization_approval_set: {
+        Args: { p_organization_id: string; p_approved: boolean; p_reason?: string }
+        Returns: Json
+      }
+      admin_organization_verification_revoke: {
+        Args: { p_organization_id: string; p_reason?: string }
+        Returns: Json
+      }
+      admin_subject_review_state: {
+        Args: { p_subject_type: string; p_subject_id: string }
+        Returns: Json
+      }
       admin_organization_suspend: {
         Args: { p_organization_id: string; p_reason: string }
         Returns: Json

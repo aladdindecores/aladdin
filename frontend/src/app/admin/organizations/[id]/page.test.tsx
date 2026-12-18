@@ -18,8 +18,10 @@ const acc = (permissions: readonly (typeof ALL)[number][]): AdminAccess => ({ is
 vi.mock("@/server/authorization/admin", () => ({ requireAdminRoute: (...a: unknown[]) => requireAdminRoute(...a) }));
 vi.mock("@/server/queries/admin-directory", () => ({
   loadOrganizationDetail: (...a: unknown[]) => loadOrganizationDetail(...a),
+  loadAccountReviewState: vi.fn(async () => ({ approved: false, verified: false })),
   loadOrganizationRegistration: vi.fn(async () => ({ phone: null, email: null, legalName: null, description: null, activities: [], branches: [] })),
 }));
+vi.mock("@/server/actions/admin-account-review", () => ({ setAccountApprovalAction: vi.fn(), revokeVerificationAction: vi.fn() }));
 vi.mock("@/server/actions/admin-forms", () => ({ approveVerificationAction: vi.fn(), rejectVerificationAction: vi.fn(), adminInitiateVerificationAction: vi.fn() }));
 vi.mock("@/server/queries/admin-preview", () => ({ previewSubjectAudit: vi.fn(async () => null) }));
 vi.mock("@/server/queries/admin-operations", () => ({
