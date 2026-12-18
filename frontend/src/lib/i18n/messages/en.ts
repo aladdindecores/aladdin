@@ -3268,6 +3268,8 @@ export const en = {
     viewOnly: "You can view the templates and their change history. Only a Super Admin can edit a template.",
     listTitle: "Templates",
     template: {
+      account: { approved: "Account approved (appears in the directory)", approval_revoked: "Account approval withdrawn" },
+      verification: { revoked: "Verification withdrawn by an admin", auto_revoked: "Verification withdrawn automatically (profile below 100%)" },
       marketplace: {
         seller: {
           approved: "Showroom approved for the Marketplace",
@@ -3338,6 +3340,7 @@ export const en = {
       total: "Order total",
       delivery_date: "Expected delivery date",
       tracking_number: "Tracking number",
+      reason_text: "Reason given by the admin (added to the text when there is one)",
     },
     fields: { titleAr: "Arabic title", bodyAr: "Arabic text", titleEn: "English title", bodyEn: "English text", reason: "Reason" },
     reasonHint: "Why you are changing it (3 to 500 characters). Saved in the history under your name.",

@@ -3201,6 +3201,8 @@ export const ar: Messages = {
     viewOnly: "يمكنك الاطلاع على القوالب وسجل التغييرات. المدير العام وحده يستطيع تعديل قالب.",
     listTitle: "القوالب",
     template: {
+      account: { approved: "الموافقة على الحساب (ظهوره في الدليل)", approval_revoked: "إلغاء الموافقة على الحساب" },
+      verification: { revoked: "إلغاء التوثيق من الأدمن", auto_revoked: "إلغاء التوثيق تلقائيًا (اكتمال الملف أقل من 100%)" },
       marketplace: {
         seller: {
           approved: "اعتماد المعرض في المتجر",
@@ -3271,6 +3273,7 @@ export const ar: Messages = {
       total: "إجمالي الطلب",
       delivery_date: "موعد التوصيل المتوقع",
       tracking_number: "رقم التتبع",
+      reason_text: "السبب الذي كتبه الأدمن (يُضاف إلى النص إن وُجد)",
     },
     fields: { titleAr: "العنوان بالعربية", bodyAr: "النص بالعربية", titleEn: "العنوان بالإنجليزية", bodyEn: "النص بالإنجليزية", reason: "السبب" },
     reasonHint: "سبب التعديل (من 3 إلى 500 حرف). يُحفظ في السجل باسمك.",
