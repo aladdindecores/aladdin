@@ -159,7 +159,7 @@ select is(pg_temp.row_of((select j from _all), 'Rho Probe 05 suspended approved'
 select is(pg_temp.row_of((select j from _all), 'Rho Probe 06 suspended rejected') ->> 'approval_state', 'rejected', '06 suspended + rejected: approval stays rejected');
 select is(pg_temp.row_of((select j from _all), 'Rho Probe 07 archived cancelled') ->> 'approval_state', 'none', '07 archived after abandon (latest cancelled): none');
 select is(pg_temp.row_of((select j from _all), 'Rho Probe 08 draft') ->> 'approval_state', 'none', '08 draft: none');
-select is(pg_temp.row_of((select j from _all), 'Rho Probe 10 active legacy flag') ->> 'approval_state', 'approved', '10 active without is_verified: approved (status active is the approval)');
+select is(pg_temp.row_of((select j from _all), 'Rho Probe 10 active legacy flag') ->> 'approval_state', 'revoked', '10 active without is_verified: revoked (an Admin took the approval back; is_verified is the approval)');
 select is(pg_temp.row_of((select j from _all), 'Rho Probe 13 pending needs info') ->> 'approval_state', 'pending', '13 needs_more_info is an open request: pending');
 select is(pg_temp.row_of((select j from _all), 'Rho Probe 14 draft rejected') ->> 'approval_state', 'rejected', '14 draft whose latest decision is rejected: approval rejected, but no tab');
 

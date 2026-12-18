@@ -442,3 +442,27 @@ end;
 $$;
 revoke execute on function public.admin_subject_review_state(text, uuid) from public, anon;
 grant execute on function public.admin_subject_review_state(text, uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 6. The Admin organization list and detail say "revoked" for an active organization whose approval was taken back
+--    (is_verified = false while status = 'active'); before, an active organization always read as approved.
+-- ---------------------------------------------------------------------------
+do $do$
+declare
+  v_oid regprocedure;
+  v_def text;
+  v_old constant text := 'o.is_verified or o.status = ''active'' then ''approved''';
+  v_new constant text := 'o.is_verified then ''approved'' when o.status = ''active'' then ''revoked''';
+begin
+  for v_oid in
+    select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.proname in ('admin_organizations_list', 'admin_organization_detail')
+  loop
+    v_def := replace(pg_get_functiondef(v_oid), chr(13), '');
+    if (length(v_def) - length(replace(v_def, v_old, ''))) <> length(v_old) then
+      raise exception 'approval_state patch: % must contain the expression exactly once', v_oid;
+    end if;
+    execute replace(v_def, v_old, v_new);
+  end loop;
+end;
+$do$;
