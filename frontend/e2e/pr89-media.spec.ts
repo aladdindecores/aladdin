@@ -88,7 +88,7 @@ test("PR #89 avatar: upload renders from /api/media and is private to the owner'
   const owner = await newContext(browser, info);
   const page = await owner.newPage();
   await signIn(page, IDENTITIES.consumer);
-  await page.goto("/settings/profile");
+  await page.goto("/home/settings");
   // A previous run may have left an avatar: wait for the NEW one, not the old (now deleted) object.
   const previous = await page.getByTestId("avatar-current").getAttribute("src", { timeout: 2_000 }).catch(() => null);
   await page.getByTestId("avatar-input").setInputFiles({ name: "avatar.png", mimeType: "image/png", buffer: await testImage(800, 800) });

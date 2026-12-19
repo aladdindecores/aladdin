@@ -259,7 +259,7 @@ test.describe.serial("PR #88 functional (desktop · en · light)", () => {
     const ctx = await newRoleContext(browser, info, "en", "light");
     const page = await ctx.newPage();
     await signIn(page, EMAIL.consumer);
-    await page.goto("/settings/profile");
+    await page.goto("/home/settings");
     const section = page.getByTestId("secondary-phone");
     await expect(section.getByText("Second phone", { exact: true })).toBeVisible();
     await expect(section.getByText("Not verified", { exact: true })).toBeVisible();
@@ -378,7 +378,7 @@ const CHECKS: Check[] = [
   { name: "admin-bv-detail", role: "admin", url: () => `/admin/business-verification/${openBvId()}`, visible: (p) => p.getByText("commercial-register.pdf") },
   { name: "showroom-verification", role: "showroom", url: "/showroom/verification", visible: (p) => p.getByTestId("bv-status") },
   { name: "admin-phone-cooldowns", role: "superAdmin", url: () => `/admin/phone-cooldowns?phone=${encodeURIComponent(RUN_E164)}`, visible: (p) => p.getByTestId("admin-phone-cooldowns") },
-  { name: "settings-secondary-phone", role: "consumer", url: "/settings/profile", visible: (p) => p.getByTestId("secondary-phone") },
+  { name: "settings-secondary-phone", role: "consumer", url: "/home/settings", visible: (p) => p.getByTestId("secondary-phone") },
   { name: "showroom-offers", role: "showroom", url: "/showroom/offers", visible: (p) => p.locator("main h1") },
   { name: "showroom-my-offers", role: "showroom", url: "/showroom/my-offers", visible: (p) => p.locator("main h1") },
   { name: "home-offers", role: "consumer", url: "/home/offers", visible: (p) => p.locator("main h1") },

@@ -85,7 +85,7 @@ test.describe("shared onboarding", () => {
   test("deep-linking a later step redirects back to the next incomplete step", async ({ page, request }) => {
     await prefs(page, "en", "light");
     await registerFreshUser(page, request);
-    for (const later of ["/onboarding/username", "/onboarding/complete", "/home", "/settings/profile"]) {
+    for (const later of ["/onboarding/username", "/onboarding/complete", "/home", "/home/settings"]) {
       await page.goto(later);
       await expect(page, later).toHaveURL(/\/onboarding\/account-type$/);
     }
