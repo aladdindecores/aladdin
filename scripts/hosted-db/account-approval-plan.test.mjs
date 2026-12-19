@@ -9,7 +9,7 @@ const here = (f) => new URL(f, import.meta.url);
 const read = (f) => readFileSync(here(f), "utf8");
 const versions = readdirSync(here("../../supabase/migrations")).filter((f) => f.endsWith(".sql")).map((f) => f.slice(0, 14));
 const key = "account-approval";
-const PENDING = ["20261218110001", "20261218120001", "20261218130001"];
+const PENDING = ["20261218110001", "20261218120001", "20261218130001", "20261218140001"];
 
 for (const [name, target] of [["account-approval", "acceptance"], ["prod-account-approval", "production"]]) {
   const P = PLANS[name];
@@ -17,7 +17,7 @@ for (const [name, target] of [["account-approval", "acceptance"], ["prod-account
   const list = { migrations: [...history([]), ...P.pending.map((v) => ({ local: v, remote: null }))] };
   const dry = { dryRun: true, migrations: P.pending.map((x) => `${x}_x.sql`) };
 
-  test(`${name}: three migrations on top of 329 / 20261218100001, and the gate accepts exactly that`, () => {
+  test(`${name}: four migrations on top of 329 / 20261218100001, and the gate accepts exactly that`, () => {
     assert.deepEqual([P.applied, P.latest, P.pending], [329, "20261218100001", PENDING]);
     assert.equal(versions.filter((v) => v <= P.latest).length, P.applied);
     assert.deepEqual(checkAcceptance({ target, plan: name, list, dry, localVersions: versions }), []);
@@ -41,11 +41,11 @@ test("the Acceptance scripts accept account-approval", () => {
 
 test("the forward-fix guard is the plan's own last migration, and it refuses once a verification was revoked", () => {
   const sql = read(`./${FORWARD_FIX[key].file}`);
-  assert.ok(sql.includes("version > '20261218130001'"));
+  assert.ok(sql.includes("version > '20261218140001'"));
   assert.ok(sql.includes("status::text = 'revoked'"));
 });
 
-test("the older forward-fixes let the three migrations through, and name the order", () => {
+test("the older forward-fixes let the four migrations through, and name the order", () => {
   for (const f of ["seller-description", "birthday-editable", "profile-addresses", "org-type-engineer-contractor"]) {
     const sql = read(`./forward-fix/${f}-restore-previous.sql`);
     for (const v of PENDING) assert.ok(sql.includes(`'${v}'`), `${f} ${v}`);

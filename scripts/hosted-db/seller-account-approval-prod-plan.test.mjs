@@ -1,4 +1,4 @@
-// Plan "prod-seller-account-approval" (Production): 328 -> 332 in ONE push, seller description (PR #462) + account approval and verification revoke (PR #467). No network, no database.
+// Plan "prod-seller-account-approval" (Production): 328 -> 333 in ONE push, seller description (PR #462) + account approval and verification revoke (PR #467). No network, no database.
 // Why one plan: `supabase db push` sends every unapplied local migration, so once main carries both, Production (328) cannot take them in two plans.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -11,15 +11,15 @@ const read = (f) => readFileSync(here(f), "utf8");
 const versions = readdirSync(here("../../supabase/migrations")).filter((f) => f.endsWith(".sql")).map((f) => f.slice(0, 14));
 const name = "prod-seller-account-approval";
 const P = PLANS[name];
-const PENDING = ["20261218100001", "20261218110001", "20261218120001", "20261218130001"];
+const PENDING = ["20261218100001", "20261218110001", "20261218120001", "20261218130001", "20261218140001"];
 const history = (done) => [...Array.from({ length: P.applied - 1 }, (_, i) => String(20200000000000 + i)), P.latest, ...done].sort().map((v) => ({ local: v, remote: v }));
 const list = { migrations: [...history([]), ...P.pending.map((v) => ({ local: v, remote: null }))] };
 const dry = { dryRun: true, migrations: P.pending.map((x) => `${x}_x.sql`) };
 
-test("four migrations on top of 328 / 20261217100001, and the gate accepts exactly that on Production only", () => {
+test("five migrations on top of 328 / 20261217100001, and the gate accepts exactly that on Production only", () => {
   assert.deepEqual([P.target, P.applied, P.latest, P.pending], ["production", 328, "20261217100001", PENDING]);
   assert.equal(versions.filter((v) => v <= P.latest).length, P.applied);
-  assert.deepEqual(versions.filter((v) => v > P.latest).sort(), PENDING, "main carries exactly these four beyond 328");
+  assert.deepEqual(versions.filter((v) => v > P.latest).sort(), PENDING, "main carries exactly these five beyond 328");
   assert.deepEqual(checkAcceptance({ target: "production", plan: name, list, dry, localVersions: versions }), []);
   assert.notDeepEqual(checkAcceptance({ target: "acceptance", plan: name, list, dry, localVersions: versions }), []);
   assert.deepEqual(checkAcceptancePost({ target: "production", plan: name, list: { migrations: history(P.pending) } }), []);

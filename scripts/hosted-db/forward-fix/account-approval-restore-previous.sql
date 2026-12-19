@@ -1,4 +1,4 @@
--- Forward-fix "account-approval": restore what 20261218110001, 20261218120001 and 20261218130001 changed.
+-- Forward-fix "account-approval": restore what 20261218110001, 20261218120001, 20261218130001 and 20261218140001 changed.
 -- NOT a down migration and NOT applied anywhere. Use only with the owner's explicit approval, on a hosted database, through the Supabase migration path
 -- as a NEW migration (never the SQL Editor).
 --   20261218130001  drops view public.organization_public_location and app._organization_public_location(); puts app.admin_user_verification_state back.
@@ -16,7 +16,7 @@ do $guard$
 declare
   n bigint;
 begin
-  select count(*) into n from supabase_migrations.schema_migrations where version > '20261218130001';
+  select count(*) into n from supabase_migrations.schema_migrations where version > '20261218140001';
   if n <> 0 then raise exception 'account-approval forward-fix refused: % later migration(s) are applied', n; end if;
   if exists (select 1 from public.verifications where status::text = 'revoked') then
     raise exception 'account-approval forward-fix refused: a revoked verification exists';
@@ -24,6 +24,7 @@ begin
 end
 $guard$;
 
+-- 20261218140001 only re-defines admin_organization_approval_set / admin_organization_verification_revoke, which this script drops below.
 -- 20261218130001 ----------------------------------------------------------
 drop view if exists public.organization_public_location;
 drop function if exists app._organization_public_location();
