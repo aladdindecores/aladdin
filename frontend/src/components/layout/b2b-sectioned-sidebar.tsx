@@ -14,10 +14,12 @@ import { GROUP_ICON, itemFor, sectionLabelKey, useNavBase } from "@/components/l
  * (`allowedNavSections`) keep their order and gating; only the drawing is the shared one: Home is the top
  * link, every other section is a rail icon that opens its modules on a timeline.
  */
-export function B2BSectionedSidebar({ initialMode, allowed, stance = "buyer" }: {
+export function B2BSectionedSidebar({ initialMode, allowed, stance = "buyer", accountBase = "/home" }: {
   initialMode: SidebarMode;
   allowed: readonly string[];
   stance?: CommerceStance;
+  /** Where this account's profile and addresses live: its module for a business account (the address bar cannot say on a /home page). */
+  accountBase?: string;
 }) {
   const { t, locale } = useI18n();
   const navBase = useNavBase();
@@ -43,7 +45,7 @@ export function B2BSectionedSidebar({ initialMode, allowed, stance = "buyer" }: 
     });
 
   const settings = parts.some((p) => p.keys.includes("settings")) ? itemFor("settings", stance, navBase) : null;
-  sections.push(accountSection(locale === "ar"));
+  sections.push(accountSection(locale === "ar", accountBase));
   // Settings is its own door, never buried in a group.
   if (settings) sections.push({ id: "settings", Icon: SettingsIcon, title: t(settings.key), items: [{ href: settings.href, label: t(settings.key) }] });
   return (

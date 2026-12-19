@@ -27,6 +27,16 @@ describe("HeaderAccountMenu", () => {
     expect(screen.getByRole("button", { name: "Sign out", hidden: true })).toBeTruthy();
   });
 
+  it("opens a business account's profile and addresses at its own URL", async () => {
+    answer({ name: "Nile", avatarUrl: null, addresses: true, base: "/showroom" });
+    render(<HeaderAccountMenu locale="en" ordering />);
+    await screen.findByText("Hi, Nile");
+    const hrefs = screen.getAllByRole("link", { hidden: true }).map((a) => a.getAttribute("href"));
+    expect(hrefs).toEqual(expect.arrayContaining(["/showroom/profile", "/showroom/addresses"]));
+    expect(hrefs).not.toContain("/home/profile");
+    expect(hrefs).not.toContain("/home/addresses");
+  });
+
   it("leaves out orders and returns while ordering is off, and still works without the name", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
     render(<HeaderAccountMenu locale="ar" ordering={false} />);

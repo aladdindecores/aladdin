@@ -7,14 +7,14 @@ import { ChevronDownIcon, ChevronRightIcon, GiftIcon, HeartIcon, HelpIcon, LogOu
 import { cn } from "@/lib/ui/cn";
 import { signOut } from "@/server/actions/auth";
 
-type Summary = { name: string; avatarUrl: string | null; addresses: boolean };
+type Summary = { name: string; avatarUrl: string | null; addresses: boolean; base?: string };
 type Item = { href: string; ar: string; en: string; Icon: ComponentType<{ size?: number }>; needs?: "ordering" | "addresses" };
 
 /** Only pages this product really has; a page that does not exist is left out, never linked. */
 const ITEMS: readonly Item[] = [
   { href: "/market/orders", ar: "طلباتي", en: "Orders", Icon: PackageIcon, needs: "ordering" },
   { href: "/market/returns", ar: "المرتجعات", en: "Returns", Icon: RefreshIcon, needs: "ordering" },
-  { href: "/home/addresses", ar: "العناوين", en: "Addresses", Icon: MapPinIcon, needs: "addresses" },
+  { href: "/addresses", ar: "العناوين", en: "Addresses", Icon: MapPinIcon, needs: "addresses" },
   { href: "/home/points", ar: "نقاطي ومكافآتي", en: "Points & rewards", Icon: GiftIcon },
   { href: "/market/wishlist", ar: "المفضلة", en: "Wishlist", Icon: HeartIcon },
   { href: "/auth/support", ar: "محتاج مساعدة؟", en: "Need help?", Icon: HelpIcon },
@@ -45,6 +45,8 @@ export function HeaderAccountMenu({ locale, ordering, className }: { locale: "ar
     return () => { live = false; };
   }, []);
 
+  // the caller's own pages: a business account's are under its type's URL; until the summary arrives, a person's
+  const base = me?.base ?? "/home";
   const items = ITEMS.filter((item) => (item.needs === "ordering" ? ordering : item.needs === "addresses" ? me?.addresses : true));
   const initials = (me?.name ?? "").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
   const close = (el: HTMLElement | null) => { if (el instanceof HTMLDetailsElement) el.open = false; };
@@ -63,7 +65,7 @@ export function HeaderAccountMenu({ locale, ordering, className }: { locale: "ar
         <ChevronDownIcon size={16} className="transition-transform group-open:rotate-180 max-[900px]:hidden" />
       </summary>
       <div className="absolute end-0 top-full z-50 mt-2 w-72 rounded-xl border bg-surface p-2 text-fg shadow-lg max-[900px]:fixed max-[900px]:inset-x-3 max-[900px]:top-auto max-[900px]:w-auto" onClick={(e) => { if ((e.target as Element).closest("a")) close(e.currentTarget.parentElement); }}>
-        <Link href="/home/profile" className="flex items-center gap-3 border-b p-2 pb-3 text-fg no-underline">
+        <Link href={`${base}/profile`} className="flex items-center gap-3 border-b p-2 pb-3 text-fg no-underline">
           <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-pill bg-surface-2 text-body font-bold">
             {me?.avatarUrl ? <Image src={me.avatarUrl} alt="" width={48} height={48} unoptimized className="size-full object-cover" /> : initials || <UserIcon size={22} />}
           </span>
@@ -73,9 +75,10 @@ export function HeaderAccountMenu({ locale, ordering, className }: { locale: "ar
           </span>
         </Link>
         <ul className="m-0 flex list-none flex-col gap-0.5 py-2">
-          {items.map(({ href, ar: labelAr, en, Icon }) => (
-            <li key={href}><Link href={href} className={cn(row, "text-fg")}><Icon size={20} />{ar ? labelAr : en}</Link></li>
-          ))}
+          {items.map(({ href: path, ar: labelAr, en, Icon, needs }) => {
+            const href = needs === "addresses" ? `${base}${path}` : path;
+            return <li key={href}><Link href={href} className={cn(row, "text-fg")}><Icon size={20} />{ar ? labelAr : en}</Link></li>;
+          })}
         </ul>
         <form action={signOut} className="border-t pt-2">
           <button type="submit" className={cn(row, "cursor-pointer border-0 bg-transparent text-danger")}><LogOutIcon size={20} />{ar ? "تسجيل الخروج" : "Sign out"}</button>

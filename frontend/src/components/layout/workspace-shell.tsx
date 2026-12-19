@@ -90,7 +90,7 @@ export async function WorkspaceShell({
            carve; `Sidebar` supplies the modules. The shell asks only for a
            renderer and hands back its live display state — see `SidebarShell`'s
            `nav` prop for why that indirection exists. */
-        <B2BSectionedSidebar initialMode={sidebarMode} allowed={navCapabilities} stance={stance} />
+        <B2BSectionedSidebar initialMode={sidebarMode} allowed={navCapabilities} stance={stance} accountBase={personalEntry(workspace.entries) ? "/home" : b2b} />
       }
       header={
         <AppHeader

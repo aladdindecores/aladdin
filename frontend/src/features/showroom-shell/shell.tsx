@@ -7,7 +7,7 @@ import { ShowroomSectionedSidebar } from "./showroom-sectioned-sidebar";
 import { ShowroomTopbar } from "./topbar";
 
 /** Isolated composition of the production craftsman frame; no alternate theme. */
-export function ShowroomShell({ children, theme, sidebarMode, displayName, location, capabilities, workspaceSwitch, notifications, chat, branchSwitch, banner }: {
+export function ShowroomShell({ children, theme, sidebarMode, displayName, location, capabilities, workspaceSwitch, notifications, chat, branchSwitch, banner, accountBase }: {
   children: ReactNode;
   /** Shown above the page (the "pending Admin approval" status). */
   banner?: ReactNode;
@@ -20,11 +20,12 @@ export function ShowroomShell({ children, theme, sidebarMode, displayName, locat
   notifications: ReactNode;
   chat: ReactNode;
   branchSwitch?: ReactNode;
+  accountBase?: string;
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   return (
     <div className="installer-surface flex min-h-dvh bg-workspace">
-      <ShowroomSectionedSidebar initialMode={sidebarMode} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} capabilities={capabilities} />
+      <ShowroomSectionedSidebar initialMode={sidebarMode} mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} capabilities={capabilities} accountBase={accountBase} />
       <div className={`${INSTALLER_SHELL_GUTTER_CLASS} flex min-w-0 flex-1 flex-col tablet:gap-6 tablet:pb-10 tablet:pt-6 desktop:pt-8`}>
         <ShowroomTopbar theme={theme} onMenuClick={() => setMobileNavOpen(true)} displayName={displayName} location={location} capabilities={capabilities} workspaceSwitch={workspaceSwitch} notifications={notifications} chat={chat} branchSwitch={branchSwitch} />
         {/* The boundary lets the page suspend during hydration (its code still loading) without React replaying
