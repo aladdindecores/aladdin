@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 import { getServerSupabase } from "@/lib/supabase/server";
-import { loadOrganizationDetail, loadOrganizationRegistration } from "@/server/queries/admin-directory";
+import { loadAccountReviewState, loadOrganizationDetail, loadOrganizationRegistration } from "@/server/queries/admin-directory";
 import { describeLocation } from "@/lib/location/describe-location";
 import { previewSubjectAudit } from "@/server/queries/admin-preview";
 import { localizedName } from "@/features/admin/preview/directory-mappers";
@@ -15,6 +15,7 @@ import { AdminHeader, StatusBadge } from "@/features/admin/parts";
 import { Card, Badge, Field, SectionTitle, StatePanel } from "@/components/ui/primitives";
 import { TabLinks } from "@/components/ui/stat-tiles";
 import { UserVerificationControls } from "@/features/admin/user-verification-controls";
+import { AccountReviewCards } from "@/features/admin/account-review-cards";
 import { VerificationHistory } from "@/features/admin/verification-history";
 import { isOpenVerificationStatus } from "@/lib/admin/verification-status";
 import { RowActionsMenu, type RowAction } from "@/features/admin/preview/row-actions-menu";
@@ -103,6 +104,7 @@ export default async function PreviewOrgDetailPage({
   const timeline = tab === "activity" ? await loadTimeline(supabase, "organization", org.id) : null;
   const notes = tab === "notes" && can(access, "notes.read") ? await loadNotes(supabase, "organization", org.id) : null;
   const duplicates = tab === "network" ? await loadOrganizationDuplicates(supabase, org.id) : null;
+  const reviewState = can(access, "organizations.verify") ? await loadAccountReviewState(supabase, "organization", org.id) : null;
   const activeMembers = org.members.filter((mem) => mem.status === "active").length;
 
   return (
@@ -141,6 +143,8 @@ export default async function PreviewOrgDetailPage({
       </div>
 
       {org.status === "suspended" ? <SuspensionBanner m={m} locale={locale} subjectType="organization" suspension={suspension} /> : null}
+
+      {reviewState ? <AccountReviewCards subjectType="organization" subjectId={org.id} state={reviewState} /> : null}
 
       <TabLinks
         basePath={`/admin/organizations/${id}`}
