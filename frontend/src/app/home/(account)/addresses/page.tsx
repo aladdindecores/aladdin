@@ -11,6 +11,7 @@ import { loadPersonalHome } from "@/server/queries/personal-home";
 import { loadAccountBasics } from "@/server/queries/account-basics";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { loadBuyerAddresses } from "@/server/queries/marketplace-addresses";
+import { accountBase } from "@/lib/workspace/account-base";
 import { getRegistrationState, hasAppAccess } from "@/server/queries/registration";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +28,9 @@ export default async function AddressesSettingsPage({ searchParams }: { searchPa
   const state = await getRegistrationState();
   if (state === "unverified") redirect("/auth/sign-in");
   if (!hasAppAccess(state)) redirect("/onboarding");
+  // A business account's addresses are its branches, under its own URL. Its checkout still comes here until plan 1B.
+  const from = (await searchParams).from;
+  if (from !== "checkout" && (await accountBase()) !== "/home") notFound();
 
   const store = await cookies();
   const locale = resolveLocale(store.get(LOCALE_COOKIE)?.value);
@@ -42,7 +46,7 @@ export default async function AddressesSettingsPage({ searchParams }: { searchPa
   const cityKey = (basics?.city ?? (basics?.governorate ? null : consumer?.city) ?? "").replace(/_/g, "-");
   const city = gov ? CITIES_BY_GOVERNORATE[gov.value]?.find((c) => c.value === cityKey) : undefined;
   const suggestion = gov ? { governorate_key: gov.value, area_key: city?.value ?? "", label: [city, gov].filter(Boolean).map((x) => (ar ? x!.ar : x!.en)).join(ar ? "، " : ", ") } : null;
-  const fromCheckout = (await searchParams).from === "checkout" && isMarketplaceOrderingEnabled();
+  const fromCheckout = from === "checkout" && isMarketplaceOrderingEnabled();
 
   return (
     <div className="flex min-w-0 flex-col gap-lg" data-testid="addresses-settings">

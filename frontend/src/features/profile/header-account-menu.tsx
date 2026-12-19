@@ -8,14 +8,14 @@ import { cn } from "@/lib/ui/cn";
 import { signOut } from "@/server/actions/auth";
 
 type Summary = { name: string; avatarUrl: string | null; addresses: boolean; base?: string };
-type Item = { href: string; ar: string; en: string; Icon: ComponentType<{ size?: number }>; needs?: "ordering" | "addresses" };
+type Item = { href: string; ar: string; en: string; Icon: ComponentType<{ size?: number }>; needs?: "ordering" | "addresses" | "person" };
 
 /** Only pages this product really has; a page that does not exist is left out, never linked. */
 const ITEMS: readonly Item[] = [
   { href: "/market/orders", ar: "طلباتي", en: "Orders", Icon: PackageIcon, needs: "ordering" },
   { href: "/market/returns", ar: "المرتجعات", en: "Returns", Icon: RefreshIcon, needs: "ordering" },
   { href: "/addresses", ar: "العناوين", en: "Addresses", Icon: MapPinIcon, needs: "addresses" },
-  { href: "/home/points", ar: "نقاطي ومكافآتي", en: "Points & rewards", Icon: GiftIcon },
+  { href: "/home/points", ar: "نقاطي ومكافآتي", en: "Points & rewards", Icon: GiftIcon, needs: "person" },
   { href: "/market/wishlist", ar: "المفضلة", en: "Wishlist", Icon: HeartIcon },
   { href: "/auth/support", ar: "محتاج مساعدة؟", en: "Need help?", Icon: HelpIcon },
 ];
@@ -47,7 +47,7 @@ export function HeaderAccountMenu({ locale, ordering, className }: { locale: "ar
 
   // the caller's own pages: a business account's are under its type's URL; until the summary arrives, a person's
   const base = me?.base ?? "/home";
-  const items = ITEMS.filter((item) => (item.needs === "ordering" ? ordering : item.needs === "addresses" ? me?.addresses : true));
+  const items = ITEMS.filter((item) => (item.needs === "ordering" ? ordering : item.needs === "addresses" ? me?.addresses : item.needs === "person" ? base === "/home" : true));
   const initials = (me?.name ?? "").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
   const close = (el: HTMLElement | null) => { if (el instanceof HTMLDetailsElement) el.open = false; };
 

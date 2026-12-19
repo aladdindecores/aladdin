@@ -1,11 +1,10 @@
 import { EngineerProfile } from "@/features/engineer/profile";
 import { isEngineer } from "@/features/engineer/links";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { getRegistrationState, hasAppAccess } from "@/server/queries/registration";
 import { getServerSupabase } from "@/lib/supabase/server";
-import { loadWorkspaces } from "@/server/queries/workspace";
-import { personalEntry } from "@/lib/workspace/model";
+import { accountBase } from "@/lib/workspace/account-base";
 import { loadPersonalHome } from "@/server/queries/personal-home";
 import { loadProfilePublication } from "@/server/queries/professional-profile";
 import { loadProfessionalAssetSummary } from "@/server/queries/portfolio";
@@ -62,10 +61,9 @@ export default async function ProfileHubPage() {
   if (!hasAppAccess(state)) redirect("/onboarding");
 
   const supabase = await getServerSupabase();
-  const { entries } = await loadWorkspaces(supabase);
+  // A business account's profile is under its type's URL.
+  if ((await accountBase()) !== "/home") notFound();
   const data = await loadPersonalHome();
-  // A business account without a Personal workspace still has its own contact and personal details.
-  if (!personalEntry(entries) && data?.variant !== "consumer") redirect("/");
   if (!data) redirect("/auth/sign-in");
 
   const store = await cookies();

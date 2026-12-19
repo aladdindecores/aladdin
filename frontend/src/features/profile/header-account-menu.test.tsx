@@ -35,6 +35,7 @@ describe("HeaderAccountMenu", () => {
     expect(hrefs).toEqual(expect.arrayContaining(["/showroom/profile", "/showroom/addresses"]));
     expect(hrefs).not.toContain("/home/profile");
     expect(hrefs).not.toContain("/home/addresses");
+    expect(hrefs).not.toContain("/home/points"); // the points page turns a business account away
   });
 
   it("leaves out orders and returns while ordering is off, and still works without the name", async () => {
