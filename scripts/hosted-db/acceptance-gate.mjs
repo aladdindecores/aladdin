@@ -1569,6 +1569,13 @@ PLANS["account-approval"] = { fixes: ["account-approval"], recovery: "forward-fi
   preContract: "20261218100001", postContract: ACCOUNT_APPROVAL_PENDING.at(-1), changed: ACCOUNT_APPROVAL_CHANGED };
 PLANS["prod-account-approval"] = { ...PLANS["account-approval"], target: "production" };
 
+// prod-seller-account-approval: Production is still at 328 / 20261217100001 while main already carries seller-description (PR #462) AND account-approval (PR #467).
+// `supabase db push` sends EVERY unapplied local migration, so neither prod-seller-description (1 pending) nor prod-account-approval (needs 329 first) can run from this main: Production goes 328 -> 332 in ONE push.
+// Acceptance is not affected (it is applied in two plans, 328 -> 329 -> 332). "changed" is the union of the two measured lists. Recovery order: account-approval FIRST, then seller-description.
+export const SELLER_ACCOUNT_APPROVAL_PENDING = [...SELLER_DESCRIPTION_PENDING, ...ACCOUNT_APPROVAL_PENDING];
+PLANS["prod-seller-account-approval"] = { target: "production", fixes: ["account-approval", "seller-description"], recovery: "forward-fix", applied: 328, latest: "20261217100001", pending: SELLER_ACCOUNT_APPROVAL_PENDING,
+  preContract: "20261217100001", postContract: ACCOUNT_APPROVAL_PENDING.at(-1), changed: [...new Set([...SELLER_DESCRIPTION_CHANGED, ...ACCOUNT_APPROVAL_CHANGED])] };
+
 
 
 export const FORWARD_FIX = {
