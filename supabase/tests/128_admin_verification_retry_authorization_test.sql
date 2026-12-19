@@ -128,8 +128,8 @@ select pg_temp.act_as(:'revA');
 select lives_ok($$ select public.apply_account_upgrade(pg_temp.vid('44444444-4444-4444-8444-444444444444')) $$, 'the reviewer applies the upgrade');
 select pg_temp.as_dba();
 select is((select primary_account_type::text from public.users where id = :'appl'), 'engineer', 'the account type changed to the approved type');
-select is((select count(*)::int from public.profile_public_directory where display_name like 'Omar%'), 1,
-  'an approval makes the profile discoverable: there is no listing flag');
+select is((select count(*)::int from public.profile_public_directory where display_name like 'Omar%'), 0,
+  'an approval of the account upgrade without the listing flag does NOT publish the profile (account approval is a separate admin fact)');
 select is((select count(*)::int from public.audit_log where action = 'profile.listed' and subject_id = :'appl'), 0,
   'no profile.listed audit event was written');
 create temp table t_applied on commit drop as

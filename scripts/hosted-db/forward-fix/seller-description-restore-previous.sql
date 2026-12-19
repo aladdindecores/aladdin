@@ -3,7 +3,7 @@
 -- as a NEW migration (never the SQL Editor).
 --   20261218100001  public.marketplace_public_seller(text) returned one more key, 'description'. This puts the previous body back, verbatim from
 --                   20261213110001_marketplace_seller_profile.sql (same signature, security definer, search_path and grants; create or replace keeps them).
--- No data is touched. ORDER: when the birthday, profile-addresses or org-type fixes are needed too, run this one FIRST.
+-- No data is touched. ORDER: run account-approval-restore-previous.sql FIRST when 20261218110001..130001 are applied; when the birthday, profile-addresses or org-type fixes are needed too, run this one before them.
 -- SAFETY: RAISES (nothing is changed) after a later migration. Proved by CI (seller-description-apply-proof).
 begin;
 
@@ -11,7 +11,7 @@ do $guard$
 declare
   n bigint;
 begin
-  select count(*) into n from supabase_migrations.schema_migrations where version > '20261218100001';
+  select count(*) into n from supabase_migrations.schema_migrations where version > '20261218100001' and version not in ('20261218110001', '20261218120001', '20261218130001', '20261218140001');
   if n <> 0 then raise exception 'seller-description forward-fix refused: % later migration(s) are applied', n; end if;
 end
 $guard$;

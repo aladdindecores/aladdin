@@ -209,6 +209,7 @@ select is(
      from public.profiles p
      join public.users u on u.id = p.user_id
     where p.deleted_at is null
+      and p.public_profile_status = 'listed'::public.public_profile_status
       and u.status = 'active'::public.user_status
       and u.primary_account_type is not null
       and u.primary_account_type <> 'end_consumer'::public.persona_type),

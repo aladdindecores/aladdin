@@ -25,7 +25,7 @@ const CASES: Case[] = [
   { name: "07 archived cancelled", status: "archived", isVerified: false, latest: "cancelled", tab: null, approval: "none" },
   { name: "08 draft", status: "draft", isVerified: false, latest: null, tab: null, approval: "none" },
   { name: "09 pending tie rejected", status: "pending_verification", isVerified: false, latest: "rejected", tab: "rejected", approval: "rejected" },
-  { name: "10 active legacy flag", status: "active", isVerified: false, latest: null, tab: "verified", approval: "approved" },
+  { name: "10 active legacy flag", status: "active", isVerified: false, latest: null, tab: "verified", approval: "revoked" },
   { name: "11 pending tie cancelled", status: "pending_verification", isVerified: false, latest: "cancelled", tab: "pending", approval: "pending" },
   { name: "13 pending needs info", status: "pending_verification", isVerified: false, latest: "needs_more_info", tab: "pending", approval: "pending" },
   { name: "14 draft rejected", status: "draft", isVerified: false, latest: "rejected", tab: null, approval: "rejected" },
