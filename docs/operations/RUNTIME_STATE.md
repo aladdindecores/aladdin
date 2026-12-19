@@ -1,3 +1,14 @@
+## Acceptance and Production at 333: seller description and account approval released (2026-12-19)
+
+This entry supersedes the history numbers of the entries below (Production 322, Acceptance 321) and the "not applied" lines of the org-type, birthday, seller-description and account-approval work.
+
+- Both databases (Acceptance `nxossqhdfltcqdwvbewi`, Production `kkpkgjrweysgvhvkhzun`) are at history **333**, latest `20261218140001`; read back by SQL on 2026-12-19: the five migrations `20261218100001` .. `20261218140001` are present, `marketplace_public_seller` returns `description`, `admin_organization_approval_set` and `admin_organization_verification_revoke` refuse an Administrator who belongs to the organization, the five admin RPCs exist and `verification_status` has `revoked`.
+- How they were applied (by the owner): Acceptance with `seller-description` (328 -> 329) and then `account-approval` (329 -> 333); Production in ONE push with `prod-seller-account-approval` (328 -> 333), because `supabase db push` sends every unapplied local migration and `main` already carried both releases. `prod-seller-description` and `prod-account-approval` stay in the registry but cannot be used from `main`.
+- Frontend: `main` `3e42e837` (account approval cards, Network pages, seller description, the earlier merged PRs). Production version `814d17f8-675e-477c-8da5-a1bef0eda98f` (workflow run 50471824580, `frontend-upload`, `match-live`, flags verified) was promoted to 100% by the owner on 2026-12-19 (deployment `f7b09eae`); previous version `c4323931-ca7a-4cfa-b03d-605be6c57ed2`. The Acceptance preview (`main-aladdin-frontend-preview`) runs the same commit (version `32cc903a`).
+- Preview checked by hand on 2026-12-19 (Admin and Showroom test accounts): approval and badge cards on the organization and user pages, revoke and re-approve of a test organization (restored), the "directory" column of the Admin users list, no person approval cards for a business account, the Showroom Network pages open. Production behaviour was not exercised.
+- Removed: the temporary workflows `seller-description-apply-proof` and `account-approval-apply-proof`. Older proof workflows (engineer, marketplace-seller, pdf-ceiling, site-media, unified-product) stay because two plan tests read them.
+- Open: other e2e specs still name the removed `/settings/profile` (`installer-profile-completion`, `pr88-admin-showroom`, `pr89-media`, the audit sweep).
+
 ## Production at 322: video position, product colours, audit action and colour library applied (2026-12-16)
 
 - Production (`kkpkgjrweysgvhvkhzun`): 318 -> 322 (`20261214100001`, `20261214110001`, `20261215090001`, `20261215100001`), applied by the owner with `production-apply.sh --plan prod-marketplace-seller`. Acceptance holds the same 322.
