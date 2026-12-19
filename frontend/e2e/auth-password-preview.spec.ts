@@ -180,7 +180,7 @@ test.describe("Password registration — golden path (Architecture B: signUp() s
     await page.goto("/onboarding/username");
     await expectAppLanding(page);
     // The Full Name entered at Step 1 is the CONFIRMED display name.
-    await page.goto("/settings/profile");
+    await page.goto("/home/settings");
     await expect(page.getByTestId("identity-card")).toBeVisible();
     // By id: the server-action form also renders hidden `$ACTION_*` inputs before the visible field.
     await expect(page.locator("#displayName")).toHaveValue("E2E Tester");
