@@ -13,7 +13,7 @@ do $guard$
 declare
   n bigint;
 begin
-  select count(*) into n from supabase_migrations.schema_migrations where version > '20261216090001' and version not in ('20261216100001', '20261216110001', '20261216120001', '20261216130001', '20261217100001', '20261218100001');
+  select count(*) into n from supabase_migrations.schema_migrations where version > '20261216090001' and version not in ('20261216100001', '20261216110001', '20261216120001', '20261216130001', '20261217100001', '20261218100001', '20261218110001', '20261218120001', '20261218130001');
   if n <> 0 then raise exception 'org-type-engineer-contractor forward-fix refused: % later migration(s) are applied', n; end if;
   if to_regclass('app.org_type_rename_log') is null then raise exception 'org-type-engineer-contractor forward-fix refused: no before-image (app.org_type_rename_log)'; end if;
   select count(*) into n from app.org_type_rename_log where kind = 'text_values';
