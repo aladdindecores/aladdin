@@ -9,7 +9,7 @@
 create extension if not exists pgtap;
 
 begin;
-select plan(37);
+select plan(40);
 
 update auth.users set email_confirmed_at = now()
   where id in ('11111111-1111-4111-8111-111111111111', '55555555-5555-4555-8555-555555555555', '70000001-0000-4000-8000-000000000001');
@@ -116,6 +116,14 @@ select is((select jsonb_agg(e ->> 'action') from jsonb_array_elements(public.adm
 select pg_temp.back();
 
 select throws_ok($$ update public.plan_page_versions set number = 9 $$, '23514', null, 'versions are append-only');
+
+-- E. A hidden plan is published but never readable by the public
+select pg_temp.act_as('11111111-1111-4111-8111-111111111111');
+select lives_ok($$ select public.admin_plans_publish(public.admin_plans_save_draft(jsonb_set(current_setting('t.doc')::jsonb, '{plans,1,status}', '"hidden"'),
+                     (public.admin_plans() ->> 'draft_version')::int), 'hide plus') $$, 'a plan is hidden and published');
+select is(jsonb_path_query_array(public.plans_published(), '$.content.plans[*].key'), '["free"]'::jsonb, 'the public read leaves the hidden plan out');
+select is(public.plans_published() #> '{content,groups,0,features,0,values}', '{"free":{"included":true,"limit":10}}'::jsonb, 'and its feature values');
+select pg_temp.back();
 
 select * from finish();
 rollback;

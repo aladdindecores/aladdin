@@ -367,13 +367,24 @@ revoke all on function app.plans_lock(integer) from public, anon, authenticated,
 -- ---------------------------------------------------------------------------
 create or replace function public.plans_published()
 returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('number', v.number, 'content', v.content)
+  -- the stored version stays whole (restore needs it); hidden plans are taken out of what is read
+  select jsonb_build_object('number', v.number, 'content', v.content || jsonb_build_object(
+    'plans', coalesce((select jsonb_agg(p.value order by p.ordinality)
+                         from jsonb_array_elements(v.content -> 'plans') with ordinality p
+                        where p.value ->> 'status' <> 'hidden'), '[]'::jsonb),
+    'groups', coalesce((select jsonb_agg(g.value || jsonb_build_object('features', coalesce((
+                                 select jsonb_agg(f.value || jsonb_build_object('values', (f.value -> 'values') - h.keys) order by f.ordinality)
+                                   from jsonb_array_elements(g.value -> 'features') with ordinality f), '[]'::jsonb)) order by g.ordinality)
+                          from jsonb_array_elements(v.content -> 'groups') with ordinality g), '[]'::jsonb)))
     from public.plan_page_drafts d
-    join public.plan_page_versions v on v.id = d.published_version_id;
+    join public.plan_page_versions v on v.id = d.published_version_id
+   cross join lateral (select coalesce(array_agg(p.value ->> 'key'), '{}'::text[]) as keys
+                         from jsonb_array_elements(v.content -> 'plans') p
+                        where p.value ->> 'status' = 'hidden') h;
 $$;
 revoke all on function public.plans_published() from public, anon, authenticated, service_role;
 grant execute on function public.plans_published() to anon, authenticated;
-comment on function public.plans_published() is 'The published plans document, or null before the first publish. Published content is public.';
+comment on function public.plans_published() is 'The published plans document, or null before the first publish. Published content is public, except hidden plans and their values.';
 
 -- ---------------------------------------------------------------------------
 -- 5. Admin RPCs

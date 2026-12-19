@@ -21,7 +21,7 @@ Hold the plans catalogue behind the public `/plans` page, so the owner adds, edi
 
 | Function | Who | Returns |
 |---|---|---|
-| `plans_published()` | anyone | `{number, content}` or null |
+| `plans_published()` | anyone | `{number, content}` or null; `hidden` plans and their feature values are left out (the stored version keeps them) |
 | `admin_plans()` | `plans.view` | draft, draft version, published version, versions, events |
 | `admin_plans_save_draft(content, expected_version)` | `plans.manage` | new draft version |
 | `admin_plans_publish(expected_version, reason)` | `plans.manage` | version number |
