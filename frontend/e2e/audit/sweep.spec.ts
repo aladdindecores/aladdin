@@ -74,7 +74,7 @@ test("sweep showroom owner (hana)", async ({ page, request }) => {
     "/showroom/reports", "/showroom/rfqs", "/showroom/rfqs/d8000001-0000-4000-8000-000000000001", "/showroom/rfqs/new", "/showroom/saved", "/showroom/settings", "/showroom/technicians",
     `${SUITE}`, `${SUITE}/home`, `${SUITE}/catalog`, `${SUITE}/catalog/${other}`, `${SUITE}/offers`, `${SUITE}/offers/${offer}`, `${SUITE}/my-products`,
     `${SUITE}/my-products/new`, `${SUITE}/my-products/${product}/edit`, `${SUITE}/my-offers`, `${SUITE}/my-offers/new`, `${SUITE}/my-offers/${offer}/edit`,
-    `${SUITE}/saved`, `${SUITE}/add-business`, "/business/applications", "/business/new", "/settings/profile", "/home", "/home/independent-publishing", "/admin",
+    `${SUITE}/saved`, `${SUITE}/add-business`, "/business/applications", "/business/new", "/home/settings", "/home", "/home/independent-publishing", "/admin",
   ];
   await sweep(page, "hana-showroom", routes, true);
 });
@@ -87,7 +87,7 @@ test("sweep consumer (personal)", async ({ page, request }) => {
   await sweep(page, "consumer", [
     "/home", "/home/jobs", "/home/jobs/applications", "/home/network", "/home/network/refer", "/home/offers", "/home/points", "/home/profile", "/home/profile/certificates",
     "/home/profile/edit", "/home/profile/portfolio", "/home/reviews", "/home/settings", "/home/showroom", "/home/showroom/refer", "/home/work", "/home/independent-publishing",
-    "/business/applications", "/business/new", "/onboarding", "/onboarding/account-type", "/onboarding/profile", "/settings/profile", `/p/${profile}`, "/showroom/home", "/admin",
+    "/business/applications", "/business/new", "/onboarding", "/onboarding/account-type", "/onboarding/profile", "/home/settings", `/p/${profile}`, "/showroom/home", "/admin",
   ], true);
 });
 

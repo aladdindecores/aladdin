@@ -9,8 +9,8 @@ import { registerWithPhone } from "./helpers/phone-sign-up";
  * Three surfaces display the same figure and must agree at every step:
  *   1. the dashboard banner on `/home`            (`profile-completion-banner`),
  *   2. the approved profile page `/home/profile`  (`profile-page-percent`),
- *   3. the generic Settings card `/settings/profile` (`complete-profile-card`; an Installer's
- *      `/home/settings` is the installer settings page, which does not display completion).
+ *   3. the completion card on the same `/home` dashboard (`complete-profile-card`; the generic `/settings/profile` page
+ *      was removed, and an Installer's `/home/settings` is the installer settings page, which does not display completion).
  *
  * The expectation is NOT read from `my_profile_completion()`. It is counted from the raw tables by
  * the canonical Installer rule — three shared items (photo, phone, confirmed name; the username criterion was removed in Phase 1) plus the
@@ -98,16 +98,15 @@ async function readSurfaces(page: Page): Promise<{ banner: number | null; profil
   const banner = page.getByTestId("profile-completion-banner-percent");
   await expect(page.getByTestId("installer-home")).toBeVisible();
   const bannerValue = (await banner.count()) ? digits((await banner.textContent()) ?? "") : null;
-
-  await page.goto("/home/profile");
-  const profileValue = digits((await page.locator('[data-testid="profile-page-percent"]:visible').first().textContent()) ?? "");
-
-  await page.goto("/settings/profile");
+  // The card sits on the same dashboard as the banner: read it before leaving the page.
   const card = page.getByTestId("complete-profile-percent");
   const cardValue = (await card.count()) ? digits((await card.textContent()) ?? "") : null;
   const cardMissing = (await page.getByTestId("complete-profile-missing").locator("[data-item]").evaluateAll((els) =>
     els.map((el) => el.getAttribute("data-item") ?? ""),
   )) as string[];
+
+  await page.goto("/home/profile");
+  const profileValue = digits((await page.locator('[data-testid="profile-page-percent"]:visible').first().textContent()) ?? "");
   return { banner: bannerValue, profile: profileValue, card: cardValue, cardMissing };
 }
 
@@ -117,11 +116,11 @@ async function expectAgreement(page: Page, userId: string, label: string): Promi
   // At 100% the banner and the card are intentionally not drawn; below it, all three show the one figure.
   if (expected.percent >= 100) {
     expect(seen.banner, `${label}: banner hidden at 100%`).toBeNull();
-    expect(seen.card, `${label}: settings card hidden at 100%`).toBeNull();
+    expect(seen.card, `${label}: dashboard card hidden at 100%`).toBeNull();
   } else {
     expect(seen.banner, `${label}: dashboard banner`).toBe(expected.percent);
-    expect(seen.card, `${label}: settings card`).toBe(expected.percent);
-    expect([...seen.cardMissing].sort(), `${label}: settings card missing list`).toEqual(expected.missing);
+    expect(seen.card, `${label}: dashboard card`).toBe(expected.percent);
+    expect([...seen.cardMissing].sort(), `${label}: dashboard card missing list`).toEqual(expected.missing);
   }
   expect(seen.profile, `${label}: profile page`).toBe(expected.percent);
   return { percent: expected.percent };

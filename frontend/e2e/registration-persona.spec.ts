@@ -90,9 +90,9 @@ test.describe("Registration account type → authoritative persona", () => {
       page.getByRole("button", { name: "Painter / decorator", exact: true }),
     ).toHaveAttribute("aria-pressed", "true");
 
-    // The installer dashboard on /home deliberately does not carry the completion card; it lives on the
-    // workspace-independent profile settings page.
-    await page.goto("/settings/profile");
+    // The completion card is on the installer dashboard (`/home`); the generic `/settings/profile` page was removed
+    // and an installer's `/home/settings` does not display completion.
+    await page.goto("/home");
     const items = await everyChecklistLinkIsReachable(page);
     expect(items).not.toContain("activities"); // satisfied by the saved trade
     expect(items).not.toContain("organization_setup"); // a person, not a business
