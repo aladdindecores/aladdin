@@ -3,7 +3,7 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { test, expect, devices, type Browser, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { psql } from "./global-setup";
-import { E2E_PASSWORD, IDENTITIES } from "./helpers/auth";
+import { E2E_PASSWORD, IDENTITIES, SIGN_IN_IDENTIFIER_LABEL } from "./helpers/auth";
 import { createConfirmedAccount } from "./helpers/fixtures";
 
 /**

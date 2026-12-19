@@ -3,7 +3,7 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { test, expect, devices, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
-import { E2E_PASSWORD, IDENTITIES } from "./helpers/auth";
+import { E2E_PASSWORD, IDENTITIES, SIGN_IN_IDENTIFIER_LABEL } from "./helpers/auth";
 
 /**
  * PR #89 — media delivery smoke on the LOCAL stack (Supabase Storage provider; R2 and the edge Worker
