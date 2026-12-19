@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ entries: [] as { kind: string }[], active: null as { orgType: string } | null }));
 vi.mock("server-only", () => ({}));
+// the global setup answers `/b2b` for every test; this one is about the real module of each account type
+vi.unmock("@/lib/workspace/module-base");
 vi.mock("@/server/queries/request-workspace", () => ({ loadRequestWorkspaceContext: async () => ({ entries: state.entries, active: state.active }) }));
 
 import { accountBase } from "./account-base";
