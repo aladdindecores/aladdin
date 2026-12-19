@@ -25,6 +25,8 @@ export function PlanTable({ title, plans, groups, locale }: { title: string; pla
   const shown = groups
     .map((group) => ({ ...group, features: group.features.filter((f) => `${f.title.ar} ${f.title.en}`.toLocaleLowerCase().includes(needle)) }))
     .filter((group) => group.features.length > 0);
+  // nothing to compare: no heading and no search, rather than a "not found" for a search nobody made
+  if (!groups.some((group) => group.features.length > 0)) return null;
 
   return (
     <section className={styles.tableSection} aria-labelledby={heading}>

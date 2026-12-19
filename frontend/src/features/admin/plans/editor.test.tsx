@@ -39,6 +39,15 @@ beforeEach(() => {
 });
 
 describe("PlansEditor", () => {
+  it("says why a blank plan name cannot be saved, and lets the name set its own direction", () => {
+    render(ui());
+    expect(planName()).toHaveAttribute("dir", "auto");
+    const input = planName();
+    fireEvent.change(input, { target: { value: "  " } });
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter the plan name.");
+    expect(button("Save draft")).toBeDisabled();
+  });
+
   it("is read only without plans.manage", () => {
     render(ui({ canManage: false }));
     expect(planName()).toBeDisabled();

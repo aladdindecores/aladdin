@@ -3158,6 +3158,7 @@ export const en = {
       unavailable: "The change could not be saved right now. Nothing was changed.",
       limit: "Enter a whole number from 1 to 1,000,000, or leave it empty.",
       required: "Arabic text is required.",
+      nameRequired: "Enter the plan name.",
     },
   },
   siteContent: {

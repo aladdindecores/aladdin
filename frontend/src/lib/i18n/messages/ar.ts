@@ -3091,6 +3091,7 @@ export const ar: Messages = {
       unavailable: "تعذر الحفظ الآن. لم يتغير شيء.",
       limit: "اكتب رقمًا صحيحًا من 1 إلى 1,000,000 أو اتركه فارغًا.",
       required: "النص العربي مطلوب.",
+      nameRequired: "اكتب اسم الباقة.",
     },
   },
   siteContent: {

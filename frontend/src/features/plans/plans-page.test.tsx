@@ -67,6 +67,12 @@ describe("PlansPage", () => {
     expect(screen.queryByText("التقارير")).not.toBeInTheDocument();
   });
 
+  it("shows no table section when no feature is published", () => {
+    page({ doc: { ...doc, groups: [] } });
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    expect(screen.queryByText("لا توجد ميزة بهذا الاسم")).not.toBeInTheDocument();
+  });
+
   it("says so when the search matches nothing", () => {
     page();
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzz" } });

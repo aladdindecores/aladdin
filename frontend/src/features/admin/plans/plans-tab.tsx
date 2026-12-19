@@ -17,7 +17,10 @@ export function PlansTab({ doc, edit }: { doc: PlansDocument; edit: (next: Plans
         <Card key={plan.key}>
           <div className="flex flex-col gap-sm">
             <div className="flex flex-wrap items-center gap-sm">
-              <Input className="max-w-xs" dir="ltr" maxLength={60} aria-label={`${t("plans.name")} · ${index + 1}`} value={plan.name} aria-invalid={!plan.name.trim() || undefined} onChange={(e) => patch(plan.key, { name: e.target.value })} />
+              <div className="flex w-full max-w-xs flex-col gap-xs text-label">
+                <Input dir="auto" maxLength={60} aria-label={`${t("plans.name")} · ${index + 1}`} value={plan.name} aria-invalid={!plan.name.trim() || undefined} onChange={(e) => patch(plan.key, { name: e.target.value })} />
+                {plan.name.trim() ? null : <span role="alert" className="text-danger">{t("plans.errors.nameRequired")}</span>}
+              </div>
               <Select aria-label={`${t("plans.status")} · ${plan.name}`} value={plan.status} onChange={(e) => patch(plan.key, { status: e.target.value as Plan["status"] })}>
                 {PLAN_STATUSES.map((status) => <option key={status} value={status}>{t(`plans.statuses.${status}`)}</option>)}
               </Select>
