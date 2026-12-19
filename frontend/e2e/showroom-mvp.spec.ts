@@ -129,6 +129,12 @@ test.describe("showroom workspace", () => {
       "Saved products",
       "My products",
       "My offers",
+      "Showrooms",
+      "Manufacturers",
+      "Importers",
+      "Suppliers",
+      "Contractors",
+      "Engineers",
       "Craftsmen",
       "Job opportunities",
       "Projects",
@@ -139,8 +145,7 @@ test.describe("showroom workspace", () => {
       expect(seen, `sidebar lists "${label}"`).toContain(label);
     }
     expect(seen).not.toContain("Purchase requests");
-    // The suppliers directory page was deleted with every link to it.
-    expect(seen).not.toContain("Suppliers");
+    // The Network section lists one page per kind of business (organizations; engineers and contractors are organizations).
     // Shared purchase requests (Milestone D) has no screen yet, so it is never offered (asserted above).
   });
 
@@ -240,7 +245,7 @@ test.describe("showroom workspace", () => {
     await expect(offerTabs.getByRole("link", { name: /Offers we received/ })).toBeVisible();
   });
 
-  test("technicians leads with trades and consultants stay a secondary view", async ({
+  test("technicians lists tradespeople only; engineers and contractors are Network pages of organizations", async ({
     page,
     request,
   }) => {
@@ -250,14 +255,14 @@ test.describe("showroom workspace", () => {
 
     await expect(page.locator("main h1")).toHaveText("Technicians");
     await expect(visibleText(page, "Installers and on-site trades you can bring onto a job.")).toBeVisible();
-
-    // The default tab is trades, and it has real listed people behind it.
-    const tabs = page.getByRole("navigation", { name: "Technicians" });
-    await expect(tabs.getByRole("link", { name: /Trades/ })).toHaveAttribute("aria-current", "page");
+    // There is no consultants tab any more: a person is a tradesperson, a business is an organization.
+    await expect(page.getByRole("navigation", { name: "Technicians" })).toHaveCount(0);
     await expect(visibleText(page, "Ceramic and porcelain tiling")).toBeVisible();
 
-    await page.goto("/showroom/technicians?group=consultants");
-    await expect(visibleText(page, "Engineers, designers and contractors you can consult on a job.")).toBeVisible();
+    await page.goto("/showroom/network/engineers");
+    await expect(page.locator("main h1")).toHaveText("Engineers");
+    await page.goto("/showroom/network/suppliers");
+    await expect(page.locator("main h1")).toHaveText("Suppliers");
   });
 
   test("projects shows value, site and dates for real delivery work", async ({ page, request }) => {

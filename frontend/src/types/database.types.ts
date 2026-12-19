@@ -9045,6 +9045,14 @@ export type Database = {
         }
         Relationships: []
       }
+      organization_public_location: {
+        Row: {
+          city_key: string | null
+          governorate_key: string | null
+          id: string | null
+        }
+        Relationships: []
+      }
       own_product_offer_links: {
         Row: {
           offer_id: string | null

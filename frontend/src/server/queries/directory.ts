@@ -43,8 +43,21 @@ export const INSTITUTION_ORG_TYPES: OrgType[] = ["contractor", "engineer", "show
 /** On-site trades — الصنايعية. */
 export const TECHNICIAN_PERSONAS: PersonaType[] = ["installer_technician"];
 
-/** Professionals a showroom consults or refers work to, other than trades. */
-export const CONSULTANT_PERSONAS: PersonaType[] = ["engineer", "contractor"];
+/**
+ * The Network pages of a Showroom: one directory per kind of BUSINESS. A kind is an organization type
+ * (`organizations.org_type`), never a person's persona: engineers and contractors exist here only as organizations.
+ * Only organizations an Admin approved appear (the public directory view enforces it); the verified badge is separate.
+ */
+export const NETWORK_KINDS = {
+  showrooms: "showroom_dealer",
+  manufacturers: "manufacturer",
+  importers: "importer",
+  suppliers: "supplier",
+  contractors: "contractor",
+  engineers: "engineer",
+} as const satisfies Record<string, OrgType>;
+export type NetworkKind = keyof typeof NETWORK_KINDS;
+export const isNetworkKind = (v: string): v is NetworkKind => Object.prototype.hasOwnProperty.call(NETWORK_KINDS, v);
 
 export async function listOrganizations(
   supabase: DB,
@@ -75,6 +88,20 @@ export async function listOrganizations(
   const { data, error } = await q;
   if (error) throw error;
   return data ?? [];
+}
+
+/**
+ * Governorate key of the main branch of each given approved organization (`organization_public_location`).
+ * Organizations without a recorded governorate are absent from the map. A failed read returns an empty map: the region
+ * filter then simply is not offered; the list itself is never affected.
+ */
+export async function organizationRegions(supabase: DB, ids: string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const { data, error } = await supabase.from("organization_public_location").select("id, governorate_key").in("id", ids);
+  if (error || !data) return new Map();
+  const out = new Map<string, string>();
+  for (const r of data) if (r.id && r.governorate_key) out.set(r.id, r.governorate_key);
+  return out;
 }
 
 /** The Technicians page lists EVERY listed professional of its group, not a first page: a generous ceiling, not a page size. */

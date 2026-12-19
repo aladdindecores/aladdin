@@ -67,6 +67,12 @@ export const SHOWROOM_GROUPS = [
     legacy("marketplace-payments", "/showroom/marketplace/payments", "طرق الدفع", "Payment methods", MoneyIcon, [MARKETPLACE_SELL_ENTITLEMENT]),
   ] },
   { label: { ar: "الشبكة", en: "Network" }, items: [
+    legacy("network-showrooms", `${LEGACY}/network/showrooms`, "المعارض", "Showrooms", StorefrontIcon),
+    legacy("network-manufacturers", `${LEGACY}/network/manufacturers`, "المصانع", "Manufacturers", LayersIcon),
+    legacy("network-importers", `${LEGACY}/network/importers`, "المستوردين", "Importers", TruckIcon),
+    legacy("network-suppliers", `${LEGACY}/network/suppliers`, "الموردين", "Suppliers", BriefcaseIcon),
+    legacy("network-contractors", `${LEGACY}/network/contractors`, "المقاولين", "Contractors", UsersIcon),
+    legacy("network-engineers", `${LEGACY}/network/engineers`, "المهندسين", "Engineers", ScrollIcon),
     legacy("craftsmen", `${LEGACY}/technicians`, "الصنايعية", "Craftsmen", UserIcon),
     legacy("jobs", `${LEGACY}/jobs`, "فرص العمل", "Job opportunities", BriefcaseIcon, NAV_CAPS.jobs ?? []),
   ] },
