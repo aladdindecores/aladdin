@@ -5,6 +5,7 @@ import { z } from "zod";
 import { ISSUE_FIELD, businessAddressDraftSchema } from "@/features/marketplace/addresses/address-model";
 import { validateBusinessLocation } from "@/lib/location/business-location";
 import { getServerSupabase } from "@/lib/supabase/server";
+import { moduleBase } from "@/lib/workspace/module-base";
 
 type Supabase = Awaited<ReturnType<typeof getServerSupabase>>;
 import type { AddressActionResult } from "./marketplace-addresses";
@@ -14,6 +15,12 @@ import type { AddressActionResult } from "./marketplace-addresses";
  * re-checks membership, capability and the one-per-kind rules in the database; this file validates the shape and turns the answer
  * into a message key. No address value is echoed or logged.
  */
+
+/** The card is on Settings and on the account's own addresses page. */
+async function revalidateAddresses(): Promise<void> {
+  revalidatePath("/settings");
+  revalidatePath(`${await moduleBase()}/addresses`);
+}
 
 const ERROR_PREFIX = "buyerAddresses.error.";
 
@@ -57,7 +64,7 @@ export async function saveBusinessAddressAction(orgId: string, branchId: string,
   const { data, error } = await supabase.rpc("business_address_save", { p_org: orgId, p_branch: branchId, p_address: parsed.data });
   if (error || !data) return { ok: false, code: codeFor(error) };
   await followLocation(supabase, branchId, parsed.data.governorate_key, parsed.data.area_key);
-  revalidatePath("/settings");
+  await revalidateAddresses();
   return { ok: true };
 }
 
@@ -66,7 +73,7 @@ export async function deleteBusinessAddressAction(orgId: string, id: string): Pr
   const supabase = await getServerSupabase();
   const { error } = await supabase.rpc("business_address_delete", { p_org: orgId, p_id: id });
   if (error) return { ok: false, code: codeFor(error) };
-  revalidatePath("/settings");
+  await revalidateAddresses();
   return { ok: true };
 }
 
@@ -93,7 +100,7 @@ export async function createBranchWithAddressAction(orgId: string, names: { name
   if (created.error || typeof created.data !== "string") return { ok: false, code: codeFor(created.error) };
   const { error } = await supabase.rpc("business_address_save", { p_org: orgId, p_branch: created.data, p_address: parsed.data });
   if (!error) await followLocation(supabase, created.data, parsed.data.governorate_key, parsed.data.area_key);
-  revalidatePath("/settings");
+  await revalidateAddresses();
   if (error) return { ok: false, code: codeFor(error) };
   return { ok: true };
 }
@@ -124,7 +131,7 @@ export async function saveBranchWithAddressAction(orgId: string, branchId: strin
   if (renamed.error) return { ok: false, code: codeFor(renamed.error) };
   const { error } = await supabase.rpc("business_address_save", { p_org: orgId, p_branch: branchId, p_address: parsed.data });
   if (!error) await followLocation(supabase, branchId, parsed.data.governorate_key, parsed.data.area_key);
-  revalidatePath("/settings");
+  await revalidateAddresses();
   if (error) return { ok: false, code: codeFor(error) };
   return { ok: true };
 }
