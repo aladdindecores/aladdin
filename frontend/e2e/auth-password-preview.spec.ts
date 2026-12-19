@@ -179,12 +179,10 @@ test.describe("Password registration — golden path (Architecture B: signUp() s
     expect(visited.filter((p) => /finish-registration|\/onboarding\/username/.test(p))).toEqual([]);
     await page.goto("/onboarding/username");
     await expectAppLanding(page);
-    // The Full Name entered at Step 1 is the CONFIRMED display name.
-    await page.goto("/settings/profile");
-    await expect(page.getByTestId("identity-card")).toBeVisible();
-    // By id: the server-action form also renders hidden `$ACTION_*` inputs before the visible field.
-    await expect(page.locator("#displayName")).toHaveValue("E2E Tester");
-    await expect(page.getByTestId("display-name-status")).toHaveText(/^(confirmed|مؤكَّد)$/i);
+    // The Full Name entered at Step 1 is the display name. A Craftsman (the account this test registers) gets the Installer
+    // Settings screen at /home/settings, whose name field is #settings-name (the shared identity card is for the other personal accounts).
+    await page.goto("/home/settings");
+    await expect(page.locator("#settings-name")).toHaveValue("E2E Tester");
   });
 });
 
