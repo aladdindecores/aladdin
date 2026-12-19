@@ -1543,7 +1543,7 @@ PLANS["prod-seller-description"] = { ...PLANS["seller-description"], target: "pr
 // organization and revoke a verification, a craftsman who drops below 100% loses the badge and gets a new request at 100%, and a region view of approved organizations feeds the Network pages.
 // ON TOP OF seller-description: Acceptance and Production must both be at 329 / 20261218100001 first (the permission contracts are cumulative). 329 -> 332.
 // Not function-only (one enum value, one re-created CHECK, new views, template rows), but no table and no row is rewritten: recovery is the pinned forward-fix, which cannot remove the enum value (it stays, unused).
-// "changed" is MEASURED by account-approval-scratch-proof.mjs on a CI runner. Recovery order: account-approval FIRST, then seller-description, birthday-editable, profile-addresses, org-type-engineer-contractor.
+// "changed" was MEASURED by account-approval-scratch-proof.mjs on a CI runner (34 objects; the last three entries are the enum type and the two extended CHECKs, which the forward-fix leaves in place). Recovery order: account-approval FIRST, then seller-description, birthday-editable, profile-addresses, org-type-engineer-contractor.
 export const ACCOUNT_APPROVAL_PENDING = ["20261218110001", "20261218120001", "20261218130001"];
 export const ACCOUNT_APPROVAL_CHANGED = [
   "app._organization_public_location",
@@ -1561,6 +1561,9 @@ export const ACCOUNT_APPROVAL_CHANGED = [
   "public.craftsman_profile_verification_submit",
   "public.organization_public_location*",
   "public.profile_verified_badge*",
+  "public.verification_status",
+  "public.audit_log.ck_audit_action_known",
+  "public.notifications.ck_notifications_event_type_known",
 ];
 PLANS["account-approval"] = { fixes: ["account-approval"], recovery: "forward-fix", applied: 329, latest: "20261218100001", pending: ACCOUNT_APPROVAL_PENDING,
   preContract: "20261218100001", postContract: ACCOUNT_APPROVAL_PENDING.at(-1), changed: ACCOUNT_APPROVAL_CHANGED };

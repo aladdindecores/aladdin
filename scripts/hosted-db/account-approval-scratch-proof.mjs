@@ -26,7 +26,7 @@ const state = () => must("select count(*) || '|' || max(version) from supabase_m
 const catalog = () => load(must(fingerprint));
 
 // Left behind by the forward-fix on purpose (additive; PostgreSQL cannot drop an enum value).
-const LEFTOVER = [];
+const LEFTOVER = ["public.verification_status", "public.audit_log.ck_audit_action_known", "public.notifications.ck_notifications_event_type_known"];
 let ok = true;
 const report = (name, problems) => { if (problems.length) ok = false; console.log(`${problems.length ? "FAIL" : "ok  "} ${name}${problems.length ? `\n     ${problems.slice(0, 40).join("\n     ")}` : ""}`); };
 
