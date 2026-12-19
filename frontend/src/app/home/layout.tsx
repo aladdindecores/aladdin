@@ -3,6 +3,10 @@ import { EngineerSidebar } from "@/features/engineer/navigation";
 import { PersonalMarketSidebar } from "@/features/personal/navigation";
 import { isEngineer } from "@/features/engineer/links";
 import { MobileNavProvider } from "@/features/showroom-shell/mobile-nav-context";
+import { ShowroomFrame } from "@/features/showroom-shell/frame";
+import { isShowroomBusinessType } from "@/features/showroom-shell/workspace-model";
+import { loadRequestWorkspaceContext } from "@/server/queries/request-workspace";
+import { WorkspaceShell } from "@/components/layout/workspace-shell";
 import { loadMyIdentity } from "@/server/queries/profile-identity";
 import type { ReactNode } from "react";
 import { cookies } from "next/headers";
@@ -97,6 +101,19 @@ export default async function HomeLayout({ children }: { children: ReactNode }) 
   // Still gated on having a personal workspace at all, because the page redirects
   // a caller without one; offering a link to a redirect is not navigation.
   const personal = personalEntry(entries);
+  // A business without a Personal workspace still opens its account pages (Addresses) from the header menu: they
+  // stay inside its own frame (Showroom, or the business workspace for the other types), with its sidebar and top bar.
+  if (!personal) {
+    const workspace = await loadRequestWorkspaceContext();
+    if (workspace.active && isShowroomBusinessType(workspace.active.orgType)) return <ShowroomFrame>{children}</ShowroomFrame>;
+    if (workspace.active) {
+      return (
+        <I18nProvider locale={locale} dir={dir}>
+          <WorkspaceShell workspace={workspace}>{children}</WorkspaceShell>
+        </I18nProvider>
+      );
+    }
+  }
   const showConnectShowroom = Boolean(personal) && (await loadIsSalesPersona());
 
   /**

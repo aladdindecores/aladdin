@@ -63,9 +63,9 @@ export default async function ProfileHubPage() {
 
   const supabase = await getServerSupabase();
   const { entries } = await loadWorkspaces(supabase);
-  if (!personalEntry(entries)) redirect("/");
-
   const data = await loadPersonalHome();
+  // A business account without a Personal workspace still has its own contact and personal details.
+  if (!personalEntry(entries) && data?.variant !== "consumer") redirect("/");
   if (!data) redirect("/auth/sign-in");
 
   const store = await cookies();

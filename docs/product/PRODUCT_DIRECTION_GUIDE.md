@@ -67,7 +67,9 @@ One person can legitimately relate to the platform in several capacities (End Co
 **Where each capacity lives is not uniform.** Personal personas (End Consumer, Installer/Technician, Engineer, Interior Designer, Sales, Contractor, Trainer, Trainee) describe **the person**. The business classifications in that list (Showroom/Dealer, Supplier, Manufacturer, Importer, Wholesaler, contractor company, design/engineering office) describe **a business the person owns or works in** — canonically `organizations.org_type`, never the person's long-term identity. See [Business Classification Belongs to the Organization](#business-classification-belongs-to-the-organization).
 
 ## Canonical Identity Model
-- **One person = one user ID.** A human has exactly **one** authentication/user identity. Creating or joining another business **never** creates a second user for the same person.
+> **Changed 2026-12-19 (decided, not yet implemented): one login is one account of one type.** It replaces the "one person, many businesses" rules below, in *Multiple Business Contexts*, *Switching* and *An Existing User Can Create a Business Later*. See [Change History](#2026-12-19--one-login-is-one-account).
+
+- **One login = one account = one account type.** A second business is a **second account**, with its own mobile number or email.
 - **One canonical identity per person**, regardless of sign-in method (email, mobile number or username + password, or Google / Facebook). No duplicate accounts per role, per contact channel, or per business.
 - **Email + Password is canonical** (since 2026-09-28, see Change History):
   - *Sign in* (`/auth/sign-in`) — one field, "Mobile number, username or email", + Password; or Google / Facebook. Forgot Password via Email OTP recovery. In the Marketplace's sign-in dialog an email account may also sign in with a 6-digit code sent to that email (owner request 2026-12-12; existing accounts only, never creates one).
@@ -147,6 +149,8 @@ User  ↕  Membership  ↕  Organization
 `Membership` is the link, and it owns the **organization relationship**, **role/capabilities**, **branch scope**, and **lifecycle/status**. **Employees join an existing business through an invitation** — they never create another organization in order to join one.
 
 ## Multiple Business Contexts Are Allowed
+> **Superseded 2026-12-19** ([Change History](#2026-12-19--one-login-is-one-account)). Kept as the description of the current code and data.
+
 One user may have **zero, one, or many** organizations. Example — *Ahmed Hassan*: Personal → Engineer · *AH Design Studio* → Owner · *ABC Design* → Engineer/member. **Same login, same user ID**, three contexts.
 
 ## Workspace Is a UX Concept
@@ -156,6 +160,8 @@ One user may have **zero, one, or many** organizations. Example — *Ahmed Hassa
 Both are **derived**. Do **not** introduce a generic `workspaces` table at this stage.
 
 ## Switching: What Is Forbidden, What Is Allowed
+> **Superseded 2026-12-19** for work-context switching: there is no switcher ([Change History](#2026-12-19--one-login-is-one-account)). The ban on persona switching stands.
+
 Workspace switching is **not** persona/profile switching.
 
 - **NO** arbitrary switching between personal personas / account identities. There is no Profile Switcher and no "Use As" mode. A user has **one current primary account type** at a time, and it changes only through the approved, reviewed upgrade workflow.
@@ -174,6 +180,8 @@ Keep roles separate in the taxonomy, and never imply simultaneous *profile* swit
 > **Implementation status:** the work-context switcher and the account lifecycle below are **approved direction, not built.** This section is the target model, not a claim that the UI exists.
 
 ## An Existing User Can Create a Business Later
+> **Superseded 2026-12-19** ([Change History](#2026-12-19--one-login-is-one-account)): no *Add business* on an existing account.
+
 Ahmed registers today as an Engineer. A year later the **same login** uses *Add / Create Business* → *AH Design Studio*, and the backend creates the Organization + Owner Membership **for the existing user**. **No new sign-up. No second auth identity. No duplicate personal profile.**
 
 ## Single Source of Truth — No Duplicated Identity
@@ -365,7 +373,8 @@ During every account review, Landing Page review, Registration review, and featu
 - **Never** build commerce/marketplace framing (add-to-cart, checkout, price-war bidding) — this is consultation-first.
 - **Never** add a sign-up, sign-in or recovery path outside the canonical model: `/auth/sign-in` (mobile number, username or email + password, or Google / Facebook) and `/auth/sign-up` (email verified by Email OTP, or mobile number verified by WhatsApp OTP), with Email OTP recovery (Change History 2026-10-28 and 2026-09-28). *(Superseded 2026-09-28: the earlier rule "never add password/forgot/reset UI or flows — the product is passwordless".)*
 - **Never** merge roles, and **never** add a Profile Switcher / "Use As" mode or any persona/account-identity-switching UI — roles stay separate in the taxonomy; navigation is **derived**, not toggled. One current primary account type at a time. *(Switching the active **work context** between the personal surface and organizations where the user has an active membership is a different, allowed concept — see [Switching](#switching-what-is-forbidden-what-is-allowed).)*
-- **Never** create a second user/auth identity for the same person — not for another role, another contact channel, or another business. A business is an **Organization**, never a second account.
+- **Never** create a second account for the same person on the platform's own initiative. A person who runs a second business registers a second account themselves ([2026-12-19](#2026-12-19--one-login-is-one-account)).
+- **Never** keep two lists or copies of the same data for one account (addresses first among them).
 - **Never** copy business identity onto the user, or personal identity into organization records, as a second source of truth; after a draft is committed, read from the owning entity.
 - **Never** treat a business classification (Showroom/Dealer, Supplier, Manufacturer, Importer, Wholesaler, …) as the person's canonical identity, and never mirror `organizations.org_type` permanently into `users.primary_account_type` — one user may own several businesses of different types at once.
 - **Never** introduce a generic `workspaces` table — a workspace is derived (User+Profile, or Organization+active Membership).
@@ -380,6 +389,15 @@ During every account review, Landing Page review, Registration review, and featu
 
 ## Change History
 Newest first. Every product-direction change gets an entry: date, what changed, why, and who approved it.
+
+### 2026-12-19 — One login is one account
+- **What:** One login holds exactly one account of one type: Admin, Personal, Showroom, Supplier, Manufacturer, Importer, Contractor, Engineer, Craftsman or Sales Team. No Personal/Business workspace pair, no context switcher, no *Add business* on an existing account. Someone with a second business registers a second account with another mobile number or email. Each account type has its own URLs (for example `/showroom/addresses`), and a business has one address list: its branch addresses.
+- **Teams:** Admin, Showroom, Supplier, Manufacturer, Importer, Contractor and Engineer accounts have members with roles (RBAC); Craftsman and Personal do not. The owner's account *is* the business. Sales Team is not a registrable account: members join only by the account holder's invitation. A member (employee) keeps a Personal or Craftsman account and works in **one** business at a time, reached from a dashboard link, with no switcher. Commission marketing for several showrooms is a later, separate project and is not a membership. Design: `docs/superpowers/specs/2026-12-19-one-login-one-account-design.md`.
+- **Data:** The tables stay as they are. A business account is still user + organization + owner membership + primary branch, and a person's data is not merged into the organization. The organization behind a Contractor or Engineer account is internal and never shown as a second space.
+- **Why:** The two-space model confused users, and it invites the same data being kept twice.
+- **Accepted cost:** An owner of two businesses has two accounts, so their personal details exist twice.
+- **Status:** Decided, not yet implemented. Open: existing users who already hold more than one organization or a personal persona plus a business; where a Sales Team account works when it leaves a showroom.
+- **Approved by:** Owner.
 
 ### 2026-11-29 — Changing the sign-in email: password, then a code from each address
 - **What:** The user enters the new address and the current password; one 6-digit code goes to the current address and one to the new address; both are entered, in either order. The current email stays active until both are confirmed; the old address then receives an "email changed" notice. The password is asked by the app (receipt operation added by `20261205150008`); no database trigger enforces it on a direct call to Auth. Auth's "secure email change" stays on, and it is what stops a change nobody at the current mailbox agreed to. A user who lost access to the current mailbox contacts support. Accounts without a password (Google / Facebook only) and phone-login accounts still cannot change their email here. Supersedes the 2026-11-28 entry below.

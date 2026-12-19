@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/icons";
 import type { SidebarMode } from "@/lib/ui/sidebar-mode";
 import { SectionedSidebar, type SectionedSection } from "@/features/showroom-shell/sectioned-sidebar";
+import { accountSection } from "@/features/profile/account-section";
 import { useI18n } from "@/lib/i18n/context";
 import { ShowroomSearch } from "@/features/showroom-shell/search";
 import type { ShowroomNavGroup, ShowroomNavItem } from "@/features/showroom-shell/navigation";
@@ -67,7 +68,7 @@ export function EngineerSidebar({ initialMode }: { initialMode: SidebarMode }) {
     { id: "work", Icon: BriefcaseIcon, title: t("عملي", "My work"), items: [item("requests"), item("projects"), item("teams")] },
     { id: "discover", Icon: StorefrontIcon, title: t("استكشف", "Discover"), items: [item("showrooms"), item("professionals"), item("products")] },
     { id: "saved", Icon: HeartIcon, title: t("المفضلة", "Saved ideas"), items: [item("saved")] },
-    { id: "profile", Icon: UserIcon, title: t("حسابي", "My account"), items: [item("profile")] },
+    accountSection(ar),
     { id: "settings", Icon: SettingsIcon, title: t("الإعدادات", "Settings"), items: [{ href: "/home/settings", label: t("الإعدادات", "Settings") }] },
   ];
   return (

@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   entries: [] as unknown[],
   isSales: false,
   mandatory: { required: false, orgType: null } as { required: boolean; orgType: string | null },
+  active: null as { orgType: string } | null,
 }));
 
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
@@ -32,6 +33,9 @@ vi.mock("@/server/queries/notifications", () => ({ listNotifications: async () =
 vi.mock("@/lib/supabase/server", () => ({ getServerSupabase: async () => ({}) }));
 vi.mock("@/server/queries/job-opportunities", () => ({ listJobOpportunities: async () => [] }));
 vi.mock("@/server/queries/workspace", () => ({ getWorkspaces: async () => ({ entries: state.entries }) }));
+vi.mock("@/server/queries/request-workspace", () => ({ loadRequestWorkspaceContext: async () => ({ active: state.active, entries: state.entries }) }));
+vi.mock("@/features/showroom-shell/frame", () => ({ ShowroomFrame: ({ children }: { children: ReactNode }) => <div data-testid="showroom-frame">{children}</div> }));
+vi.mock("@/components/layout/workspace-shell", () => ({ WorkspaceShell: ({ children }: { children: ReactNode }) => <div data-testid="workspace-shell">{children}</div> }));
 vi.mock("@/server/queries/sales-persona", () => ({ loadIsSalesPersona: async () => state.isSales }));
 vi.mock("@/server/queries/personal-home", () => ({ loadPersonalHome: async () => state.home }));
 vi.mock("@/server/queries/profile-identity", () => ({ loadMyIdentity: async () => null }));
@@ -147,6 +151,18 @@ describe("/home layout — workspace switcher scope and account label", () => {
       expect(screen.queryByTestId("workspace-switcher")).toBeNull();
       expect(container.textContent).not.toMatch(/Add business|Workspace/);
     });
+  });
+
+  // A showroom without a personal workspace opens its Addresses page from the header menu: it stays in its own
+  // Showroom frame (sidebar and top bar), not the generic personal bar.
+  it("keeps a showroom without a personal workspace in the Showroom frame", async () => {
+    state.entries = [memberOf()];
+    state.active = { orgType: "showroom_dealer" };
+    const tree = await HomeLayout({ children: <p>page body</p> });
+    const { container } = render(tree as React.ReactElement);
+    expect(screen.getByTestId("showroom-frame").textContent).toContain("page body");
+    expect(container.querySelector("header")).toBeNull();
+    state.active = null;
   });
 
   describe("sales", () => {

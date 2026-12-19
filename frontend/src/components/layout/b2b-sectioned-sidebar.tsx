@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/lib/i18n/context";
+import { accountSection } from "@/features/profile/account-section";
 import { SettingsIcon, TruckIcon } from "@/components/ui/icons";
 import { allowedNavSections } from "@/lib/nav/modules";
 import type { CommerceStance } from "@/lib/workspace/supply-side";
@@ -18,7 +19,7 @@ export function B2BSectionedSidebar({ initialMode, allowed, stance = "buyer" }: 
   allowed: readonly string[];
   stance?: CommerceStance;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const navBase = useNavBase();
   const parts = allowedNavSections(allowed, stance);
   const home = parts.find((p) => p.section === "overview")?.keys[0];
@@ -42,6 +43,7 @@ export function B2BSectionedSidebar({ initialMode, allowed, stance = "buyer" }: 
     });
 
   const settings = parts.some((p) => p.keys.includes("settings")) ? itemFor("settings", stance, navBase) : null;
+  sections.push(accountSection(locale === "ar"));
   // Settings is its own door, never buried in a group.
   if (settings) sections.push({ id: "settings", Icon: SettingsIcon, title: t(settings.key), items: [{ href: settings.href, label: t(settings.key) }] });
   return (
