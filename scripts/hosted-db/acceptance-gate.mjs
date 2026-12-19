@@ -1539,17 +1539,49 @@ PLANS["seller-description"] = { fixes: ["seller-description"], recovery: "forwar
   preContract: "20261217100001", postContract: SELLER_DESCRIPTION_PENDING.at(-1), changed: SELLER_DESCRIPTION_CHANGED };
 PLANS["prod-seller-description"] = { ...PLANS["seller-description"], target: "production" };
 
+// account-approval: 20261218110001 + 20261218120001 + 20261218130001 (PRs #467, stacked) make account approval and verification two separate facts: an Admin can approve / revoke the approval of a person or an
+// organization and revoke a verification, a craftsman who drops below 100% loses the badge and gets a new request at 100%, and a region view of approved organizations feeds the Network pages.
+// ON TOP OF seller-description: Acceptance and Production must both be at 329 / 20261218100001 first (the permission contracts are cumulative). 329 -> 332.
+// Not function-only (one enum value, one re-created CHECK, new views, template rows), but no table and no row is rewritten: recovery is the pinned forward-fix, which cannot remove the enum value (it stays, unused).
+// "changed" was MEASURED by account-approval-scratch-proof.mjs on a CI runner (34 objects; the last three entries are the enum type and the two extended CHECKs, which the forward-fix leaves in place). Recovery order: account-approval FIRST, then seller-description, birthday-editable, profile-addresses, org-type-engineer-contractor.
+export const ACCOUNT_APPROVAL_PENDING = ["20261218110001", "20261218120001", "20261218130001"];
+export const ACCOUNT_APPROVAL_CHANGED = [
+  "app._organization_public_location",
+  "app._profile_public_directory",
+  "app._profile_verified_ids",
+  "app.admin_user_verification_state",
+  "app.guard_verification_update",
+  "public.admin_account_approval_set",
+  "public.admin_organization_approval_set",
+  "public.admin_organization_detail",
+  "public.admin_organization_verification_revoke",
+  "public.admin_organizations_list",
+  "public.admin_subject_review_state",
+  "public.admin_verification_revoke",
+  "public.craftsman_profile_verification_submit",
+  "public.organization_public_location*",
+  "public.profile_verified_badge*",
+  "public.verification_status",
+  "public.audit_log.ck_audit_action_known",
+  "public.notifications.ck_notifications_event_type_known",
+];
+PLANS["account-approval"] = { fixes: ["account-approval"], recovery: "forward-fix", applied: 329, latest: "20261218100001", pending: ACCOUNT_APPROVAL_PENDING,
+  preContract: "20261218100001", postContract: ACCOUNT_APPROVAL_PENDING.at(-1), changed: ACCOUNT_APPROVAL_CHANGED };
+PLANS["prod-account-approval"] = { ...PLANS["account-approval"], target: "production" };
+
 
 
 export const FORWARD_FIX = {
+  // account-approval: drops the four admin RPCs, admin_subject_review_state, the two views and two helpers, and puts the previous bodies back (directory, guard, verification submit, user verification state, the two organization screens). The enum value stays. Refuses (RAISE, nothing changed) after a later migration or once a verification was revoked. Run it BEFORE seller-description.
+  "account-approval": { file: "forward-fix/account-approval-restore-previous.sql", sha256: "0b2c51b2dcc6378cc59dcf7080815b02b0642dc925f0e2974fefff2633444337" },
   // seller-description: puts the previous marketplace_public_seller body back (no description key). Refuses (RAISE, nothing changed) after a later migration. Run it BEFORE the older fixes.
-  "seller-description": { file: "forward-fix/seller-description-restore-previous.sql", sha256: "901e3380eed2275885a5e04afff919f532a3831313c889cb558c1fbbf7fe41db" },
+  "seller-description": { file: "forward-fix/seller-description-restore-previous.sql", sha256: "89eee8313ca6edc9bb42305fa3623fe3bdea4894802fbb96e158df97feb3bfe1" },
   // birthday-editable: drops profile_set_birth_date(date) and restores the comment of the one-time function. Refuses (RAISE, nothing changed) after a later migration. Run it BEFORE profile-addresses.
-  "birthday-editable": { file: "forward-fix/birthday-editable-restore-previous.sql", sha256: "5f22adcffae8177090dcad6550454f9429a2dc1788ff4372cd4ddd947336c5e2" },
+  "birthday-editable": { file: "forward-fix/birthday-editable-restore-previous.sql", sha256: "2623ae2a62b5dc1d70f048007809724051fd3874a15f36f8bfc4e4caad6ed555" },
   // profile-addresses: drops the business address table and RPCs, the one-per-kind trigger and the personal-detail columns and RPCs, and puts the listing condition back. Refuses (RAISE, nothing changed) after a later migration or once a business address, name part or nationality is saved.
-  "profile-addresses": { file: "forward-fix/profile-addresses-restore-previous.sql", sha256: "b2291d978f0950724f8e668d6101cf01aa5da5d0413f753851f111436a095354" },
+  "profile-addresses": { file: "forward-fix/profile-addresses-restore-previous.sql", sha256: "ac9b3ba75b14976ac1ac0587c65330940167529a415c57b93f2c4c7ea982599f" },
   // org-type-engineer-contractor: renames the two labels back and restores every rewritten function and CHECK from app.org_type_rename_log. Refuses (RAISE, nothing changed) after a later migration (the four of PR #456 excepted) or once any text value was moved. Run profile-addresses first when both are needed.
-  "org-type-engineer-contractor": { file: "forward-fix/org-type-engineer-contractor-restore-previous.sql", sha256: "d4415151ecb9779b9971f5418bac104fb739ba69d8957bcdaf26181e6bcb4fb2" },
+  "org-type-engineer-contractor": { file: "forward-fix/org-type-engineer-contractor-restore-previous.sql", sha256: "d2b2b074c2c1933f441d5f5b8df7fb5b763550bb9743ecc340ebc375b585c0d3" },
   // marketplace-media-colors: drops the four RPCs, the two CHECKs and the two columns. Run it BEFORE marketplace-seller. Refuses (RAISE, nothing changed) after a later migration, once a colour is saved or a video is placed.
   "marketplace-media-colors": { file: "forward-fix/marketplace-media-colors-restore-previous.sql", sha256: "f00924e7e094a5db63fcc6c48f081523dcbba367130aecbdc84465bdf5cb387c" },
   // marketplace-media-colors-library: the media-colors fix for a database that took all four migrations of the plan in one push.
