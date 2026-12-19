@@ -99,7 +99,7 @@ async function newRoleContext(browser: Browser, info: TestInfo, locale: "en" | "
 /** Real Email + Password sign in; lands anywhere outside /auth. */
 async function signIn(page: Page, email: string): Promise<void> {
   await page.goto("/auth/sign-in");
-  await page.getByLabel(/^email address$|^البريد الإلكتروني$/i).fill(email);
+  await page.getByLabel(SIGN_IN_IDENTIFIER_LABEL).fill(email);
   await page.getByLabel(/^password$|^كلمة المرور$/i).fill(E2E_PASSWORD);
   await expect(page.locator('input[name="captchaToken"]')).not.toHaveValue("", { timeout: 15_000 });
   await page.getByRole("button", { name: /^sign in$|^تسجيل الدخول$/i }).click();
