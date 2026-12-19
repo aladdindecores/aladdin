@@ -265,7 +265,10 @@ select is((select count(*)::int from live_actions l where not exists (select 1 f
             -- 20261115090002 (Admin-initiated verification) adds exactly this one.
             and l.a <> 'verification.admin_initiated'
             -- 20261215090001 (the product colour save) adds exactly this one.
-            and l.a <> 'product.colors_set'), 0,
+            and l.a <> 'product.colors_set'
+            -- 20261218120001 (account approval and verification revoke) adds exactly these seven.
+            and l.a not in ('account.approved', 'account.approval_revoked', 'verification.revoked', 'verification.auto_revoked',
+                            'organization.approved', 'organization.approval_revoked', 'organization.verification_revoked')), 0,
   'nothing else was added: only feature actions on top of main (a later migration that adds more must extend this fixture)');
 select is((select count(*)::int from live_actions l where l.a in ('phone_verification.started', 'phone_verification.completed')), 2,
   'Phase B1 added exactly its two phone verification audit actions');
