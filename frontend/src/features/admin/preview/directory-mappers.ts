@@ -32,6 +32,16 @@ function mapAll<T>(v: unknown, map: (raw: unknown) => T | null): T[] {
   });
 }
 
+/**
+ * The personal professional accounts `admin_account_approval_set` accepts (the database is the judge: it refuses anything else with 22023).
+ * The person-level approval card is drawn only for these; a business account (Showroom, Supplier, Manufacturer, Importer) is approved
+ * on its organization page, never as a person.
+ */
+export const PERSON_APPROVAL_ACCOUNT_TYPES = ["engineer", "installer_technician", "contractor", "sales"] as const;
+export function isPersonApprovalAccountType(accountType: string | null | undefined): boolean {
+  return !!accountType && (PERSON_APPROVAL_ACCOUNT_TYPES as readonly string[]).includes(accountType);
+}
+
 export type LocalizedName = { name: string; nameAr: string | null; nameEn: string | null };
 
 /** The name to show in `locale`: the locale-specific variant when present, else the canonical one. */

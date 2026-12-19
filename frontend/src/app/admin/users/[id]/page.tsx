@@ -5,7 +5,7 @@ import { getServerSupabase } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/server/auth/session";
 import { loadAccountReviewState, loadUnappliedApproval, loadUserDetail } from "@/server/queries/admin-directory";
 import { previewUserPointsLedger, previewSubjectAudit } from "@/server/queries/admin-preview";
-import { localizedName } from "@/features/admin/preview/directory-mappers";
+import { isPersonApprovalAccountType, localizedName } from "@/features/admin/preview/directory-mappers";
 import { can } from "@/lib/permissions/admin";
 import { getMessages } from "@/lib/i18n/translate";
 import { resolveLocale, LOCALE_COOKIE } from "@/lib/i18n/config";
@@ -146,7 +146,7 @@ export default async function PreviewUserDetailPage({
   const cases = tab === "report" && can(access, "cases.read") ? await loadCases(supabase, "user", user.id) : null;
   const auditEntries = canAudit && tab === "audit" ? await previewSubjectAudit(supabase, "user", user.id) : null;
 
-  const reviewState = can(access, "users.verify") && user.accountType && user.accountType !== "end_consumer" ? await loadAccountReviewState(supabase, "user", user.id) : null;
+  const reviewState = can(access, "users.verify") && isPersonApprovalAccountType(user.accountType) ? await loadAccountReviewState(supabase, "user", user.id) : null;
   const flags: string[] = [];
   if (user.status === "suspended") flags.push(statusLabels.suspended ?? user.status);
   if (user.verificationState === "rejected") flags.push(t.flagLabels.verification_issue);

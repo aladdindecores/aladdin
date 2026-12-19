@@ -25,11 +25,12 @@ const administrator = acc(80, ALL.filter((p) => p !== "roles.manage"));
 const superAdmin = acc(100, ALL);
 
 vi.mock("@/server/authorization/admin", () => ({ requireAdminRoute: (...a: unknown[]) => requireAdminRoute(...a) }));
+const loadAccountReviewState = vi.fn(async (..._a: unknown[]) => ({ approved: false, verified: false }));
 const loadUnappliedApproval = vi.fn(async (..._a: unknown[]): Promise<{ id: string; status: string; verificationType: string } | null> => null);
 vi.mock("@/server/queries/admin-directory", () => ({
   loadUserDetail: (...a: unknown[]) => loadUserDetail(...a),
   loadUnappliedApproval: (...a: unknown[]) => loadUnappliedApproval(...a),
-  loadAccountReviewState: vi.fn(async () => ({ approved: false, verified: false })),
+  loadAccountReviewState: (...a: unknown[]) => loadAccountReviewState(...a),
 }));
 vi.mock("@/server/actions/admin-account-review", () => ({ setAccountApprovalAction: vi.fn(), revokeVerificationAction: vi.fn() }));
 vi.mock("@/server/actions/admin-forms", () => ({ approveVerificationAction: vi.fn(), rejectVerificationAction: vi.fn(), adminInitiateVerificationAction: vi.fn() }));
@@ -201,6 +202,20 @@ describe("User Details - real Verify / Reject", () => {
     loadUnappliedApproval.mockResolvedValueOnce(null);
     await renderPage(ORDINARY_ID);
     expect(resume()).toHaveLength(0);
+  });
+
+  it.each(["showroom_dealer", "supplier", "manufacturer", "importer", "end_consumer", null])("no person approval cards for a %s account (a business is approved on its organization page)", async (accountType) => {
+    loadAccountReviewState.mockClear();
+    loadUserDetail.mockResolvedValue({ ok: true, data: detail(ORDINARY_ID, { status: "active", accountType, verifications: [] }) });
+    await renderPage(ORDINARY_ID);
+    expect(loadAccountReviewState).not.toHaveBeenCalled();
+  });
+
+  it.each(["engineer", "installer_technician", "contractor", "sales"])("the person approval cards load for a %s account", async (accountType) => {
+    loadAccountReviewState.mockClear();
+    loadUserDetail.mockResolvedValue({ ok: true, data: detail(ORDINARY_ID, { status: "active", accountType, verifications: [] }) });
+    await renderPage(ORDINARY_ID);
+    expect(loadAccountReviewState).toHaveBeenCalledTimes(1);
   });
 
   it("RECOVERY is hidden without users.verify", async () => {
