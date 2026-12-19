@@ -35,8 +35,8 @@ jobs:
       PHONE_SIGNUP_VERIFICATION_ENABLED: "true"
       PHONE_OTP_DELIVERY: outbox
       E2E_NEXT_MODE: dev
-      PR88_SCREENSHOT_DIR: ${{ runner.temp }}/shots/pr88
-      PR89_SCREENSHOT_DIR: ${{ runner.temp }}/shots/pr89
+      PR88_SCREENSHOT_DIR: ${{ github.workspace }}/.shots/pr88
+      PR89_SCREENSHOT_DIR: ${{ github.workspace }}/.shots/pr89
     steps:
       - uses: actions/checkout@v4
         with:
