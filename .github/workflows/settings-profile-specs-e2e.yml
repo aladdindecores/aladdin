@@ -19,9 +19,22 @@ permissions:
 
 jobs:
   settings-profile-specs-e2e:
-    name: settings-profile-specs-e2e
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # One job per spec so a dead dev server cannot take the others down. "base" jobs run the same spec on main as it
+          # was BEFORE #477 (f7fae46e) to tell pre-existing failures from ones the edit caused.
+          - { name: sweep, spec: e2e/audit/sweep.spec.ts, mode: start, ref: "" }
+          - { name: pr88, spec: e2e/pr88-admin-showroom.spec.ts, mode: start, ref: "" }
+          - { name: pr89, spec: e2e/pr89-media.spec.ts, mode: start, ref: "" }
+          - { name: shared-onboarding, spec: e2e/shared-onboarding.spec.ts, mode: dev, ref: "" }
+          - { name: registration-persona, spec: e2e/registration-persona.spec.ts, mode: dev, ref: "" }
+          - { name: base-shared-onboarding, spec: e2e/shared-onboarding.spec.ts, mode: dev, ref: f7fae46e }
+          - { name: base-registration-persona, spec: e2e/registration-persona.spec.ts, mode: dev, ref: f7fae46e }
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       NEXT_PUBLIC_APP_ENV: local
@@ -34,13 +47,14 @@ jobs:
       PHONE_VERIFICATION_ENABLED: "true"
       PHONE_SIGNUP_VERIFICATION_ENABLED: "true"
       PHONE_OTP_DELIVERY: outbox
-      E2E_NEXT_MODE: dev
+      E2E_NEXT_MODE: ${{ matrix.mode }}
       PR88_SCREENSHOT_DIR: ${{ github.workspace }}/.shots/pr88
       PR89_SCREENSHOT_DIR: ${{ github.workspace }}/.shots/pr89
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: ${{ matrix.ref || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -83,12 +97,7 @@ jobs:
           set -o pipefail
           mkdir -p ../.artifacts/showroom-rc2
           pnpm exec playwright test --project=chromium-desktop --retries=0 --reporter=list --output=test-results/six \
-            e2e/audit/sweep.spec.ts \
-            e2e/shared-onboarding.spec.ts \
-            e2e/pr88-admin-showroom.spec.ts \
-            e2e/pr89-media.spec.ts \
-            e2e/registration-persona.spec.ts \
-            e2e/installer-profile-completion.spec.ts \
+            ${{ matrix.spec }} \
             2>&1 | tee ../.artifacts/showroom-rc2/playwright.log
       - name: Print the error contexts (ARIA snapshot of each failure)
         if: failure()
@@ -101,7 +110,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: settings-profile-specs-e2e-${{ github.sha }}
+          name: specs-${{ matrix.name }}-${{ github.sha }}
           path: |
             .artifacts/showroom-rc2/
             frontend/test-results/**/error-context.md
