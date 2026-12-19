@@ -6,7 +6,7 @@
 create extension if not exists pgtap;
 
 begin;
-select plan(29);
+select plan(31);
 
 create function pg_temp.q(p_user uuid, p_sql text) returns text language plpgsql as $$
 declare r text;
@@ -33,10 +33,12 @@ from (values
   ('24200000-0000-4000-8000-0000000000b1', 'ar-c1@example.test'),
   ('24200000-0000-4000-8000-0000000000b2', 'ar-c2@example.test'),
   ('24200000-0000-4000-8000-0000000000b3', 'ar-k1@example.test'),
-  ('24200000-0000-4000-8000-0000000000d1', 'ar-o1@example.test')) v(id, email);
+  ('24200000-0000-4000-8000-0000000000d1', 'ar-o1@example.test'),
+  ('24200000-0000-4000-8000-0000000000a2', 'ar-adm2@example.test')) v(id, email);
 
 insert into public.platform_role_grants (user_id, role, granted_by)
-values ('24200000-0000-4000-8000-0000000000a1', 'administrator', '24200000-0000-4000-8000-0000000000a1');
+values ('24200000-0000-4000-8000-0000000000a1', 'administrator', '24200000-0000-4000-8000-0000000000a1'),
+       ('24200000-0000-4000-8000-0000000000a2', 'administrator', '24200000-0000-4000-8000-0000000000a1');
 
 update public.users set primary_account_type = 'installer_technician'
  where id in ('24200000-0000-4000-8000-0000000000b1', '24200000-0000-4000-8000-0000000000b2');
@@ -44,12 +46,15 @@ update public.users set status = 'active' where id in ('24200000-0000-4000-8000-
 update public.users set primary_account_type = 'end_consumer' where id = '24200000-0000-4000-8000-0000000000b3';
 
 do $$
-declare v_o1 uuid;
+declare v_o1 uuid; v_o2 uuid;
 begin
   perform set_config('request.jwt.claims', json_build_object('sub', '24200000-0000-4000-8000-0000000000d1', 'role', 'authenticated')::text, true);
   v_o1 := app.organization_create_owned('AR Supplier One', 'supplier', 'en', 'Main', 'AR Supplier One LLC', 'cairo', 'al-marj', null);
   perform set_config('request.jwt.claims', '', true);
-  create temp table t_org on commit drop as select v_o1 o1;
+  perform set_config('request.jwt.claims', json_build_object('sub', '24200000-0000-4000-8000-0000000000a2', 'role', 'authenticated')::text, true);
+  v_o2 := app.organization_create_owned('AR Admin Own Org', 'supplier', 'en', 'Main', 'AR Admin Own Org LLC', 'cairo', 'al-marj', null);
+  perform set_config('request.jwt.claims', '', true);
+  create temp table t_org on commit drop as select v_o1 o1, v_o2 o2;
   grant select on t_org to authenticated;
 end $$;
 
@@ -96,6 +101,10 @@ update public.organizations set status = 'active', is_verified = true where id =
 select is((pg_temp.q('24200000-0000-4000-8000-0000000000a1', $$public.admin_organization_approval_set((select o1 from t_org), false, 'closed')$$)::jsonb ->> 'changed'), 'true', 'an organization approval can be revoked');
 select is((select is_verified::text from public.organizations where id = (select o1 from t_org)), 'false', 'the organization is hidden from the directory');
 select is((pg_temp.q('24200000-0000-4000-8000-0000000000a1', $$public.admin_organization_verification_revoke((select o1 from t_org), null)$$)::jsonb ->> 'revoked'), 'false', 'an organization without a badge has nothing to revoke');
+
+-- E2. an Administrator is never the reviewer of an organization they belong to
+select is(pg_temp.q('24200000-0000-4000-8000-0000000000a2', $$public.admin_organization_approval_set((select o2 from t_org), true, null)$$), 'ERR:42501', 'an Administrator cannot approve or revoke the approval of their own organization');
+select is(pg_temp.q('24200000-0000-4000-8000-0000000000a2', $$public.admin_organization_verification_revoke((select o2 from t_org), null)$$), 'ERR:42501', 'an Administrator cannot revoke the badge of their own organization');
 
 -- F. the read for the Admin screens
 select is(pg_temp.q('24200000-0000-4000-8000-0000000000b2', $$public.admin_subject_review_state('user', '24200000-0000-4000-8000-0000000000b1')$$), 'ERR:42501', 'an ordinary account cannot read the review state');

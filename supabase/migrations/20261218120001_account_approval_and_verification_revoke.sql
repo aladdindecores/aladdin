@@ -347,6 +347,9 @@ begin
   if not found then
     raise exception 'organization not found' using errcode = 'P0002';
   end if;
+  if app.is_org_member(p_organization_id) then
+    raise exception 'you cannot change the approval or the badge of your own organization' using errcode = '42501';
+  end if;
   if p_approved and v_org.status <> 'active' then
     raise exception 'only an active organization can be approved here' using errcode = '22023';
   end if;
@@ -392,6 +395,9 @@ begin
   select * into v_org from public.organizations where id = p_organization_id and deleted_at is null for update;
   if not found then
     raise exception 'organization not found' using errcode = 'P0002';
+  end if;
+  if app.is_org_member(p_organization_id) then
+    raise exception 'you cannot revoke the badge of your own organization' using errcode = '42501';
   end if;
   if v_org.business_verified_at is null then
     return jsonb_build_object('revoked', false, 'changed', false);
