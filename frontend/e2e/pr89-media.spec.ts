@@ -130,9 +130,10 @@ test("PR #89 product image: upload renders lazily from /api/media and is denied 
   mkdirSync(SHOTS, { recursive: true });
   const device = isMobile(info) ? "mobile" : "desktop";
   const productId = scalar(`
-select p.id from public.products p
- where p.organization_id = '${HANA_ORG}'
-   and (select count(*) from public.product_images i where i.product_id = p.id and i.state <> 'deleted') < 3
+select p.id from public.marketplace_products p
+ where p.seller_organization_id = '${HANA_ORG}'
+   and p.status <> 'archived'
+   and (select count(*) from public.marketplace_product_images i where i.product_id = p.id) < 3
  order by p.id limit 1`);
   expect(productId, "a Hana product with a free image slot").not.toBe("");
 
