@@ -108,7 +108,7 @@ describe("homepage: one canonical Landing", () => {
     state.signedIn = true;
     const { container } = render(await RootPage({ searchParams: Promise.resolve({}) }));
     expect(container.querySelector('header a[href="/auth/sign-in"]')).toBeNull();
-    expect(container.querySelector('header a[href="/home/profile"]')).not.toBeNull();
+    await vi.waitFor(() => expect(container.querySelector('header a[href="/home/profile"]')).not.toBeNull());
     expect(container.querySelector('a[href="/market/orders"]')).toBeNull();
     state.signedIn = false;
   });

@@ -1,7 +1,8 @@
 import { EngineerProfile } from "@/features/engineer/profile";
 import { isEngineer } from "@/features/engineer/links";
 import { notFound, redirect } from "next/navigation";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { isViewAsHost } from "@/lib/env/view-as";
 import { getRegistrationState, hasAppAccess } from "@/server/queries/registration";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { accountBase } from "@/lib/workspace/account-base";
@@ -62,7 +63,12 @@ export default async function ProfileHubPage() {
 
   const supabase = await getServerSupabase();
   // A business account's profile is under its type's URL.
-  if ((await accountBase()) !== "/home") notFound();
+  const base = await accountBase();
+  if (base !== "/home") {
+    // The Admin's View-As address sends every page it refuses here (lib/admin/view-as): a showroom's view lands on its settings.
+    if (base === "/showroom" && isViewAsHost((await headers()).get("host"))) redirect("/showroom/settings");
+    notFound();
+  }
   const data = await loadPersonalHome();
   if (!data) redirect("/auth/sign-in");
 

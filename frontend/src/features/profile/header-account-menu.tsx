@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState, type ComponentType } from "react";
+import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { ChevronDownIcon, ChevronRightIcon, GiftIcon, HeartIcon, HelpIcon, LogOutIcon, MapPinIcon, PackageIcon, RefreshIcon, UserIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/ui/cn";
 import { signOut } from "@/server/actions/auth";
@@ -28,25 +28,32 @@ export function shortName(full: string): string {
 
 const row = "flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-body font-semibold no-underline transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
 
+/** The greeting block: a link to the profile, plain until the profile's address is known. */
+function ProfileRow({ href, className, children }: { href: string | null; className: string; children: ReactNode }) {
+  return href ? <Link href={href} className={className}>{children}</Link> : <div className={className}>{children}</div>;
+}
+
 /**
  * The header's account button for a signed-in caller, Noon style: "Hi, <name>" opening their pages and sign out.
  * The name and picture are fetched after the page shows; until then (or if that fails) the menu still works.
  */
 export function HeaderAccountMenu({ locale, ordering, className }: { locale: "ar" | "en"; ordering: boolean; className?: string }) {
   const ar = locale === "ar";
-  const [me, setMe] = useState<Summary | null>(null);
+  // undefined while it loads; null when it could not be had
+  const [me, setMe] = useState<Summary | null | undefined>(undefined);
 
   useEffect(() => {
     let live = true;
     fetch("/api/account/summary", { cache: "no-store" })
       .then((res) => (res.ok ? (res.json() as Promise<Summary>) : null))
-      .then((summary) => { if (live && summary?.name) setMe(summary); })
-      .catch(() => {}); // the greeting is a nicety: the menu already works without it
+      .then((summary) => { if (live) setMe(summary?.name ? summary : null); })
+      .catch(() => { if (live) setMe(null); }); // the greeting is a nicety: the menu already works without it
     return () => { live = false; };
   }, []);
 
-  // the caller's own pages: a business account's are under its type's URL; until the summary arrives, a person's
-  const base = me?.base ?? "/home";
+  // The caller's own pages: a business account's are under its type's URL. None is linked until we know which account this is
+  // (a business account has no /home pages); if that cannot be had, a person's.
+  const base = me === undefined ? null : (me?.base ?? "/home");
   const items = ITEMS.filter((item) => (item.needs === "ordering" ? ordering : item.needs === "addresses" ? me?.addresses : item.needs === "person" ? base === "/home" : true));
   const initials = (me?.name ?? "").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
   const close = (el: HTMLElement | null) => { if (el instanceof HTMLDetailsElement) el.open = false; };
@@ -65,7 +72,7 @@ export function HeaderAccountMenu({ locale, ordering, className }: { locale: "ar
         <ChevronDownIcon size={16} className="transition-transform group-open:rotate-180 max-[900px]:hidden" />
       </summary>
       <div className="absolute end-0 top-full z-50 mt-2 w-72 rounded-xl border bg-surface p-2 text-fg shadow-lg max-[900px]:fixed max-[900px]:inset-x-3 max-[900px]:top-auto max-[900px]:w-auto" onClick={(e) => { if ((e.target as Element).closest("a")) close(e.currentTarget.parentElement); }}>
-        <Link href={`${base}/profile`} className="flex items-center gap-3 border-b p-2 pb-3 text-fg no-underline">
+        <ProfileRow href={base ? `${base}/profile` : null} className="flex items-center gap-3 border-b p-2 pb-3 text-fg no-underline">
           <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-pill bg-surface-2 text-body font-bold">
             {me?.avatarUrl ? <Image src={me.avatarUrl} alt="" width={48} height={48} unoptimized className="size-full object-cover" /> : initials || <UserIcon size={22} />}
           </span>
@@ -73,7 +80,7 @@ export function HeaderAccountMenu({ locale, ordering, className }: { locale: "ar
             {me ? <span className="block truncate text-body-lg font-semibold">{me.name}</span> : null}
             <span className="flex items-center gap-1 text-label text-fg-secondary">{ar ? "ملفك الشخصي" : "Your profile"}<ChevronRightIcon size={14} className="rtl:rotate-180" /></span>
           </span>
-        </Link>
+        </ProfileRow>
         <ul className="m-0 flex list-none flex-col gap-0.5 py-2">
           {items.map(({ href: path, ar: labelAr, en, Icon, needs }) => {
             const href = needs === "addresses" ? `${base}${path}` : path;

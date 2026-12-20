@@ -42,7 +42,13 @@ describe("HeaderAccountMenu", () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
     render(<HeaderAccountMenu locale="ar" ordering={false} />);
     expect(screen.getByText("حسابي")).toBeTruthy();
+    await vi.waitFor(() => expect(screen.getAllByRole("link", { hidden: true }).map((a) => a.getAttribute("href"))).toEqual(["/home/profile", "/home/points", "/market/wishlist", "/auth/support"]));
+  });
+
+  it("links no account page before it knows which account it is", () => {
+    vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {})));
+    render(<HeaderAccountMenu locale="en" ordering />);
     const hrefs = screen.getAllByRole("link", { hidden: true }).map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["/home/profile", "/home/points", "/market/wishlist", "/auth/support"]);
+    expect(hrefs).toEqual(["/market/orders", "/market/returns", "/market/wishlist", "/auth/support"]);
   });
 });
