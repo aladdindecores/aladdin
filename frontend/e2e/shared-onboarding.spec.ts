@@ -59,8 +59,8 @@ test.describe("shared onboarding", () => {
     await registerFreshUser(page, request);
     await noOverflow(page);
 
-    // Coming Soon types are visible but cannot be chosen.
-    await expect(page.getByRole("button", { name: /^engineer/i })).toBeDisabled();
+    // Engineer is one of the nine public account types, so it can be chosen.
+    await expect(page.getByRole("button", { name: /^engineer/i })).toBeEnabled();
     await page.getByRole("button", { name: /craftsmen/i }).click();
     await page.getByRole("button", { name: /^continue$/i }).click();
 
@@ -91,7 +91,7 @@ test.describe("shared onboarding", () => {
     }
   });
 
-  test("business selection records intent only and enters the app with a create-business path (Arabic)", async ({ page, request }) => {
+  test("business selection continues to the create-your-business step (Arabic)", async ({ page, request }) => {
     await prefs(page, "ar", "dark");
     await registerFreshUser(page, request);
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
@@ -100,11 +100,11 @@ test.describe("shared onboarding", () => {
     await page.getByRole("button", { name: /المورد/ }).click();
     await page.getByRole("button", { name: /متابعة/ }).click();
 
-    // access_ready with ZERO organizations: no organization was created for
-    // them, so they get the account-safe terminal and its create-business CTA.
-    await page.waitForURL(/\/home(\/|$|\?)/, { waitUntil: "commit" });
-    await expect(page.getByTestId("no-personal-workspace")).toBeVisible();
-    await expect(page.locator('a[href="/business/new"]').first()).toBeVisible();
+    // A business account type continues to the "create your business" step (step 1 of 5); no organization exists
+    // until that step is submitted.
+    await page.waitForURL(/\/onboarding\/business$/, { waitUntil: "commit" });
+    await expect(page.getByRole("heading", { level: 1, name: "أنشئ نشاطك التجاري" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "متابعة" })).toBeDisabled();
     await noOverflow(page);
   });
 
