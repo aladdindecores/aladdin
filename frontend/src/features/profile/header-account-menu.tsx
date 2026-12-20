@@ -7,7 +7,7 @@ import { ChevronDownIcon, ChevronRightIcon, GiftIcon, HeartIcon, HelpIcon, LogOu
 import { cn } from "@/lib/ui/cn";
 import { signOut } from "@/server/actions/auth";
 
-type Summary = { name: string; avatarUrl: string | null; addresses: boolean; base?: string };
+type Summary = { name: string; avatarUrl: string | null; addresses: boolean; base?: string; business?: boolean };
 type Item = { href: string; ar: string; en: string; Icon: ComponentType<{ size?: number }>; needs?: "ordering" | "addresses" | "person" };
 
 /** Only pages this product really has; a page that does not exist is left out, never linked. */
@@ -56,6 +56,8 @@ export function HeaderAccountMenu({ locale, ordering, className }: { locale: "ar
   const base = me === undefined ? null : (me?.base ?? "/home");
   const items = ITEMS.filter((item) => (item.needs === "ordering" ? ordering : item.needs === "addresses" ? me?.addresses : item.needs === "person" ? base === "/home" : true));
   const initials = (me?.name ?? "").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+  // A person is greeted by their first name; a business by its whole name.
+  const greeted = me ? (me.business ? me.name : shortName(me.name)) : "";
   const close = (el: HTMLElement | null) => { if (el instanceof HTMLDetailsElement) el.open = false; };
 
   return (
@@ -68,7 +70,7 @@ export function HeaderAccountMenu({ locale, ordering, className }: { locale: "ar
       {/* Safari does not focus a clicked summary by itself; without focus the blur above never fires. */}
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-body font-bold [&::-webkit-details-marker]:hidden" onClick={(e) => e.currentTarget.focus()}>
         <UserIcon size={26} />
-        <span className="max-w-40 truncate max-[900px]:sr-only">{me ? (ar ? `أهلاً، ${shortName(me.name)}` : `Hi, ${shortName(me.name)}`) : ar ? "حسابي" : "My account"}</span>
+        <span className="max-w-40 truncate max-[900px]:sr-only">{me ? (ar ? `أهلاً، ${greeted}` : `Hi, ${greeted}`) : ar ? "حسابي" : "My account"}</span>
         <ChevronDownIcon size={16} className="transition-transform group-open:rotate-180 max-[900px]:hidden" />
       </summary>
       <div className="absolute end-0 top-full z-50 mt-2 w-72 rounded-xl border bg-surface p-2 text-fg shadow-lg max-[900px]:fixed max-[900px]:inset-x-3 max-[900px]:top-auto max-[900px]:w-auto" onClick={(e) => { if ((e.target as Element).closest("a")) close(e.currentTarget.parentElement); }}>

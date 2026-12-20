@@ -1,3 +1,5 @@
+import { resolveBilingualText } from "@/lib/i18n/bilingual";
+import { loadBusinessAccount } from "@/server/queries/business-account";
 import { SHOWROOM_PENDING_MARKER } from "./navigation";
 import { PendingApprovalBanner } from "./pending-banner";
 import type { ReactNode } from "react";
@@ -58,7 +60,11 @@ export async function ShowroomFrame({ children }: { children: ReactNode }) {
   const chatContexts = conversationRows.length ? await resolveConversationDisplayContext(supabase, conversationRows) : new Map();
   if (branch.error) throw branch.error;
   const locale = resolveLocale(store.get(LOCALE_COOKIE)?.value);
-  const displayName = (locale === "ar" ? identity?.displayNameAr : identity?.displayNameEn) || identity?.displayName || (locale === "ar" ? "حسابي" : "My account");
+  // The business account is shown by its business name; an employee by their own.
+  const business = await loadBusinessAccount().catch(() => null);
+  const displayName = business
+    ? resolveBilingualText(locale, business.name, business.nameAr, business.nameEn)
+    : (locale === "ar" ? identity?.displayNameAr : identity?.displayNameEn) || identity?.displayName || (locale === "ar" ? "حسابي" : "My account");
   const places = new Map(branchAddresses.map((a) => [a.branchId, placeLabel(a, locale)]));
   const legacyLocation = (locale === "ar" ? branch.data?.address_ar : branch.data?.address_en) || branch.data?.address_ar || branch.data?.address_en || null;
   const shownBranchId = org.activeBranchId ?? mainBranch.data?.id ?? null;

@@ -38,6 +38,12 @@ describe("HeaderAccountMenu", () => {
     expect(hrefs).not.toContain("/home/points"); // the points page turns a business account away
   });
 
+  it("greets a business by its whole name", async () => {
+    answer({ name: "AH Showroom", avatarUrl: null, addresses: true, base: "/showroom", business: true });
+    render(<HeaderAccountMenu locale="en" ordering />);
+    expect(await screen.findByText("Hi, AH Showroom")).toBeTruthy();
+  });
+
   it("leaves out orders and returns while ordering is off, and still works without the name", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
     render(<HeaderAccountMenu locale="ar" ordering={false} />);
