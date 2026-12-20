@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, fireEvent } from "@testing-library/react";
 import { renderWithI18n } from "@/test/render";
 import { en } from "@/lib/i18n/messages/en";
 import { ar } from "@/lib/i18n/messages/ar";
@@ -92,6 +92,15 @@ describe("identity change panel", () => {
     );
     expect(screen.getByTestId("identity-reason").textContent).toContain("Licence mismatch.");
     expect(screen.getByRole("button", { name: en.governance.identity.requestCorrected })).toBeTruthy();
+  });
+
+  // a business has two names, Arabic and English; there is no third "base" name to fill in (owner rule 2026-12-20)
+  it("asks for the Arabic and the English name only, and shows the current one in its language", () => {
+    renderWithI18n(<IdentityChangePanel orgId="o1" view={identity({ name: "Nile Showroom", nameAr: null, nameEn: null })} />, "en");
+    fireEvent.click(screen.getByRole("button", { name: en.governance.identity.request }));
+    expect(document.querySelector('input[name="name"]')).toBeNull();
+    expect((document.querySelector('input[name="nameEn"]') as HTMLInputElement).value).toBe("Nile Showroom");
+    expect((document.querySelector('input[name="nameAr"]') as HTMLInputElement).value).toBe("");
   });
 
   it("renders in Arabic", () => {

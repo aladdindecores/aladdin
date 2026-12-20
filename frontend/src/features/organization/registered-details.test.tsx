@@ -62,22 +62,27 @@ describe("OrganizationLegalNameField", () => {
 describe("OrganizationContactCard", () => {
   const contact = { phone: "+201012345678", whatsapp: null, email: "owner@shop.example", showPhone: false, showWhatsapp: false, showEmail: false };
 
-  it("shows the registered phone and e-mail in an editable form for a manager", () => {
-    renderWithI18n(<OrganizationContactCard orgId="o1" contact={contact} canManage phoneRequired />, "en");
-    expect((screen.getByLabelText(new RegExp(`^${C.email}`)) as HTMLInputElement).value).toBe("owner@shop.example");
-    expect((screen.getByTestId("organization-contact-form").querySelector('input[name="phone"]') as HTMLInputElement).value).toBe("+201012345678");
-    expect(screen.getByText(C.phoneRequired)).toBeTruthy();
+  it("shows the phone and e-mail as the profile's, and gives them back unchanged when a manager saves", () => {
+    renderWithI18n(<OrganizationContactCard orgId="o1" contact={contact} canManage phoneRequired profileHref="/showroom/profile" />, "en");
+    const form = screen.getByTestId("organization-contact-form");
+    // One field, one editor: the number and e-mail are edited on the profile page only.
+    expect(form.querySelector("#contact-phone, #contact-email")).toBeNull();
+    for (const [name, value] of [["phone", "+201012345678"], ["email", "owner@shop.example"]]) {
+      const input = form.querySelector(`input[name="${name}"]`) as HTMLInputElement;
+      expect([input.type, input.value]).toEqual(["hidden", value]);
+    }
+    expect(screen.getByRole("link", { name: "Edit on your profile" })).toHaveAttribute("href", "/showroom/profile");
     expect((screen.getByTestId("organization-contact-save") as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("keeps every visibility box off until the owner turns it on", () => {
-    renderWithI18n(<OrganizationContactCard orgId="o1" contact={contact} canManage phoneRequired />, "en");
+    renderWithI18n(<OrganizationContactCard orgId="o1" contact={contact} canManage phoneRequired profileHref="/showroom/profile" />, "en");
     expect((screen.getByLabelText(C.showPhone) as HTMLInputElement).checked).toBe(false);
     expect((screen.getByLabelText(C.showEmail) as HTMLInputElement).checked).toBe(false);
   });
 
   it("is a read-only summary for a member without org.manage", () => {
-    renderWithI18n(<OrganizationContactCard orgId="o1" contact={contact} canManage={false} phoneRequired />, "en");
+    renderWithI18n(<OrganizationContactCard orgId="o1" contact={contact} canManage={false} phoneRequired profileHref="/showroom/profile" />, "en");
     expect(screen.queryByTestId("organization-contact-form")).toBeNull();
     expect(screen.getByTestId("organization-contact-readonly").textContent).toContain("+201012345678");
     expect(screen.getByTestId("organization-contact-readonly").textContent).toContain("owner@shop.example");

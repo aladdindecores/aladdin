@@ -94,7 +94,7 @@ export async function saveBusiness(input: BusinessInput): Promise<BusinessAction
   const parsed = businessSchema.safeParse(input);
   if (!parsed.success) return { ok: false, code: validationError(parsed.error) };
   const v = parsed.data;
-  if (v.contactPhone && !validBusinessPhone(v.contactPhone)) return { ok: false, code: "onboarding.error.showroomPhoneRequired" };
+  if (v.contactPhone && !validBusinessPhone(v.contactPhone)) return { ok: false, code: "onboarding.error.mobileRequired" };
 
   // The same entitlement the page applies — a direct post to this action must not
   // be a way around it. (No RLS change: the database rules are untouched.)
@@ -107,6 +107,7 @@ export async function saveBusiness(input: BusinessInput): Promise<BusinessAction
   const orgType = mandatory.required ? mandatory.orgType : v.orgType;
   if (v.step === "identity" && (v.displayName?.trim().length ?? 0) < 2) return { ok: false, code: "onboarding.error.businessNameRequired" };
   if (v.step === "identity" && legalNameMissing(v.legalName)) return { ok: false, code: "onboarding.error.legalNameRequired" };
+  if (v.step === "identity" && !validBusinessPhone(v.contactPhone)) return { ok: false, code: "onboarding.error.mobileRequired" };
   if (orgType === "showroom_dealer" && v.step === "identity") { const error = showroomIdentityError(v); if (error) return { ok: false, code: error }; }
   // Another business type's activity is never stored for this one.
   if (v.activityType && businessActivityError(orgType, v.activityType)) return { ok: false, code: "onboarding.error.activityRequired" };
@@ -174,6 +175,7 @@ export async function submitBusiness(input: BusinessInput): Promise<BusinessActi
   if (legalNameMissing(parsed.data.legalName)) return { ok: false, code: "onboarding.error.legalNameRequired" };
   const mandatory = await loadMandatoryBusinessSetup();
   const orgType = mandatory.required ? mandatory.orgType : parsed.data.orgType;
+  if (!validBusinessPhone(parsed.data.contactPhone)) return { ok: false, code: "onboarding.error.mobileRequired" };
   if (orgType === "showroom_dealer") {
     const error = showroomIdentityError(parsed.data) ?? socialLinksError({ facebook: parsed.data.facebookUrl, instagram: parsed.data.instagramUrl, tiktok: parsed.data.tiktokUrl, website: parsed.data.websiteUrl });
     if (error) return { ok: false, code: error };

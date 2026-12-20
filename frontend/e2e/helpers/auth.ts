@@ -187,21 +187,26 @@ export async function completeAccountBasics(page: Page): Promise<void> {
   }
 }
 
-/** Business setup: picks the first activity of the business type's own list, when this step asks for it. */
+/**
+ * Business setup, identity step: picks the first activity of the business type's own list when this step asks for it, and
+ * gives the business mobile number (every business type needs one) when it is not already filled in from sign-up.
+ */
 export async function pickBusinessActivity(page: Page): Promise<void> {
+  const phone = page.locator("#bphone");
+  if ((await phone.count()) && !(await phone.inputValue())) await phone.fill(`10${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`);
   const activity = page.locator("#bactivity");
   if (!(await activity.count())) return;
   await activity.selectOption({ index: 1 });
 }
 
-/** Business setup: answers the owner's own mobile number step, when a first business registration still owes it. */
+/** Business setup: answers the specialties step, when the account still owes its specialty list. */
 export async function answerBusinessContactIfAsked(page: Page): Promise<void> {
-  const heading = page.getByRole("heading", { name: /^how to reach you$|^كيف نتواصل معك$/i });
+  const heading = page.getByRole("heading", { name: /^your specialties$|^تخصصاتك$/i });
   const branch = page.getByRole("heading", { name: /your primary branch/i });
   await expect(heading.or(branch)).toBeVisible();
   if (!(await heading.isVisible())) return;
-  const phone = page.locator("#ownerPhone");
-  if (await phone.count()) await phone.fill(`10${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`);
+  const specialty = page.locator("select#specialtyAdd");
+  if (await specialty.count()) await specialty.selectOption({ index: 1 });
   await page.getByRole("button", { name: /^continue$|^متابعة$/i }).click();
   await expect(branch).toBeVisible();
 }

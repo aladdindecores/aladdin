@@ -3,7 +3,8 @@
 import { useI18n } from "@/lib/i18n/context";
 import type { SidebarMode } from "@/lib/ui/sidebar-mode";
 import { SectionedSidebar, type SectionedSection } from "@/features/showroom-shell/sectioned-sidebar";
-import { BriefcaseIcon, GiftIcon, SettingsIcon, StorefrontIcon, UserIcon } from "@/components/ui/icons";
+import { BriefcaseIcon, GiftIcon, SettingsIcon, StorefrontIcon } from "@/components/ui/icons";
+import { accountSection } from "@/features/profile/account-section";
 import { INSTALLER_PRIMARY_NAV, INSTALLER_QUICK_NAV, type InstallerNavItem } from "./installer-nav";
 
 const ALL = [...INSTALLER_PRIMARY_NAV, ...INSTALLER_QUICK_NAV];
@@ -37,7 +38,7 @@ export function InstallerSidebar({
     { id: "work", Icon: BriefcaseIcon, title: t("شغلي", "My work"), items: [entry("jobs"), entry("my-work")] },
     { id: "network", Icon: StorefrontIcon, title: t("شبكتي", "My network"), items: [entry("my-showrooms"), entry("offers")] },
     { id: "growth", Icon: GiftIcon, title: t("النقاط والتقييمات", "Points & reviews"), items: [entry("rewards"), entry("reviews")] },
-    { id: "account", Icon: UserIcon, title: t("حسابي", "My account"), items: [entry("account")] },
+    accountSection(ar),
     { id: "settings", Icon: SettingsIcon, title: t("الإعدادات", "Settings"), items: [entry("settings")] },
   ];
   const home = entry("home");

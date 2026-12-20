@@ -93,7 +93,8 @@ describe("saveOrganizationContactAction (registered contact)", () => {
   });
 
   it("gives a specific message for a bad number or e-mail, and for the database refusing the phone", async () => {
-    expect((await saveOrganizationContactAction({ ok: false }, form({ orgId: ORG, phone: "abc" }))).code).toBe("onboarding.error.showroomPhoneRequired");
+    expect((await saveOrganizationContactAction({ ok: false }, form({ orgId: ORG, phone: "abc" }))).code).toBe("onboarding.error.mobileRequired");
+    expect((await saveOrganizationContactAction({ ok: false }, form({ orgId: ORG, phone: "+20225555555" }))).code).toBe("onboarding.error.mobileRequired");
     expect((await saveOrganizationContactAction({ ok: false }, form({ orgId: ORG, email: "nope" }))).code).toBe("onboarding.error.contactInvalid");
     state.rpc.mockResolvedValue({ data: null, error: { code: "22023", message: "a showroom needs a business phone" } });
     expect((await saveOrganizationContactAction({ ok: false }, form({ orgId: ORG, email: "a@b.co" }))).code).toBe("onboarding.error.showroomPhoneRequired");

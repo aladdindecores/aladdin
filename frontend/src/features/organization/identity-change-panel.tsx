@@ -33,6 +33,8 @@ export function IdentityChangePanel({ orgId, view }: { orgId: string; view: Iden
   if (!view.locked) return null;
   const status = view.requestStatus;
   const open = status === "pending_review";
+  // A name saved before names had a language is shown in the field it is written in.
+  const arabicName = /[\u0621-\u064A]/.test(view.name);
 
   return (
     <div className="mt-md flex flex-col gap-sm rounded-md border border-strong/70 bg-surface-2/40 p-md" data-testid="identity-panel">
@@ -69,14 +71,11 @@ export function IdentityChangePanel({ orgId, view }: { orgId: string; view: Iden
           >
             <input type="hidden" name="orgId" value={orgId} />
             <p className="text-body text-fg-secondary">{t("governance.identity.dialogHelp")}</p>
-            <LabeledField label={t("governance.identity.fieldName")} htmlFor="idc-name">
-              <Input id="idc-name" name="name" defaultValue={view.name} maxLength={120} required />
-            </LabeledField>
             <LabeledField label={t("settings.field.nameAr")} htmlFor="idc-name-ar" optional={t("common.optional")}>
-              <Input id="idc-name-ar" name="nameAr" defaultValue={view.nameAr ?? ""} dir="rtl" maxLength={120} />
+              <Input id="idc-name-ar" name="nameAr" defaultValue={view.nameAr ?? (arabicName ? view.name : "")} dir="rtl" maxLength={120} />
             </LabeledField>
             <LabeledField label={t("settings.field.nameEn")} htmlFor="idc-name-en" optional={t("common.optional")}>
-              <Input id="idc-name-en" name="nameEn" defaultValue={view.nameEn ?? ""} dir="ltr" maxLength={120} />
+              <Input id="idc-name-en" name="nameEn" defaultValue={view.nameEn ?? (arabicName ? "" : view.name)} dir="ltr" maxLength={120} />
             </LabeledField>
           </ConfirmDialog>
         ) : null}

@@ -395,7 +395,7 @@ test.describe("Complete your profile — seeded account", () => {
     else await expect(page.getByTestId("complete-profile-card")).toHaveCount(0);
   });
 
-  test("a phone already held by another account gets the neutral message (identity card in the Showroom's Personal account settings)", async ({ browser, request }) => {
+  test("a phone already held by another account gets the neutral message (identity card in a second account's settings)", async ({ browser, request }) => {
     const national = uniqueEgMobile();
     const a = await browser.newContext();
     await setLocale(a, "en");
@@ -411,9 +411,8 @@ test.describe("Complete your profile — seeded account", () => {
     const b = await browser.newContext();
     await setLocale(b, "en");
     const pageB = await b.newPage();
-    await signIn(pageB, request, IDENTITIES.showroom);
-    // RC2: the Showroom's settings are sectioned; the personal identity card is under "Personal account".
-    await pageB.goto("/showroom/settings?section=account");
+    await register(pageB, request, "taken");
+    await pageB.goto("/home/settings");
     await expect(pageB.getByTestId("identity-card")).toBeVisible();
     await chooseEgypt(pageB);
     await pageB.locator("#phone-national").fill(national);
@@ -421,6 +420,18 @@ test.describe("Complete your profile — seeded account", () => {
     await expect(pageB.getByText("That phone number is unavailable. Please use a different one.")).toBeVisible();
     await expect(pageB.getByText(/another account|belongs to/i)).toHaveCount(0);
     await b.close();
+  });
+
+  // the business's number lives on its profile; Settings keeps only how its owner signs in
+  test("a showroom owner has no second primary phone in Settings and can change the sign-in email there", async ({ page, request, context }) => {
+    await setLocale(context, "en");
+    await signIn(page, request, IDENTITIES.showroom);
+    await page.goto("/showroom/settings?section=account");
+    await expect(page.getByTestId("identity-card")).toBeVisible();
+    await expect(page.locator("#phone")).toHaveCount(0);
+    await page.getByRole("link", { name: "Change sign-in email" }).click();
+    await expect(page).toHaveURL(/\/showroom\/settings\/email$/);
+    await expect(page.getByRole("heading", { name: "Sign-in email" })).toBeVisible();
   });
 
   test("a showroom owner edits its organization subtypes, Mawan included", async ({ page, request, context }) => {
