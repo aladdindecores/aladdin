@@ -5923,7 +5923,6 @@ export const en = {
       requestCorrected: "Send a corrected request",
       dialogTitle: "Request a name change",
       dialogHelp: "A reviewer checks name changes before they appear publicly. Until it is approved, everyone keeps seeing your current approved name.",
-      fieldName: "Registered name",
       confirm: "Send for review",
       requested: "Your request was sent for review.",
       proposed: "Requested",

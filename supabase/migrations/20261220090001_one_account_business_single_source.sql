@@ -160,6 +160,9 @@ as $$
 declare
   v_org public.organizations;
   v_p   jsonb := p_v.metadata -> 'proposed';
+  v_ar  text;
+  v_en  text;
+  v_name text;
 begin
   select * into v_org from public.organizations where id = p_v.organization_id for update;
   if not found or v_org.deleted_at is not null then
@@ -169,19 +172,158 @@ begin
     raise exception 'only an active organization can change its verified identity' using errcode = '22023';
   end if;
   -- org_type is deliberately absent: a business type never changes through this workflow
-  update public.organizations
-     set name    = case when v_p ? 'name'    then v_p ->> 'name'    else name end,
-         name_ar = case when v_p ? 'name_ar' then v_p ->> 'name_ar'
-                        when v_p ? 'name' then case when v_p ->> 'name' ~ '[\u0621-\u064A]' then v_p ->> 'name' end
-                        else name_ar end,
-         name_en = case when v_p ? 'name_en' then v_p ->> 'name_en'
-                        when v_p ? 'name' then case when v_p ->> 'name' !~ '[\u0621-\u064A]' then v_p ->> 'name' end
-                        else name_en end,
-         slug    = case when v_p ? 'slug'    then v_p ->> 'slug'    else slug end
-   where id = v_org.id;
+  if v_p ? 'name' or not (v_p ? 'name_ar' or v_p ? 'name_en') then
+    update public.organizations
+       set name    = case when v_p ? 'name'    then v_p ->> 'name'    else name end,
+           name_ar = case when v_p ? 'name_ar' then v_p ->> 'name_ar'
+                          when v_p ? 'name' then case when v_p ->> 'name' ~ '[\u0621-\u064A]' then v_p ->> 'name' end
+                          else name_ar end,
+           name_en = case when v_p ? 'name_en' then v_p ->> 'name_en'
+                          when v_p ? 'name' then case when v_p ->> 'name' !~ '[\u0621-\u064A]' then v_p ->> 'name' end
+                          else name_en end,
+           slug    = case when v_p ? 'slug'    then v_p ->> 'slug'    else slug end
+     where id = v_org.id;
+  else
+    -- Only the two names were asked for: the base name follows them, staying in its language when it can.
+    v_ar := case when v_p ? 'name_ar' then v_p ->> 'name_ar'
+                 else coalesce(v_org.name_ar, case when v_org.name_en is null and v_org.name ~ '[\u0621-\u064A]' then v_org.name end) end;
+    v_en := case when v_p ? 'name_en' then v_p ->> 'name_en'
+                 else coalesce(v_org.name_en, case when v_org.name_ar is null and v_org.name !~ '[\u0621-\u064A]' then v_org.name end) end;
+    v_name := case when v_org.name ~ '[\u0621-\u064A]' then coalesce(v_ar, v_en) else coalesce(v_en, v_ar) end;
+    -- Two statements: the filing trigger runs with the base name, then both names are stored exactly as asked.
+    update public.organizations
+       set name = coalesce(v_name, name),
+           slug = case when v_p ? 'slug' then v_p ->> 'slug' else slug end
+     where id = v_org.id;
+    update public.organizations set name_ar = v_ar, name_en = v_en where id = v_org.id;
+  end if;
   perform app.record_audit_event('organization.identity_changed', 'organization', v_org.id, v_org.id,
     jsonb_build_object('verification_id', p_v.id, 'reviewer_id', p_v.reviewer_id,
                        'previous', p_v.metadata -> 'previous', 'proposed', v_p));
+end;
+$$;
+
+-- a change request never empties both names -------------------------------------------------------------
+create or replace function public.organization_identity_change_request(
+  p_org_id  uuid,
+  p_name    text default null,
+  p_name_ar text default null,
+  p_name_en text default null,
+  p_slug    text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid      uuid := app.require_verified_caller();
+  v_org      public.organizations;
+  v_open     public.verifications;
+  v_proposed jsonb := '{}'::jsonb;
+  v_previous jsonb := '{}'::jsonb;
+  v_val      text;
+  v_id       uuid;
+begin
+  if p_org_id is null then
+    raise exception 'organization id is required' using errcode = '22023';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('org-identity:' || p_org_id::text, 0));
+
+  perform app._lock_org_actor(p_org_id, v_uid);
+  select * into v_org from public.organizations where id = p_org_id and deleted_at is null for update;
+  if not found or not app.has_capability(p_org_id, 'org.manage') then
+    raise exception 'organization not found' using errcode = '42501';
+  end if;
+  if not (v_org.is_verified or v_org.status = 'active') then
+    raise exception 'an organization that is not approved edits its identity through its application'
+      using errcode = '22023', hint = 'not_verified';
+  end if;
+  if v_org.status <> 'active' then
+    raise exception 'only an active organization can request an identity change'
+      using errcode = '22023', hint = 'not_active';
+  end if;
+
+  -- A business has an Arabic and an English name; a request may empty one of them, never both.
+  if p_name is null and (p_name_ar is not null or p_name_en is not null) then
+    if nullif(btrim(coalesce(p_name_ar, v_org.name_ar, '')), '') is null
+       and nullif(btrim(coalesce(p_name_en, v_org.name_en, '')), '') is null then
+      raise exception 'a business name is required' using errcode = '22023', hint = 'invalid_name';
+    end if;
+    if char_length(btrim(p_name_ar)) = 1 or char_length(btrim(p_name_en)) = 1 then
+      raise exception 'organization name must be 2..120 characters' using errcode = '22023', hint = 'invalid_name';
+    end if;
+  end if;
+
+  if p_name is not null then
+    v_val := btrim(p_name);
+    if char_length(v_val) < 2 or char_length(v_val) > 120 then
+      raise exception 'organization name must be 2..120 characters' using errcode = '22023', hint = 'invalid_name';
+    end if;
+    if v_val is distinct from v_org.name then
+      v_proposed := v_proposed || jsonb_build_object('name', v_val);
+      v_previous := v_previous || jsonb_build_object('name', v_org.name);
+    end if;
+  end if;
+  if p_name_ar is not null then
+    v_val := nullif(btrim(p_name_ar), '');
+    if v_val is not null and char_length(v_val) > 120 then
+      raise exception 'Arabic name must be at most 120 characters' using errcode = '22023', hint = 'invalid_name';
+    end if;
+    if v_val is distinct from v_org.name_ar then
+      v_proposed := v_proposed || jsonb_build_object('name_ar', v_val);
+      v_previous := v_previous || jsonb_build_object('name_ar', v_org.name_ar);
+    end if;
+  end if;
+  if p_name_en is not null then
+    v_val := nullif(btrim(p_name_en), '');
+    if v_val is not null and char_length(v_val) > 120 then
+      raise exception 'English name must be at most 120 characters' using errcode = '22023', hint = 'invalid_name';
+    end if;
+    if v_val is distinct from v_org.name_en then
+      v_proposed := v_proposed || jsonb_build_object('name_en', v_val);
+      v_previous := v_previous || jsonb_build_object('name_en', v_org.name_en);
+    end if;
+  end if;
+  if p_slug is not null then
+    v_val := lower(btrim(p_slug));
+    if v_val !~ '^[a-z0-9]+(-[a-z0-9]+)*$' or char_length(v_val) > 80 then
+      raise exception 'invalid public address' using errcode = '22023', hint = 'invalid_slug';
+    end if;
+    if v_val is distinct from v_org.slug then
+      if exists (select 1 from public.organizations o where o.slug = v_val and o.id <> p_org_id) then
+        raise exception 'that public address is already taken' using errcode = '23505', hint = 'slug_taken';
+      end if;
+      v_proposed := v_proposed || jsonb_build_object('slug', v_val);
+      v_previous := v_previous || jsonb_build_object('slug', v_org.slug);
+    end if;
+  end if;
+
+  if v_proposed = '{}'::jsonb then
+    raise exception 'nothing to change' using errcode = '22023', hint = 'no_changes';
+  end if;
+
+  select * into v_open from public.verifications v
+   where v.verification_type = 'organization_identity' and v.organization_id = p_org_id
+     and v.status in ('draft', 'submitted', 'under_review', 'needs_more_info')
+   for update;
+  if found then
+    if v_open.status in ('submitted', 'under_review') then
+      raise exception 'an identity change is already awaiting a decision'
+        using errcode = '22023', hint = 'change_pending';
+    end if;
+    -- needs changes: the new request supersedes it (the old record and its reason are kept)
+    update public.verifications set status = 'cancelled', decided_at = now() where id = v_open.id;
+  end if;
+
+  insert into public.verifications (subject_type, organization_id, verification_type, status, submitted_at, metadata)
+  values ('organization', p_org_id, 'organization_identity', 'submitted', clock_timestamp(),
+          jsonb_build_object('previous', v_previous, 'proposed', v_proposed, 'requested_by', v_uid))
+  returning id into v_id;
+
+  perform app.record_audit_event('organization.identity_change_requested', 'verification', v_id, p_org_id,
+    jsonb_build_object('requested_by', v_uid, 'previous', v_previous, 'proposed', v_proposed));
+  return v_id;
 end;
 $$;
 

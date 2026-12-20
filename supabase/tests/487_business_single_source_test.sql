@@ -6,7 +6,7 @@
 create extension if not exists pgtap;
 
 begin;
-select plan(27);
+select plan(30);
 
 update auth.users set email_confirmed_at = now() where email_confirmed_at is null;
 
@@ -125,6 +125,19 @@ select row_eq(format('select name, name_ar, name_en from public.organizations wh
 select pg_temp.approve_rename(:'orgV'::uuid, '{"name":"Nile Works","name_ar":"مصنع النيل"}');
 select row_eq(format('select name, name_ar, name_en from public.organizations where id = %L', :'orgV'),
   row('Nile Works'::text, 'مصنع النيل'::text, 'Nile Works'::text), 'both names asked for together are both stored');
+
+-- a request that carries only the two names: the base name follows them
+select pg_temp.approve_rename(:'orgV'::uuid, '{"name_en":"Delta Gallery"}');
+select row_eq(format('select name, name_ar, name_en from public.organizations where id = %L', :'orgV'),
+  row('Delta Gallery'::text, 'مصنع النيل'::text, 'Delta Gallery'::text), 'the base name follows the English name and the Arabic one stays');
+select pg_temp.approve_rename(:'orgV'::uuid, '{"name_en":null}');
+select row_eq(format('select name, name_ar, name_en from public.organizations where id = %L', :'orgV'),
+  row('مصنع النيل'::text, 'مصنع النيل'::text, null::text), 'an emptied name leaves the business under the other one');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"70000001-0000-4000-8000-000000000001","role":"authenticated"}';
+select throws_ok(format('select public.organization_identity_change_request(%L, null, %L, %L)', :'orgV', '', ''),
+  '22023', 'a business name is required', 'a request cannot empty both names');
+set local role postgres;
 
 -- C. the business number answers the account's phone -------------------------
 -- Hana manages several organizations; make orgE the oldest one with a number.
