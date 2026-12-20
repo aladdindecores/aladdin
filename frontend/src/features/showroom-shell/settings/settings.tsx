@@ -10,7 +10,6 @@ import { LanguageSwitch, ThemeSwitch } from "@/components/layout/switchers";
 import { maskEmail } from "@/lib/ui/mask-email";
 import { isCraftsmanLoginAlias, userFacingEmail } from "@/lib/auth/craftsman-login-alias";
 import { getCurrentUser } from "@/server/auth/session";
-import { OrganizationIdentityDialog } from "@/features/organization/organization-identity-dialog";
 import { IdentityChangePanel } from "@/features/organization/identity-change-panel";
 import { ActivitySelector } from "@/features/profile/activity-selector";
 import { IdentityCard } from "@/features/settings/identity-card";
@@ -109,7 +108,7 @@ export async function ShowroomSettings({ ctx, locale, section: rawSection }: { c
           {section === "activities" ? <ActivitiesSection ctx={ctx} locale={locale} /> : null}
           {section === "branches" ? <BranchesCard supabase={ctx.supabase} org={ctx.org} locale={locale} canManageBranches={canManageBranches} /> : null}
           {section === "access" ? <AccessSection base={base} ctx={ctx} locale={locale} canManagePeople={canManagePeople} /> : null}
-          {section === "account" ? <AccountSection locale={locale} /> : null}
+          {section === "account" ? <AccountSection locale={locale} businessOwner={canManageOrg} /> : null}
           {section === "appearance" ? <AppearanceSection locale={locale} /> : null}
           {section === "support" ? (
             <Card>
@@ -151,9 +150,6 @@ async function BusinessSection({ ctx, locale, canManageOrg }: { ctx: Ctx; locale
       <Card>
         <SectionTitle
           icon={<BuildingIcon size={18} />}
-          action={canManageOrg && !(identityState?.locked ?? false) ? (
-            <OrganizationIdentityDialog m={m} orgId={org.organizationId} nameAr={record?.name_ar ?? null} nameEn={record?.name_en ?? null} timezone={record?.timezone ?? null} locked={identityState?.locked ?? false} />
-          ) : undefined}
         >
           {m.settings.business}
         </SectionTitle>
@@ -161,7 +157,8 @@ async function BusinessSection({ ctx, locale, canManageOrg }: { ctx: Ctx; locale
         <div className="engineer-basics-hero mt-md">
           <OrganizationImageField kind="cover" layout="banner" orgId={org.organizationId} imageUrl={coverUrl} canManage={canManageOrg} />
           <div className="engineer-basics-avatar-slot">
-            <OrganizationImageField layout="avatar" orgId={org.organizationId} imageUrl={imageUrl} canManage={canManageOrg} />
+            {/* The logo is changed on the profile page; here it is only shown. */}
+            <OrganizationImageField layout="avatar" orgId={org.organizationId} imageUrl={imageUrl} canManage={false} />
           </div>
         </div>
         <div className="mt-md"><OrganizationDescriptionField orgId={org.organizationId} description={record?.description ?? null} canManage={canManageOrg} /></div>
@@ -191,6 +188,7 @@ async function BusinessSection({ ctx, locale, canManageOrg }: { ctx: Ctx; locale
             orgId={org.organizationId}
             canManage={canManageOrg}
             phoneRequired={record?.org_type === "showroom_dealer"}
+            profileHref={`${SHOWROOM_ROOT}/profile`}
             contact={{
               phone: record?.contact_phone ?? ownContact?.phone_e164 ?? null,
               whatsapp: ownContact?.whatsapp_e164 ?? null,
@@ -265,7 +263,7 @@ function AccessSection({ ctx, locale, canManagePeople, base }: { ctx: Ctx; local
   );
 }
 
-async function AccountSection({ locale }: { locale: Locale }) {
+async function AccountSection({ locale, businessOwner }: { locale: Locale; businessOwner: boolean }) {
   const [identity, authUser] = await Promise.all([loadMyIdentity(), getCurrentUser()]);
   const m = getMessages(locale);
   // An installer phone account's internal login alias is never shown (lib/auth/craftsman-login-alias.ts).
@@ -279,7 +277,8 @@ async function AccountSection({ locale }: { locale: Locale }) {
         <p className="text-body font-medium text-fg">{t("showroomSettings.privacy.accountTitle")}</p>
         <p className="mt-1 text-label text-fg-muted">{t("showroomSettings.privacy.accountBody")}</p>
       </div>
-      {identity ? <IdentityCard identity={identity} /> : null}
+      {/* A business account's name, picture and number are the business's, edited on its profile page. */}
+      {identity && !businessOwner ? <IdentityCard identity={identity} /> : null}
       <Card>
         <SectionTitle icon={<ShieldIcon size={18} />}>{m.settings.signIn}</SectionTitle>
         <div className="mt-md flex flex-col gap-sm">

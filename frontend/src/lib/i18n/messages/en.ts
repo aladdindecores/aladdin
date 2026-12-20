@@ -6047,6 +6047,7 @@ export const en = {
       showWhatsapp: "Show my WhatsApp number to other businesses",
       showEmail: "Show my email to other businesses",
       phoneRequired: "A showroom keeps a valid business phone.",
+      editOnProfile: "Edit on your profile",
       save: "Save contact details",
       saving: "Saving…",
       saved: "Contact details saved.",

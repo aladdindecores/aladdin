@@ -13,7 +13,6 @@ import { maskEmail } from "@/lib/ui/mask-email";
 import { isCraftsmanLoginAlias, userFacingEmail } from "@/lib/auth/craftsman-login-alias";
 import { getCurrentUser } from "@/server/auth/session";
 import { resolveBilingualText } from "@/lib/i18n/bilingual";
-import { OrganizationIdentityDialog } from "@/features/organization/organization-identity-dialog";
 import { BranchesCard } from "@/features/organization/branches-card";
 import { IdentityChangePanel } from "@/features/organization/identity-change-panel";
 import { loadIdentityState } from "@/server/queries/organization-governance";
@@ -112,18 +111,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <Card>
           <SectionTitle
             icon={<BuildingIcon size={18} />}
-            action={
-              canManageOrg ? (
-                <OrganizationIdentityDialog
-                  m={m}
-                  orgId={org.organizationId}
-                  nameAr={record?.name_ar ?? null}
-                  nameEn={record?.name_en ?? null}
-                  timezone={record?.timezone ?? null}
-                  locked={identityLocked}
-                />
-              ) : undefined
-            }
           >
             {m.settings.business}
           </SectionTitle>
@@ -212,7 +199,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       {/* The person's own shared identity (display name / photo / phone) — the
           same card and RPCs as /home/settings, so a business user without a
           personal workspace can still complete their profile. */}
-      {identity ? <IdentityCard identity={identity} /> : null}
+      {identity && !canManageOrg ? <IdentityCard identity={identity} /> : null}
 
       <div className="grid gap-lg desktop:grid-cols-2 [&>*]:min-w-0">
         <Card>
