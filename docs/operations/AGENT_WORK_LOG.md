@@ -9446,3 +9446,9 @@ An automated review of #467 found that `admin_organization_approval_set` and `ad
 ## 2026-12-19 - Cleanup after the 333 release
 
 Removed the temporary CI workflows `seller-description-apply-proof` and `account-approval-apply-proof` (their header said "remove it after the release"; they ran on every change to `supabase/migrations/202612*.sql`). The scratch-proof scripts and pinned forward-fixes stay; a workflow can be brought back from git history. `RUNTIME_STATE.md` has the new top entry: Acceptance and Production at 333, frontend `814d17f8` live. Nothing else changed.
+
+## 2026-12-20 - GitHub move: backup repository is now `aladdindecore/aladdin-backups`
+
+The application repository moved to `aladdindecores/aladdin`; the private backup repository moved to the account `aladdindecore`. Its environments and secrets came with it. The hard-coded name is updated (`report-run.py`, the console default in `lib/env/backups.ts`, preflight, tests, README) and the schedule poll is hourly instead of every 30 minutes. The built kit was pushed to the backup repository (`76732a5`); manual Production backup run `50611062633` and its reconcile succeeded.
+
+Open: a new `BACKUP_GITHUB_TOKEN` (issued by `aladdindecore`) on `aladdin-frontend-production` after this change is deployed. Newer Worker versions are uploaded but not live, so set it with `wrangler versions secret put` on the version built from `main`, not in the dashboard. `scripts/hosted-db/*-apply.sh` still expect the old `origin` URL.
