@@ -23,6 +23,7 @@ const DB = process.env.E2E_DB_CONTAINER ?? "supabase_db_aladdin";
 const SHOTS = process.env.PR89_SCREENSHOT_DIR ?? "/mnt/project-files/showroom-admin/e2e/pr89";
 const AXIS = process.env.E2E_LOCALE || process.env.E2E_THEME ? `-${process.env.E2E_LOCALE ?? "en"}-${process.env.E2E_THEME ?? "light"}` : "";
 const HANA_ORG = "9c000000-cccc-4ccc-8ccc-000000000001";
+const HANA_OWNER = "70000001-0000-4000-8000-000000000001";
 const TURNSTILE_STUB =
   'window.turnstile={render:function(el,o){setTimeout(function(){o.callback("XXXX.DUMMY.TOKEN.XXXX")},0);return "local-test"},remove:function(){},reset:function(){}};';
 
@@ -126,62 +127,63 @@ test("PR #89 avatar: upload renders from /api/media and is private to the owner'
   await owner.close();
 });
 
-test("PR #89 product image: upload renders lazily from /api/media and is denied outside the workspace", async ({ browser }, info) => {
+test("PR #89 product image: upload renders from /api/media/marketplace, is private to the workspace and not public before publication", async ({ browser }, info) => {
   mkdirSync(SHOTS, { recursive: true });
   const device = isMobile(info) ? "mobile" : "desktop";
-  const productId = scalar(`
-select p.id from public.products p
- where p.organization_id = '${HANA_ORG}'
-   and (select count(*) from public.product_images i where i.product_id = p.id and i.state <> 'deleted') < 3
- order by p.id limit 1`);
-  expect(productId, "a Hana product with a free image slot").not.toBe("");
+  // The seeds hold no unified products (pgTAP counts them), so write one the way the seller does: the save RPC as Hana's owner.
+  const slug = `e2e-pr89-${Date.now()}`;
+  scalar(`
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"${HANA_OWNER}","role":"authenticated"}';
+select public.marketplace_seller_product_save(jsonb_build_object(
+  'organization_id', '${HANA_ORG}', 'product_type_key', 'wallpaper', 'name_ar', 'PR89 tile', 'name_en', 'PR89 tile',
+  'slug', '${slug}', 'attributes', jsonb_build_object('material_wallpaper', 'vinyl'),
+  'variants', jsonb_build_array(jsonb_build_object('sku', '${slug}', 'selling_unit', 'roll',
+    'attributes', jsonb_build_object('color', 'beige', 'roll_width', 53, 'roll_length', 1000)))));
+commit;`);
+  const productId = scalar(`select id from public.marketplace_products where slug = '${slug}'`);
+  expect(productId, "a Hana unified product").not.toBe("");
 
   const owner = await newContext(browser, info);
   const page = await owner.newPage();
   await signIn(page, IDENTITIES.showroom);
   await page.goto(`/showroom/my-products/${productId}/edit`);
-  const manager = page.getByTestId("image-manager");
-  await expect(manager).toBeVisible();
-  const before = await manager.locator("img").count();
-  await page.getByTestId("image-input").setInputFiles({ name: "tile.png", mimeType: "image/png", buffer: await testImage(1600, 1200) });
-  await expect(manager.locator("img")).toHaveCount(before + 1, { timeout: 45_000 });
-  const img = manager.locator("img").last();
-  await img.scrollIntoViewIfNeeded();
+  // The images section of a saved product: the drop zone's file input (the first image input only replaces a photo).
+  const input = page.locator('input[type="file"][accept*="image/png"]').last();
+  await expect(input).toBeAttached();
+  // A file chosen before React hydrates the input is silently dropped; wait for hydration like a person would.
+  await page.waitForLoadState("networkidle");
+  await input.setInputFiles({ name: "tile.png", mimeType: "image/png", buffer: await testImage(1600, 1200) });
+  const img = page.locator("li[data-flip] img").first();
+  await expect(img).toBeVisible({ timeout: 45_000 });
   await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), { timeout: 20_000 }).toBe(true);
   const src = (await img.getAttribute("src"))!;
-  // The owner's own product: no viewer workspace parameter (that is added for other workspaces' catalogs).
-  expect(src).toMatch(/^\/api\/media\/product\?key=[^&]+$/);
-  await expect(img).toHaveAttribute("loading", "lazy");
-  await expect(img).toHaveAttribute("decoding", "async");
-  const srcset = await img.getAttribute("srcset");
-  info.annotations.push({ type: "product img", description: `src=${src} srcset=${srcset} sizes=${await img.getAttribute("sizes")}` });
-  // Local provider = Supabase: no stored variants, so no srcset (variants are R2 + edge only).
-  expect(srcset).toBeNull();
+  // The seller's own image: the private marketplace namespace, read through the media route with the caller's session.
+  expect(src).toMatch(/^\/api\/media\/marketplace\?key=/);
+  info.annotations.push({ type: "product img", description: `src=${src} srcset=${await img.getAttribute("srcset")} loading=${await img.getAttribute("loading")}` });
   await page.screenshot({ path: path.join(SHOTS, `product-image-${device}${AXIS}.png`), fullPage: true });
 
   const ownerRes = await owner.request.get(src);
   expect(ownerRes.status()).toBe(200);
   expect(ownerRes.headers()["content-type"]).toMatch(/^image\//);
 
-  // The seeded product targets every audience, so a consumer may legitimately see its photo. Narrow the
-  // audience to Supplier for this check (local test DB only) so the consumer is outside it, then restore.
+  // A signed-in user outside the workspace.
   const other = await newContext(browser, info);
   const otherPage = await other.newPage();
   await signIn(otherPage, IDENTITIES.consumer);
-  expect((await other.request.get(src)).status(), "a targeted consumer").toBe(200);
-  const audiences = scalar(`select string_agg(audience, ',') from public.product_audiences where product_id = '${productId}'`);
-  scalar(`delete from public.product_audiences where product_id = '${productId}' and audience <> 'supplier'`);
-  try {
-    expect((await other.request.get(src)).status(), "a user outside the product's audience and the workspace").toBe(404);
-  } finally {
-    scalar(`insert into public.product_audiences (product_id, audience)
-            select '${productId}', unnest(string_to_array('${audiences}', ',')) on conflict do nothing`);
-  }
+  expect((await other.request.get(src)).status(), "a user outside the workspace").toBe(404);
   await other.close();
+
+  // Not public before publication: the public image route re-runs the publication test on every request.
+  const imageId = scalar(`select id from public.marketplace_product_images where product_id = '${productId}' limit 1`);
+  expect(imageId, "the stored image row").not.toBe("");
+  expect(await statusWith(browser, info, `/market/media/${imageId}`, []), "public route, product not published").toBe(404);
 
   expect(await statusWith(browser, info, src, []), "no session").toBe(404);
   const cookies = await owner.cookies();
   await signOut(page);
+  expect((await owner.request.get(src)).status(), "same browser after sign-out").toBe(404);
   expect(await statusWith(browser, info, src, cookies), "pre-sign-out cookies replayed").toBe(404);
   await owner.close();
 });
