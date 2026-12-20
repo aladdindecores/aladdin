@@ -38,12 +38,15 @@ export function validBusinessPhone(value: string | null | undefined): boolean {
   // 15-digit transport limit. The authoritative storage contract rejects those.
   if (!value || !/^\+[1-9][0-9]{1,14}$/.test(value)) return false;
   const phone = parsePhoneNumberFromString(value);
+  // Mobile numbers only (owner rule 2026-12-20): no landlines. Some countries cannot tell the two apart.
+  const type = phone?.getType();
+  if (type !== "MOBILE" && type !== "FIXED_LINE_OR_MOBILE") return false;
   return !!phone?.country && toCanonicalPhone(value, phone.country)?.e164 === value;
 }
 export function showroomIdentityError(input: z.input<typeof businessDetailsSchema>): string | null {
   const parsed = businessDetailsSchema.safeParse(input);
   if (!parsed.success) return "onboarding.error.contactInvalid";
-  if (!validBusinessPhone(input.contactPhone)) return "onboarding.error.showroomPhoneRequired";
+  if (!validBusinessPhone(input.contactPhone)) return "onboarding.error.mobileRequired";
   if (!input.activityType) return "onboarding.error.activityRequired";
   return null;
 }

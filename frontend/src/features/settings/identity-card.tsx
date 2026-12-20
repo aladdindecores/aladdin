@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useI18n } from "@/lib/i18n/context";
 import { Card, InlineError, InlineSuccess } from "@/components/ui/primitives";
 import { Input, LabeledField, SubmitButton, Button } from "@/components/ui/controls";
@@ -24,7 +25,7 @@ const INITIAL: IdentityFieldState = { ok: false };
  * account-creation trigger filled in automatically is shown, but flagged as
  * not yet confirmed.
  */
-export function IdentityCard({ identity, compact = false, afterName, showSaveBar = false, header }: { identity: MyIdentity; compact?: boolean; showSaveBar?: boolean; /** Replaces the default avatar block (e.g. the engineer cover + avatar hero). */ header?: ReactNode; /** Rendered between the display-name and phone forms (compact layouts). */ afterName?: ReactNode }) {
+export function IdentityCard({ identity, compact = false, afterName, showSaveBar = false, header, signInOnly = false, emailHref }: { identity: MyIdentity; compact?: boolean; showSaveBar?: boolean; /** A business account: its name and picture are the business's; only how its owner signs in stays here. */ signInOnly?: boolean; /** Where a business account changes its sign-in e-mail (under its account type's address). */ emailHref?: string; /** Replaces the default avatar block (e.g. the engineer cover + avatar hero). */ header?: ReactNode; /** Rendered between the display-name and phone forms (compact layouts). */ afterName?: ReactNode }) {
   const { t, locale } = useI18n();
   const [name, setName] = useState(identity.displayName);
   const [savedName, setSavedName] = useState(identity.displayName);
@@ -47,9 +48,11 @@ export function IdentityCard({ identity, compact = false, afterName, showSaveBar
   return (
     <Card className="flex flex-col gap-lg">
       {/* id/test hook on a real element — Card forwards neither. */}
-      <div id="identity" data-testid="identity-card" className="flex flex-col gap-lg">
-        {header ? <div data-testid="identity-header">{header}</div> : compact ? null : <AvatarField avatarUrl={identity.avatarUrl} displayName={identity.displayName} />}
+      {/* sign-in only: whichever section comes first has nothing above it to divide from */}
+      <div id="identity" data-testid="identity-card" className={`flex flex-col gap-lg${signInOnly ? " [&>*:first-child]:border-t-0 [&>*:first-child]:pt-0" : ""}`}>
+        {header ? <div data-testid="identity-header">{header}</div> : compact || signInOnly ? null : <AvatarField avatarUrl={identity.avatarUrl} displayName={identity.displayName} />}
 
+        {signInOnly ? null : (
         <form action={submitName} className="flex flex-col gap-sm border-t pt-md" id="display-name">
           <LabeledField
             label={t("profileIdentity.displayName.label")}
@@ -81,10 +84,16 @@ export function IdentityCard({ identity, compact = false, afterName, showSaveBar
             {nameState.ok ? <InlineSuccess>{t("profileIdentity.displayName.saved")}</InlineSuccess> : null}
           </div>
         </form>
+        )}
 
         {afterName}
 
-        {compact ? null : (
+        {/* a phone account has no sign-in e-mail to change */}
+        {signInOnly && emailHref && !identity.phoneIsLoginKey ? (
+          <Link href={emailHref} className="border-t pt-md text-label font-medium text-accent hover:underline">{t("profileIdentity.changeSignInEmail")}</Link>
+        ) : null}
+
+        {compact || (signInOnly && !identity.phoneIsLoginKey) ? null : (
         <form action={submitPhone} className="flex flex-col gap-sm border-t pt-md" id="phone">
           <span className="text-label font-medium text-fg-secondary">{t("profileIdentity.phone.label")}</span>
           <PhoneField

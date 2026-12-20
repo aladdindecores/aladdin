@@ -9455,6 +9455,22 @@ Verified: typecheck, lint (no errors), frontend tests (one upload test in `own-p
 
 Unfinished: the migration is applied nowhere (pgTAP, including 480, passed in CI on PR #479); the Admin screen was not opened in a browser (it needs a database); no hosted apply plan yet; the copy and limits in the seed (10 and 1000 products) need the owner's review before the first publish.
 
+## 2026-12-19 - One account, plan 1A: business profile and addresses under the account type's URL
+
+Branch `feat/one-account-routes` (not pushed). Owner decision 2026-12-19 (one login = one account of one type); spec `docs/superpowers/specs/2026-12-19-one-login-one-account-design.md`, plan `docs/superpowers/plans/2026-12-19-one-account-1a-routes-addresses.md`. Done: Noon-style header account menu; "My account" section in every sidebar; `accountBase()` (a person or employee stays on `/home`, a business-only account is on `/<type>`); `/<type>/addresses` (branch addresses, `BranchesCard`) and `/<type>/profile` for showroom, supplier, manufacturer, importer, contractor, engineer; `/home/addresses` (except `from=checkout`) and `/home/profile` are 404 for a business account. No database change, nothing deployed. **Unfinished / known:** plan 1B (checkout with a branch address, recipient fields, verifying a second number) - until then a business buyer's checkout still uses `/home/addresses`, and its "change number" link points to `/home/profile`, which is 404 for that account. Then plans 6, 2, 3, 4, 5.
+
+## 2026-12-20 - One account, plan 1B-1: the business's data has one place
+
+Branch `feat/one-account-routes` (not pushed). Plan `docs/superpowers/plans/2026-12-20-one-account-1b1-business-single-source.md`, spec `docs/superpowers/specs/2026-12-20-one-account-1b-profile-addresses-checkout-design.md`.
+
+- The repository moved to `aladdindecores/aladdin`. `origin`, the hosted-db origin guards, `CLAUDE.md` and `docs/agents/` follow it. Not changed: `.github/CODEOWNERS`, and the `hmohamed080/aladdin-backups` references (unknown whether that repository moved).
+- Migration `20261220090001`: a business name is filed in `name_ar` or `name_en` by its script (any Arabic letter makes it Arabic), the other stays empty until written; new `organization_name_set`; `my_account_basics` falls back to the owned business's contact phone. pgTAP `487_business_single_source_test.sql` has not run (no local Docker; runs on CI).
+- A business edits its name, number, email and picture on the profile page only (`/showroom/profile` and the other type URLs); Settings shows them read-only or not at all. Sign-up asks "Business name" once, onboarding is prefilled, and a mobile number is required for every business type. The number shows "Not confirmed" until 1B-2.
+- Checks: vitest 581 files / 6327 tests passed, 54 skipped (with `NODE_OPTIONS=--no-experimental-webstorage`; Node 26 otherwise breaks `localStorage` in happy-dom); tsc clean; eslint 0 errors.
+- Not done: browser check (no signed-in session, and `.env.local` points at a hosted project without the new migration), Playwright, pgTAP.
+- Final whole-branch review found four faults, fixed in one pass: the permission contract `supabase/permissions/20261220090001.json` (written by hand, not yet compared with a database); a business owner keeps the sign-in number and secondary phone in Settings; the profile e-mail is the business contact e-mail (editable, the same one Settings shows); an empty language column keeps the base name. Suite after: 6327 passed, 5 load-timeout failures in `own-products-ui` and `app/page` that pass on their own (67/67).
+- Deferred from the review: Google/Facebook name prefilled without a review step; sign-up error text still says "full name" for a business; a cleared draft e-mail is refilled; a stored landline blocks the Settings contact save; `organization_name_set` lacks `require_verified_caller`; the lock text says "verified" for an approved business; a 1-letter name gets a generic error; an Admin-approved rename can leave the old Arabic translation; extra reads per showroom page; pgTAP 487's last assertion cannot fail.
+
 ## 2026-12-20 - GitHub move: backup repository is now `aladdindecore/aladdin-backups`
 
 The application repository moved to `aladdindecores/aladdin`; the private backup repository moved to the account `aladdindecore`. Its environments and secrets came with it. The hard-coded name is updated (`report-run.py`, the console default in `lib/env/backups.ts`, preflight, tests, README) and the schedule poll is hourly instead of every 30 minutes. The built kit was pushed to the backup repository (`76732a5`); manual Production backup run `50611062633` and its reconcile succeeded.
@@ -9482,3 +9498,11 @@ On the owner's approval, `20261219100001_subscription_plans.sql` was applied to 
 ## 2026-12-20 - Owner feedback on the plans page (branch `feat/subscription-plans`)
 
 Comparison header: large title, then a row with the search and each plan's button, sticky under the site header (measured, its height changes with width and account). "Plans" link added to the landing navigation. Site-wide: the page scrollbar is always visible (left in Arabic, right in English; the Arabic workspace shell keeps the window on the right, as before). Landing pages on a dark device no longer paint a navy canvas and gutter beside the light page (`data-landing-surface`). Unfinished: further owner feedback; the Production apply plan.
+
+## 2026-12-20 - One account 1B-1: CI and review follow-ups on PR #487
+
+- CI found three faults, fixed: pgTAP 108 did not list the `organization.name_changed` audit action; `organization_update_i18n` refused a timezone-only save on a verified business (the new trigger fills a language name, so "no names" now means "keep them" there); the e2e duplicate-phone case used the Showroom owner's primary phone form, which business Settings no longer has (the test now uses a second personal account and a new case covers the owner).
+- Fixed from the deferred list: a business sign-up is asked for its business name in the error too; `organization_name_set` requires a confirmed, active caller and locks like the other identity writers; an Admin-approved rename that changes only the base name empties the other language instead of keeping the old name there (send both names in one request to keep both); pgTAP 487's last assertion can now fail and covers two real translations.
+- New `/<type>/settings/email` (six types) and a "Change sign-in email" link in business Settings (not for phone accounts).
+- Database tests run on CI only (no local Docker).
+- Owner decision: a verified business's name change asks for the Arabic and the English name only (no third 'registered name' field). On approval the base name follows them (same language when that name still exists), and a request cannot empty both. The RPC still accepts `p_name` for direct callers; the app no longer sends it.

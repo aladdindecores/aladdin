@@ -23,24 +23,6 @@ function str(fd: FormData, key: string): string {
   return typeof v === "string" ? v : "";
 }
 
-export async function updateOrganizationI18nAction(_prev: FormState, fd: FormData): Promise<FormState> {
-  const b2b = await moduleBase();
-  const orgId = str(fd, "orgId");
-  if (!orgId) return { ok: false, code: "states.genericRetry" };
-
-  const supabase = await getServerSupabase();
-  const { error } = await supabase.rpc("organization_update_i18n", {
-    p_org_id: orgId,
-    p_name_ar: str(fd, "nameAr"),
-    p_name_en: str(fd, "nameEn"),
-    p_timezone: str(fd, "timezone"),
-  });
-  if (error) return { ok: false, code: mapOrgI18nError(error) };
-
-  revalidatePath(`${b2b}/settings`);
-  return { ok: true, code: "settings.orgUpdated" };
-}
-
 export async function updateBranchI18nAction(_prev: FormState, fd: FormData): Promise<FormState> {
   const b2b = await moduleBase();
   const branchId = str(fd, "branchId");

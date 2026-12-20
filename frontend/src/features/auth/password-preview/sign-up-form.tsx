@@ -14,7 +14,7 @@ import { OtpInput } from "@/components/ui/otp-input";
 import { PasswordInput } from "./password-input";
 import { TurnstileWidget } from "./turnstile-widget";
 import { DISPLAY_NAME_MAX_LENGTH } from "./password-policy";
-import { CHOICES_BY_KEY, REGISTRATION_CHOICE_ORDER } from "@/lib/onboarding/account-types";
+import { CHOICES_BY_KEY, REGISTRATION_CHOICE_ORDER, businessOrgTypeFromAccountType } from "@/lib/onboarding/account-types";
 
 const initial: PhoneSignUpState = { ok: false };
 const initialEmail: PasswordAuthState = { ok: false };
@@ -198,6 +198,10 @@ export function PasswordSignUpForm({
       </Link>
     </p>
   );
+  // A business signs up with its business name; a person with their own (owner rule 2026-12-20).
+  const nameLabel = businessOrgTypeFromAccountType(values.accountType)
+    ? "authPasswordPreview.businessNameLabel"
+    : "authPasswordPreview.fullNameLabel";
   const badge = initialAccountType
     ? `${t("authPasswordPreview.accountTypeLocked")}: ${t(`onboarding.accountType.types.${initialAccountType}`)}`
     : undefined;
@@ -328,7 +332,7 @@ export function PasswordSignUpForm({
         />
         <FieldError code={errorFor("password")} />
 
-        <label htmlFor="displayName" className="sr-only">{t("authPasswordPreview.fullNameLabel")}</label>
+        <label htmlFor="displayName" className="sr-only">{t(nameLabel)}</label>
         <Input
           id="displayName"
           name="displayName"
@@ -338,10 +342,11 @@ export function PasswordSignUpForm({
           maxLength={DISPLAY_NAME_MAX_LENGTH}
           value={values.displayName}
           onChange={set("displayName")}
-          placeholder={t("authPasswordPreview.fullNameLabel")}
+          placeholder={t(nameLabel)}
           aria-invalid={errorField === "displayName" || undefined}
         />
-        <FieldError code={errorFor("displayName")} />
+        {/* a business was asked for its business name, so the refusal names that too */}
+        <FieldError code={nameLabel === "authPasswordPreview.businessNameLabel" ? errorFor("displayName")?.replace(".fullName", ".businessName") : errorFor("displayName")} />
 
         {initialAccountType ? (
           /* Type chosen on the landing page: no selector (the badge names it);

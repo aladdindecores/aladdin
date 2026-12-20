@@ -5,6 +5,7 @@ import { z } from "zod";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { mapCommerceError } from "@/server/actions/error-mapping";
 import { toE164 } from "@/lib/contact/phone";
+import { validBusinessPhone } from "@/lib/onboarding/business-details";
 import { SHOWROOM_ROOT } from "@/features/showroom-shell/navigation";
 import { moduleBase } from "@/lib/workspace/module-base";
 
@@ -33,7 +34,7 @@ export async function saveOrganizationContactAction(_prev: ContactState, fd: For
   const mailRaw = text(fd, "email");
   const phone = phoneRaw ? toE164(phoneRaw) : null;
   const whatsapp = waRaw ? toE164(waRaw) : null;
-  if ((phoneRaw && !phone) || (waRaw && !whatsapp)) return { ok: false, code: "onboarding.error.showroomPhoneRequired" };
+  if ((phoneRaw && !validBusinessPhone(phone)) || (waRaw && !whatsapp)) return { ok: false, code: "onboarding.error.mobileRequired" };
   if (mailRaw && !email.safeParse(mailRaw).success) return { ok: false, code: "onboarding.error.contactInvalid" };
 
   const supabase = await getServerSupabase();

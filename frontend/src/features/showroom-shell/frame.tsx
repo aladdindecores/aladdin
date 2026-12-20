@@ -1,3 +1,5 @@
+import { resolveBilingualText } from "@/lib/i18n/bilingual";
+import { loadBusinessAccount } from "@/server/queries/business-account";
 import { SHOWROOM_PENDING_MARKER } from "./navigation";
 import { PendingApprovalBanner } from "./pending-banner";
 import type { ReactNode } from "react";
@@ -22,6 +24,7 @@ import { ShowroomWorkspaceMenu } from "@/features/showroom-shell/workspace-menu"
 import { loadMarketplaceSellerStatus } from "@/server/queries/marketplace-seller";
 import { MARKETPLACE_REQUEST_ENTITLEMENT, MARKETPLACE_SELL_ENTITLEMENT } from "@/lib/nav/modules";
 import { isMarketplacePreviewEnabled } from "@/lib/env";
+import { accountBase } from "@/lib/workspace/account-base";
 
 /**
  * The ONE Showroom frame. The suite routes and the finished commerce modules that still live under /b2b
@@ -30,7 +33,7 @@ import { isMarketplacePreviewEnabled } from "@/lib/env";
  */
 export async function ShowroomFrame({ children }: { children: ReactNode }) {
   const { supabase, workspace, org } = await requireShowroomContext();
-  const [store, identity, access, rows, unread, branch, conversationRows, chatUnread, sellerStatus, branchAddresses, mainBranch] = await Promise.all([
+  const [store, identity, access, rows, unread, branch, conversationRows, chatUnread, sellerStatus, branchAddresses, mainBranch, ownBase] = await Promise.all([
     cookies(), loadAccountIdentity(), loadBusinessCreationAccess(),
     listNotifications(supabase, { orgId: org.organizationId }),
     countUnread(supabase, { orgId: org.organizationId }),
@@ -47,6 +50,7 @@ export async function ShowroomFrame({ children }: { children: ReactNode }) {
     loadBusinessAddresses(org.organizationId),
     // The main branch (the oldest active one, the rule the database uses for the selling address): what "All branches" shows as the location.
     supabase.from("branches").select("id").eq("organization_id", org.organizationId).is("deleted_at", null).eq("is_active", true).order("created_at", { ascending: true }).order("id", { ascending: true }).limit(1).maybeSingle(),
+    accountBase(),
   ]);
   const baseCapabilities = org.isApproved === true ? org.capabilities : [...org.capabilities, SHOWROOM_PENDING_MARKER];
   // An owner of an approved-as-business showroom that is not an approved seller gets the one "Marketplace approval" item (same rule as the workspace shell);
@@ -56,14 +60,18 @@ export async function ShowroomFrame({ children }: { children: ReactNode }) {
   const chatContexts = conversationRows.length ? await resolveConversationDisplayContext(supabase, conversationRows) : new Map();
   if (branch.error) throw branch.error;
   const locale = resolveLocale(store.get(LOCALE_COOKIE)?.value);
-  const displayName = (locale === "ar" ? identity?.displayNameAr : identity?.displayNameEn) || identity?.displayName || (locale === "ar" ? "حسابي" : "My account");
+  // The business account is shown by its business name; an employee by their own.
+  const business = await loadBusinessAccount().catch(() => null);
+  const displayName = business
+    ? resolveBilingualText(locale, business.name, business.nameAr, business.nameEn)
+    : (locale === "ar" ? identity?.displayNameAr : identity?.displayNameEn) || identity?.displayName || (locale === "ar" ? "حسابي" : "My account");
   const places = new Map(branchAddresses.map((a) => [a.branchId, placeLabel(a, locale)]));
   const legacyLocation = (locale === "ar" ? branch.data?.address_ar : branch.data?.address_en) || branch.data?.address_ar || branch.data?.address_en || null;
   const shownBranchId = org.activeBranchId ?? mainBranch.data?.id ?? null;
   const location = (shownBranchId ? places.get(shownBranchId) : null) || legacyLocation;
   const branchChoices = org.branches.map((b) => ({ id: b.id, name: b.name, place: places.get(b.id) ?? null }));
   return <I18nProvider locale={locale} dir={directionFor(locale)}>
-    <ShowroomShell key={org.organizationId} theme={resolveTheme(resolveThemePreference(store.get(THEME_COOKIE)?.value))} sidebarMode={resolveSidebarMode(store.get(SIDEBAR_MODE_COOKIE)?.value)} displayName={displayName} location={location} capabilities={navCapabilities}
+    <ShowroomShell key={org.organizationId} theme={resolveTheme(resolveThemePreference(store.get(THEME_COOKIE)?.value))} sidebarMode={resolveSidebarMode(store.get(SIDEBAR_MODE_COOKIE)?.value)} displayName={displayName} location={location} capabilities={navCapabilities} accountBase={ownBase}
       banner={org.isApproved === true ? undefined : <PendingApprovalBanner title={createTranslator(locale)("showroomPending.title")} body={createTranslator(locale)("showroomPending.body")} linkLabel={createTranslator(locale)("showroomPending.link")} />}
       workspaceSwitch={<ShowroomWorkspaceMenu entries={workspace.entries} activeKey={org.organizationId} canCreate={access.allowed} branches={branchChoices} activeBranchId={org.activeBranchId} orgWide={org.canManageSales || org.capabilities.includes("branch.manage")} />}
       chat={<ChatMenu

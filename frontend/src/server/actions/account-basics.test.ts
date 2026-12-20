@@ -11,7 +11,7 @@ vi.mock("@/lib/supabase/server", () => ({ getServerSupabase: vi.fn(async () => (
 vi.mock("@/server/auth/session", () => ({ readSessionIdentity: vi.fn(async () => ({ id: "u1" })) }));
 vi.mock("@/server/queries/landing", () => ({ resolveActiveLanding: vi.fn(async () => "/home") }));
 
-import { saveAccountBasics } from "./account-basics";
+import { saveAccountBasics, saveBusinessBasicsStep } from "./account-basics";
 
 type Basics = { phone: string | null; governorate: string | null; city: string | null; cityCustom: string | null; specialtyKind?: string; specialties: string[] };
 const NOTHING: Basics = { phone: null, governorate: null, city: null, cityCustom: null, specialtyKind: "trades", specialties: [] };
@@ -78,5 +78,14 @@ describe("saveAccountBasics", () => {
     withBasics({ ...NOTHING, phone: "+201000000000", governorate: "giza", city: "dokki" });
     await expect(saveAccountBasics({ ok: false }, form({ specialties: "painting", next: "/home/jobs" }))).rejects.toThrow("REDIRECT:/home/jobs");
     await expect(saveAccountBasics({ ok: false }, form({ specialties: "painting", next: "https://evil.example" }))).rejects.toThrow("REDIRECT:/home");
+  });
+});
+
+describe("saveBusinessBasicsStep", () => {
+  it("saves only specialties: the number belongs to the business, never to the person", async () => {
+    withBasics(NOTHING);
+    expect(await saveBusinessBasicsStep({ specialties: ["door_installation"] })).toEqual({ ok: true });
+    expect(rpc).not.toHaveBeenCalledWith("profile_set_phone", expect.anything());
+    expect(rpc).toHaveBeenCalledWith("account_basics_set", expect.objectContaining({ p_specialties: ["door_installation"] }));
   });
 });

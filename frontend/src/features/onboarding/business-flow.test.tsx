@@ -34,6 +34,8 @@ vi.mock("@/server/actions/account-basics", () => ({ saveBusinessBasicsStep: () =
 import { BusinessFlow } from "./business-flow";
 
 const emptyAnswers: BusinessAnswers = {
+  // Every business type needs a number to leave the first step; the tests about the number set it to null.
+  contactPhone: "+201012345678",
   legalName: null,
   displayName: null,
   orgType: null,
@@ -187,7 +189,7 @@ describe("BusinessFlow — review summary", () => {
     renderWithI18n(<BusinessFlow answers={names({ orgType: "supplier" })} presetOrgType={null} draftId="draft-1" />, "en");
     const r = en.onboarding.business.review;
     const labels = [...document.querySelectorAll("dt")].map((d) => d.textContent);
-    expect(labels).toEqual([r.name, r.legalName, r.type, en.onboarding.business.identity.activityLabel, r.location, r.branch]);
+    expect(labels).toEqual([r.name, r.legalName, r.type, en.onboarding.business.identity.activityLabel, en.onboarding.business.identity.phoneLabel, en.onboarding.business.identity.emailLabel, r.location, r.branch]);
     expect(within(rowOf(r.legalName)).getByText("Al-Noor Supply Trading LLC")).toBeInTheDocument();
     // the other rows still render their values
     expect(within(rowOf(r.name)).getByText("Al-Noor Supply")).toBeInTheDocument();
@@ -369,11 +371,10 @@ describe("BusinessFlow — review shows everything that will be saved", () => {
     expect(within(review).getByText("instagram.com/alnoor")).toBeTruthy();
   });
 
-  it("asks a supplier for its own activity, never a showroom phone", () => {
+  it("lists a supplier's own activity and its business number", () => {
     renderWithI18n(<BusinessFlow answers={names({ orgType: "supplier" })} presetOrgType="supplier" draftId="draft-1" />, "en");
     const review = screen.getByText(en.onboarding.business.review.name).closest("dl") as HTMLElement;
-    expect(within(review).queryByText(en.onboarding.business.identity.phoneLabel)).toBeNull();
-    expect(within(review).getByText(en.onboarding.business.identity.activityLabel)).toBeInTheDocument();
+    expect(within(review).getByText("+201012345678")).toBeInTheDocument();
     expect(within(review).getByText(en.onboarding.business.activities.distributor)).toBeInTheDocument();
   });
 
@@ -565,5 +566,26 @@ describe("BusinessFlow — showroom chosen on the type step", () => {
     await act(async () => { fireEvent.click(continueBtn()); });
     expect(screen.queryByText(en.onboarding.error.saveFailed)).toBeNull();
     expect(screen.getAllByRole("alert").map((a) => a.textContent)).toContain(en.onboarding.error.linksRequired);
+  });
+});
+
+describe("BusinessFlow — the name and number are asked once", () => {
+  const supplier = (overrides: Partial<BusinessAnswers> = {}) =>
+    renderWithI18n(<BusinessFlow answers={{ ...emptyAnswers, contactPhone: null, orgType: "supplier", activityType: "distributor", ...overrides }} presetOrgType="supplier" draftId={null} />, "en");
+
+  it("asks every business type for its mobile number and waits for it", () => {
+    supplier({ displayName: "Nile Supply", legalName: "Nile Supply LLC" });
+    expect(screen.getByLabelText(starts(label.phoneLabel))).toBeInTheDocument();
+    expect(continueBtn()).toBeDisabled();
+  });
+
+  it("says the business name is the one customers see", () => {
+    supplier();
+    expect(screen.getByText(label.displayNameHint)).toBeInTheDocument();
+  });
+
+  it("keeps the account's own e-mail read-only", () => {
+    renderWithI18n(<BusinessFlow answers={{ ...emptyAnswers, orgType: "supplier", contactEmail: "a@b.test" }} presetOrgType="supplier" draftId={null} accountEmail="a@b.test" />, "en");
+    expect(screen.getByLabelText(starts(label.emailLabel))).toHaveAttribute("readonly");
   });
 });

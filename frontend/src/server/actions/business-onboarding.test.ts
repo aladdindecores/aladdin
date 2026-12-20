@@ -29,7 +29,7 @@ describe("business draft writers — the same entitlement as the page", () => {
   it("submits engineer through the canonical draft and membership-creation RPC", async () => {
     state.allowed = true;
     state.rpc.mockResolvedValueOnce({ data: "draft-1", error: null }).mockResolvedValueOnce({ data: "first_available", error: null }).mockResolvedValueOnce({ data: "org-1", error: null });
-    await submitBusiness({ displayName: "Engineering", legalName: "Engineering Consultants LLC", orgType: "engineer", governorate: "cairo", city: "nasr-city" });
+    await submitBusiness({ displayName: "Engineering", legalName: "Engineering Consultants LLC", orgType: "engineer", governorate: "cairo", city: "nasr-city", contactPhone: "+201012345678" });
     expect(state.rpc).toHaveBeenNthCalledWith(1, "business_draft_save_v3", expect.objectContaining({ p_org_type: "engineer" }));
     expect(state.rpc).toHaveBeenNthCalledWith(2, "my_organization_application_slot");
     expect(state.rpc).toHaveBeenNthCalledWith(3, "business_draft_submit_v3", { p_draft_id: "draft-1" });
@@ -101,7 +101,7 @@ describe("business draft writers - the registered type is locked while the first
 
   it("the submit path saves through the same lock before creating the organization", async () => {
     state.mandatory = { required: true, orgType: "manufacturer" };
-    await submitBusiness({ displayName: "Giza Factory", legalName: "Giza Factory Industries SAE", governorate: "giza", city: "dokki", detailedAddress: "10 Test Street", orgType: "showroom_dealer" }).catch(() => undefined);
+    await submitBusiness({ contactPhone: "+201012345678", displayName: "Giza Factory", legalName: "Giza Factory Industries SAE", governorate: "giza", city: "dokki", detailedAddress: "10 Test Street", orgType: "showroom_dealer" }).catch(() => undefined);
     expect(state.rpc.mock.calls[0]).toEqual(["business_draft_save_v3", expect.objectContaining({ p_org_type: "manufacturer" })]);
   });
 
@@ -114,7 +114,7 @@ describe("business draft writers - the registered type is locked while the first
 
 describe("business draft writers - required legal name and canonical location", () => {
   const rpcArgs = (name: string) => state.rpc.mock.calls.find((c) => c[0] === name)?.[1] as Record<string, unknown> | undefined;
-  const complete = { displayName: "Nile Supply", legalName: "Nile Supply Trading LLC", orgType: "supplier" as const, governorate: "cairo", city: "maadi", detailedAddress: "10 Test Street" };
+  const complete = { contactPhone: "+201012345678", displayName: "Nile Supply", legalName: "Nile Supply Trading LLC", orgType: "supplier" as const, governorate: "cairo", city: "maadi", detailedAddress: "10 Test Street" };
 
   beforeEach(() => {
     state.rpc.mockClear();
@@ -198,7 +198,7 @@ describe("business draft writers - required legal name and canonical location", 
 
 describe("showroom step requirements", () => {
  beforeEach(() => {state.allowed=true;state.mandatory={required:true,orgType:"showroom_dealer"};state.rpc.mockClear();});
- it("requires business phone and activity on identity without changing login identity", async () => {expect((await saveBusiness({step:"identity",displayName:"Showroom",legalName:"Showroom LLC"})).code).toBe("onboarding.error.showroomPhoneRequired");expect(state.rpc).not.toHaveBeenCalled();await saveBusiness({step:"identity",displayName:"Showroom",legalName:"Showroom LLC",contactPhone:"+14155552671",activityType:"paint_showroom",contactEmail:" Contact@Example.test ",instagramUrl:"@shop"});expect(state.rpc).toHaveBeenCalledWith("business_draft_save_v3",expect.objectContaining({p_contact_phone:"+14155552671",p_contact_email:"contact@example.test",p_activity_type:"paint_showroom"}));expect(state.rpc.mock.calls.every(call=>call[0]==="business_draft_save_v3")).toBe(true);});
+ it("requires business phone and activity on identity without changing login identity", async () => {expect((await saveBusiness({step:"identity",displayName:"Showroom",legalName:"Showroom LLC"})).code).toBe("onboarding.error.mobileRequired");expect(state.rpc).not.toHaveBeenCalled();await saveBusiness({step:"identity",displayName:"Showroom",legalName:"Showroom LLC",contactPhone:"+14155552671",activityType:"paint_showroom",contactEmail:" Contact@Example.test ",instagramUrl:"@shop"});expect(state.rpc).toHaveBeenCalledWith("business_draft_save_v3",expect.objectContaining({p_contact_phone:"+14155552671",p_contact_email:"contact@example.test",p_activity_type:"paint_showroom"}));expect(state.rpc.mock.calls.every(call=>call[0]==="business_draft_save_v3")).toBe(true);});
  it("allows optional address, requires city/governorate and bounds description",async()=>{expect((await saveBusiness({step:"location",governorate:"cairo",city:"maadi",detailedAddress:""})).ok).toBe(true);expect((await saveBusiness({step:"location",governorate:"cairo"})).code).toBe("onboarding.error.locationRequired");state.rpc.mockClear();expect((await saveBusiness({description:"x".repeat(251)})).ok).toBe(false);expect(state.rpc).not.toHaveBeenCalled();});
 });
 
@@ -237,25 +237,25 @@ describe("showroom social links", () => {
 
   it("a non-showroom business saves without links", async () => {
     state.mandatory = { required: false, orgType: null };
-    expect(await saveBusiness({ step: "identity", displayName: "Supply", legalName: "Supply LLC", orgType: "supplier" })).toEqual({ ok: true, draftId: "draft-1" });
+    expect(await saveBusiness({ contactPhone: "+201012345678", step: "identity", displayName: "Supply", legalName: "Supply LLC", orgType: "supplier" })).toEqual({ ok: true, draftId: "draft-1" });
     expect(saveArgs()!.p_instagram_url).toBeUndefined();
   });
 
   it("ignores links entirely when the effective type is not a showroom (a type switched after links were typed)", async () => {
     state.mandatory = { required: false, orgType: null };
     const links = { facebookUrl: "fb.com/shopname", instagramUrl: "@shop", tiktokUrl: "@shop", websiteUrl: "example.com" };
-    expect((await saveBusiness({ step: "identity", displayName: "Supply", legalName: "Supply LLC", orgType: "supplier", ...links })).ok).toBe(true);
+    expect((await saveBusiness({ contactPhone: "+201012345678", step: "identity", displayName: "Supply", legalName: "Supply LLC", orgType: "supplier", ...links })).ok).toBe(true);
     expect(saveArgs()).toMatchObject({ p_org_type: "supplier" });
     for (const k of ["p_facebook_url", "p_instagram_url", "p_tiktok_url", "p_website_url"]) expect(saveArgs()![k]).toBeUndefined();
     // Not validated either: an invalid leftover for a non-showroom is not an error.
     state.rpc.mockClear();
-    expect((await saveBusiness({ step: "identity", displayName: "Supply", legalName: "Supply LLC", orgType: "supplier", websiteUrl: "javascript:alert(1)" })).ok).toBe(true);
+    expect((await saveBusiness({ contactPhone: "+201012345678", step: "identity", displayName: "Supply", legalName: "Supply LLC", orgType: "supplier", websiteUrl: "javascript:alert(1)" })).ok).toBe(true);
     expect(saveArgs()!.p_website_url).toBeUndefined();
   });
 
   it("a registered non-showroom type wins over links and a showroom type posted by the client", async () => {
     state.mandatory = { required: true, orgType: "supplier" };
-    expect((await saveBusiness({ step: "identity", displayName: "Supply", legalName: "Supply LLC", orgType: "showroom_dealer", instagramUrl: "@shop" })).ok).toBe(true);
+    expect((await saveBusiness({ contactPhone: "+201012345678", step: "identity", displayName: "Supply", legalName: "Supply LLC", orgType: "showroom_dealer", instagramUrl: "@shop" })).ok).toBe(true);
     expect(saveArgs()!.p_instagram_url).toBeUndefined();
   });
 
@@ -277,5 +277,25 @@ describe("showroom social links", () => {
     state.rpc.mockImplementation(async (name: unknown) =>
       name === "business_draft_save_v3" ? { data: "draft-1", error: null } : { data: null, error: { code: "22023", message: "at least one showroom link is required" } as never });
     expect((await submitBusiness({ ...complete, instagramUrl: "@shop" })).code).toBe("onboarding.error.linksRequired");
+  });
+});
+
+describe("every business gives its mobile number", () => {
+  beforeEach(() => {
+    state.rpc.mockClear();
+    state.allowed = true;
+    state.mandatory = { required: true, orgType: "supplier" };
+  });
+
+  it("refuses to submit a supplier without one", async () => {
+    const res = await submitBusiness({ displayName: "Nile Supply", legalName: "Nile Supply LLC", governorate: "cairo", city: "nasr-city" });
+    expect(res.code).toBe("onboarding.error.mobileRequired");
+    expect(state.rpc).not.toHaveBeenCalled();
+  });
+
+  it("refuses to leave the identity step without one", async () => {
+    const res = await saveBusiness({ step: "identity", displayName: "Nile Supply", legalName: "Nile Supply LLC" });
+    expect(res.code).toBe("onboarding.error.mobileRequired");
+    expect(state.rpc).not.toHaveBeenCalled();
   });
 });

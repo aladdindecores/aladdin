@@ -48,6 +48,14 @@ export function personalEntry(entries: WorkspaceEntry[]) {
   return entries.find((e): e is Extract<WorkspaceEntry, { kind: "personal" }> => e.kind === "personal");
 }
 
+/**
+ * Where the caller's own account pages live. A person (an employee included) keeps `/home`; a business-only account's pages
+ * are its module's (`/showroom`, `/supplier`, ...). This is the only place that rule is written.
+ */
+export function accountBaseFor<Base extends string>(entries: WorkspaceEntry[], module: Base): Base | "/home" {
+  return personalEntry(entries) ? "/home" : module;
+}
+
 export function businessEntries(entries: WorkspaceEntry[]) {
   return entries.filter(
     (e): e is Extract<WorkspaceEntry, { kind: "business" }> => e.kind === "business",

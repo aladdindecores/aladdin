@@ -1,9 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { MenuIcon, XIcon } from "@/components/ui/icons";
+import { HeaderAccountMenu } from "@/features/profile/header-account-menu";
 import { useI18n } from "@/lib/i18n/context";
 import { CHOICES_BY_KEY, REGISTRATION_CHOICE_ORDER } from "@/lib/onboarding/account-types";
 import { brandCopy } from "./landing-brand-content";
@@ -17,7 +17,7 @@ import styles from "./landing-brand.module.css";
 
 /**
  * Brand header: logo and anchor navigation, then for a guest sign in and the account-type dropdown (opens under its button),
- * and for a signed-in caller their account (and orders, when the cart is on).
+ * and for a signed-in caller the account menu (greeting, their pages, sign out).
  */
 /** One glyph per business type in the account menu. */
 const TYPE_ICONS: Record<string, "bag" | "layers" | "building" | "cart" | "compass" | "wrench" | "users" | "home"> = {
@@ -71,10 +71,7 @@ export function LandingBrandHeader({ showCart = false, signedIn = false, theme =
         <LandingBrandTheme current={theme} locale={locale} />
         {showCart ? <LandingBrandCart locale={locale} /> : null}
         {signedIn ? (
-          <>
-            {showCart ? <Link className={styles.signIn} href="/market/orders">{t.myOrders}</Link> : null}
-            <a className={styles.register} href="/home">{t.account}</a>
-          </>
+          <HeaderAccountMenu locale={locale} ordering={showCart} />
         ) : (
           <>
             <div className={styles.registerWrap} ref={wrap}>
