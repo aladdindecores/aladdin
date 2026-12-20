@@ -1,4 +1,4 @@
-import Page from "@/app/(workspace)/_shared/settings/page";
+import Page from "@/app/(workspace)/_shared/profile/page";
 
 export const dynamic = "force-dynamic";
 
