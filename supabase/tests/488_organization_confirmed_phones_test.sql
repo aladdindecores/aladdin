@@ -6,7 +6,7 @@
 create extension if not exists pgtap;
 
 begin;
-select plan(24);
+select plan(25);
 
 \set owner '48800000-0000-4000-8000-000000000001'
 \set clerk '48800000-0000-4000-8000-000000000002'
@@ -104,6 +104,13 @@ select is((select array(select unnest(public.organization_confirmed_phones('9c00
   array['+201048800001', '+201048800010'], 'E2 the owner reads the confirmed numbers');
 set local request.jwt.claims = '{"sub":"48800000-0000-4000-8000-000000000003","role":"authenticated"}';
 select throws_ok($$select public.organization_confirmed_phones('9c000000-cccc-4ccc-8ccc-000000000488')$$, '42501', null, 'E3 a stranger reads nothing');
+reset role;
+insert into public.membership_capabilities (membership_id, capability_key)
+  select id, 'branch.manage' from public.memberships where user_id = :'clerk'::uuid;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"48800000-0000-4000-8000-000000000002","role":"authenticated"}';
+select is((select public.organization_confirmed_phones('9c000000-cccc-4ccc-8ccc-000000000488')),
+  array['+201048800010'], 'E4 another manager never reads the owner''s sign-in number');
 reset role;
 
 select * from finish();

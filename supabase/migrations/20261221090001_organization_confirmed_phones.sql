@@ -77,13 +77,16 @@ begin
       join public.users u on u.id = m.user_id and u.status not in ('suspended', 'deactivated')
       join public.profiles p on p.user_id = m.user_id and p.deleted_at is null
      where m.organization_id = p_org_id and m.status = 'active'
-       and p.phone_e164 is not null and p.phone_verified_at is not null);
+       and p.phone_e164 is not null and p.phone_verified_at is not null
+       -- an owner's sign-in number is private: only its holder reads it, unless it is already the business number
+       and (p.user_id = (select auth.uid())
+            or p.phone_e164 = (select o.contact_phone from public.organizations o where o.id = p_org_id)));
 end;
 $$;
 revoke all on function public.organization_confirmed_phones(uuid) from public, anon, authenticated, service_role;
 grant execute on function public.organization_confirmed_phones(uuid) to authenticated;
 comment on function public.organization_confirmed_phones(uuid) is
-  'The numbers this organization may use: those it confirmed by code, and a verified sign-in mobile of an owner. Requires org.manage or branch.manage.';
+  'The numbers this organization may use: those it confirmed by code, and a verified sign-in mobile of an owner when the caller holds it or it is already the business number. Requires org.manage or branch.manage.';
 
 -- START ----------------------------------------------------------------------
 create function public.phone_verification_start_org(p_user_id uuid, p_org_id uuid, p_phone text, p_challenge_id uuid, p_kid text, p_code_mac text, p_ip_key text)
