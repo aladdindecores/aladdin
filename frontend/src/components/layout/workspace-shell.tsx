@@ -7,7 +7,7 @@ import { BranchSwitcher, WorkspaceContextMobile } from "@/components/layout/cont
 import { WorkspaceSwitcher } from "@/components/layout/workspace-switcher";
 import { WorkplaceSwitcher } from "@/components/layout/workplace-switcher";
 import { showsGenericWorkspaceSwitcher } from "@/lib/workspace/entitlements";
-import { personalEntry } from "@/lib/workspace/model";
+import { accountBaseFor, personalEntry } from "@/lib/workspace/model";
 import { AppHeader, HeaderSeparator } from "@/components/layout/app-header";
 import { MobileNav } from "@/components/layout/workspace-nav";
 import { B2BSectionedSidebar } from "@/components/layout/b2b-sectioned-sidebar";
@@ -90,7 +90,7 @@ export async function WorkspaceShell({
            carve; `Sidebar` supplies the modules. The shell asks only for a
            renderer and hands back its live display state — see `SidebarShell`'s
            `nav` prop for why that indirection exists. */
-        <B2BSectionedSidebar initialMode={sidebarMode} allowed={navCapabilities} stance={stance} accountBase={personalEntry(workspace.entries) ? "/home" : b2b} />
+        <B2BSectionedSidebar initialMode={sidebarMode} allowed={navCapabilities} stance={stance} accountBase={accountBaseFor(workspace.entries, b2b)} />
       }
       header={
         <AppHeader
