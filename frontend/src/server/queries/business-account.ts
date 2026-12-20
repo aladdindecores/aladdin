@@ -18,9 +18,8 @@ export type BusinessAccount = {
   contactPhone: string | null;
   /** The business number is also the owner's verified number. */
   phoneVerified: boolean;
-  /** The account's e-mail, else the business contact e-mail. */
+  /** The business contact e-mail, the one customers may see. Changing it does not change how the owner signs in. */
   email: string | null;
-  emailIsAccount: boolean;
   /** A verified business renames through the identity change request only. */
   nameLocked: boolean;
   /** What `organization_contact_set` must be given back unchanged. */
@@ -50,20 +49,20 @@ export const loadBusinessAccount = cache(async function loadBusinessAccount(): P
   if (error) throw error;
   if (!org) return null;
 
-  const untranslated = !org.name_ar && !org.name_en;
-  const accountEmail = userFacingEmail(user?.email);
+  // A language column that is empty takes the base name when the base name is in that language: saving the two fields
+  // must never drop a name the business already has.
+  const arabicBase = ARABIC.test(org.name);
   const contactPhone = org.contact_phone ?? contact.phone_e164;
 
   return {
     orgId,
     name: org.name,
-    nameAr: untranslated && ARABIC.test(org.name) ? org.name : org.name_ar,
-    nameEn: untranslated && !ARABIC.test(org.name) ? org.name : org.name_en,
+    nameAr: org.name_ar ?? (arabicBase ? org.name : null),
+    nameEn: org.name_en ?? (arabicBase ? null : org.name),
     logoUrl,
     contactPhone,
     phoneVerified: Boolean(contactPhone && profile?.phone_verified_at && profile.phone_e164 === contactPhone),
-    email: accountEmail ?? org.contact_email,
-    emailIsAccount: Boolean(accountEmail),
+    email: userFacingEmail(org.contact_email ?? contact.contact_email),
     nameLocked: identity?.locked ?? true,
     contact: {
       whatsapp: contact.whatsapp_e164,

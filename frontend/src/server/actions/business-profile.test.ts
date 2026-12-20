@@ -12,7 +12,7 @@ import { saveBusinessEmailAction, saveBusinessNameAction, saveBusinessPhoneActio
 
 const ACCOUNT: BusinessAccount = {
   orgId: "org-1", name: "Nile", nameAr: null, nameEn: "Nile", logoUrl: null,
-  contactPhone: "+201012345678", phoneVerified: false, email: "owner@b.test", emailIsAccount: true, nameLocked: false,
+  contactPhone: "+201012345678", phoneVerified: false, email: "shop@b.test", nameLocked: false,
   contact: { whatsapp: "+201100000000", email: "shop@b.test", showPhone: true, showWhatsapp: false, showEmail: true },
 };
 const contact = (patch: Record<string, unknown>) => ({
@@ -48,12 +48,10 @@ describe("business profile writers", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("changes the business e-mail only when the account has none of its own", async () => {
-    expect((await saveBusinessEmailAction("new@b.test")).ok).toBe(false);
-    state.account = { ...ACCOUNT, email: "shop@b.test", emailIsAccount: false };
+  it("changes the business contact e-mail and nothing else", async () => {
     expect((await saveBusinessEmailAction("not-an-email")).code).toBe("onboarding.error.contactInvalid");
     expect(rpc).not.toHaveBeenCalled();
-    expect(await saveBusinessEmailAction("new@b.test")).toEqual({ ok: true });
+    expect(await saveBusinessEmailAction("New@b.test")).toEqual({ ok: true });
     expect(rpc).toHaveBeenCalledWith("organization_contact_set", contact({ p_contact_email: "new@b.test" }));
   });
 

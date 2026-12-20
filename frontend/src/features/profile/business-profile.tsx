@@ -37,7 +37,7 @@ export function BusinessProfile({ account, settingsHref }: { account: BusinessAc
   const [pending, startTransition] = useTransition();
 
   const nameChanged = !account.nameLocked && (nameAr.trim() !== saved.ar || nameEn.trim() !== saved.en);
-  const emailChanged = !account.emailIsAccount && email.trim() !== saved.email;
+  const emailChanged = email.trim() !== saved.email;
 
   const update = () => {
     setFailed([]);
@@ -91,8 +91,8 @@ export function BusinessProfile({ account, settingsHref }: { account: BusinessAc
       <Card className="flex flex-col gap-lg rounded-xl p-xl">
         <h2 className="text-title font-semibold text-fg">{ar ? "بيانات التواصل" : "Contact information"}</h2>
         <div className="grid items-start gap-lg tablet:grid-cols-2 desktop:max-w-4xl">
-          <LabeledField label={ar ? "البريد الإلكتروني" : "Email"} htmlFor="business-email">
-            <Input id="business-email" type="email" dir="ltr" maxLength={254} value={email} readOnly={account.emailIsAccount} onChange={(e) => setEmail(e.target.value)} className={cn(field, account.emailIsAccount && "bg-surface-2")} />
+          <LabeledField label={ar ? "البريد الإلكتروني" : "Email"} htmlFor="business-email" hint={ar ? "بريد تواصل النشاط. تغييره لا يغيّر بريد الدخول." : "The business contact e-mail. Changing it does not change how you sign in."}>
+            <Input id="business-email" type="email" dir="ltr" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} className={field} />
           </LabeledField>
           <div className="flex flex-col gap-sm">
             <span className="text-label font-medium text-fg-secondary">{ar ? "رقم الموبايل" : "Mobile number"}</span>

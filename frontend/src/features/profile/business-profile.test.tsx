@@ -20,7 +20,7 @@ import { BusinessProfile } from "./business-profile";
 
 const ACCOUNT: BusinessAccount = {
   orgId: "org-1", name: "Nile", nameAr: null, nameEn: "Nile", logoUrl: null,
-  contactPhone: "+201012345678", phoneVerified: false, email: "owner@b.test", emailIsAccount: true, nameLocked: false,
+  contactPhone: "+201012345678", phoneVerified: false, email: "shop@b.test", nameLocked: false,
   contact: { whatsapp: null, email: null, showPhone: false, showWhatsapp: false, showEmail: false },
 };
 const show = (patch: Partial<BusinessAccount> = {}) =>
@@ -41,7 +41,7 @@ describe("BusinessProfile", () => {
     expect(arName()).toHaveAttribute("dir", "rtl");
     expect(screen.getByTestId("logo")).toBeInTheDocument();
     for (const personal of [/birthday/i, /gender/i, /nationality/i]) expect(screen.queryByText(personal)).toBeNull();
-    expect(screen.getByLabelText("Email")).toHaveAttribute("readonly");
+    expect(screen.getByLabelText("Email")).not.toHaveAttribute("readonly");
   });
 
   it("says whether the number is confirmed", () => {
@@ -61,11 +61,11 @@ describe("BusinessProfile", () => {
     expect(save.phone).not.toHaveBeenCalled();
   });
 
-  it("lets a business without an account e-mail edit its own", async () => {
-    show({ email: null, emailIsAccount: false });
-    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "shop@b.test" } });
+  it("edits the business contact e-mail", async () => {
+    show();
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "sales@b.test" } });
     await act(async () => { fireEvent.click(update()); });
-    expect(save.email).toHaveBeenCalledWith("shop@b.test");
+    expect(save.email).toHaveBeenCalledWith("sales@b.test");
     expect(save.name).not.toHaveBeenCalled();
   });
 

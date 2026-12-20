@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
   profile: { phone_e164: null, phone_verified_at: null } as Record<string, unknown>,
   email: "owner@b.test" as string | null,
   identity: { locked: false } as null | { locked: boolean },
+  storedEmail: "shop@b.test" as string | null,
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -23,7 +24,7 @@ vi.mock("@/server/queries/organization-image", () => ({ loadOrganizationImageUrl
 vi.mock("@/server/queries/organization-governance", () => ({ loadIdentityState: async () => state.identity }));
 vi.mock("@/server/queries/contacts", () => ({
   getOwnOrganizationContact: async () => ({
-    phone_e164: "+201012345678", whatsapp_e164: "+201100000000", contact_email: "shop@b.test",
+    phone_e164: "+201012345678", whatsapp_e164: "+201100000000", contact_email: state.storedEmail,
     show_phone: true, show_whatsapp: false, show_email: true,
   }),
 }));
@@ -36,6 +37,7 @@ beforeEach(() => {
   state.profile = { phone_e164: null, phone_verified_at: null };
   state.email = "owner@b.test";
   state.identity = { locked: false };
+  state.storedEmail = "shop@b.test";
 });
 
 describe("loadBusinessAccount", () => {
@@ -52,7 +54,7 @@ describe("loadBusinessAccount", () => {
   it("gives the owner the business record", async () => {
     expect(await loadBusinessAccount()).toEqual({
       orgId: "org-1", name: "Nile Showroom", nameAr: null, nameEn: "Nile Showroom", logoUrl: "/logo",
-      contactPhone: "+201012345678", phoneVerified: false, email: "owner@b.test", emailIsAccount: true, nameLocked: false,
+      contactPhone: "+201012345678", phoneVerified: false, email: "shop@b.test", nameLocked: false,
       contact: { whatsapp: "+201100000000", email: "shop@b.test", showPhone: true, showWhatsapp: false, showEmail: true },
     });
   });
@@ -60,6 +62,16 @@ describe("loadBusinessAccount", () => {
   it("files an older name, with no translations, in the field of its language", async () => {
     state.org = { ...state.org, name: "معرض النيل", name_en: null };
     expect(await loadBusinessAccount()).toMatchObject({ nameAr: "معرض النيل", nameEn: null });
+  });
+
+  it("keeps the other language's name when only one column is filled", async () => {
+    state.org = { ...state.org, name: "Nile Showroom", name_ar: "معرض النيل", name_en: null };
+    expect(await loadBusinessAccount()).toMatchObject({ nameAr: "معرض النيل", nameEn: "Nile Showroom" });
+  });
+
+  it("shows the business contact e-mail, not the sign-in one", async () => {
+    state.email = "me@login.test";
+    expect((await loadBusinessAccount())!.email).toBe("shop@b.test");
   });
 
   it("calls the number confirmed only when it is the owner's verified number", async () => {
@@ -72,7 +84,15 @@ describe("loadBusinessAccount", () => {
   it("never shows the internal phone-login alias as an e-mail", async () => {
     state.email = "201012345678@craftsman-login.aladdin.invalid";
     state.org = { ...state.org, contact_email: null };
-    expect(await loadBusinessAccount()).toMatchObject({ email: null, emailIsAccount: false });
+    expect((await loadBusinessAccount())!.email).not.toContain("craftsman-login");
+    state.storedEmail = state.email;
+    expect((await loadBusinessAccount())!.email).toBeNull();
+  });
+
+  it("shows no e-mail when the business stores none", async () => {
+    state.org = { ...state.org, contact_email: null };
+    state.storedEmail = null;
+    expect((await loadBusinessAccount())!.email).toBeNull();
   });
 
   it("locks the name when the identity state cannot be read", async () => {

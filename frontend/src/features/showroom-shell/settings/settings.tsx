@@ -277,8 +277,8 @@ async function AccountSection({ locale, businessOwner }: { locale: Locale; busin
         <p className="text-body font-medium text-fg">{t("showroomSettings.privacy.accountTitle")}</p>
         <p className="mt-1 text-label text-fg-muted">{t("showroomSettings.privacy.accountBody")}</p>
       </div>
-      {/* A business account's name, picture and number are the business's, edited on its profile page. */}
-      {identity && !businessOwner ? <IdentityCard identity={identity} /> : null}
+      {/* A business account's name and picture are the business's (its profile page); the sign-in number stays here. */}
+      {identity ? <IdentityCard identity={identity} signInOnly={businessOwner} /> : null}
       <Card>
         <SectionTitle icon={<ShieldIcon size={18} />}>{m.settings.signIn}</SectionTitle>
         <div className="mt-md flex flex-col gap-sm">

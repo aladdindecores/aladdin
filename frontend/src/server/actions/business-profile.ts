@@ -39,8 +39,7 @@ export async function saveBusinessPhoneAction(value: string): Promise<BusinessSa
 
 export async function saveBusinessEmailAction(value: string): Promise<BusinessSaveState> {
   const account = await loadBusinessAccount();
-  // The account's own e-mail is a sign-in matter, changed in security settings, never here.
-  if (!account || account.emailIsAccount) return failed;
+  if (!account) return failed;
   const next = value.trim().toLowerCase();
   if (next && !email.safeParse(next).success) return { ok: false, code: "onboarding.error.contactInvalid" };
   return setContact(account, { email: next });
