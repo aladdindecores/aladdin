@@ -45,11 +45,10 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "26"
       - name: Install pinned dependencies
         run: |
-          corepack enable
-          corepack prepare pnpm@9.0.0 --activate
+          npm install --global pnpm@9.0.0
           pnpm install --frozen-lockfile
           pnpm --filter frontend exec playwright install --with-deps chromium
       - name: Start local Supabase and replay migrations + seeds
@@ -136,11 +135,10 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "26"
       - name: Install pinned dependencies
         run: |
-          corepack enable
-          corepack prepare pnpm@9.0.0 --activate
+          npm install --global pnpm@9.0.0
           pnpm install --frozen-lockfile
           pnpm --filter frontend exec playwright install --with-deps chromium
           cd edge/whatsapp-otp-worker && npm install --no-save --package-lock=false typescript@5.8.3 wrangler@4 miniflare@4.20260730.0
@@ -202,11 +200,10 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "26"
       - name: Install pinned dependencies
         run: |
-          corepack enable
-          corepack prepare pnpm@9.0.0 --activate
+          npm install --global pnpm@9.0.0
           pnpm install --frozen-lockfile
       - name: R1 matrix on the combined tree
         env:
@@ -234,11 +231,10 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "26"
       - name: Install pinned dependencies
         run: |
-          corepack enable
-          corepack prepare pnpm@9.0.0 --activate
+          npm install --global pnpm@9.0.0
           pnpm install --frozen-lockfile
       - name: Probe the proposed hook (nothing is deployed anywhere)
         env:

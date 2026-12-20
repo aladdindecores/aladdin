@@ -47,15 +47,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "26"
       - name: Cloudflare account preflight (fail closed on a missing or different account)
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: node scripts/r2-account-preflight.mjs
-      - name: Enable pnpm (corepack, pinned to packageManager)
+      - name: Install pnpm (pinned to packageManager)
         run: |
-          corepack enable
-          corepack prepare pnpm@9.0.0 --activate
+          npm install --global pnpm@9.0.0
       # wrangler comes from edge/backend-worker, where it is pinned.
       - run: pnpm install --frozen-lockfile --filter @aladdin/backend-worker
       - name: Deploy aladdin-video-transcode-preview

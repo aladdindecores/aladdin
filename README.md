@@ -50,7 +50,7 @@ aladdin/
 
 ## Getting started
 
-**You need:** Node.js 20.9 or newer, pnpm 9, Python 3.12 with [uv](https://docs.astral.sh/uv/), and Docker (for the local Supabase stack).
+**You need:** Node.js 26 (`.nvmrc`), pnpm 9, Python 3.12 with [uv](https://docs.astral.sh/uv/), and Docker (for the local Supabase stack).
 
 ```bash
 pnpm install                                  # Node dependencies and the Supabase CLI

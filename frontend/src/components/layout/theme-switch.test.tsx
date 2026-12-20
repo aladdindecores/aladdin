@@ -41,6 +41,18 @@ const { ThemeSwitch } = await import("./switchers");
 const control = () => screen.getByTestId("theme-switch") as HTMLButtonElement;
 
 beforeEach(() => {
+  // happy-dom holds each MutationObserver callback only through a WeakRef, so a
+  // garbage collection mid-test silently stops the observer that keeps the label
+  // in step with <html>. Browsers do not do this; hold the callback strongly.
+  vi.stubGlobal(
+    "WeakRef",
+    class {
+      constructor(private readonly target: object) {}
+      deref() {
+        return this.target;
+      }
+    },
+  );
   setTheme.mockReset();
   setTheme.mockResolvedValue(undefined);
   document.documentElement.className = "";
@@ -227,6 +239,9 @@ describe("ThemeSwitch action-phrased label (F4)", () => {
 
     fireEvent.click(control());
     await waitFor(() => expect(control().getAttribute("aria-label")).toBe("Switch to light theme"));
+    // The label follows <html> through a MutationObserver, which can land before
+    // the write settles; a click on the still-disabled button would be dropped.
+    await waitFor(() => expect(control().disabled).toBe(false));
 
     fireEvent.click(control());
     await waitFor(() => expect(control().getAttribute("aria-label")).toBe("Switch to dark theme"));
