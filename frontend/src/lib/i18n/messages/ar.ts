@@ -1155,6 +1155,7 @@ export const ar: Messages = {
     },
     actions: {
       organization_created: "أنشأ مؤسسة",
+      organization_name_changed: "غيّر اسم النشاط",
       organization_verified: "وثّق مؤسسة",
       membership_granted: "دعا عضوًا",
       membership_activated: "فعّل عضوية",

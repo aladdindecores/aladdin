@@ -1190,6 +1190,7 @@ export const en = {
     },
     actions: {
       organization_created: "created an organization",
+      organization_name_changed: "renamed a business",
       organization_verified: "verified an organization",
       membership_granted: "invited a member",
       membership_activated: "activated a membership",
