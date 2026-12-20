@@ -39,7 +39,7 @@ export function LandingBrand({ site = {}, market = { open: false, live: [], imag
   const joinHref = signedIn ? "/home" : "/auth/sign-up";
 
   return (
-    <div id="top" lang={locale} dir={dir} className={`${styles.page} ${styles.themed} ${hurme.variable} ${bukra.variable}`}>
+    <div id="top" data-landing-surface="" lang={locale} dir={dir} className={`${styles.page} ${styles.themed} ${hurme.variable} ${bukra.variable}`}>
       <h1 className={styles.srOnly}>{c.hero.title} {c.hero.accent} {c.hero.titleTail}</h1>
       {/* The header sits outside the hero so it stays pinned for the whole page; together they draw one frame. */}
       <div className={`${styles.onlyDesktop} ${styles.stickyBar}`}>
