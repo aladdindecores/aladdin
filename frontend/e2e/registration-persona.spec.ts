@@ -75,20 +75,22 @@ test.describe("Registration account type → authoritative persona", () => {
     noLegacyWizard(visited);
     await expect(page).toHaveURL(/\/home(\/|$|\?)/);
 
-    // The professional profile editor admits the account (it used to show
-    // "no professional profile"), and the trade taxonomy saves.
-    await page.goto("/home/profile/edit");
-    await expect(page.getByTestId("trade-selector")).toBeVisible();
-    // TradeSelector's test hook wraps only its heading, so scope by the unique chip name.
-    const painting = page.getByRole("button", { name: "Painter / decorator", exact: true });
-    await painting.click();
-    await expect(painting).toHaveAttribute("aria-pressed", "true");
-    await page.getByRole("button", { name: /save trades/i }).click();
-    await expect(page.getByText(/could not save your trades/i)).toHaveCount(0);
+    // A Craftsman edits the trades on /home/profile (its "/home/profile/edit" redirects there): the specialties
+    // are chips; the page saves them through the same trade RPC.
+    await page.goto("/home/profile");
+    await page.getByRole("button", { name: "Choose specialties" }).click();
+    const painting = page.getByRole("listbox", { name: "Specialties list" }).getByRole("option", { name: "Painter / decorator" });
+    if ((await painting.getAttribute("aria-selected")) !== "true") await painting.click();
+    await expect(painting).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Escape");
+    await page.getByTestId("profile-save").click();
+    await expect(page.getByTestId("profile-save-message")).toBeVisible({ timeout: 20_000 });
     await page.reload();
+    await page.getByRole("button", { name: "Choose specialties" }).click();
     await expect(
-      page.getByRole("button", { name: "Painter / decorator", exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
+      page.getByRole("listbox", { name: "Specialties list" }).getByRole("option", { name: "Painter / decorator" }),
+    ).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Escape");
 
     // The completion card is on the installer dashboard (`/home`); the generic `/settings/profile` page was removed
     // and an installer's `/home/settings` does not display completion.

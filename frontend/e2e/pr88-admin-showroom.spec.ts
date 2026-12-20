@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
+import { PDFDocument } from "pdf-lib";
 import { test, expect, devices, type Browser, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { psql } from "./global-setup";
 import { E2E_PASSWORD, IDENTITIES, SIGN_IN_BUTTON, SIGN_IN_IDENTIFIER_LABEL } from "./helpers/auth";
@@ -23,6 +24,13 @@ import { createConfirmedAccount } from "./helpers/fixtures";
 
 const DB = process.env.E2E_DB_CONTAINER ?? "supabase_db_aladdin";
 const SHOTS = process.env.PR88_SCREENSHOT_DIR ?? "/mnt/project-files/showroom-admin/e2e";
+/** A real one-page PDF: media verification loads the stored file with pdf-lib and refuses anything it cannot parse. */
+async function validPdf(): Promise<Buffer> {
+  const doc = await PDFDocument.create();
+  doc.addPage();
+  return Buffer.from(await doc.save());
+}
+
 const HANA_ORG = "9c000000-cccc-4ccc-8ccc-000000000001";
 const CONSUMER = "44444444-4444-4444-8444-444444444444";
 const SUPER_EMAIL = "pr88-super-admin@example.test";
@@ -206,7 +214,7 @@ test.describe.serial("PR #88 functional (desktop · en · light)", () => {
     await op.getByTestId("bv-file-input").setInputFiles({
       name: "commercial-register.pdf",
       mimeType: "application/pdf",
-      buffer: Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"),
+      buffer: await validPdf(),
     });
     await expect(op.getByText("Document added.")).toBeVisible({ timeout: 20_000 });
     await expect(op.getByText("commercial-register.pdf")).toBeVisible();
