@@ -1,7 +1,7 @@
 ## Subscription plans: built on `feat/subscription-plans`, migration applied nowhere (2026-12-19)
 
 - `20261219100001_subscription_plans.sql` (7 tables, draft seed only, `plans_published` + five `admin_plans*` RPCs, `plans.view` / `plans.manage`) is **not applied to any database**, local, Acceptance or Production. Permission contract: `supabase/permissions/20261219100001.json`, written by hand.
-- Its pgTAP file `480_subscription_plans_test.sql` has not run (no Docker on the owner's machine); it runs in CI on the pull request.
+- Its pgTAP file `480_subscription_plans_test.sql` passed in CI (`supabase-rls` on PR #479).
 - Until the migration is applied and an Administrator publishes the draft, `/plans` has no content to show.
 - Not prepared: the Acceptance and Production apply plans in `scripts/hosted-db`. The pinned forward-fix `account-approval-restore-previous.sql` refuses once a later migration is applied.
 
@@ -14,7 +14,8 @@ This entry supersedes the history numbers of the entries below (Production 322, 
 - Frontend: `main` `3e42e837` (account approval cards, Network pages, seller description, the earlier merged PRs). Production version `814d17f8-675e-477c-8da5-a1bef0eda98f` (workflow run 50471824580, `frontend-upload`, `match-live`, flags verified) was promoted to 100% by the owner on 2026-12-19 (deployment `f7b09eae`); previous version `c4323931-ca7a-4cfa-b03d-605be6c57ed2`. The Acceptance preview (`main-aladdin-frontend-preview`) runs the same commit (version `32cc903a`).
 - Preview checked by hand on 2026-12-19 (Admin and Showroom test accounts): approval and badge cards on the organization and user pages, revoke and re-approve of a test organization (restored), the "directory" column of the Admin users list, no person approval cards for a business account, the Showroom Network pages open. Production behaviour was not exercised.
 - Removed: the temporary workflows `seller-description-apply-proof` and `account-approval-apply-proof`. Older proof workflows (engineer, marketplace-seller, pdf-ceiling, site-media, unified-product) stay because two plan tests read them.
-- Open: other e2e specs still name the removed `/settings/profile` (`installer-profile-completion`, `pr88-admin-showroom`, `pr89-media`, the audit sweep).
+- Done 2026-12-20: the e2e specs that named the removed `/settings/profile` now use `/home/settings` or `/home` (#477); `pr88-admin-showroom` and `pr89-media` also use the one-field sign-in label. All of them were run once in CI on a runner-local Supabase stack (temporary workflow, not merged): the audit sweep, `installer-profile-completion`, the `pr89` avatar test and the `pr88` admin and render tests pass.
+- Open: only the `pr89` product image test still fails, and it needs a rewrite, not a one-line fix (issue #489): it chose its product from the legacy `public.products` (the edit page reads `marketplace_products`; the seeds hold none), `ImageManager` is no longer rendered (the unified product form has its own gallery upload), and its audience check edits the legacy `product_audiences`. The other failures found by that run were stale specs and were updated (Craftsman trades on `/home/profile`, the business step after choosing a business type, Engineer selectable, a valid PDF and the document-name locator in `pr88`); each passed once in CI on a runner-local Supabase stack.
 
 ## Production at 322: video position, product colours, audit action and colour library applied (2026-12-16)
 
