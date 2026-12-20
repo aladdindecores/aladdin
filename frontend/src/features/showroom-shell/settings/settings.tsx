@@ -278,7 +278,7 @@ async function AccountSection({ locale, businessOwner }: { locale: Locale; busin
         <p className="mt-1 text-label text-fg-muted">{t("showroomSettings.privacy.accountBody")}</p>
       </div>
       {/* A business account's name and picture are the business's (its profile page); the sign-in number stays here. */}
-      {identity ? <IdentityCard identity={identity} signInOnly={businessOwner} /> : null}
+      {identity ? <IdentityCard identity={identity} signInOnly={businessOwner} emailHref={`${await moduleBase()}/settings/email`} /> : null}
       <Card>
         <SectionTitle icon={<ShieldIcon size={18} />}>{m.settings.signIn}</SectionTitle>
         <div className="mt-md flex flex-col gap-sm">

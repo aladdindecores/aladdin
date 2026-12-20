@@ -345,7 +345,8 @@ export function PasswordSignUpForm({
           placeholder={t(nameLabel)}
           aria-invalid={errorField === "displayName" || undefined}
         />
-        <FieldError code={errorFor("displayName")} />
+        {/* a business was asked for its business name, so the refusal names that too */}
+        <FieldError code={nameLabel === "authPasswordPreview.businessNameLabel" ? errorFor("displayName")?.replace(".fullName", ".businessName") : errorFor("displayName")} />
 
         {initialAccountType ? (
           /* Type chosen on the landing page: no selector (the badge names it);

@@ -59,10 +59,12 @@ declare
   v_en  text := nullif(btrim(coalesce(p_name_en, '')), '');
   v_org public.organizations;
   v_name text;
+  v_uid  uuid := app.require_verified_caller();
 begin
   if p_org_id is null then
     raise exception 'organization id is required' using errcode = '22023';
   end if;
+  perform app._lock_org_actor(p_org_id, v_uid);
   if not app.is_org_member(p_org_id) then
     raise exception 'not a member of this organization' using errcode = '42501';
   end if;
@@ -97,6 +99,91 @@ grant execute on function public.organization_name_set(uuid, text, text) to auth
 
 comment on function public.organization_name_set(uuid, text, text) is
   'Sets the Arabic and English names of an unverified organization (org.manage; at least one, each 2..120). The base name follows the language it was in. Verified or active organizations use organization_identity_change_request.';
+
+-- the older name writer: a verified business saving only its timezone -----------------------------------------
+create or replace function public.organization_update_i18n(
+  p_org_id uuid, p_name_ar text, p_name_en text, p_timezone text
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_name_ar  text := nullif(trim(p_name_ar), '');
+  v_name_en  text := nullif(trim(p_name_en), '');
+  v_timezone text := nullif(trim(p_timezone), '');
+  v_org      public.organizations;
+begin
+  if p_org_id is null then
+    raise exception 'organization id is required' using errcode = '22023';
+  end if;
+  if not app.is_org_member(p_org_id) then
+    raise exception 'not a member of this organization' using errcode = '42501';
+  end if;
+  if not app.has_capability(p_org_id, 'org.manage') then
+    raise exception 'org.manage required' using errcode = '42501';
+  end if;
+
+  select * into v_org from public.organizations where id = p_org_id and deleted_at is null for update;
+  if not found then
+    raise exception 'organization not found' using errcode = '22023';
+  end if;
+
+  -- No names sent to a verified business means "leave them": only the other fields are being saved.
+  if (v_org.is_verified or v_org.status = 'active') and v_name_ar is null and v_name_en is null then
+    v_name_ar := v_org.name_ar;
+    v_name_en := v_org.name_en;
+  end if;
+
+  if (v_org.is_verified or v_org.status = 'active')
+     and (v_name_ar is distinct from v_org.name_ar or v_name_en is distinct from v_org.name_en) then
+    raise exception 'a verified organization name changes only through an identity change request'
+      using errcode = '22023', hint = 'identity_change_requires_review';
+  end if;
+
+  update public.organizations
+     set name_ar = v_name_ar,
+         name_en = v_name_en,
+         timezone = v_timezone
+   where id = p_org_id;
+end;
+$$;
+
+-- an approved rename: the old name never stays behind in the other language ------------------------------------
+create or replace function app._apply_identity_change(p_v public.verifications)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_org public.organizations;
+  v_p   jsonb := p_v.metadata -> 'proposed';
+begin
+  select * into v_org from public.organizations where id = p_v.organization_id for update;
+  if not found or v_org.deleted_at is not null then
+    raise exception 'organization not found' using errcode = '23503';
+  end if;
+  if v_org.status <> 'active' then
+    raise exception 'only an active organization can change its verified identity' using errcode = '22023';
+  end if;
+  -- org_type is deliberately absent: a business type never changes through this workflow
+  update public.organizations
+     set name    = case when v_p ? 'name'    then v_p ->> 'name'    else name end,
+         name_ar = case when v_p ? 'name_ar' then v_p ->> 'name_ar'
+                        when v_p ? 'name' then case when v_p ->> 'name' ~ '[\u0621-\u064A]' then v_p ->> 'name' end
+                        else name_ar end,
+         name_en = case when v_p ? 'name_en' then v_p ->> 'name_en'
+                        when v_p ? 'name' then case when v_p ->> 'name' !~ '[\u0621-\u064A]' then v_p ->> 'name' end
+                        else name_en end,
+         slug    = case when v_p ? 'slug'    then v_p ->> 'slug'    else slug end
+   where id = v_org.id;
+  perform app.record_audit_event('organization.identity_changed', 'organization', v_org.id, v_org.id,
+    jsonb_build_object('verification_id', p_v.id, 'reviewer_id', p_v.reviewer_id,
+                       'previous', p_v.metadata -> 'previous', 'proposed', v_p));
+end;
+$$;
 
 -- 3. one phone per business account --------------------------------------------------------------------------
 create or replace function public.my_account_basics()

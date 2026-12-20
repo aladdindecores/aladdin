@@ -3546,6 +3546,7 @@ export const ar: Messages = {
     },
   },
   profileIdentity: {
+    changeSignInEmail: "تغيير بريد الدخول",
     page: {
       title: "ملفك الشخصي",
       subtitle: "اسمك وصورتك ورقم هاتفك — مشتركة في كل مساحات العمل التي تستخدمها.",
@@ -7574,6 +7575,8 @@ export const ar: Messages = {
       phoneCodeExpired: "انتهت صلاحية هذا الرمز. اطلب رمزًا جديدًا أو ابدأ من جديد.",
       fullNameRequired: "اكتب اسمك الكامل.",
       fullNameTooLong: "يجب ألا يزيد الاسم الكامل عن ٨٠ حرفًا.",
+      businessNameRequired: "اكتب اسم النشاط.",
+      businessNameTooLong: "يجب ألا يزيد اسم النشاط عن ٨٠ حرفًا.",
       invalidEmail: "أدخل بريدًا إلكترونيًا صالحًا.",
       invalidCode: "أدخل الرمز المكوّن من ٦ أرقام الذي أرسلناه إليك.",
       invalidCredentials: "بيانات الدخول وكلمة المرور غير متطابقة. تحقق منهما وحاول مجددًا.",

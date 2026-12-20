@@ -26,6 +26,17 @@ describe("IdentityCard, sign-in only", () => {
     expect(screen.queryByTestId("avatar")).toBeNull();
   });
 
+  it("links to the sign-in e-mail change under the account type's address", () => {
+    const { container } = renderWithI18n(<IdentityCard identity={{ ...IDENTITY, phoneIsLoginKey: false }} signInOnly emailHref="/supplier/settings/email" />, "en");
+    expect(screen.getByRole("link", { name: "Change sign-in email" })).toHaveAttribute("href", "/supplier/settings/email");
+    expect(container.querySelector("#display-name")).toBeNull();
+  });
+
+  it("offers no e-mail change to an account that signs in with its phone", () => {
+    renderWithI18n(<IdentityCard identity={IDENTITY} signInOnly emailHref="/supplier/settings/email" />, "en");
+    expect(screen.queryByRole("link", { name: "Change sign-in email" })).toBeNull();
+  });
+
   it("offers no second business number when the phone is not the sign-in key", () => {
     const { container } = card({ phoneIsLoginKey: false });
     expect(container.querySelector("#phone")).toBeNull();

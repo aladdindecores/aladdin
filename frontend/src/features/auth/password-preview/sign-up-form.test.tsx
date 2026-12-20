@@ -50,6 +50,15 @@ describe("PasswordSignUpForm (Instagram style)", () => {
     expect(screen.getByLabelText("Business name")).toBe(document.querySelector('input[name="displayName"]'));
   });
 
+  it("tells a business that its business name is missing, not a full name", async () => {
+    vi.mocked(requestSignUp).mockResolvedValue({ ok: false, code: "authPasswordPreview.error.fullNameRequired" });
+    renderWithI18n(<PasswordSignUpForm initialAccountType="supplier" />, "en");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: en.authPasswordPreview.signUp.submit }));
+    });
+    expect(screen.getByText("Enter your business name.")).toBeInTheDocument();
+  });
+
   it("has no confirm-password, password-rule list or consent or age checkboxes, only the agreement line", () => {
     renderWithI18n(<PasswordSignUpForm />, "en");
     expect(document.querySelector("input[name='confirmPassword']")).toBeNull();

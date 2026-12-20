@@ -199,7 +199,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       {/* The person's own shared identity (display name / photo / phone) — the
           same card and RPCs as /home/settings, so a business user without a
           personal workspace can still complete their profile. */}
-      {identity ? <IdentityCard identity={identity} signInOnly={canManageOrg} /> : null}
+      {identity ? <IdentityCard identity={identity} signInOnly={canManageOrg} emailHref={`${await moduleBase()}/settings/email`} /> : null}
 
       <div className="grid gap-lg desktop:grid-cols-2 [&>*]:min-w-0">
         <Card>

@@ -9482,3 +9482,10 @@ Fix: `gate` and `backup` run when a control leg fails, and a leg authorizes its 
 Verified after the move: a backup started from the Production admin console succeeded with the new token (run `50620039320`), and an Acceptance run on the fixed workflow succeeded (run `50620896571`).
 
 Reconnecting the Git repository had reset the `aladdin-frontend-production` Workers Builds settings to the defaults (`pnpm run build`, `npx wrangler deploy`, no build variables), so its builds failed at the deploy step; had the command worked it would have deployed live. Restored on the owner's request to the upload-only settings in `docs/guides/cloudflare-frontend.md`; non-production branch builds are off. Unverified until the next build of `main`. After any repository reconnect, check both Workers' build settings.
+
+## 2026-12-20 - One account 1B-1: CI and review follow-ups on PR #487
+
+- CI found three faults, fixed: pgTAP 108 did not list the `organization.name_changed` audit action; `organization_update_i18n` refused a timezone-only save on a verified business (the new trigger fills a language name, so "no names" now means "keep them" there); the e2e duplicate-phone case used the Showroom owner's primary phone form, which business Settings no longer has (the test now uses a second personal account and a new case covers the owner).
+- Fixed from the deferred list: a business sign-up is asked for its business name in the error too; `organization_name_set` requires a confirmed, active caller and locks like the other identity writers; an Admin-approved rename that changes only the base name empties the other language instead of keeping the old name there (send both names in one request to keep both); pgTAP 487's last assertion can now fail and covers two real translations.
+- New `/<type>/settings/email` (six types) and a "Change sign-in email" link in business Settings (not for phone accounts).
+- Database tests run on CI only (no local Docker).

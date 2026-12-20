@@ -3679,6 +3679,7 @@ export const en = {
     },
   },
   profileIdentity: {
+    changeSignInEmail: "Change sign-in email",
     page: {
       title: "Your profile",
       subtitle: "Your name, photo and phone number — shared across every workspace you use.",
@@ -7800,6 +7801,8 @@ export const en = {
       phoneCodeExpired: "This code has expired. Request a new one or start again.",
       fullNameRequired: "Enter your full name.",
       fullNameTooLong: "Full name must be 80 characters or fewer.",
+      businessNameRequired: "Enter your business name.",
+      businessNameTooLong: "Business name must be 80 characters or fewer.",
       invalidEmail: "Enter a valid email address.",
       invalidCode: "Enter the 6-digit code we sent you.",
       invalidCredentials: "Your login details and password don't match. Check them and try again.",

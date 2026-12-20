@@ -6,7 +6,7 @@
 create extension if not exists pgtap;
 
 begin;
-select plan(20);
+select plan(27);
 
 update auth.users set email_confirmed_at = now() where email_confirmed_at is null;
 
@@ -42,6 +42,11 @@ update public.organizations set name_ar = 'معرض الدلتا' where id = :'o
 update public.organizations set name = 'Delta Home' where id = :'orgA'::uuid;
 select row_eq(format('select name_ar, name_en from public.organizations where id = %L', :'orgA'),
   row('معرض الدلتا'::text, 'Delta Home'::text), 'a translation the owner wrote survives a name change');
+
+update public.organizations set name_en = 'Home of Delta' where id = :'orgA'::uuid;
+update public.organizations set name = 'New Delta' where id = :'orgA'::uuid;
+select row_eq(format('select name_ar, name_en from public.organizations where id = %L', :'orgA'),
+  row('معرض الدلتا'::text, 'Home of Delta'::text), 'two translations the owner wrote both survive a name change');
 
 -- B. organization_name_set ---------------------------------------------------
 set local role authenticated;
@@ -81,6 +86,46 @@ select is((select count(*)::int from public.audit_log where action = 'organizati
   'each accepted rename is audited');
 select is((select name from public.organizations where id = :'orgV'::uuid), 'Verified Works', 'the verified name is unchanged');
 
+-- an owner whose e-mail is not confirmed cannot rename
+update auth.users set email_confirmed_at = null where id = :'hana'::uuid;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"70000001-0000-4000-8000-000000000001","role":"authenticated"}';
+select throws_ok(format('select public.organization_name_set(%L, %L, %L)', :'orgE', '', 'Unconfirmed'),
+  '42501', 'a verified email is required', 'an unconfirmed account cannot rename its business');
+set local role postgres;
+update auth.users set email_confirmed_at = now() where id = :'hana'::uuid;
+
+-- the older name writer still saves the timezone of a verified business
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"70000001-0000-4000-8000-000000000001","role":"authenticated"}';
+select lives_ok(format('select public.organization_update_i18n(%L, null, null, %L)', :'orgV', 'Africa/Cairo'),
+  'sending no names to a verified business keeps them and saves the rest');
+select row_eq(format('select name_ar, name_en, timezone from public.organizations where id = %L', :'orgV'),
+  row(null::text, 'Verified Works'::text, 'Africa/Cairo'::text), 'the verified names are kept');
+
+-- D. an approved rename never leaves the old name in the other language ------
+set local role postgres;
+update public.organizations set name_ar = 'الاسم القديم' where id = :'orgV'::uuid;
+create function pg_temp.approve_rename(p_org uuid, p_proposed jsonb) returns void language plpgsql as $f$
+declare v_id uuid;
+begin
+  insert into public.verifications (subject_type, organization_id, verification_type, status, submitted_at, metadata)
+  values ('organization', p_org, 'organization_identity', 'submitted', clock_timestamp(), jsonb_build_object('proposed', p_proposed))
+  returning id into v_id;
+  perform app._apply_identity_change(v) from public.verifications v where v.id = v_id;
+  update public.verifications set status = 'cancelled', decided_at = now() where id = v_id;
+end $f$;
+
+select pg_temp.approve_rename(:'orgV'::uuid, '{"name":"Delta Works"}');
+select row_eq(format('select name, name_ar, name_en from public.organizations where id = %L', :'orgV'),
+  row('Delta Works'::text, null::text, 'Delta Works'::text), 'a new English name drops the old Arabic one');
+select pg_temp.approve_rename(:'orgV'::uuid, '{"name":"مصنع الدلتا"}');
+select row_eq(format('select name, name_ar, name_en from public.organizations where id = %L', :'orgV'),
+  row('مصنع الدلتا'::text, 'مصنع الدلتا'::text, null::text), 'a new Arabic name is filed as Arabic and drops the English one');
+select pg_temp.approve_rename(:'orgV'::uuid, '{"name":"Nile Works","name_ar":"مصنع النيل"}');
+select row_eq(format('select name, name_ar, name_en from public.organizations where id = %L', :'orgV'),
+  row('Nile Works'::text, 'مصنع النيل'::text, 'Nile Works'::text), 'both names asked for together are both stored');
+
 -- C. the business number answers the account's phone -------------------------
 -- Hana manages several organizations; make orgE the oldest one with a number.
 update public.organizations set contact_phone = null
@@ -98,8 +143,10 @@ set local request.jwt.claims = '{"sub":"70000001-0000-4000-8000-000000000001","r
 select is(public.my_account_basics() ->> 'phone', '+201112223334', 'the profile number wins when there is one');
 
 set local role postgres;
-select is((select phone_e164 from public.profiles where user_id = :'youssef'::uuid) is distinct from '+201012345678', true,
-  'the business number is never copied to a person''s profile');
+update public.profiles set phone_e164 = null where user_id = :'hana'::uuid;
+update public.organizations set contact_phone = '+201099999999' where id = :'orgE'::uuid;
+select is((select phone_e164 from public.profiles where user_id = :'hana'::uuid), null::text,
+  'changing the business number writes nothing to the owner''s profile');
 
 select * from finish();
 rollback;
