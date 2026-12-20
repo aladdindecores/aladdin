@@ -1,6 +1,6 @@
 ## Subscription plans: built on `feat/subscription-plans`, migration applied to Acceptance only (2026-12-20)
 
-- `20261219100001_subscription_plans.sql` (7 tables, draft seed only, `plans_published` + five `admin_plans*` RPCs, `plans.view` / `plans.manage`) is applied to **Acceptance** `nxossqhdfltcqdwvbewi` (history 334, latest `20261219100001`, `supabase db push` on 2026-12-20) and **not to Production**. Read back by SQL: the seven tables have RLS, anon can execute only `plans_published`, which returns null (draft only, nothing published). Permission contract: `supabase/permissions/20261219100001.json`, written by hand.
+- `20261220100001_subscription_plans.sql` (7 tables, draft seed only, `plans_published` + five `admin_plans*` RPCs, `plans.view` / `plans.manage`) is applied to **Acceptance** `nxossqhdfltcqdwvbewi` (latest `20261220100001`; pushed on 2026-12-20 as `20261219100001`, its history row renamed the same day after `main` gained `20261220090001`) and **not to Production**. Read back by SQL: the seven tables have RLS, anon can execute only `plans_published`, which returns null (draft only, nothing published). Permission contract: `supabase/permissions/20261220100001.json`, written by hand.
 - Its pgTAP file `480_subscription_plans_test.sql` passed in CI (`supabase-rls` on PR #479).
 - Until a Super Admin publishes the draft, `/plans` has no content to show.
 - Not prepared: the Production apply plan in `scripts/hosted-db`. The pinned forward-fix `account-approval-restore-previous.sql` refuses once a later migration is applied.

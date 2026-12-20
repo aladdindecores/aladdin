@@ -9506,3 +9506,7 @@ Comparison header: large title, then a row with the search and each plan's butto
 - New `/<type>/settings/email` (six types) and a "Change sign-in email" link in business Settings (not for phone accounts).
 - Database tests run on CI only (no local Docker).
 - Owner decision: a verified business's name change asks for the Arabic and the English name only (no third 'registered name' field). On approval the base name follows them (same language when that name still exists), and a request cannot empty both. The RPC still accepts `p_name` for direct callers; the app no longer sends it.
+
+## 2026-12-20 - Plans migration renumbered to 20261220100001
+
+`main` gained `20261220090001` after this branch was cut, so `migration-policy` refused `20261219100001`. The migration and its permission contract are now `20261220100001` (contract = `20261220090001` plus the 12 plans functions; SQL unchanged). Acceptance had applied it under the old number: its migration history row is renamed with `supabase migration repair` (history only, no schema or data change). Production never had either.

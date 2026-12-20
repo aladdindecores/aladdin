@@ -36,7 +36,7 @@
 ### Task 1: Database
 
 **Files:**
-- Create: `supabase/migrations/20261219100001_subscription_plans.sql`
+- Create: `supabase/migrations/20261220100001_subscription_plans.sql`
 - Create: `supabase/tests/480_subscription_plans_test.sql`
 - Create: `docs/database/subscription-plans.md`
 - Modify: `frontend/src/types/database.types.ts` (hand-add the tables and RPCs below)

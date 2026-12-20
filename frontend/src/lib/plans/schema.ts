@@ -3,7 +3,7 @@ import type { Locale } from "@/lib/i18n/locales";
 
 /**
  * The plans document: what the Admin saves, a publish snapshots and `/plans` renders. The database checks the same
- * shape again (`app.plans_check`, migration 20261219100001) — change both together.
+ * shape again (`app.plans_check`, migration 20261220100001) — change both together.
  */
 
 export const MAX_LIMIT = 1_000_000;

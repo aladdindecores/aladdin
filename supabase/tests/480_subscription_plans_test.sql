@@ -1,4 +1,4 @@
--- pgTAP: subscription plans (docs/database/subscription-plans.md; 20261219100001_subscription_plans.sql).
+-- pgTAP: subscription plans (docs/database/subscription-plans.md; 20261220100001_subscription_plans.sql).
 --
 --   A. SHAPE       seven closed tables; the migration publishes nothing; only the public read is open to anon.
 --   B. ACCESS      a non-admin reads and writes nothing; an Administrator reads but cannot write; Super Admin writes.

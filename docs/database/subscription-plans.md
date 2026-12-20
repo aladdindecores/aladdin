@@ -1,6 +1,6 @@
 # Subscription plans
 
-**Status:** Approved by the owner 2026-12-19 · migration `20261219100001` (not applied anywhere)
+**Status:** Approved by the owner 2026-12-19 · migration `20261220100001` (not applied anywhere)
 
 ## Purpose
 

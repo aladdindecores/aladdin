@@ -1,6 +1,6 @@
 {
-  "version": "20261219100001",
-  "source": "Exact function permission contract after 20261219100001 (subscription_plans: six app helpers closed to every API role, public.plans_published for anon and authenticated, five admin_plans RPCs for authenticated). Written by hand from the shapes of the existing functions; the supabase-rls gate compares it with a real database.",
+  "version": "20261220100001",
+  "source": "Exact function permission contract after 20261220100001 (subscription_plans: six app helpers closed to every API role, public.plans_published for anon and authenticated, five admin_plans RPCs for authenticated). Written by hand from the shapes of the existing functions; the supabase-rls gate compares it with a real database.",
   "publicRPCs": [
     "public.invitation_lookup(text)",
     "public.marketplace_public_browse(text,text,text,text,integer,integer,numeric,numeric,jsonb,boolean,integer,text,text,text,text[])",
@@ -5457,6 +5457,39 @@
         "supabase_storage_admin": false
       },
       "signature": "app.enforce_publisher_ownership()",
+      "schemaUsage": {
+        "anon": true,
+        "service_role": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      }
+    },
+    {
+      "kind": "f",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "grants": [
+        {
+          "role": "postgres",
+          "grantable": false
+        }
+      ],
+      "definer": false,
+      "effective": {
+        "anon": false,
+        "service_role": false,
+        "authenticated": false,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "app.file_organization_name()",
       "schemaUsage": {
         "anon": true,
         "service_role": false,
@@ -39177,6 +39210,43 @@
         "supabase_storage_admin": false
       },
       "signature": "public.organization_media_resolve(text,text,text,uuid)",
+      "schemaUsage": {
+        "anon": true,
+        "service_role": true,
+        "authenticated": true,
+        "authenticator": true,
+        "dashboard_user": true,
+        "supabase_auth_admin": true,
+        "supabase_storage_admin": true
+      }
+    },
+    {
+      "kind": "f",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "grants": [
+        {
+          "role": "authenticated",
+          "grantable": false
+        },
+        {
+          "role": "postgres",
+          "grantable": false
+        }
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "service_role": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "public.organization_name_set(uuid,text,text)",
       "schemaUsage": {
         "anon": true,
         "service_role": true,
