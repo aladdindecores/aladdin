@@ -85,7 +85,7 @@ Config is centralized per service (`frontend/src/lib/env`, `backend/app/config.p
 
 ### Issue tracker
 
-Issues live in GitHub Issues (`hmohamed080/aladdin`), via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues (`aladdindecores/aladdin`), via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
