@@ -23,6 +23,7 @@ const DB = process.env.E2E_DB_CONTAINER ?? "supabase_db_aladdin";
 const SHOTS = process.env.PR89_SCREENSHOT_DIR ?? "/mnt/project-files/showroom-admin/e2e/pr89";
 const AXIS = process.env.E2E_LOCALE || process.env.E2E_THEME ? `-${process.env.E2E_LOCALE ?? "en"}-${process.env.E2E_THEME ?? "light"}` : "";
 const HANA_ORG = "9c000000-cccc-4ccc-8ccc-000000000001";
+const HANA_OWNER = "70000001-0000-4000-8000-000000000001";
 const TURNSTILE_STUB =
   'window.turnstile={render:function(el,o){setTimeout(function(){o.callback("XXXX.DUMMY.TOKEN.XXXX")},0);return "local-test"},remove:function(){},reset:function(){}};';
 
@@ -129,13 +130,20 @@ test("PR #89 avatar: upload renders from /api/media and is private to the owner'
 test("PR #89 product image: upload renders lazily from /api/media and is denied outside the workspace", async ({ browser }, info) => {
   mkdirSync(SHOTS, { recursive: true });
   const device = isMobile(info) ? "mobile" : "desktop";
-  const productId = scalar(`
-select p.id from public.marketplace_products p
- where p.seller_organization_id = '${HANA_ORG}'
-   and p.status <> 'archived'
-   and (select count(*) from public.marketplace_product_images i where i.product_id = p.id) < 3
- order by p.id limit 1`);
-  expect(productId, "a Hana product with a free image slot").not.toBe("");
+  // The seeds hold no unified products (pgTAP counts them), so write one the way the seller does: the save RPC as Hana's owner.
+  const slug = `e2e-pr89-${Date.now()}`;
+  scalar(`
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"${HANA_OWNER}","role":"authenticated"}';
+select public.marketplace_seller_product_save(jsonb_build_object(
+  'organization_id', '${HANA_ORG}', 'product_type_key', 'wallpaper', 'name_ar', 'PR89 tile', 'name_en', 'PR89 tile',
+  'slug', '${slug}', 'attributes', jsonb_build_object('material_wallpaper', 'vinyl'),
+  'variants', jsonb_build_array(jsonb_build_object('sku', '${slug}', 'selling_unit', 'roll',
+    'attributes', jsonb_build_object('color', 'beige', 'roll_width', 53, 'roll_length', 1000)))));
+commit;`);
+  const productId = scalar(`select id from public.marketplace_products where slug = '${slug}'`);
+  expect(productId, "a Hana unified product with a free image slot").not.toBe("");
 
   const owner = await newContext(browser, info);
   const page = await owner.newPage();
