@@ -5,7 +5,7 @@ import { SocialLinksCard, displayLink } from "@/features/onboarding/social-links
 import { normalizeSocialLink, socialLinksError, SOCIAL_PLATFORMS, type SocialPlatform } from "@/lib/onboarding/social-links";
 import { PhoneField } from "@/components/ui/phone-field";
 import { splitE164 } from "@/lib/contact/phone";
-import { businessActivitiesOf, businessActivityError, showroomIdentityError, businessAddressSchema, businessAddressWords, businessDetailsSchema, type SHOWROOM_ACTIVITIES_TYPE } from "@/lib/onboarding/business-details";
+import { businessActivitiesOf, businessActivityError, showroomIdentityError, businessAddressSchema, businessAddressWords, businessDetailsSchema, validBusinessPhone, type SHOWROOM_ACTIVITIES_TYPE } from "@/lib/onboarding/business-details";
 import { useI18n } from "@/lib/i18n/context";
 import { Input, Select, Textarea, LabeledField } from "@/components/ui/controls";
 import { CountedTextarea } from "@/components/ui/counted-textarea";
@@ -42,7 +42,7 @@ import { saveBusinessBasicsStep } from "@/server/actions/account-basics";
 type Step = "identity" | "type" | "location" | "basics" | "branch" | "review";
 
 /** What the owner still owes of the account basics (ADR-0026), asked as a step of this wizard. */
-export type BusinessBasics = { phone: boolean; specialties: boolean; source: SpecialtySource | null };
+export type BusinessBasics = { specialties: boolean; source: SpecialtySource | null };
 
 /** The "Other" choice in the city list. A UI control only: it is never sent or stored as a city. */
 const OTHER_VALUE = "__other__";
@@ -73,6 +73,7 @@ export function BusinessFlow({
   draftId: initialDraftId,
   typeChoices = APPLICATION_ORG_TYPES.filter((k) => k !== "contractor"),
   basics = null,
+  accountEmail = null,
 }: {
   answers: BusinessAnswers;
   presetOrgType: ApplicationOrgType | null;
@@ -80,11 +81,13 @@ export function BusinessFlow({
   /** The org types this applicant may apply for (a Contractor: only a contractor organization). */
   typeChoices?: readonly ApplicationOrgType[];
   /**
-   * Phone and specialties still missing from the owner's account basics: a step
-   * of this wizard (owner decision 2026-10-29), never a separate page. The
-   * location is the business's own, so it is not asked twice.
+   * Specialties still missing from the owner's account basics: a step of this
+   * wizard (owner decision 2026-10-29), never a separate page. The number and
+   * the location are the business's own, so they are not asked twice.
    */
   basics?: BusinessBasics | null;
+  /** The e-mail the account signs in with: shown as the business e-mail, not typed again. */
+  accountEmail?: string | null;
 }) {
   const { t, locale } = useI18n();
   const [pending, start] = useTransition();
@@ -123,7 +126,7 @@ export function BusinessFlow({
   // The type step exists only when the type is still unknown. A person who chose
   // "Showroom" to sign up is never asked what kind of business they are building.
   const typePreselected = Boolean(applicationOrgTypeFrom(answers.orgType) ?? presetOrgType);
-  const askBasics = Boolean(basics && (basics.phone || basics.specialties));
+  const askBasics = Boolean(basics?.specialties);
   const steps: Step[] = [
     "identity",
     ...(typePreselected ? [] : (["type"] as const)),
@@ -133,9 +136,8 @@ export function BusinessFlow({
     "review",
   ];
   const specialtyOptions = useSpecialtyOptions(basics?.source ?? null);
-  const [ownerPhone, setOwnerPhone] = useState<string | null>(answers.contactPhone ?? null);
   const [picked, setPicked] = useState<string[]>([]);
-  const basicsDone = () => (!basics?.phone || Boolean(ownerPhone)) && (!basics?.specialties || picked.length > 0);
+  const basicsDone = () => !basics?.specialties || picked.length > 0;
 
   const showroom = state.orgType === "showroom_dealer";
   const [phoneInvalid, setPhoneInvalid] = useState(false);
@@ -143,7 +145,7 @@ export function BusinessFlow({
   // BOTH names are required to leave the identity step: the business (trading) name and the legal / registered name.
   // The business activity is asked with the identity when the type is already known, else with the type (stack: account basics / ADR-0026).
   const activities = businessActivitiesOf(state.orgType);
-  const identityFieldsDone = (s: BState) => s.displayName.trim().length >= 2 && s.legalName.trim().length >= 2 && s.description.trim().length <= 250 && (!showroom || (!phoneInvalid && !showroomIdentityError(s))) && (!typePreselected || !businessActivityError(s.orgType, s.activityType));
+  const identityFieldsDone = (s: BState) => s.displayName.trim().length >= 2 && s.legalName.trim().length >= 2 && s.description.trim().length <= 250 && !phoneInvalid && validBusinessPhone(s.contactPhone) && businessDetailsSchema.safeParse(s).success && (!showroom || !showroomIdentityError(s)) && (!typePreselected || !businessActivityError(s.orgType, s.activityType));
   // A showroom also needs at least one valid link and no invalid one. Next stays pressable for the links so a
   // press can say what is missing; it never advances past them (see persistAdvance).
   const identityDone = (s: BState) => identityFieldsDone(s) && (!showroom || !socialLinksError(s.links));
@@ -239,7 +241,7 @@ export function BusinessFlow({
   const saveBasicsAdvance = () =>
     start(async () => {
       setError(null);
-      const res = await saveBusinessBasicsStep({ phone: ownerPhone, specialties: picked });
+      const res = await saveBusinessBasicsStep({ specialties: picked });
       if (!res.ok) {
         setError(res.code ?? "accountBasics.error.saveFailed");
         return;
@@ -318,7 +320,7 @@ export function BusinessFlow({
       {current === "identity" ? (
         <div className="flex flex-col gap-md">
           <h2 className="text-title text-fg">{t("onboarding.business.identity.informationSection")}</h2>
-          <LabeledField label={t("onboarding.business.identity.displayNameLabel")} htmlFor="bname">
+          <LabeledField label={t("onboarding.business.identity.displayNameLabel")} htmlFor="bname" hint={t("onboarding.business.identity.displayNameHint")}>
             <Input
               id="bname"
               value={state.displayName}
@@ -341,21 +343,22 @@ export function BusinessFlow({
             />
           </LabeledField>
           {typePreselected ? activityField : null}
-          {/* Required fields first, optional last: a showroom's optional description moves below its links card. */}
-          {showroom ? null : descriptionBlock}
-          {showroom ? <section className="flex flex-col gap-md border-t border-strong pt-lg" aria-labelledby="business-contact-heading">
+          {/* Required fields first, the optional description last. */}
+          <section className="flex flex-col gap-md border-t border-strong pt-lg" aria-labelledby="business-contact-heading">
             <h2 id="business-contact-heading" className="text-title text-fg">{t("onboarding.business.identity.contactSection")}</h2>
             <LabeledField label={t("onboarding.business.identity.phoneLabel")} htmlFor="bphone"><PhoneField id="bphone" defaultCountryIso2={savedPhone?.countryIso2} defaultNational={savedPhone?.national} onChange={phone => set({contactPhone: phone?.e164 ?? null})} onInvalidChange={setPhoneInvalid} compact /></LabeledField>
-            <LabeledField label={t("onboarding.business.identity.emailLabel")} htmlFor="bemail" optional={t("common.optional")}><Input id="bemail" type="email" dir="ltr" autoComplete="email" maxLength={254} value={state.contactEmail} aria-invalid={!businessDetailsSchema.safeParse(state).success || undefined} onChange={e => set({contactEmail:e.target.value})}/>{!businessDetailsSchema.safeParse(state).success ? <InlineError>{t("onboarding.error.contactInvalid")}</InlineError> : null}</LabeledField>
-            <SocialLinksCard
-              idPrefix="blinks"
-              values={state.links}
-              onChange={(p, v) => setState((s) => ({ ...s, links: { ...s.links, [p]: v } }))}
-              showErrors={showLinkErrors}
-              focusPlatform={linkFocus?.platform ?? null}
-            />
-          </section> : null}
-          {showroom ? descriptionBlock : null}
+            <LabeledField label={t("onboarding.business.identity.emailLabel")} htmlFor="bemail" optional={t("common.optional")}><Input id="bemail" type="email" readOnly={Boolean(accountEmail) && state.contactEmail === accountEmail} dir="ltr" autoComplete="email" maxLength={254} value={state.contactEmail} aria-invalid={!businessDetailsSchema.safeParse(state).success || undefined} onChange={e => set({contactEmail:e.target.value})}/>{!businessDetailsSchema.safeParse(state).success ? <InlineError>{t("onboarding.error.contactInvalid")}</InlineError> : null}</LabeledField>
+            {showroom ? (
+              <SocialLinksCard
+                idPrefix="blinks"
+                values={state.links}
+                onChange={(p, v) => setState((s) => ({ ...s, links: { ...s.links, [p]: v } }))}
+                showErrors={showLinkErrors}
+                focusPlatform={linkFocus?.platform ?? null}
+              />
+            ) : null}
+          </section>
+          {descriptionBlock}
         </div>
       ) : null}
 
@@ -459,10 +462,10 @@ export function BusinessFlow({
               ...(activities.length
                 ? [{ label: t("onboarding.business.identity.activityLabel"), value: state.activityType ? t(`onboarding.business.activities.${state.activityType}`) : t("onboarding.consumer.notSet"), to: (typePreselected ? "identity" : "type") as Step }]
                 : []),
+              { label: t("onboarding.business.identity.phoneLabel"), value: state.contactPhone ?? t("onboarding.consumer.notSet"), to: "identity" as Step, ltr: true },
+              { label: t("onboarding.business.identity.emailLabel"), value: state.contactEmail.trim() || t("onboarding.consumer.notSet"), to: "identity" as Step, ltr: true },
               ...(showroom
                 ? [
-                    { label: t("onboarding.business.identity.phoneLabel"), value: state.contactPhone ?? t("onboarding.consumer.notSet"), to: "identity" as Step, ltr: true },
-                    { label: t("onboarding.business.identity.emailLabel"), value: state.contactEmail.trim() || t("onboarding.consumer.notSet"), to: "identity" as Step, ltr: true },
                     { label: t("onboarding.business.review.links"), value: addedLinks.length ? addedLinks : t("onboarding.consumer.notSet"), to: "identity" as Step, ltr: true },
                   ]
                 : []),
@@ -508,17 +511,6 @@ export function BusinessFlow({
 
       {current === "basics" && basics ? (
         <div className="flex flex-col gap-md">
-          {basics.phone ? (
-            <LabeledField label={t("onboarding.business.basics.phoneLabel")} htmlFor="ownerPhone">
-              <PhoneField
-                id="ownerPhone"
-                defaultCountryIso2={splitE164(ownerPhone)?.countryIso2}
-                defaultNational={splitE164(ownerPhone)?.national}
-                onChange={(phone) => setOwnerPhone(phone?.e164 ?? null)}
-                compact
-              />
-            </LabeledField>
-          ) : null}
           {basics.specialties ? (
             <div className="flex flex-col gap-xs">
               <p className="text-label font-semibold text-fg">{t("onboarding.business.basics.specialtiesLabel")}</p>
