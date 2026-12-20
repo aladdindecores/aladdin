@@ -147,6 +147,9 @@ commit;`);
 
   const owner = await newContext(browser, info);
   const page = await owner.newPage();
+  page.on("response", (r) => { if (r.status() >= 400) console.log(`[pr89 diag] ${r.status()} ${r.request().method()} ${r.url().slice(0, 200)}`); });
+  page.on("requestfailed", (r) => console.log(`[pr89 diag] FAILED ${r.method()} ${r.url().slice(0, 200)} ${r.failure()?.errorText}`));
+  page.on("console", (m) => { if (m.type() === "error") console.log(`[pr89 diag] console ${m.text().slice(0, 300)}`); });
   await signIn(page, IDENTITIES.showroom);
   await page.goto(`/showroom/my-products/${productId}/edit`);
   // The images section of a saved product: the drop zone's file input (the first image input only replaces a photo).
