@@ -48,7 +48,8 @@ export function IdentityCard({ identity, compact = false, afterName, showSaveBar
   return (
     <Card className="flex flex-col gap-lg">
       {/* id/test hook on a real element — Card forwards neither. */}
-      <div id="identity" data-testid="identity-card" className="flex flex-col gap-lg">
+      {/* sign-in only: whichever section comes first has nothing above it to divide from */}
+      <div id="identity" data-testid="identity-card" className={`flex flex-col gap-lg${signInOnly ? " [&>*:first-child]:border-t-0 [&>*:first-child]:pt-0" : ""}`}>
         {header ? <div data-testid="identity-header">{header}</div> : compact || signInOnly ? null : <AvatarField avatarUrl={identity.avatarUrl} displayName={identity.displayName} />}
 
         {signInOnly ? null : (

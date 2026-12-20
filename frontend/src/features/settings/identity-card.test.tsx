@@ -37,6 +37,11 @@ describe("IdentityCard, sign-in only", () => {
     expect(screen.queryByRole("link", { name: "Change sign-in email" })).toBeNull();
   });
 
+  it("draws no divider above whichever section comes first", () => {
+    card();
+    expect(screen.getByTestId("identity-card")).toHaveClass("[&>*:first-child]:border-t-0", "[&>*:first-child]:pt-0");
+  });
+
   it("offers no second business number when the phone is not the sign-in key", () => {
     const { container } = card({ phoneIsLoginKey: false });
     expect(container.querySelector("#phone")).toBeNull();
