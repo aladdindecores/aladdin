@@ -13,6 +13,9 @@ import { PlansPage } from "./plans-page";
 
 vi.mock("next/font/local", () => ({ default: () => ({ variable: "" }) }));
 
+// the signed-in header menu signs out through a server action
+vi.mock("@/server/actions/auth", () => ({ signOut: vi.fn() }));
+
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => "/plans" }));
 
 const page = (props: Partial<Parameters<typeof PlansPage>[0]> = {}) =>
