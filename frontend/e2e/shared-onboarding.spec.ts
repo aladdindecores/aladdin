@@ -59,8 +59,8 @@ test.describe("shared onboarding", () => {
     await registerFreshUser(page, request);
     await noOverflow(page);
 
-    // Coming Soon types are visible but cannot be chosen.
-    await expect(page.getByRole("button", { name: /^engineer/i })).toBeDisabled();
+    // Engineer is one of the nine public account types, so it can be chosen.
+    await expect(page.getByRole("button", { name: /^engineer/i })).toBeEnabled();
     await page.getByRole("button", { name: /craftsmen/i }).click();
     await page.getByRole("button", { name: /^continue$/i }).click();
 
