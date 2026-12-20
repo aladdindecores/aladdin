@@ -9478,3 +9478,7 @@ Reconnecting the Git repository had reset the `aladdin-frontend-production` Work
 ## 2026-12-20 - Subscription plans applied to Acceptance (branch `feat/subscription-plans`)
 
 On the owner's approval, `20261219100001_subscription_plans.sql` was applied to Acceptance with `supabase db push` after a dry run listed it as the only pending migration; history 333 -> 334. Production untouched. The owner is reviewing the pages on a local dev server against Acceptance. Unfinished: owner feedback, publishing the draft, the Production apply plan.
+
+## 2026-12-20 - Owner feedback on the plans page (branch `feat/subscription-plans`)
+
+Comparison header: large title, then a row with the search and each plan's button, sticky under the site header (measured, its height changes with width and account). "Plans" link added to the landing navigation. Site-wide: the page scrollbar is always visible (left in Arabic, right in English; the Arabic workspace shell keeps the window on the right, as before). Landing pages on a dark device no longer paint a navy canvas and gutter beside the light page (`data-landing-surface`). Unfinished: further owner feedback; the Production apply plan.
