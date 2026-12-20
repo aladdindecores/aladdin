@@ -35,14 +35,14 @@ describe("PlansPage", () => {
 
   it("sends a signed-in visitor home", () => {
     page({ signedIn: true });
-    expect(screen.getByRole("link", { name: "ابدأ الآن" })).toHaveAttribute("href", "/home");
+    screen.getAllByRole("link", { name: "ابدأ الآن" }).forEach((link) => expect(link).toHaveAttribute("href", "/home"));
     expect(screen.getByRole("link", { name: doc.page.cta.primary.ar })).toHaveAttribute("href", "/home");
   });
 
   it("leaves a hidden plan out of the cards and the columns", () => {
     page();
     expect(screen.queryByText("Aladdin Old")).not.toBeInTheDocument();
-    expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["الميزة", "Aladdin Free", "Aladdin Plus"]);
+    expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Aladdin Freeابدأ الآن", "Aladdin Plusقريبًا"]);
     expect(row("عدد المنتجات المعروضة").querySelectorAll("td")).toHaveLength(2);
   });
 
@@ -56,6 +56,14 @@ describe("PlansPage", () => {
     expect(within(images).getByRole("img", { name: "متاحة" })).toBeInTheDocument();
     // a plan with no stored value does not include the feature
     expect(within(row("تقارير المبيعات")).getByRole("img", { name: "غير متاحة" })).toBeInTheDocument();
+  });
+
+  it("heads the comparison with the search, each plan and its button in one row", () => {
+    page();
+    const head = within(screen.getByRole("table")).getAllByRole("row")[0]!;
+    expect(within(head).getByRole("searchbox")).toBeInTheDocument();
+    expect(within(head).getByRole("link", { name: "ابدأ الآن" })).toHaveAttribute("href", "/auth/sign-up");
+    expect(within(head).getByRole("button", { name: "قريبًا" })).toBeDisabled();
   });
 
   it("filters features by the search, keeping the group heading", () => {
@@ -77,7 +85,9 @@ describe("PlansPage", () => {
     page();
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzz" } });
     expect(screen.getByText("لا توجد ميزة بهذا الاسم")).toBeInTheDocument();
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.getByRole("searchbox")).toHaveValue("zzz");
+    expect(screen.getAllByRole("columnheader")).toHaveLength(2);
+    expect(screen.queryAllByRole("rowheader")).toEqual([]);
   });
 
   it("falls back to Arabic when a text has no English", () => {

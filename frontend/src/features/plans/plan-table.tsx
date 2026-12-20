@@ -15,8 +15,19 @@ function Cell({ feature, plan, locale }: { feature: Feature; plan: Plan; locale:
   return <span role="img" aria-label={c.yes} className={styles.yes}>✓</span>;
 }
 
-/** The comparison table with its feature search. */
-export function PlanTable({ title, plans, groups, locale }: { title: string; plans: Plan[]; groups: PlansDocument["groups"]; locale: Locale }) {
+/** Two plans side by side with their ticks, drawn for this page. */
+function CompareMark() {
+  return (
+    <svg className={styles.mark} viewBox="0 0 96 80" width="96" height="80" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="6" y="14" width="36" height="60" rx="8" />
+      <rect x="54" y="4" width="36" height="70" rx="8" />
+      <path d="m16 34 5 5 11-11M16 56h16M64 26l5 5 11-11M64 46l5 5 11-11M64 64h16" />
+    </svg>
+  );
+}
+
+/** The comparison table: a header row with the feature search and each plan's button. */
+export function PlanTable({ title, plans, groups, locale, joinHref }: { title: string; plans: Plan[]; groups: PlansDocument["groups"]; locale: Locale; joinHref: string }) {
   const c = plansCopy(locale);
   const [query, setQuery] = useState("");
   const heading = useId();
@@ -31,21 +42,37 @@ export function PlanTable({ title, plans, groups, locale }: { title: string; pla
   return (
     <section className={styles.tableSection} aria-labelledby={heading}>
       <div className={styles.tableHead}>
+        <CompareMark />
         <h2 id={heading}>{title}</h2>
-        <input type="search" className={styles.search} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={c.search} aria-label={c.search} />
       </div>
-      {shown.length === 0 ? (
-        <p className={styles.empty}>{c.noMatch}</p>
-      ) : (
-        <div className={styles.scroll}>
-          <table className={styles.table}>
-            <thead>
+      <div className={styles.scroll}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              {/* a td, not a th: the search is not the heading of the feature column */}
+              <td>
+                <input type="search" className={styles.search} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={c.search} aria-label={c.search} />
+              </td>
+              {plans.map((plan) => (
+                <th key={plan.key} scope="col" abbr={plan.name}>
+                  <span className={styles.planName}>{plan.name}</span>
+                  {plan.status === "available" ? (
+                    <a className={styles.headAction} href={joinHref}>{c.start}</a>
+                  ) : (
+                    <button type="button" className={styles.headSoon} disabled>{c.soon}</button>
+                  )}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          {shown.length === 0 ? (
+            <tbody>
               <tr>
-                <th scope="col">{c.feature}</th>
-                {plans.map((plan) => <th key={plan.key} scope="col">{plan.name}</th>)}
+                <td className={styles.empty} colSpan={plans.length + 1}>{c.noMatch}</td>
               </tr>
-            </thead>
-            {shown.map((group) => (
+            </tbody>
+          ) : (
+            shown.map((group) => (
               <tbody key={group.key}>
                 <tr className={styles.groupRow}>
                   <th scope="rowgroup" colSpan={plans.length + 1}>
@@ -59,10 +86,10 @@ export function PlanTable({ title, plans, groups, locale }: { title: string; pla
                   </tr>
                 ))}
               </tbody>
-            ))}
-          </table>
-        </div>
-      )}
+            ))
+          )}
+        </table>
+      </div>
     </section>
   );
 }

@@ -49,7 +49,7 @@ export function PlansPage({ doc, locale, signedIn }: { doc: PlansDocument | null
         ))}
       </ul>
 
-      <PlanTable title={text(page.tableTitle, locale)} plans={plans} groups={doc.groups} locale={locale} />
+      <PlanTable title={text(page.tableTitle, locale)} plans={plans} groups={doc.groups} locale={locale} joinHref={joinHref} />
 
       {page.faq.length > 0 ? (
         <section className={styles.faq}>
