@@ -9,7 +9,7 @@ run-name: backup (${{ inputs.label || 'scheduled' }}) ${{ inputs.request_id }}
 on:
   schedule:
     # Poll runtime Cairo schedule; inactive builds remove this trigger.
-    - cron: "17,47 * * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       label:
