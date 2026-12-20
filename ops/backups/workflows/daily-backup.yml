@@ -70,8 +70,8 @@ jobs:
     environment: backup-control-${{ matrix.label }}
     # Matrix legs share these outputs; each leg fills only its own project's keys (empty values never overwrite).
     outputs:
-      run_acceptance: ${{ matrix.label == 'acceptance' && steps.control.outputs.run || '' }}
-      run_production: ${{ matrix.label == 'production' && steps.control.outputs.run || '' }}
+      run_acceptance: ${{ matrix.label == 'acceptance' && steps.claim.outcome == 'success' && steps.control.outputs.run || '' }}
+      run_production: ${{ matrix.label == 'production' && steps.claim.outcome == 'success' && steps.control.outputs.run || '' }}
       slot_acceptance: ${{ matrix.label == 'acceptance' && steps.control.outputs.slot_date || '' }}
       slot_production: ${{ matrix.label == 'production' && steps.control.outputs.slot_date || '' }}
     env:
@@ -88,6 +88,7 @@ jobs:
         id: control
         run: python3 backup/runtime-schedule.py
       - name: Claim run
+        id: claim
         if: steps.control.outputs.run == 'true'
         run: python3 backup/report-run.py
 
@@ -96,7 +97,8 @@ jobs:
   gate:
     name: gate
     needs: [plan, control]
-    if: needs.plan.outputs.labels != '[]' && needs.control.result == 'success'
+    # One project's refused claim must not stop the other: each label is authorized by its own claim output.
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.labels != '[]' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -119,7 +121,7 @@ jobs:
   backup:
     name: backup (${{ matrix.label }})
     needs: [plan, control, gate]
-    if: needs.gate.result == 'success' && needs.gate.outputs.labels != '[]' && needs.control.result == 'success'
+    if: ${{ !cancelled() && needs.gate.result == 'success' && needs.gate.outputs.labels != '[]' }}
     strategy:
       fail-fast: false
       matrix:

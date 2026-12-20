@@ -9452,3 +9452,9 @@ Removed the temporary CI workflows `seller-description-apply-proof` and `account
 The application repository moved to `aladdindecores/aladdin`; the private backup repository moved to the account `aladdindecore`. Its environments and secrets came with it. The hard-coded name is updated (`report-run.py`, the console default in `lib/env/backups.ts`, preflight, tests, README) and the schedule poll is hourly instead of every 30 minutes. The built kit was pushed to the backup repository (`76732a5`); manual Production backup run `50611062633` and its reconcile succeeded.
 
 Open: a new `BACKUP_GITHUB_TOKEN` (issued by `aladdindecore`) on `aladdin-frontend-production` after this change is deployed. Newer Worker versions are uploaded but not live, so set it with `wrangler versions secret put` on the version built from `main`, not in the dashboard. `scripts/hosted-db/*-apply.sh` still expect the old `origin` URL.
+
+## 2026-12-20 - One project's refused claim stopped both backups
+
+A manual Acceptance run made during the repository move kept its ledger slot (its reconcile failed on the old repository name). The next scheduled run's Acceptance claim was refused, `gate` required every control leg to succeed, and the Production data job was skipped after it had claimed its own slot (run `50615473396`). Both rows were closed through `public.backup_report_run` (Production `skipped`, Acceptance `succeeded` with the run's verified coverage).
+
+Fix: `gate` and `backup` run when a control leg fails, and a leg authorizes its project only when its own `Claim run` step succeeded.
