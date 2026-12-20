@@ -26,12 +26,13 @@ button.soon { border: 1px dashed var(--lb-control-border); background: transpare
 .headAction, .headSoon { min-height: 34px; display: inline-flex; align-items: center; justify-content: center; padding: 0 14px; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .headAction { border: 1px solid var(--lb-strong-bg); background: var(--lb-strong-bg); color: var(--lb-strong-fg); }
 button.headSoon { border: 1px dashed var(--lb-control-border); background: transparent; color: var(--lb-ink-2); cursor: default; }
-.scroll { overflow-x: auto; }
-.table { width: 100%; border-collapse: collapse; font-size: 14px; }
+/* separate, so a stuck cell keeps its own border */
+.table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
 .table th, .table td { padding: 14px 16px; border-bottom: 1px solid var(--lb-sand-line); }
 .table tbody:last-child tr:last-child > * { border-bottom: 0; }
 .table td, .table thead th { min-width: 130px; text-align: center; }
-.table thead tr > * { vertical-align: middle; }
+/* the names and buttons stay under the site header while the table is read */
+.table thead tr > * { position: sticky; inset-block-start: var(--plans-sticky-top, 0px); z-index: 2; vertical-align: middle; background: var(--lb-page); }
 .table thead td { width: 30%; text-align: start; }
 .table tbody th { text-align: start; }
 .table td.empty { padding-block: 32px; color: var(--lb-ink-2); }
@@ -53,11 +54,17 @@ button.headSoon { border: 1px dashed var(--lb-control-border); background: trans
 
 @media (max-width: 900px) {
   .main { padding: 24px 12px 0; gap: 32px; }
-  .table { font-size: 13px; }
-  .table th, .table td { padding: 12px 10px; }
-  .table td, .table thead th { min-width: 104px; }
-  .search { padding: 0 10px; font-size: 14px; }
-  .planName { font-size: 15px; }
-  /* the table scrolls inside its own box; the feature names stay in view */
-  .table tbody th[scope="row"], .table thead td { position: sticky; inset-inline-start: 0; min-width: 140px; background: var(--lb-page); }
+  .table { table-layout: fixed; font-size: 12px; }
+  .table th, .table td { padding: 10px 4px; overflow-wrap: break-word; }
+  .table td, .table thead th { min-width: 0; }
+  .table thead td { width: 32%; }
+  .search { padding: 0 8px; font-size: 13px; }
+  .planName { font-size: 13px; line-height: 1.5; }
+  .headAction, .headSoon { padding: 0 6px; font-size: 11px; }
+  /* more plans than fit: the table scrolls inside its own box, the feature names stay in view and the header row cannot stick */
+  .scroll[data-wide="true"] { overflow-x: auto; }
+  .scroll[data-wide="true"] .table { table-layout: auto; }
+  .scroll[data-wide="true"] td, .scroll[data-wide="true"] thead th { min-width: 92px; }
+  .scroll[data-wide="true"] thead tr > * { position: static; }
+  .scroll[data-wide="true"] tbody th[scope="row"], .scroll[data-wide="true"] thead td { position: sticky; inset-inline-start: 0; min-width: 130px; background: var(--lb-page); }
 }

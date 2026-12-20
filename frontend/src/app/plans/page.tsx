@@ -32,11 +32,11 @@ export default async function PlansRoute() {
   const showCart = isMarketplacePreviewEnabled() && isMarketplaceOrderingEnabled();
   return (
     <I18nMessagesProvider locale={locale} dir={dir} messages={landingMessages(locale)}>
-      <div id="top" lang={locale} dir={dir} className={`${brand.page} ${brand.themed} ${hurme.variable} ${bukra.variable}`}>
-        <div className={`${brand.onlyDesktop} ${brand.stickyBar}`}>
+      <div id="top" data-landing-surface="" lang={locale} dir={dir} className={`${brand.page} ${brand.themed} ${hurme.variable} ${bukra.variable}`}>
+        <div className={`${brand.onlyDesktop} ${brand.stickyBar}`} data-site-bar>
           <LandingBrandHeader showCart={showCart} signedIn={signedIn} theme={theme} homeHref="/" />
         </div>
-        <div className={`${brand.onlyMobile} ${brand.stickyBar}`}>
+        <div className={`${brand.onlyMobile} ${brand.stickyBar}`} data-site-bar>
           <div className={brand.mBar}><LandingBrandMobileHeader showCart={showCart} signedIn={signedIn} locale={locale} theme={theme} homeHref="/" /></div>
         </div>
         <PlansPage doc={await loadPublishedPlans()} locale={locale} signedIn={signedIn} />

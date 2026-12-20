@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { Locale } from "@/lib/i18n/locales";
 import { text, type Feature, type Plan, type PlansDocument } from "@/lib/plans/schema";
 import { plansCopy } from "./copy";
@@ -31,6 +31,18 @@ export function PlanTable({ title, plans, groups, locale, joinHref }: { title: s
   const c = plansCopy(locale);
   const [query, setQuery] = useState("");
   const heading = useId();
+  const section = useRef<HTMLElement>(null);
+  // The header row sticks under the site header, whose height changes with the width and the account buttons. The
+  // Admin preview has no site header, so the row sticks to the top there.
+  useEffect(() => {
+    const bars = [...document.querySelectorAll<HTMLElement>("[data-site-bar]")];
+    const place = () => section.current?.style.setProperty("--plans-sticky-top", `${Math.max(0, ...bars.map((bar) => bar.offsetHeight))}px`);
+    place();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(place);
+    bars.forEach((bar) => observer.observe(bar));
+    return () => observer.disconnect();
+  }, []);
   const needle = query.trim().toLocaleLowerCase();
   // both languages are searched, whichever one is on screen
   const shown = groups
@@ -40,12 +52,13 @@ export function PlanTable({ title, plans, groups, locale, joinHref }: { title: s
   if (!groups.some((group) => group.features.length > 0)) return null;
 
   return (
-    <section className={styles.tableSection} aria-labelledby={heading}>
+    <section ref={section} className={styles.tableSection} aria-labelledby={heading}>
       <div className={styles.tableHead}>
         <CompareMark />
         <h2 id={heading}>{title}</h2>
       </div>
-      <div className={styles.scroll}>
+      {/* up to four plans fit a phone, so the header row can stick; more of them scroll sideways there */}
+      <div className={styles.scroll} data-wide={plans.length > 4}>
         <table className={styles.table}>
           <thead>
             <tr>

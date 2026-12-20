@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { LandingBrand } from "@/features/landing/brand/landing-brand";
 import { LandingBrandFooter } from "@/features/landing/brand/landing-brand-footer";
@@ -66,6 +66,24 @@ describe("PlansPage", () => {
     expect(within(head).getByRole("button", { name: "قريبًا" })).toBeDisabled();
   });
 
+  it("keeps the header row on screen for up to four plans, and lets more scroll sideways", () => {
+    const { unmount } = page();
+    expect(screen.getByRole("table").parentElement).toHaveAttribute("data-wide", "false");
+    unmount();
+    const many = [...doc.plans, ...["a", "b", "c"].map((key) => ({ ...doc.plans[0]!, key, name: key }))];
+    page({ doc: { ...doc, plans: many } });
+    expect(screen.getByRole("table").parentElement).toHaveAttribute("data-wide", "true");
+  });
+
+  it("sticks the header row under the site header, whatever its height", () => {
+    const bar = document.body.appendChild(document.createElement("div"));
+    bar.setAttribute("data-site-bar", "");
+    Object.defineProperty(bar, "offsetHeight", { value: 114 });
+    page();
+    expect(screen.getByRole("table").closest("section")!.style.getPropertyValue("--plans-sticky-top")).toBe("114px");
+    bar.remove();
+  });
+
   it("filters features by the search, keeping the group heading", () => {
     page();
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "صور" } });
@@ -107,6 +125,15 @@ describe("plans links in the landing chrome", () => {
     const links = screen.getAllByRole("link", { name: "الباقات والاشتراكات" });
     expect(links).toHaveLength(2);
     links.forEach((link) => expect(link).toHaveAttribute("href", "/plans"));
+  });
+
+  it("puts the plans page in the desktop and mobile navigation", () => {
+    inArabic(<LandingBrandHeader />);
+    expect(href("الباقات")).toBe("/plans");
+    cleanup();
+    inArabic(<LandingBrandMobileHeader />);
+    fireEvent.click(screen.getByRole("button", { name: brandContent.nav.menu }));
+    expect(href("الباقات")).toBe("/plans");
   });
 
   it("points section anchors back at the home page from /plans", () => {
