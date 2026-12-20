@@ -94,7 +94,7 @@ export async function saveBusiness(input: BusinessInput): Promise<BusinessAction
   const parsed = businessSchema.safeParse(input);
   if (!parsed.success) return { ok: false, code: validationError(parsed.error) };
   const v = parsed.data;
-  if (v.contactPhone && !validBusinessPhone(v.contactPhone)) return { ok: false, code: "onboarding.error.showroomPhoneRequired" };
+  if (v.contactPhone && !validBusinessPhone(v.contactPhone)) return { ok: false, code: "onboarding.error.mobileRequired" };
 
   // The same entitlement the page applies — a direct post to this action must not
   // be a way around it. (No RLS change: the database rules are untouched.)

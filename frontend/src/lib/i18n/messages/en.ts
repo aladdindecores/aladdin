@@ -3941,6 +3941,7 @@ export const en = {
  descriptionTooLong: "The short description must not exceed 250 characters.",
  addressTooLong: "The detailed address must not exceed 250 words.",
  showroomPhoneRequired: "Enter a valid showroom phone number.",
+ mobileRequired: "Enter a mobile number.",
  contactInvalid: "Enter a valid showroom email address.",
       linksRequired: "Add at least one link to your social media or website.",
       linkInvalid: "One of your links isn't valid. Check it and try again.",
