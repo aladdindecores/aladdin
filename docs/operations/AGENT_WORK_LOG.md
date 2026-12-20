@@ -9490,3 +9490,8 @@ Reconnecting the Git repository had reset the `aladdin-frontend-production` Work
 - New `/<type>/settings/email` (six types) and a "Change sign-in email" link in business Settings (not for phone accounts).
 - Database tests run on CI only (no local Docker).
 - Owner decision: a verified business's name change asks for the Arabic and the English name only (no third 'registered name' field). On approval the base name follows them (same language when that name still exists), and a request cannot empty both. The RPC still accepts `p_name` for direct callers; the app no longer sends it.
+
+## 2026-12-20 - PR #487 merged; `20261220090001` applied to Acceptance
+
+- On the owner's request: migration applied to Acceptance, then PR #487 merged (`9b627fb3`). Production untouched. Details in `RUNTIME_STATE.md`.
+- Open: signed-in browser check of name editing and `/<type>/settings/email`; next is plan 1B-2.
