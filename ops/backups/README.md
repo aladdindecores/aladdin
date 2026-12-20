@@ -174,7 +174,7 @@ Part A is read-only preparation and changes nothing hosted. Part B changes hoste
 5. **R2 API tokens, per project** (dashboard: R2, Manage API tokens). Each token is limited to ONE backup bucket; create the Acceptance pair first and the Production pair only at the Production GO:
    - `aladdin-acceptance-backup-write` / `-read` on `aladdin-acceptance-backups-weur`, and `aladdin-production-backup-write` / `-read` on `aladdin-production-db-backups`. *Write* is Object Read & Write, *read* is Object Read only. They become `R2_BACKUP_WRITE_KEY_ID` / `R2_BACKUP_WRITE_SECRET` and `R2_BACKUP_READ_KEY_ID` / `R2_BACKUP_READ_SECRET` in that project's environments only.
    - `R2_MEDIA_READ_*`: *Object Read only* on that project's R2 media bucket (Acceptance: `aladdin-r2-acceptance-20261011-private`) **and** its site-media bucket (Acceptance: `aladdin-acceptance-site-media`; Production: `aladdin-media-private` and `aladdin-site-media`; see Site media). Nothing else, never the backup bucket.
-6. **The private repo** `hmohamed080/aladdin-backups` exists. Its contents are built from this folder, which stays the only source (never edit the built repo by hand):
+6. **The private repo** `aladdindecore/aladdin-backups` exists. Its contents are built from this folder, which stays the only source (never edit the built repo by hand):
    ```sh
    bash ops/backups/build-repo.sh ~/aladdin-backups              # inactive build: no schedule trigger in any workflow
    cd ~/aladdin-backups && git add -A && git commit -m "Backup kit" && git push -u origin main

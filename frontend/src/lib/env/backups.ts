@@ -21,7 +21,7 @@ export const backupGithubEnvSchema = z.object({
     .string()
     .trim()
     .regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/, "must be owner/repository")
-    .default("hmohamed080/aladdin-backups"),
+    .default("aladdindecore/aladdin-backups"),
   BACKUP_GITHUB_BACKUP_WORKFLOW: z.string().trim().min(1).default("daily-backup.yml"),
   BACKUP_GITHUB_RESTORE_WORKFLOW: z.string().trim().min(1).default("restore-test.yml"),
   BACKUP_GITHUB_REF: z.string().trim().min(1).default("main"),
