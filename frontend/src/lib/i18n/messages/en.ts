@@ -7664,6 +7664,7 @@ export const en = {
     showPassword: "Show password",
     hidePassword: "Hide password",
     fullNameLabel: "Full name",
+    businessNameLabel: "Business name",
     fullNamePlaceholder: "Enter your full name",
     emailLabel: "Email address",
     emailPlaceholder: "you@company.com",

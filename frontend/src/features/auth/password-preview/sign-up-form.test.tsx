@@ -34,6 +34,22 @@ describe("PasswordSignUpForm (Instagram style)", () => {
     expect(form.querySelector('input[type=hidden][name="captchaToken"]')).not.toBeNull();
   });
 
+  it("asks a business for its business name and a person for their full name", () => {
+    renderWithI18n(<PasswordSignUpForm />, "en");
+    const name = () => document.querySelector('input[name="displayName"]') as HTMLInputElement;
+    const choose = (value: string) => fireEvent.change(screen.getByLabelText(en.authPasswordPreview.accountTypeLabel), { target: { value } });
+    choose("showroom_dealer");
+    expect(screen.getByLabelText("Business name")).toBe(name());
+    expect(name().placeholder).toBe("Business name");
+    choose("end_consumer");
+    expect(screen.getByLabelText(en.authPasswordPreview.fullNameLabel)).toBe(name());
+  });
+
+  it("asks for the business name when the business type is already decided", () => {
+    renderWithI18n(<PasswordSignUpForm initialAccountType="supplier" />, "en");
+    expect(screen.getByLabelText("Business name")).toBe(document.querySelector('input[name="displayName"]'));
+  });
+
   it("has no confirm-password, password-rule list or consent or age checkboxes, only the agreement line", () => {
     renderWithI18n(<PasswordSignUpForm />, "en");
     expect(document.querySelector("input[name='confirmPassword']")).toBeNull();

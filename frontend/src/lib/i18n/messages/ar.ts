@@ -7438,6 +7438,7 @@ export const ar: Messages = {
     showPassword: "إظهار كلمة المرور",
     hidePassword: "إخفاء كلمة المرور",
     fullNameLabel: "الاسم الكامل",
+    businessNameLabel: "اسم النشاط",
     fullNamePlaceholder: "اكتب اسمك الكامل",
     emailLabel: "البريد الإلكتروني",
     emailPlaceholder: "you@company.com",
