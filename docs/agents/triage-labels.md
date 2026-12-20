@@ -16,7 +16,7 @@ Edit the right-hand column to match whatever vocabulary you actually use.
 
 ## Repo state
 
-`wontfix` already exists on `hmohamed080/aladdin` (GitHub's default, "This will not be worked on") and should be reused, not duplicated. The other four do not exist yet — create them on first use:
+`wontfix` already exists on `aladdindecores/aladdin` (GitHub's default, "This will not be worked on") and should be reused, not duplicated. The other four do not exist yet — create them on first use:
 
 ```bash
 gh label create needs-triage    --description "Maintainer needs to evaluate this issue"  --color d4c5f9

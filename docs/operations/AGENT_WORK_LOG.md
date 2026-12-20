@@ -9458,3 +9458,11 @@ Open: a new `BACKUP_GITHUB_TOKEN` (issued by `aladdindecore`) on `aladdin-fronte
 A manual Acceptance run made during the repository move kept its ledger slot (its reconcile failed on the old repository name). The next scheduled run's Acceptance claim was refused, `gate` required every control leg to succeed, and the Production data job was skipped after it had claimed its own slot (run `50615473396`). Both rows were closed through `public.backup_report_run` (Production `skipped`, Acceptance `succeeded` with the run's verified coverage).
 
 Fix: `gate` and `backup` run when a control leg fails, and a leg authorizes its project only when its own `Claim run` step succeeded.
+
+## 2026-12-20 - Repository move: remaining references
+
+`scripts/hosted-db/{acceptance,production}-apply.sh` now require an `origin` on `aladdindecores/aladdin`; an existing clone runs `git remote set-url origin https://github.com/aladdindecores/aladdin.git`. Agent and workflow docs name the new repository.
+
+Verified after the move: a backup started from the Production admin console succeeded with the new token (run `50620039320`), and an Acceptance run on the fixed workflow succeeded (run `50620896571`).
+
+Reconnecting the Git repository had reset the `aladdin-frontend-production` Workers Builds settings to the defaults (`pnpm run build`, `npx wrangler deploy`, no build variables), so its builds failed at the deploy step; had the command worked it would have deployed live. Restored on the owner's request to the upload-only settings in `docs/guides/cloudflare-frontend.md`; non-production branch builds are off. Unverified until the next build of `main`. After any repository reconnect, check both Workers' build settings.

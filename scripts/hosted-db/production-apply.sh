@@ -58,7 +58,7 @@ run() { STEP="$1"; local o="$2"; shift 3
 
 STEP="repo checks"
 [ -e .git ] && [ -f supabase/config.toml ] && [ -f scripts/hosted-db/acceptance-gate.mjs ] || { echo "Run from the aladdin repository root."; exit 1; }
-git config --get remote.origin.url | grep -q 'hmohamed080/aladdin' || { echo "origin is not hmohamed080/aladdin"; exit 1; }
+git config --get remote.origin.url | grep -q 'aladdindecores/aladdin' || { echo "origin is not aladdindecores/aladdin"; exit 1; }
 git fetch -q origin main
 [ "$(git rev-parse HEAD)" = "$SHA" ] || { echo "REFUSED: HEAD is not $SHA"; exit 1; }
 [ "$(git rev-parse origin/main)" = "$SHA" ] || { echo "REFUSED: $SHA is not the current origin/main"; exit 1; }

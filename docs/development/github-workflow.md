@@ -9,7 +9,7 @@
 | **Depends On** | [`git-workflow.md`](git-workflow.md), [`release-strategy.md`](release-strategy.md) |
 | **Related** | [`../product/mvp-scope.md`](../product/mvp-scope.md), [`../technical/README.md`](../technical/README.md) |
 
-Recommended GitHub project-management configuration. **These are documented, not auto-created** — a maintainer applies them in the GitHub UI/API. Repo: `https://github.com/hmohamed080/aladdin`.
+Recommended GitHub project-management configuration. **These are documented, not auto-created** — a maintainer applies them in the GitHub UI/API. Repo: `https://github.com/aladdindecores/aladdin`.
 
 ## 1. Labels
 
