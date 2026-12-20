@@ -7,6 +7,8 @@ const state = vi.hoisted(() => ({
   flow: vi.fn(),
   basics: null as unknown,
   basicsError: false,
+  user: { id: "u1", email: "owner@b.test" } as { id: string; email: string },
+  profile: null as null | Record<string, unknown>,
 }));
 
 vi.mock("server-only", () => ({}));
@@ -21,7 +23,12 @@ vi.mock("@/server/queries/registration", () => ({
 }));
 vi.mock("@/server/queries/onboarding", () => ({ getBusinessOnboardingData: async () => state.data }));
 vi.mock("@/server/queries/business-setup", () => ({ loadMandatoryBusinessSetup: async () => state.mandatory }));
-vi.mock("@/lib/supabase/server", () => ({ getServerSupabase: async () => ({}) }));
+vi.mock("@/lib/supabase/server", () => ({
+  getServerSupabase: async () => ({
+    auth: { getUser: async () => ({ data: { user: state.user } }) },
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: state.profile }) }) }) }),
+  }),
+}));
 vi.mock("@/server/queries/account-basics", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/server/queries/account-basics")>();
   return {
@@ -69,7 +76,8 @@ type FlowProps = {
   answers: { orgType: string | null; displayName: string | null };
   presetOrgType: string | null;
   draftId: string | null;
-  basics: { phone: boolean; specialties: boolean; source: { kind: string } | null } | null;
+  basics: { specialties: boolean; source: { kind: string } | null } | null;
+  accountEmail: string | null;
 };
 /** The page returns the wizard element; its props are what the wizard will be given. */
 async function flowProps(): Promise<FlowProps> {
@@ -85,6 +93,8 @@ beforeEach(() => {
   state.mandatory = { required: false, orgType: null };
   state.basics = null;
   state.basicsError = false;
+  state.user = { id: "u1", email: "owner@b.test" };
+  state.profile = null;
 });
 
 const accountBasics = (over: Record<string, unknown> = {}) => ({
@@ -147,21 +157,37 @@ describe("/onboarding/business", () => {
     expect(state.flow).not.toHaveBeenCalled();
   });
 
-  it("asks the owner's missing phone inside the wizard (no separate page); the business activity is the business's list", async () => {
+  it("asks only missing specialties inside the wizard: the number belongs to the business", async () => {
     state.mandatory = { required: true, orgType: "showroom_dealer" };
-    state.basics = accountBasics();
-    const props = await flowProps();
-    expect(props.basics).toEqual({ phone: true, specialties: false, source: null });
+    state.basics = accountBasics({ specialtyKind: "trades" });
+    expect((await flowProps()).basics).toEqual({ specialties: true, source: { kind: "trades", keys: ["painting"] } });
   });
 
   it("never asks what the account already has, and never asks an owner adding another business", async () => {
     state.mandatory = { required: true, orgType: "showroom_dealer" };
-    state.basics = accountBasics({ phone: "+201055501029" });
+    state.basics = accountBasics();
     expect((await flowProps()).basics).toBeNull();
 
     state.mandatory = { required: false, orgType: null };
-    state.basics = accountBasics();
+    state.basics = accountBasics({ specialtyKind: "trades" });
     expect((await flowProps()).basics).toBeNull();
+  });
+
+  it("shows what sign-up already gave: the name, the verified number and the account e-mail", async () => {
+    state.mandatory = { required: true, orgType: "supplier" };
+    state.profile = { display_name: "AH Supply", phone_e164: "+201012345678", phone_verified_at: "2026-01-01T00:00:00Z" };
+    const props = await flowProps();
+    expect(props.answers).toMatchObject({ displayName: "AH Supply", contactPhone: "+201012345678", contactEmail: "owner@b.test" });
+    expect(props.accountEmail).toBe("owner@b.test");
+  });
+
+  it("neither an unverified number nor the phone-login alias is carried over", async () => {
+    state.mandatory = { required: true, orgType: "supplier" };
+    state.user = { id: "u1", email: "201012345678@craftsman-login.aladdin.invalid" };
+    state.profile = { display_name: "AH Supply", phone_e164: "+201012345678", phone_verified_at: null };
+    const props = await flowProps();
+    expect(props.answers).toMatchObject({ contactPhone: null, contactEmail: null });
+    expect(props.accountEmail).toBeNull();
   });
 
   it("a failed basics read never blocks business setup", async () => {
