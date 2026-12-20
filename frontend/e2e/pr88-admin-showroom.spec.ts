@@ -217,7 +217,7 @@ test.describe.serial("PR #88 functional (desktop · en · light)", () => {
       buffer: await validPdf(),
     });
     await expect(op.getByText("Document added.")).toBeVisible({ timeout: 20_000 });
-    await expect(op.getByText("commercial-register.pdf").first()).toBeVisible();
+    await expect(op.locator("text=commercial-register.pdf >> visible=true").first()).toBeVisible();
     await op.locator("#bv-note").fill("PR88 e2e — please verify.");
     await op.getByTestId("bv-submit").click();
     await expect(op.getByTestId("bv-status")).toHaveAttribute("data-status", "pending", { timeout: 20_000 });
@@ -237,7 +237,7 @@ test.describe.serial("PR #88 functional (desktop · en · light)", () => {
     await rp.goto("/admin/business-verification?q=Cairo%20Ceramics");
     await rp.getByRole("link", { name: "Cairo Ceramics Showroom" }).click();
     await expect(rp).toHaveURL(/\/admin\/business-verification\/[0-9a-f-]{36}$/);
-    await expect(rp.getByText("commercial-register.pdf").first()).toBeVisible();
+    await expect(rp.locator("text=commercial-register.pdf >> visible=true").first()).toBeVisible();
 
     await (await openDialog(rp, rp.getByRole("button", { name: "Start review" }))).getByRole("button", { name: "Start review" }).click();
     // ConfirmDialog closes on success and refreshes the server data; its done copy survives the close as a toast
@@ -383,7 +383,7 @@ const CHECKS: Check[] = [
   { name: "admin-users-filtered", role: "admin", url: "/admin/users?type=importer", visible: (p) => p.getByText(/fady|فادي/i) },
   { name: "admin-staff", role: "admin", url: "/admin/staff?q=zz-no-such-staff-zz", visible: (p) => p.getByText(/^(No staff match\.|لا يوجد أعضاء مطابقون\.)$/) },
   { name: "admin-bv-queue", role: "admin", url: "/admin/business-verification?status=verified", visible: (p) => p.getByTestId("admin-business-verification") },
-  { name: "admin-bv-detail", role: "admin", url: () => `/admin/business-verification/${openBvId()}`, visible: (p) => p.getByText("commercial-register.pdf").first() },
+  { name: "admin-bv-detail", role: "admin", url: () => `/admin/business-verification/${openBvId()}`, visible: (p) => p.locator("text=commercial-register.pdf >> visible=true").first() },
   { name: "showroom-verification", role: "showroom", url: "/showroom/verification", visible: (p) => p.getByTestId("bv-status") },
   { name: "admin-phone-cooldowns", role: "superAdmin", url: () => `/admin/phone-cooldowns?phone=${encodeURIComponent(RUN_E164)}`, visible: (p) => p.getByTestId("admin-phone-cooldowns") },
   { name: "settings-secondary-phone", role: "consumer", url: "/home/settings", visible: (p) => p.getByTestId("secondary-phone") },
