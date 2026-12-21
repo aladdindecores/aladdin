@@ -2,7 +2,7 @@
 
 import { productPagePath } from "@/lib/marketplace/product-link";
 import Link from "next/link";
-import { isMarketplaceOrderingEnabled } from "@/lib/env";
+import { isMarketplaceOrderingEnabled } from "@/lib/env/public-flags";
 import { useI18n } from "@/lib/i18n/context";
 import { CartAddButton } from "@/features/marketplace/live/cart-add-button";
 import { useMarketplaceImageSrc } from "@/features/marketplace/live/image-urls";

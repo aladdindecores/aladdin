@@ -13,7 +13,7 @@ import { RecentShelf } from "./recent-shelf";
 import { AddedDrawer } from "./added-drawer";
 import { useCartLimit } from "./use-cart-limit";
 import { ChevronLeftIcon, ChevronRightIcon, CartCheckIcon, MinusIcon, PlusIcon, TrashIcon, ChevronDownIcon, StorefrontIcon, TruckIcon, PackageIcon, BadgeCheckIcon, RefreshIcon, ShieldIcon, WhatsAppIcon } from "@/components/ui/icons";
-import { isMarketplaceOrderingEnabled } from "@/lib/env";
+import { isMarketplaceOrderingEnabled } from "@/lib/env/public-flags";
 import { useI18n } from "@/lib/i18n/context";
 import { dateRangeText, estimateText, feeText, termsForPrice } from "./delivery-model";
 import { useMarketplaceImageSrc } from "./image-urls";
