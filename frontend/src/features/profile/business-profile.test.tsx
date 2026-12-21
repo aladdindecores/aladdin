@@ -14,6 +14,14 @@ vi.mock("@/server/actions/business-profile", () => ({
   saveBusinessPhoneAction: (v: unknown) => save.phone(v),
   saveBusinessEmailAction: (v: unknown) => save.email(v),
 }));
+vi.mock("@/server/actions/phone-verification", () => ({
+  startBusinessPhoneVerification: vi.fn(async () => ({ status: "unavailable" })),
+  verifyBusinessPhone: vi.fn(),
+  startPrimaryPhoneVerification: vi.fn(),
+  verifyPrimaryPhone: vi.fn(),
+  startExtraPhoneVerification: vi.fn(),
+  verifyExtraPhone: vi.fn(),
+}));
 vi.mock("@/features/organization/organization-image-field", () => ({ OrganizationImageField: () => <p data-testid="logo" /> }));
 
 import { BusinessProfile } from "./business-profile";
@@ -49,6 +57,19 @@ describe("BusinessProfile", () => {
     show({ phoneVerified: true });
     expect(screen.getByText("Confirmed")).toBeInTheDocument();
     expect(screen.queryByText("Not confirmed")).toBeNull();
+  });
+
+  it("offers the code for a number that is not confirmed, and nothing for a confirmed one", () => {
+    const first = show();
+    expect(screen.getByRole("button", { name: /send/i })).toBeInTheDocument();
+    first.unmount();
+    show({ phoneVerified: true });
+    expect(screen.queryByRole("button", { name: /send/i })).toBeNull();
+  });
+
+  it("offers no code without a number", () => {
+    show({ contactPhone: null });
+    expect(screen.queryByRole("button", { name: /send/i })).toBeNull();
   });
 
   it("saves only what changed", async () => {

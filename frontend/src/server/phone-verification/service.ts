@@ -1,4 +1,4 @@
-import { candidateMacs, generateCode, ipBucketKey, issueMac, newChallengeId, type Keyring } from "./otp";
+import { candidateMacs, generateCode, ipBucketKey, issueMac, newChallengeId, type ChallengeContext, type Keyring } from "./otp";
 import type { PhoneOtpTransport } from "./transport";
 
 /**
@@ -89,6 +89,58 @@ export function createPhoneVerificationService(deps: Deps) {
     return { status: "invalid" };
   }
 
-  return { start, verify };
+  /**
+   * Numbers that are NOT the sign-in number: a business's (the organization is named in the database call) and another recipient
+   * number of a person. The code is delivered like any other (the Worker accepts only primary_proof); what keeps them apart is
+   * the purpose inside the MAC, so a code for one can never verify for another.
+   */
+  async function startNumber(
+    fn: string, args: Record<string, unknown>, ctxOf: (challengeId: string) => ChallengeContext, phone: string, clientIp: string | null,
+    userId: string,
+  ): Promise<StartOutcome> {
+    if (!deps.enabled) return UNAVAILABLE;
+    const challengeId = newChallengeId();
+    const code = generateCode();
+    const { kid, mac } = issueMac(keyring, ctxOf(challengeId), code);
+    const { data, error } = await db.rpc(fn, { ...args, p_phone: phone, p_challenge_id: challengeId, p_kid: kid, p_code_mac: mac, p_ip_key: ipBucketKey(keyring, clientIp) });
+    const row = asObject(data);
+    if (error || !row) return UNAVAILABLE;
+    if (row.status === "already_verified") return { status: "already_verified" };
+    if (row.status === "rate_limited") return { status: "rate_limited", retryAfterSeconds: retryAfter(row) };
+    if (row.status !== "challenge_created" || typeof row.phone_e164 !== "string") return UNAVAILABLE;
+    try {
+      await transport.send({ to: row.phone_e164, code, ttlSeconds: 300, purpose: "primary_proof", deliveryId: challengeId });
+    } catch {
+      await db.rpc("phone_verification_invalidate", { p_user_id: userId, p_challenge_id: challengeId, p_reason: "delivery_failed" });
+      return UNAVAILABLE;
+    }
+    return { status: "sent", challengeId, expiresAt: String(row.expires_at), resendAvailableAt: String(row.resend_available_at) };
+  }
+
+  async function verifyNumber(
+    fn: string, args: Record<string, unknown>, ctx: ChallengeContext, code: string, clientIp: string | null,
+  ): Promise<VerifyOutcome> {
+    if (!deps.enabled) return UNAVAILABLE;
+    if (!CODE.test(code) || !/^[0-9a-f-]{36}$/i.test(ctx.challengeId)) return { status: "invalid" };
+    const { data, error } = await db.rpc(fn, { ...args, p_challenge_id: ctx.challengeId, p_candidates: candidateMacs(keyring, ctx, code), p_ip_key: ipBucketKey(keyring, clientIp) });
+    const row = asObject(data);
+    if (error || !row) return UNAVAILABLE;
+    if (row.status === "verified") return { status: "verified" };
+    if (row.status === "rate_limited") return { status: "rate_limited", retryAfterSeconds: retryAfter(row) };
+    if (row.status === "unavailable") return UNAVAILABLE;
+    return { status: "invalid" };
+  }
+
+  const startBusiness = (userId: string, orgId: string, e164: string, clientIp: string | null) =>
+    startNumber("phone_verification_start_org", { p_user_id: userId, p_org_id: orgId },
+      (challengeId) => ({ challengeId, userId, purpose: "business_proof" }), e164, clientIp, userId);
+  const verifyBusiness = (userId: string, orgId: string, challengeId: string, code: string, clientIp: string | null) =>
+    verifyNumber("phone_verification_verify_org", { p_user_id: userId, p_org_id: orgId }, { challengeId, userId, purpose: "business_proof" }, code, clientIp);
+  const startExtra = (userId: string, e164: string, clientIp: string | null) =>
+    startNumber("phone_verification_start_extra", { p_user_id: userId }, (challengeId) => ({ challengeId, userId, purpose: "extra_proof" }), e164, clientIp, userId);
+  const verifyExtra = (userId: string, challengeId: string, code: string, clientIp: string | null) =>
+    verifyNumber("phone_verification_verify_extra", { p_user_id: userId }, { challengeId, userId, purpose: "extra_proof" }, code, clientIp);
+
+  return { start, verify, startBusiness, verifyBusiness, startExtra, verifyExtra };
 }
 export type PhoneVerificationService = ReturnType<typeof createPhoneVerificationService>;

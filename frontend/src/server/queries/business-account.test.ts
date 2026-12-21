@@ -5,7 +5,7 @@ vi.mock("server-only", () => ({}));
 const state = vi.hoisted(() => ({
   active: null as null | { organizationId: string; capabilities: string[] },
   org: {} as Record<string, unknown>,
-  profile: { phone_e164: null, phone_verified_at: null } as Record<string, unknown>,
+  confirmed: [] as string[],
   email: "owner@b.test" as string | null,
   identity: { locked: false } as null | { locked: boolean },
   storedEmail: "shop@b.test" as string | null,
@@ -14,8 +14,9 @@ const state = vi.hoisted(() => ({
 vi.mock("@/lib/supabase/server", () => ({
   getServerSupabase: async () => ({
     from: (table: string) => ({
-      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: table === "profiles" ? state.profile : state.org, error: null }) }) }),
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: state.org, error: null }) }) }),
     }),
+    rpc: async (fn: string) => ({ data: fn === "organization_confirmed_phones" ? state.confirmed : null, error: null }),
   }),
 }));
 vi.mock("@/server/queries/request-workspace", () => ({ loadRequestWorkspaceContext: async () => ({ active: state.active }) }));
@@ -34,7 +35,7 @@ import { loadBusinessAccount } from "./business-account";
 beforeEach(() => {
   state.active = { organizationId: "org-1", capabilities: ["org.manage"] };
   state.org = { name: "Nile Showroom", name_ar: null, name_en: "Nile Showroom", contact_phone: "+201012345678", contact_email: "shop@b.test" };
-  state.profile = { phone_e164: null, phone_verified_at: null };
+  state.confirmed = [];
   state.email = "owner@b.test";
   state.identity = { locked: false };
   state.storedEmail = "shop@b.test";
@@ -74,10 +75,10 @@ describe("loadBusinessAccount", () => {
     expect((await loadBusinessAccount())!.email).toBe("shop@b.test");
   });
 
-  it("calls the number confirmed only when it is the owner's verified number", async () => {
-    state.profile = { phone_e164: "+201012345678", phone_verified_at: "2026-01-01T00:00:00Z" };
+  it("calls the number confirmed only when it is in the confirmed numbers of the business", async () => {
+    state.confirmed = ["+201012345678"];
     expect((await loadBusinessAccount())!.phoneVerified).toBe(true);
-    state.profile = { phone_e164: "+201199999999", phone_verified_at: "2026-01-01T00:00:00Z" };
+    state.confirmed = ["+201199999999"];
     expect((await loadBusinessAccount())!.phoneVerified).toBe(false);
   });
 
