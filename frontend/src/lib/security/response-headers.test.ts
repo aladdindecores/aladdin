@@ -10,6 +10,7 @@ describe("baseline security headers", () => {
     expect(Object.fromEntries(SECURITY_HEADERS.map(({ key, value }) => [key.toLowerCase(), value]))).toEqual({
       "x-frame-options": "SAMEORIGIN",
       "x-content-type-options": "nosniff",
+      "cross-origin-opener-policy": "same-origin-allow-popups",
     });
   });
 

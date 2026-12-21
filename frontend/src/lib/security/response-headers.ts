@@ -7,6 +7,9 @@
  *   other sites (the OpenStreetMap embed, Turnstile), never its own pages
  *   cross-origin.
  * - `X-Content-Type-Options: nosniff`: the browser trusts the declared type.
+ * - `Cross-Origin-Opener-Policy: same-origin-allow-popups` (PageSpeed best practices, 2026-12-21): a page another site opened
+ *   cannot reach back into ours through `window.opener`, while a popup WE open keeps its opener. Not `same-origin`: that would cut
+ *   the link to any popup the app opens (a sign-in provider window).
  *
  * Deliberately not here: `Referrer-Policy` (the browser default,
  * `strict-origin-when-cross-origin`, is already right, and media routes send a
@@ -16,6 +19,7 @@
 export const SECURITY_HEADERS: readonly { key: string; value: string }[] = [
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
 ];
 
 /**
