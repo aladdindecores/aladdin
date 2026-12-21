@@ -3,7 +3,7 @@
 import { productPagePath } from "@/lib/marketplace/product-link";
 import Link from "next/link";
 import { useEffect, useState, type PointerEvent, type ReactNode } from "react";
-import { isMarketplaceOrderingEnabled } from "@/lib/env";
+import { isMarketplaceOrderingEnabled } from "@/lib/env/public-flags";
 import { BadgeCheckFilledIcon, ChevronLeftIcon, ChevronRightIcon, PackageIcon, StarIcon, TruckIcon } from "@/components/ui/icons";
 import type { Locale } from "../marketplace-types";
 import { useCardOpening } from "./card-opening";

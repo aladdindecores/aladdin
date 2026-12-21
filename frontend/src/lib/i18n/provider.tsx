@@ -1,15 +1,40 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import { use, useMemo, type ReactNode } from "react";
 import type { Locale } from "./locales";
 import { I18nContext } from "./context";
-import { createTranslator } from "./translate";
+
+type Translate = typeof import("./translate");
+
+/**
+ * The full bilingual catalog (about 600 KB of script) is loaded with `import()`, not bundled into this module. A module imported
+ * statically here lands in the chunk list that Next records for every client module of the same chunk group, and `next/link`
+ * is one of them: every page with a link, the public Landing included, then preloaded the catalog it never reads. Behind a dynamic
+ * import the catalog is its own chunk, fetched only by routes that mount this provider.
+ *
+ * The server renders with it already resolved. In the browser the first render suspends until the chunk arrives; the server HTML
+ * stays on screen meanwhile. `preloadCatalog` lets tests resolve it up front so their renders stay synchronous.
+ */
+let loaded: Translate | undefined;
+let pending: Promise<Translate> | undefined;
+
+/**
+ * Starts the fetch on first use, from a render, never when this module is merely evaluated: Next preloads this module's chunk on
+ * pages that do not mount the provider (it shares a chunk list with `next/link`), and an `import()` at module level would pull the
+ * catalog in with it.
+ */
+function loadCatalog(): Promise<Translate> {
+  return (pending ??= import("./translate").then((module) => (loaded = module)));
+}
+
+export function preloadCatalog(): Promise<unknown> {
+  return loadCatalog();
+}
 
 /**
  * Provides the active locale + `t()` to Client Components. Fed by the server layout.
  *
- * It bundles the full bilingual catalog into the client (one shared, cached
- * chunk). A page that needs only a few strings should mount
+ * It carries the whole bilingual catalog (loaded as one shared, cached chunk). A page that needs only a few strings should mount
  * `I18nMessagesProvider` from `./context` instead (see the note there).
  */
 export function I18nProvider({
@@ -21,6 +46,7 @@ export function I18nProvider({
   dir: "ltr" | "rtl";
   children: ReactNode;
 }) {
-  const value = useMemo(() => ({ locale, dir, t: createTranslator(locale) }), [locale, dir]);
+  const catalog = loaded ?? use(loadCatalog());
+  const value = useMemo(() => ({ locale, dir, t: catalog.createTranslator(locale) }), [locale, dir, catalog]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

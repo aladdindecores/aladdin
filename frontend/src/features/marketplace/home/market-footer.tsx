@@ -3,7 +3,7 @@
 import { FacebookLogoIcon, InstagramLogoIcon, TiktokLogoIcon } from "@phosphor-icons/react";
 import Image from "next/image";
 import Link from "next/link";
-import { isMarketplaceOrderingEnabled } from "@/lib/env";
+import { isMarketplaceOrderingEnabled } from "@/lib/env/public-flags";
 import { SOCIAL_LINKS } from "../../landing/brand/landing-brand-links";
 import { useAuthGateLinks } from "../live/auth-gate-links";
 import { useCartViewer } from "../live/viewer-context";

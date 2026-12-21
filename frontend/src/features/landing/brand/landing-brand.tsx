@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LandingBrandFooter } from "./landing-brand-footer";
-import { isMarketplaceOrderingEnabled } from "@/lib/env";
+import { isMarketplaceOrderingEnabled } from "@/lib/env/public-flags";
 import Image from "next/image";
 import { directionFor } from "@/lib/i18n/config";
 import type { Locale } from "@/lib/i18n/locales";
