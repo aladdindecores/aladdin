@@ -16,6 +16,10 @@ export default defineConfig({
       ["src/**/*.test.tsx", "happy-dom"],
     ],
     environment: "node",
+    // Node 25+ has its own `localStorage` global, which hides the DOM environment's one; switch it off in the workers.
+    poolOptions: {
+      forks: { execArgv: process.allowedNodeEnvironmentFlags.has("--no-experimental-webstorage") ? ["--no-experimental-webstorage"] : [] },
+    },
     setupFiles: ["./src/test/setup.ts"],
   },
 });
