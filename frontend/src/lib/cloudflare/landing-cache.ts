@@ -72,11 +72,12 @@ export function isCacheableLandingResponse(response: Response): boolean {
   return (response.headers.get("content-type") ?? "").toLowerCase().startsWith("text/html");
 }
 
-/** Cache key: the page URL (host included) plus the deployed Worker version. */
-export function landingCacheKey(url: string, version: string): Request {
+/** Cache key: the page URL (host included), the deployed Worker version and, when the page has one layout per device, which layout. */
+export function landingCacheKey(url: string, version: string, device?: string): Request {
   const key = new URL(url);
   key.search = "";
   key.searchParams.set("__landing_version", version);
+  if (device) key.searchParams.set("__landing_device", device);
   return new Request(key.toString(), { method: "GET" });
 }
 
@@ -107,14 +108,16 @@ export async function serveLanding(options: {
   /** The deployed Worker version id; without it the key could outlive a deploy, so nothing is cached. */
   version: string | undefined;
   seconds: number;
+  /** The layout the page is rendered in (`device-hint.ts`): a phone's copy is never served to a computer, and the other way round. */
+  device?: string;
   render: () => Promise<Response>;
   /** `ctx.waitUntil`: the store happens after the response has been sent. */
   defer: (work: Promise<unknown>) => void;
 }): Promise<Response> {
-  const { request, cache, version, seconds, render, defer } = options;
+  const { request, cache, version, seconds, device, render, defer } = options;
   if (seconds <= 0 || !version || !isCacheableLandingRequest(request)) return render();
 
-  const key = landingCacheKey(request.url, version);
+  const key = landingCacheKey(request.url, version, device);
   // A failing cache read must never take the page down: treat it as a miss.
   const hit = await cache.match(key).catch(() => undefined);
   if (hit) return withCacheState(hit, "HIT", LANDING_BROWSER_CACHE_CONTROL);

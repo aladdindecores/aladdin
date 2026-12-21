@@ -22,6 +22,7 @@
 import openNext from "../.open-next/worker.js";
 import { isBackendPath, proxyToBackend } from "../src/lib/cloudflare/backend-proxy";
 import { withPlatformForwardedHeaders } from "../src/lib/cloudflare/forwarded-headers";
+import { DEVICE_HEADER, withDeviceHint } from "../src/lib/cloudflare/device-hint";
 import { landingCacheSeconds, serveLanding } from "../src/lib/cloudflare/landing-cache";
 
 type Env = {
@@ -79,7 +80,8 @@ async function optimizedImage(request: Request, env: Env, ctx: ExecutionContext)
 export default {
   async fetch(incoming: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     // Client IP and host headers rebuilt from what Cloudflare guarantees (security audit 2026-10-22).
-    const request = withPlatformForwardedHeaders(incoming);
+    // The Landing renders one layout per device class; the header is set here and stripped from every other request.
+    const request = withDeviceHint(withPlatformForwardedHeaders(incoming));
     const { pathname } = new URL(request.url);
     let response: Response;
     if (isBackendPath(pathname)) {
@@ -94,6 +96,7 @@ export default {
         cache: caches.default,
         version: env.CF_VERSION_METADATA?.id,
         seconds: landingCacheSeconds(env.LANDING_EDGE_CACHE_SECONDS),
+        device: request.headers.get(DEVICE_HEADER) ?? undefined,
         render: () => openNext.fetch(request, env, ctx),
         defer: (work) => ctx.waitUntil(work),
       });
