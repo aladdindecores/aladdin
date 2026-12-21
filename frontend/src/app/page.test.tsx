@@ -3,12 +3,14 @@ import { describe, expect, it, vi } from "vitest";
 import { AUDIENCE_CARDS, HERO_ACCORDION } from "@/features/landing/brand/landing-sections";
 import RootPage from "./page";
 
-const state = vi.hoisted(() => ({ site: { hero: null, cards: null } as { hero: unknown; cards: unknown }, open: false, ordering: false, signedIn: false, items: [] as unknown[], locale: undefined as string | undefined }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => (state.locale ? { value: state.locale } : undefined) }) }));
+const state = vi.hoisted(() => ({ site: { hero: null, cards: null } as { hero: unknown; cards: unknown }, open: false, ordering: false, signedIn: false, items: [] as unknown[], locale: undefined as string | undefined, device: null as string | null }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => (state.locale ? { value: state.locale } : undefined) }), headers: async () => ({ get: (name: string) => (name === "x-aladdin-device" ? state.device : null) }) }));
 vi.mock("@/lib/preferences/client", () => ({ setLocale: vi.fn(), setTheme: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/server/auth/session", () => ({ getSessionIdentity: async () => (state.signedIn ? { id: "u1" } : null) }));
 vi.mock("@/lib/env", () => ({ isMarketplacePreviewEnabled: () => state.open, isMarketplaceDemoEnabled: () => false, isMarketplaceOrderingEnabled: () => state.ordering }));
+// client components read the flags from this zod-free module (it keeps zod out of the Landing bundle)
+vi.mock("@/lib/env/public-flags", () => ({ isMarketplacePreviewEnabled: () => state.open, isMarketplaceDemoEnabled: () => false, isMarketplaceOrderingEnabled: () => state.ordering }));
 vi.mock("@/server/queries/marketplace-public", () => ({ loadPublicCatalogPage: async () => ({ items: state.items }), loadPublicFacets: async () => ({ categories: [] }) }));
 vi.mock("@/server/queries/marketplace-home", () => ({ headerCategories: () => [] }));
 // the Marketplace's cart and viewer providers read the session and the database; the page only needs their children
@@ -41,6 +43,37 @@ describe("homepage: one canonical Landing", () => {
     copy.querySelectorAll('[data-testid="landing-language"]').forEach((el) => el.remove());
     expect(copy.textContent).not.toMatch(/[\u0600-\u06FF]/);
     state.locale = undefined;
+  });
+
+  it("renders only the phone layout for a phone, with nothing hiding it", async () => {
+    state.device = "mobile";
+    const { container } = render(await RootPage({ searchParams: Promise.resolve({}) }));
+    state.device = null;
+    expect(container.querySelector("#m-top")).not.toBeNull();
+    expect(container.querySelector("#roles")).toBeNull();
+    expect(container.querySelector("footer#footer")).toBeNull();
+    expect(container.querySelector("#m-footer")).not.toBeNull();
+    expect(container.querySelector("main")).not.toBeNull();
+    expect(container.innerHTML).not.toMatch(/onlyDesktop|onlyMobile/);
+  });
+
+  it("renders only the desktop layout for a computer, with one accordion", async () => {
+    state.device = "desktop";
+    const { container } = render(await RootPage({ searchParams: Promise.resolve({}) }));
+    state.device = null;
+    expect(container.querySelector("#roles")).not.toBeNull();
+    expect(container.querySelector("#m-top")).toBeNull();
+    expect(container.querySelector("#m-footer")).toBeNull();
+    const headers = [...container.querySelectorAll("button[aria-expanded][aria-controls]")].filter((el) => el.id.includes("-h"));
+    expect(headers.length).toBe(5);
+  });
+
+  it("ignores a device value it does not know and renders both layouts", async () => {
+    state.device = "tablet";
+    const { container } = render(await RootPage({ searchParams: Promise.resolve({}) }));
+    state.device = null;
+    expect(container.querySelector("#roles")).not.toBeNull();
+    expect(container.querySelector("#m-top")).not.toBeNull();
   });
 
   it("hero is a five-panel accordion with exactly one panel open", async () => {

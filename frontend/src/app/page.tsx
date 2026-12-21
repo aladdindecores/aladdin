@@ -1,5 +1,6 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import MarketplaceProviders from "@/app/market/layout";
+import { DEVICE_HEADER, parseDeviceHeader } from "@/lib/cloudflare/device-hint";
 import { directionFor, LOCALE_COOKIE, resolveLocale } from "@/lib/i18n/config";
 import { I18nMessagesProvider } from "@/lib/i18n/context";
 import { resolveThemePreference, THEME_COOKIE } from "@/lib/theme/config";
@@ -29,6 +30,8 @@ export default async function RootPage({ searchParams }: { searchParams: Promise
   // Arabic by default; the navbar switch stores English in the locale cookie. The session is read only so the header offers
   // sign-in to guests alone. The anonymous edge cache skips every request that carries a cookie, so it only holds Arabic.
   const store = await cookies();
+  // The Worker says whether this visitor needs the phone or the desktop layout, so only that one is rendered (absent: both, as before).
+  const device = parseDeviceHeader((await headers()).get(DEVICE_HEADER));
   // `?draft=1` shows the saved draft to an Admin who may see it; everyone else gets the published page
   const site = await loadLandingSite((await searchParams).draft === "1");
   const locale = resolveLocale(store.get(LOCALE_COOKIE)?.value);
@@ -40,7 +43,7 @@ export default async function RootPage({ searchParams }: { searchParams: Promise
   const images = live.length > 0 ? await marketplacePublicImageUrls(await getServerSupabase(), live.flatMap((item) => [item.image_id, ...(item.image_ids ?? [])])) : {};
   // the same category strip as the Marketplace header
   const categories = live.length === 0 ? [] : isMarketplaceDemoEnabled() ? demoCategories : headerCategories(await loadPublicFacets(null));
-  const landing = <LandingBrand site={site} locale={locale} theme={theme} market={{ open, live, images, categories }} signedIn={(await getSessionIdentity()) !== null} />;
+  const landing = <LandingBrand device={device} site={site} locale={locale} theme={theme} market={{ open, live, images, categories }} signedIn={(await getSessionIdentity()) !== null} />;
   return (
     <I18nMessagesProvider locale={locale} dir={directionFor(locale)} messages={landingMessages(locale)}>
       {/* real products use the Marketplace card, which needs its cart and viewer (wishlist) providers */}

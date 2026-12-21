@@ -22,6 +22,7 @@
 import openNext from "../.open-next/worker.js";
 import { isBackendPath, proxyToBackend } from "../src/lib/cloudflare/backend-proxy";
 import { withPlatformForwardedHeaders } from "../src/lib/cloudflare/forwarded-headers";
+import { DEVICE_HEADER, withDeviceHint } from "../src/lib/cloudflare/device-hint";
 import { landingCacheSeconds, serveLanding } from "../src/lib/cloudflare/landing-cache";
 
 type Env = {
@@ -34,9 +35,10 @@ type Env = {
 } & Record<string, unknown>;
 
 const HSTS = "max-age=63072000";
-// Browsers re-check after an hour (a deploy may change a public file under the
-// same name); the edge copy is keyed by the deployed version, so it can live a day.
-const IMAGE_BROWSER_CACHE = "public, max-age=3600, stale-while-revalidate=86400";
+// Browsers keep an optimized image for a day and refresh it in the background for a further day (PageSpeed
+// "efficient cache lifetimes", 2026-12-21); a public file changed under the same name shows within a day.
+// The edge copy is keyed by the deployed version, so it can live a day.
+const IMAGE_BROWSER_CACHE = "public, max-age=86400, stale-while-revalidate=86400";
 const IMAGE_EDGE_CACHE = "public, max-age=86400";
 
 function withHsts(response: Response, request: Request): Response {
@@ -78,7 +80,8 @@ async function optimizedImage(request: Request, env: Env, ctx: ExecutionContext)
 export default {
   async fetch(incoming: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     // Client IP and host headers rebuilt from what Cloudflare guarantees (security audit 2026-10-22).
-    const request = withPlatformForwardedHeaders(incoming);
+    // The Landing renders one layout per device class; the header is set here and stripped from every other request.
+    const request = withDeviceHint(withPlatformForwardedHeaders(incoming));
     const { pathname } = new URL(request.url);
     let response: Response;
     if (isBackendPath(pathname)) {
@@ -93,6 +96,7 @@ export default {
         cache: caches.default,
         version: env.CF_VERSION_METADATA?.id,
         seconds: landingCacheSeconds(env.LANDING_EDGE_CACHE_SECONDS),
+        device: request.headers.get(DEVICE_HEADER) ?? undefined,
         render: () => openNext.fetch(request, env, ctx),
         defer: (work) => ctx.waitUntil(work),
       });

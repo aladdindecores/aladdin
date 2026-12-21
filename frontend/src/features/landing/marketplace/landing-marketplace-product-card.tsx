@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BoltIcon, ShoppingBagIcon, StarIcon } from "@/components/ui/icons";
-import { isMarketplaceOrderingEnabled } from "@/lib/env";
+import { isMarketplaceOrderingEnabled } from "@/lib/env/public-flags";
 import { useI18n } from "@/lib/i18n/context";
 import { landingMarketplaceContent, type LandingProduct } from "./landing-marketplace-content";
 import styles from "./landing-marketplace.module.css";

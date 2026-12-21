@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FOOTER_LINKS, SOCIAL_LINKS } from "./landing-brand-links";
 import { LandingBrandLegalBar } from "./landing-brand-legal-bar";
-import { isMarketplaceOrderingEnabled } from "@/lib/env";
+import { isMarketplaceOrderingEnabled } from "@/lib/env/public-flags";
 import Image from "next/image";
 import { directionFor } from "@/lib/i18n/config";
 import type { Locale } from "@/lib/i18n/locales";
@@ -23,7 +23,20 @@ import { AUDIENCES } from "@/lib/taxonomy/audiences";
 import { HeroAccordion } from "./hero-accordion";
 import { AUDIENCE_CARDS, HERO_ACCORDION, type AudienceCardContent, type HeroAccordionContent } from "./landing-sections";
 import { AUDIENCE_CARDS_EN, HERO_ACCORDION_EN } from "./landing-sections.en";
+import type { DeviceClass } from "@/lib/cloudflare/device-hint";
 import styles from "./landing-brand.module.css";
+
+/**
+ * One layout of a section. With a known `device` only that layout is rendered, with no hiding class (the page is never half-hidden by the
+ * 700 px breakpoint: a phone turned sideways keeps the phone layout). Without one (local dev, direct origin, tests) both are rendered and the
+ * CSS breakpoint picks, as before.
+ */
+function Variant({ kind, device, className, children }: { kind: DeviceClass; device?: DeviceClass; className?: string; children: React.ReactNode }) {
+  if (device && device !== kind) return null;
+  const hide = device ? undefined : kind === "desktop" ? styles.onlyDesktop : styles.onlyMobile;
+  const joined = [hide, className].filter(Boolean).join(" ");
+  return <div className={joined || undefined}>{children}</div>;
+}
 
 /** The public Landing page (brand identity, design-system v1.1.0). Server component; interactive parts are the header, product chips and FAQ. */
 /** `market.open` shows the cart in the header; `market.live` (newest real products) replaces the sample cards in the product section. */
@@ -32,7 +45,7 @@ export type LandingMarket = { open: boolean; live: PublicCard[]; images: Marketp
 /** The Arabic landing's hero and audience cards, when the Admin published a version of them (English keeps its built-in copy). */
 export type LandingSite = { hero?: HeroAccordionContent | null; cards?: AudienceCardContent[] | null };
 
-export function LandingBrand({ site = {}, market = { open: false, live: [], images: {} }, signedIn = false, partners = PARTNER_BRANDS, locale = "ar", theme = "system" }: { theme?: ThemePreference; site?: LandingSite; market?: LandingMarket; signedIn?: boolean; partners?: readonly PartnerBrand[]; locale?: Locale }) {
+export function LandingBrand({ site = {}, market = { open: false, live: [], images: {} }, signedIn = false, partners = PARTNER_BRANDS, locale = "ar", theme = "system", device }: { device?: DeviceClass; theme?: ThemePreference; site?: LandingSite; market?: LandingMarket; signedIn?: boolean; partners?: readonly PartnerBrand[]; locale?: Locale }) {
   const c = brandCopy(locale);
   const dir = directionFor(locale);
   const audienceCards = locale === "en" ? AUDIENCE_CARDS_EN : (site.cards ?? AUDIENCE_CARDS);
@@ -44,22 +57,23 @@ export function LandingBrand({ site = {}, market = { open: false, live: [], imag
     <div id="top" lang={locale} dir={dir} className={`${styles.page} ${styles.themed} ${hurme.variable} ${bukra.variable}`}>
       <h1 className={styles.srOnly}>{c.hero.title} {c.hero.accent} {c.hero.titleTail}</h1>
       {/* The header sits outside the hero so it stays pinned for the whole page; together they draw one frame. */}
-      <div className={`${styles.onlyDesktop} ${styles.stickyBar}`}>
+      <Variant kind="desktop" device={device} className={styles.stickyBar}>
         <LandingBrandHeader showCart={market.open && isMarketplaceOrderingEnabled()} signedIn={signedIn} theme={theme} />
-      </div>
-      <div className={`${styles.onlyMobile} ${styles.stickyBar}`}>
+      </Variant>
+      <Variant kind="mobile" device={device} className={styles.stickyBar}>
         <div className={styles.mBar}><LandingBrandMobileHeader showCart={market.open && isMarketplaceOrderingEnabled()} signedIn={signedIn} locale={locale} theme={theme} /></div>
-      </div>
-      <div className={styles.onlyDesktop}>
+      </Variant>
+      <main>
+      <Variant kind="desktop" device={device}>
       <section className={styles.heroWrap}>
         <div className={styles.hero}>
           <HeroAccordion content={hero} priorityImage />
         </div>
       </section>
-      </div>
-      <div className={styles.onlyMobile}><MobileHero locale={locale} hero={site.hero ?? undefined} /></div>
+      </Variant>
+      <Variant kind="mobile" device={device}><MobileHero locale={locale} hero={site.hero ?? undefined} /></Variant>
 
-      <div className={styles.onlyDesktop}>
+      <Variant kind="desktop" device={device}>
       <section id="roles" className={styles.section}>
         <p className={styles.eyebrow}>{c.roles.eyebrow}</p>
         <h2>{c.roles.title}</h2>
@@ -67,7 +81,7 @@ export function LandingBrand({ site = {}, market = { open: false, live: [], imag
           {audienceCards.map((r) => (
             <a key={r.slug} href={`/for/${r.slug}`} className={styles.role}>
               <div className={styles.roleImg}>
-                <Image src={`/landing-brand/${r.img}.jpg`} alt="" fill sizes="(max-width: 900px) 40vw, 240px" />
+                <Image src={`/landing-brand/${r.img}.jpg`} quality={65} alt="" fill sizes="(max-width: 900px) 40vw, 240px" />
                 <i><BrandIcon name={r.icon} size={22} /></i>
               </div>
               <div className={styles.roleBody}>
@@ -79,10 +93,10 @@ export function LandingBrand({ site = {}, market = { open: false, live: [], imag
           ))}
         </div>
       </section>
-      </div>
-      <div className={styles.onlyMobile}><MobileRoles signedIn={signedIn} locale={locale} cards={site.cards ?? undefined} /></div>
+      </Variant>
+      <Variant kind="mobile" device={device}><MobileRoles signedIn={signedIn} locale={locale} cards={site.cards ?? undefined} /></Variant>
 
-      <div className={styles.onlyDesktop}>
+      <Variant kind="desktop" device={device}>
       <section id="services" className={styles.servicesWrap}>
         <div className={styles.services}>
           <div className={styles.servicesCopy}>
@@ -95,11 +109,11 @@ export function LandingBrand({ site = {}, market = { open: false, live: [], imag
               ))}
             </ul>
           </div>
-          <div className={styles.servicesImg}><Image src="/landing-brand/room.jpg" alt="" fill sizes="(max-width: 900px) 100vw, 480px" /></div>
+          <div className={styles.servicesImg}><Image src="/landing-brand/room.jpg" quality={65} alt="" fill sizes="(max-width: 900px) 100vw, 480px" /></div>
         </div>
       </section>
-      </div>
-      <div className={styles.onlyMobile}><MobileServices locale={locale} /></div>
+      </Variant>
+      <Variant kind="mobile" device={device}><MobileServices locale={locale} /></Variant>
 
       <section id="market" className={`${styles.section} ${styles.market}`}>
         <div className={styles.marketHead}>
@@ -113,7 +127,7 @@ export function LandingBrand({ site = {}, market = { open: false, live: [], imag
         <MarketplaceImagesProvider images={market.images}><LandingBrandMarket live={market.live} categories={market.categories} locale={locale} /></MarketplaceImagesProvider>
       </section>
 
-      <div className={styles.onlyDesktop}>
+      <Variant kind="desktop" device={device}>
       <section id="how" className={`${styles.section} ${styles.how}`}>
         <div><p className={styles.eyebrow}>{c.how.eyebrow}</p><h2>{c.how.title}</h2></div>
         <ol>
@@ -125,10 +139,10 @@ export function LandingBrand({ site = {}, market = { open: false, live: [], imag
           ))}
         </ol>
       </section>
-      </div>
-      <div className={styles.onlyMobile}><MobileHow locale={locale} /></div>
+      </Variant>
+      <Variant kind="mobile" device={device}><MobileHow locale={locale} /></Variant>
 
-      <div className={styles.onlyDesktop}>
+      <Variant kind="desktop" device={device}>
       <section id="why" className={styles.whyWrap}>
         <div className={styles.why}>
           <div><p className={styles.eyebrow}>{c.why.eyebrow}</p><h2>{c.why.title}</h2></div>
@@ -139,10 +153,10 @@ export function LandingBrand({ site = {}, market = { open: false, live: [], imag
           </ul>
         </div>
       </section>
-      </div>
-      <div className={styles.onlyMobile}><MobileWhy locale={locale} /></div>
+      </Variant>
+      <Variant kind="mobile" device={device}><MobileWhy locale={locale} /></Variant>
 
-      <div className={styles.onlyDesktop}>
+      <Variant kind="desktop" device={device}>
       <section id="experience" className={`${styles.section} ${styles.experience}`}>
         <div>
           <p className={styles.eyebrow}>{c.experience.eyebrow}</p>
@@ -152,10 +166,10 @@ export function LandingBrand({ site = {}, market = { open: false, live: [], imag
             {c.experience.items.map((e) => <li key={e.label}><BrandIcon name={e.icon} size={26} />{e.label}</li>)}
           </ul>
         </div>
-        <div className={styles.devices}><Image src="/landing-brand/devices.jpg" alt={c.experience.alt} width={1400} height={518} sizes="(max-width: 900px) 100vw, 640px" /></div>
+        <div className={styles.devices}><Image src="/landing-brand/devices.jpg" quality={65} alt={c.experience.alt} width={1400} height={518} sizes="(max-width: 900px) 100vw, 640px" /></div>
       </section>
-      </div>
-      <div className={styles.onlyMobile}><MobileExperience locale={locale} /></div>
+      </Variant>
+      <Variant kind="mobile" device={device}><MobileExperience locale={locale} /></Variant>
 
       <section className={styles.partnersWrap}>
         <div className={styles.partners}>
@@ -166,11 +180,11 @@ export function LandingBrand({ site = {}, market = { open: false, live: [], imag
 
       <section id="faq" className={`${styles.section} ${styles.faq}`}>
         <div className={styles.faqIntro}><h2>{c.faq.title}</h2><p>{c.faq.body}</p></div>
-        <div className={styles.faqImg}><Image src="/landing-brand/faqimg.jpg" alt="" fill sizes="240px" /></div>
+        <div className={styles.faqImg}><Image src="/landing-brand/faqimg.jpg" quality={65} alt="" fill sizes="240px" /></div>
         <LandingBrandFaq locale={locale} />
       </section>
 
-      <div className={styles.onlyDesktop}>
+      <Variant kind="desktop" device={device}>
       <section className={styles.ctaWrap}>
         <div className={styles.cta}>
           <div>
@@ -181,13 +195,14 @@ export function LandingBrand({ site = {}, market = { open: false, live: [], imag
               <a className={styles.btnOutline} href={joinHref}><BrandIcon name="user-plus" size={18} />{signedIn ? c.nav.account : c.cta.create}</a>
             </div>
           </div>
-          <div className={styles.ctaImg}><Image src="/landing-brand/cta.jpg" alt="" fill sizes="(max-width: 900px) 100vw, 520px" /></div>
+          <div className={styles.ctaImg}><Image src="/landing-brand/cta.jpg" quality={65} alt="" fill sizes="(max-width: 900px) 100vw, 520px" /></div>
         </div>
       </section>
-      </div>
-      <div className={styles.onlyMobile}><MobileCta signedIn={signedIn} locale={locale} /></div>
+      </Variant>
+      <Variant kind="mobile" device={device}><MobileCta signedIn={signedIn} locale={locale} /></Variant>
+      </main>
 
-      <div className={styles.onlyDesktop}>
+      <Variant kind="desktop" device={device}>
       <footer id="footer" className={styles.footer}>
         <div className={styles.footerGrid}>
           <div className={styles.footBrand}>
@@ -207,8 +222,8 @@ export function LandingBrand({ site = {}, market = { open: false, live: [], imag
         </div>
         <LandingBrandLegalBar locale={locale} />
       </footer>
-      </div>
-      <div className={styles.onlyMobile}><MobileFooter locale={locale} /></div>
+      </Variant>
+      <Variant kind="mobile" device={device}><MobileFooter locale={locale} /></Variant>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { UserIcon } from "@/components/ui/icons";
 import type { SectionedSection } from "@/features/showroom-shell/sectioned-sidebar";
-import { isMarketplacePreviewEnabled } from "@/lib/env";
+import { isMarketplacePreviewEnabled } from "@/lib/env/public-flags";
 
 /** The "My account" section every account's sidebar carries. Addresses follows the Marketplace release flag (closed = no page). */
 export function accountSection(ar: boolean, base = "/home"): SectionedSection {

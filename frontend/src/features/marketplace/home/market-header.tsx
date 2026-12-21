@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { LanguageSwitch } from "@/components/layout/switchers";
 import { HeaderAccountMenu } from "@/features/profile/header-account-menu";
-import { isMarketplaceOrderingEnabled } from "@/lib/env";
+import { isMarketplaceOrderingEnabled } from "@/lib/env/public-flags";
 import { useAuthGateLinks } from "../live/auth-gate-links";
 import { useLiveCart } from "../live/live-cart-store";
 import { useCartViewer } from "../live/viewer-context";

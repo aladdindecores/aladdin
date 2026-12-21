@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useRef, useState } from "react";
 import { categoryOrder, landingMarketplaceContent, previewProducts, type CategoryFilter } from "../marketplace/landing-marketplace-content";
 import { CategoryIcon } from "../marketplace/landing-marketplace-icons";
-import { isMarketplaceDemoEnabled, isMarketplaceOrderingEnabled } from "@/lib/env";
+import { isMarketplaceDemoEnabled, isMarketplaceOrderingEnabled } from "@/lib/env/public-flags";
 import { CategoryBar } from "../../marketplace/home/category-bar";
 import type { HomeCategory } from "../../marketplace/home/home-types";
 import { Rail } from "../../marketplace/home/rail";
