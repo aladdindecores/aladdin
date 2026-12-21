@@ -273,31 +273,31 @@ reset role;
 -- ---------------------------------------------------------------------------
 -- 3. Profile completion before the owner sets a link
 -- ---------------------------------------------------------------------------
-select ok((app.profile_completion('11700001-0000-4000-8000-000000000117')->'missing') ? 'organization_links','legacy showroom owner without a link is asked for organization_links');
-select is((app.profile_completion('11700001-0000-4000-8000-000000000117')->'missing') - 'organization_links',
+select ok((app.profile_completion_before_business_items('11700001-0000-4000-8000-000000000117')->'missing') ? 'organization_links','legacy showroom owner without a link is asked for organization_links');
+select is((app.profile_completion_before_business_items('11700001-0000-4000-8000-000000000117')->'missing') - 'organization_links',
   pg_temp.profile_completion_before('11700001-0000-4000-8000-000000000117')->'missing','every other missing item for the showroom owner is unchanged');
-select ok((app.profile_completion('11700001-0000-4000-8000-000000000117')->>'percent')::int < (pg_temp.profile_completion_before('11700001-0000-4000-8000-000000000117')->>'percent')::int,
+select ok((app.profile_completion_before_business_items('11700001-0000-4000-8000-000000000117')->>'percent')::int < (pg_temp.profile_completion_before('11700001-0000-4000-8000-000000000117')->>'percent')::int,
   'the missing link lowers the showroom owner''s percent');
-insert into _ids select 'pct_no_link', app.profile_completion('11700001-0000-4000-8000-000000000117')->>'percent';
-select ok(not (app.profile_completion('11700005-0000-4000-8000-000000000117')->'missing') ? 'organization_links','showroom owner with a link is not asked for organization_links');
-select ok(not (app.profile_completion('11700002-0000-4000-8000-000000000117')->'missing') ? 'organization_links','member without org.manage is not asked for organization_links');
+insert into _ids select 'pct_no_link', app.profile_completion_before_business_items('11700001-0000-4000-8000-000000000117')->>'percent';
+select ok(not (app.profile_completion_before_business_items('11700005-0000-4000-8000-000000000117')->'missing') ? 'organization_links','showroom owner with a link is not asked for organization_links');
+select ok(not (app.profile_completion_before_business_items('11700002-0000-4000-8000-000000000117')->'missing') ? 'organization_links','member without org.manage is not asked for organization_links');
 
 -- Before/after proof: everyone who does not manage a showroom gets exactly the previous result.
 select is((select count(*)::int from public.users u
             where not pg_temp.manages_showroom(u.id)
               -- the Engineer has its own saved-requirements formula (20261205150005)
               and coalesce(app.effective_persona(u.id)::text, (select o.selected_persona::text from public.onboarding_progress o where o.user_id = u.id), '') <> 'engineer'
-              and app.profile_completion(u.id) is distinct from pg_temp.profile_completion_before(u.id)), 0,
+              and app.profile_completion_before_business_items(u.id) is distinct from pg_temp.profile_completion_before(u.id)), 0,
   'profile_completion is identical to the previous definition for every non-showroom, non-engineer user');
 select ok((select count(*) from public.users u where not pg_temp.manages_showroom(u.id)) >= 4, 'the comparison covers seeded users and the installer, supplier and member');
-select is(app.profile_completion('11700004-0000-4000-8000-000000000117'), pg_temp.profile_completion_before('11700004-0000-4000-8000-000000000117'),'installer: identical result');
-select is(app.profile_completion('11700003-0000-4000-8000-000000000117'), pg_temp.profile_completion_before('11700003-0000-4000-8000-000000000117'),'supplier owner: identical result');
-select is(app.profile_completion('11700002-0000-4000-8000-000000000117'), pg_temp.profile_completion_before('11700002-0000-4000-8000-000000000117'),'showroom member without org.manage: identical result');
+select is(app.profile_completion_before_business_items('11700004-0000-4000-8000-000000000117'), pg_temp.profile_completion_before('11700004-0000-4000-8000-000000000117'),'installer: identical result');
+select is(app.profile_completion_before_business_items('11700003-0000-4000-8000-000000000117'), pg_temp.profile_completion_before('11700003-0000-4000-8000-000000000117'),'supplier owner: identical result');
+select is(app.profile_completion_before_business_items('11700002-0000-4000-8000-000000000117'), pg_temp.profile_completion_before('11700002-0000-4000-8000-000000000117'),'showroom member without org.manage: identical result');
 -- Showroom managers: the only change is one appended item (when no link) and the percent.
 select is((select count(*)::int from public.users u
             where pg_temp.manages_showroom(u.id)
-              and (app.profile_completion(u.id) - 'percent' - 'missing' is distinct from pg_temp.profile_completion_before(u.id) - 'percent' - 'missing'
-                   or (app.profile_completion(u.id)->'missing') - 'organization_links' is distinct from pg_temp.profile_completion_before(u.id)->'missing')), 0,
+              and (app.profile_completion_before_business_items(u.id) - 'percent' - 'missing' is distinct from pg_temp.profile_completion_before(u.id) - 'percent' - 'missing'
+                   or (app.profile_completion_before_business_items(u.id)->'missing') - 'organization_links' is distinct from pg_temp.profile_completion_before(u.id)->'missing')), 0,
   'showroom managers: only organization_links (and the percent) differ from the previous definition');
 
 -- ---------------------------------------------------------------------------
@@ -321,9 +321,9 @@ select is((select row(actor_user_id, subject_type, subject_id)::text from public
   row('11700001-0000-4000-8000-000000000117'::uuid, 'organization', (select v::uuid from _ids where k='o1'))::text,'audit row names the actor and the organization');
 
 -- Completion after one link.
-select ok(not (app.profile_completion('11700001-0000-4000-8000-000000000117')->'missing') ? 'organization_links','after one link organization_links leaves the checklist');
-select ok((app.profile_completion('11700001-0000-4000-8000-000000000117')->>'percent')::int > (select v::int from _ids where k='pct_no_link'),'after one link the percent rises');
-select is((app.profile_completion('11700001-0000-4000-8000-000000000117')->'missing'), pg_temp.profile_completion_before('11700001-0000-4000-8000-000000000117')->'missing',
+select ok(not (app.profile_completion_before_business_items('11700001-0000-4000-8000-000000000117')->'missing') ? 'organization_links','after one link organization_links leaves the checklist');
+select ok((app.profile_completion_before_business_items('11700001-0000-4000-8000-000000000117')->>'percent')::int > (select v::int from _ids where k='pct_no_link'),'after one link the percent rises');
+select is((app.profile_completion_before_business_items('11700001-0000-4000-8000-000000000117')->'missing'), pg_temp.profile_completion_before('11700001-0000-4000-8000-000000000117')->'missing',
   'with a link the showroom owner''s missing list equals the previous definition');
 
 -- Replace all four (null clears; all four values accepted).
@@ -430,13 +430,13 @@ insert into _ids select 'o6b', public.business_draft_submit_v2()::text;
 reset role;
 select ok(pg_temp.manages_showroom('11700006-0000-4000-8000-000000000117'), 'setup: user 6 manages two showrooms');
 select is((select count(*)::int from public.organizations where id in (select v::uuid from _ids where k in ('o6a','o6b')) and num_nonnulls(facebook_url,instagram_url,tiktok_url,website_url)=0),1,'setup: exactly one of them has no link');
-select ok((app.profile_completion('11700006-0000-4000-8000-000000000117')->'missing') ? 'organization_links','one linked and one legacy showroom: the item stays');
-select is((app.profile_completion('11700006-0000-4000-8000-000000000117')->'missing') - 'organization_links', pg_temp.profile_completion_before('11700006-0000-4000-8000-000000000117')->'missing','nothing else changes for that owner');
+select ok((app.profile_completion_before_business_items('11700006-0000-4000-8000-000000000117')->'missing') ? 'organization_links','one linked and one legacy showroom: the item stays');
+select is((app.profile_completion_before_business_items('11700006-0000-4000-8000-000000000117')->'missing') - 'organization_links', pg_temp.profile_completion_before('11700006-0000-4000-8000-000000000117')->'missing','nothing else changes for that owner');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"11700006-0000-4000-8000-000000000117","role":"authenticated"}';
 select lives_ok(format('select public.organization_social_links_set(%L, null, %L, null, null)', (select v from _ids where k='o6b'), 'https://www.instagram.com/showroom117d'),'owner 6 adds a link to the legacy showroom');
 reset role;
-select ok(not (app.profile_completion('11700006-0000-4000-8000-000000000117')->'missing') ? 'organization_links','both showrooms have a link: the item disappears');
+select ok(not (app.profile_completion_before_business_items('11700006-0000-4000-8000-000000000117')->'missing') ? 'organization_links','both showrooms have a link: the item disappears');
 
 select * from finish();
 rollback;

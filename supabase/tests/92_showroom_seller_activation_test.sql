@@ -1,6 +1,8 @@
 create extension if not exists pgtap;
 begin;
 select no_plan();
+create function pg_temp.legacy_me() returns jsonb language sql security definer set search_path = '' as $$
+  select app.profile_completion_before_business_items((current_setting('request.jwt.claims', true)::jsonb ->> 'sub')::uuid) $$;
 insert into auth.users(id,instance_id,aud,role,email,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 select ('9200000'||n||'-0000-4000-8000-000000000092')::uuid,'00000000-0000-0000-0000-000000000000','authenticated','authenticated','seller92-'||n||'@example.test',now(),'{}','{}',now(),now() from generate_series(1,3)n;
 insert into public.onboarding_progress(user_id,selected_track,selected_org_type,account_type_completed_at,completed_at) values('92000001-0000-4000-8000-000000000092','business','showroom_dealer',now(),now());

@@ -56,7 +56,7 @@ select is(public.business_draft_submit_v3()::text,(select v from _ids where k='o
 reset role;
 select is((select num_nonnulls(facebook_url,instagram_url,tiktok_url,website_url) from public.organizations where id=(select v::uuid from _ids where k='o2')),0,
   'a _v2 submit creates the showroom without links and the _v3 retry does not copy them');
-select ok(app.profile_completion('11800002-0000-4000-8000-000000000118')->'missing' ? 'organization_links','that owner is asked to add a link');
+select ok(app.profile_completion_before_business_items('11800002-0000-4000-8000-000000000118')->'missing' ? 'organization_links','that owner is asked to add a link');
 
 select * from finish();
 rollback;
