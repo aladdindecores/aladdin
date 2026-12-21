@@ -100,6 +100,12 @@ export function checkFrontend(config) {
   } else if ("MEDIA_EDGE_DELIVERY_ENABLED" in vars && vars.MEDIA_EDGE_DELIVERY_ENABLED !== "false") {
     problems.push(`${label}: MEDIA_EDGE_DELIVERY_ENABLED must be "true" or "false"`);
   }
+  // Public images through the media Worker (Mode C) ride on edge delivery: without it there is no origin to point them at.
+  if (vars.MEDIA_EDGE_PUBLIC_ENABLED === "true") {
+    if (vars.MEDIA_EDGE_DELIVERY_ENABLED !== "true") problems.push(`${label}: MEDIA_EDGE_PUBLIC_ENABLED needs MEDIA_EDGE_DELIVERY_ENABLED "true"`);
+  } else if ("MEDIA_EDGE_PUBLIC_ENABLED" in vars && vars.MEDIA_EDGE_PUBLIC_ENABLED !== "false") {
+    problems.push(`${label}: MEDIA_EDGE_PUBLIC_ENABLED must be "true" or "false"`);
+  }
   // Redis (owner-approved 2026-11-15, ADR-0019): explicit either way. When on it must use the REST transport (TCP does not
   // work on Workers), the `production` key prefix (so it never touches the preview's entries) and a token that is a
   // required secret, so a deploy without the token is refused instead of silently running without the cache.

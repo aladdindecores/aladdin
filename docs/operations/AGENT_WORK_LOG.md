@@ -9523,3 +9523,9 @@ Reconnecting the Git repository had reset the `aladdin-frontend-production` Work
 - PR #494 merged (`d1bc1569`), all 15 checks green. Migrations `20261221090001` .. `090005` applied to Acceptance on the owner's request: each by `supabase db query --remote` in one guarded transaction (guard that the version is absent, the file text, the history row), in order, no repair/`--include-all`. History 335 -> 340.
 - Verified read-only: functions, grants, constraints, and completion parity (9 of 42 users differ, all business managers). Details in `RUNTIME_STATE.md`.
 - Not done: Production (still lacks `20261220090001` and the five); real WhatsApp code send and checkout on Acceptance.
+
+## 2026-12-21 - Public images through the media Worker (Mode C) prepared for Production, not deployed
+
+- Why: the Landing's home store card downloaded a 1.5 MB original (`/market/media/<id>`, also with `?v=card`) because `MEDIA_EDGE_PUBLIC_ENABLED` was never set (code default `false`) and the Production media Worker had `PUBLIC_ROUTES = "off"`. Production data checked read-only: the only Marketplace image is on R2, verified, with `thumb`, `card` and `full` recorded.
+- Change: `PUBLIC_ROUTES = "on"` in `edge/media-worker/wrangler.toml` (Production), `MEDIA_EDGE_PUBLIC_ENABLED = "true"` in `frontend/wrangler.jsonc` (Production), a release check that the public flag needs edge delivery, and a test. It also covers public portfolio images and avatars.
+- Not done: nothing deployed. Owner approval is the gate ("until approved separately"). Order: media Worker first, then the frontend; canary in the PR description.
