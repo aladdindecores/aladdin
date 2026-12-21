@@ -29,9 +29,12 @@ comment on table app.organization_confirmed_phones is
 
 alter table app.phone_verification_challenges
   add column organization_id uuid references public.organizations (id) on delete cascade;
-alter table app.phone_verification_challenges drop constraint phone_verification_challenges_purpose_check;
+alter table app.phone_verification_challenges drop constraint ck_pvc_purpose, drop constraint ck_pvc_subject;
 alter table app.phone_verification_challenges
-  add constraint phone_verification_challenges_purpose_check check (purpose in ('primary_proof', 'business_proof')),
+  add constraint ck_pvc_purpose check (purpose in ('primary_proof', 'signup_proof', 'business_proof')),
+  add constraint ck_pvc_subject check (
+       (purpose in ('primary_proof', 'business_proof') and user_id is not null and registration_id is null)
+    or (purpose = 'signup_proof'                       and user_id is null     and registration_id is not null)),
   add constraint ck_pvc_organization check ((purpose = 'business_proof') = (organization_id is not null));
 
 -- The caller's own capability, for a server-authenticated user id (app.has_capability reads auth.uid()).
