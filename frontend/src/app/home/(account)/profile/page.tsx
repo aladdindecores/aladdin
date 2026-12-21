@@ -1,11 +1,11 @@
 import { EngineerProfile } from "@/features/engineer/profile";
 import { isEngineer } from "@/features/engineer/links";
-import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
+import { notFound, redirect } from "next/navigation";
+import { cookies, headers } from "next/headers";
+import { isViewAsHost } from "@/lib/env/view-as";
 import { getRegistrationState, hasAppAccess } from "@/server/queries/registration";
 import { getServerSupabase } from "@/lib/supabase/server";
-import { loadWorkspaces } from "@/server/queries/workspace";
-import { personalEntry } from "@/lib/workspace/model";
+import { accountBase } from "@/lib/workspace/account-base";
 import { loadPersonalHome } from "@/server/queries/personal-home";
 import { loadProfilePublication } from "@/server/queries/professional-profile";
 import { loadProfessionalAssetSummary } from "@/server/queries/portfolio";
@@ -62,9 +62,13 @@ export default async function ProfileHubPage() {
   if (!hasAppAccess(state)) redirect("/onboarding");
 
   const supabase = await getServerSupabase();
-  const { entries } = await loadWorkspaces(supabase);
-  if (!personalEntry(entries)) redirect("/");
-
+  // A business account's profile is under its type's URL.
+  const base = await accountBase();
+  if (base !== "/home") {
+    // The Admin's View-As address sends every page it refuses here (lib/admin/view-as): a showroom's view lands on its settings.
+    if (base === "/showroom" && isViewAsHost((await headers()).get("host"))) redirect("/showroom/settings");
+    notFound();
+  }
   const data = await loadPersonalHome();
   if (!data) redirect("/auth/sign-in");
 

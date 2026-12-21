@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/lib/i18n/context";
+import { accountSection } from "@/features/profile/account-section";
 import type { PersonalNavKey, PersonalNavSection } from "@/lib/nav/personal-modules";
 import type { SidebarMode } from "@/lib/ui/sidebar-mode";
 import { SectionedSidebar, type SectionedSection } from "@/features/showroom-shell/sectioned-sidebar";
@@ -21,7 +22,7 @@ export function PersonalKeysSidebar({ initialMode, keys }: { initialMode: Sideba
   const ar = locale === "ar";
   const home = keys.includes("home") ? itemFor("home") : null;
   const sections: SectionedSection[] = groupsFor(keys)
-    .map((g) => ({ ...g, keys: g.keys.filter((k) => k !== "home") }))
+    .map((g) => ({ ...g, keys: g.keys.filter((k) => k !== "home" && k !== "profile") }))
     .filter((g) => g.keys.length > 0)
     .map((g) => ({
       id: g.section,
@@ -32,6 +33,8 @@ export function PersonalKeysSidebar({ initialMode, keys }: { initialMode: Sideba
         return { href: item.href, label: t(item.key), exact: item.exact };
       }),
     }));
+  // Only for a caller who has a navigation at all.
+  if (keys.length > 0) sections.push(accountSection(ar));
   return (
     <SectionedSidebar
       initialMode={initialMode}

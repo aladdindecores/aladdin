@@ -36,7 +36,6 @@ export async function requestIdentityChangeAction(_prev: FormState, fd: FormData
   const supabase = await getServerSupabase();
   const { error } = await supabase.rpc("organization_identity_change_request", {
     p_org_id: orgId.data,
-    p_name: field(fd, "name"),
     p_name_ar: field(fd, "nameAr"),
     p_name_en: field(fd, "nameEn"),
   });

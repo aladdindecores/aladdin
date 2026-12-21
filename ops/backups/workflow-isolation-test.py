@@ -84,7 +84,18 @@ check(all(x.get("if") == "steps.control.outputs.run == 'true'" for x in claims),
 check("Verify complete coverage" in [s.get("name") for s in daily["backup"]["steps"]] and "Verify complete coverage" in [s.get("name") for s in restore["restore"]["steps"]],
       "both data jobs end with `Verify complete coverage`")
 # The data jobs are gated on their control job and fail closed when it fails or does not authorize.
-check("needs.control.result == 'success'" in str(daily["backup"]["if"]), "the backup job runs only after a successful control job")
+# One project's refused claim must not stop the other project (2026-12-20): the gate still runs when a control leg
+# fails, and each leg authorizes its own project only when its own claim step succeeded.
+for job in ("gate", "backup"):
+    cond = str(daily[job]["if"])
+    check("!cancelled()" in cond and "needs.control.result" not in cond,
+          f"daily-backup.yml: a failed control leg does not skip the {job} job for the other project")
+check("needs.gate.result == 'success'" in str(daily["backup"]["if"]), "the backup job runs only after the gate")
+claim = [s for s in daily["control"]["steps"] if s.get("name") == "Claim run"]
+check(len(claim) == 1 and claim[0].get("id") == "claim", "daily-backup.yml: the claim step has the id `claim`")
+for label in ("acceptance", "production"):
+    check("steps.claim.outcome == 'success'" in str(daily["control"]["outputs"]["run_" + label]),
+          f"daily-backup.yml: {label} is authorized only by its own successful claim")
 check("needs.restore-control.result == 'success'" in str(restore["restore"]["if"]), "the restore job runs only after a successful control job")
 # The freshness alarm follows the Admin console too: the same split, and it still checks when the console cannot be read.
 fresh = yaml.safe_load((WF / "freshness.yml").read_text())["jobs"]

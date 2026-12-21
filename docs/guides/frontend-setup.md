@@ -4,8 +4,8 @@ The web app is a Next.js (App Router) workspace managed with **pnpm**. See `fron
 
 ## Prerequisites
 
-- Node.js ≥ 20
-- pnpm ≥ 9 (`corepack enable` then `corepack prepare pnpm@9 --activate`, or install pnpm directly)
+- Node.js 26 (`.nvmrc`)
+- pnpm 9 (`npm install --global pnpm@9.0.0`; Node 26 no longer ships corepack)
 
 ## Install
 

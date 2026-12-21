@@ -60,8 +60,6 @@ div.ds.ds h1:not([data-plain]), div.ds.ds h2:not([data-plain]) { font-family: va
 .menu ul { position: absolute; inset-block-start: 100%; inset-inline-end: 0; z-index: 20; display: grid; min-width: 180px; margin: 0; padding: var(--space-2); border: 1px solid var(--landing-sand); border-radius: var(--brand-radius-md); background: var(--landing-raised); box-shadow: 0 8px 24px color-mix(in srgb, var(--landing-navy) 12%, transparent); list-style: none; }
 .menu ul a { display: flex; align-items: center; min-height: 40px; padding-inline: var(--space-3); border-radius: var(--brand-radius-sm); color: var(--landing-navy); font-size: 15px; font-weight: 600; white-space: nowrap; text-decoration: none; }
 .menu ul a:hover { background: var(--landing-sand); }
-.menu ul button { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 40px; padding-inline: var(--space-3); border: 0; border-block-start: 1px solid var(--landing-sand); background: none; color: var(--danger); font: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; }
-.menu ul button:hover { background: var(--landing-sand); }
 .action { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: inherit; font-size: 15px; font-weight: 700; text-decoration: none; }
 .cart { position: relative; display: grid; place-items: center; width: 44px; height: 44px; color: inherit; }
 .cart span { position: absolute; inset-block-start: 0; inset-inline-end: 0; display: grid; place-items: center; min-width: 20px; height: 20px; padding-inline: 5px; border-radius: 999px; background: var(--landing-accent-text); color: var(--landing-cream); font-size: 13px; font-weight: 700; }

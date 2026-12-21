@@ -35,7 +35,7 @@ def run_case(kind="backup", label="production", run=None, jobs=None, argv=("repo
     rr.call = fake
     sys.argv = list(argv)
     env = {"BACKUP_LABEL": label, "BACKUP_KIND": kind, "TARGET_RUN_ID": "42", "SUPABASE_SERVICE_ROLE_KEY": "k",
-           "SUPABASE_URL": "https://%s.supabase.co" % rr.PROJECTS[label], "GITHUB_REPOSITORY": "hmohamed080/aladdin-backups",
+           "SUPABASE_URL": "https://%s.supabase.co" % rr.PROJECTS[label], "GITHUB_REPOSITORY": "aladdindecore/aladdin-backups",
            "GITHUB_TOKEN": "t", **(env_extra or {})}
     for k in list(os.environ):
         if k in ("BACKUP_LABEL", "BACKUP_KIND", "TARGET_RUN_ID", "REQUEST_ID", "SUPABASE_URL", "GITHUB_REPOSITORY"): del os.environ[k]

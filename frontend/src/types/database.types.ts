@@ -12897,6 +12897,10 @@ export type Database = {
         }
         Returns: Json
       }
+      organization_name_set: {
+        Args: { p_org_id: string; p_name_ar: string; p_name_en: string }
+        Returns: undefined
+      }
       organization_update_i18n: {
         Args: {
           p_name_ar: string

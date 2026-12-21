@@ -51,7 +51,7 @@ def load(args):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--label", default="production", choices=sorted(EXPECT))
-    ap.add_argument("--repo", default="hmohamed080/aladdin-backups")
+    ap.add_argument("--repo", default="aladdindecore/aladdin-backups")
     ap.add_argument("--fixture")
     args = ap.parse_args()
     label, want = args.label, EXPECT[args.label]

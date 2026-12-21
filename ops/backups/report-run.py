@@ -25,7 +25,7 @@ def main():
     status, conclusion, summary = 'running', None, ({'event': event} if event else {})
     if '--complete' in sys.argv:
         repo = os.environ['GITHUB_REPOSITORY']
-        if repo != 'hmohamed080/aladdin-backups': raise ValueError('repository mismatch')
+        if repo != 'aladdindecore/aladdin-backups': raise ValueError('repository mismatch')
         headers = {'Authorization':'Bearer '+os.environ['GITHUB_TOKEN'], 'Accept':'application/vnd.github+json'}
         base = f'https://api.github.com/repos/{repo}/actions/runs/{run_id}'
         run = call(base, headers)

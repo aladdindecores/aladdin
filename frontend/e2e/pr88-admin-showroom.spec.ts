@@ -1,9 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
+import { PDFDocument } from "pdf-lib";
 import { test, expect, devices, type Browser, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { psql } from "./global-setup";
-import { E2E_PASSWORD, IDENTITIES } from "./helpers/auth";
+import { E2E_PASSWORD, IDENTITIES, SIGN_IN_BUTTON, SIGN_IN_IDENTIFIER_LABEL } from "./helpers/auth";
 import { createConfirmedAccount } from "./helpers/fixtures";
 
 /**
@@ -23,6 +24,13 @@ import { createConfirmedAccount } from "./helpers/fixtures";
 
 const DB = process.env.E2E_DB_CONTAINER ?? "supabase_db_aladdin";
 const SHOTS = process.env.PR88_SCREENSHOT_DIR ?? "/mnt/project-files/showroom-admin/e2e";
+/** A real one-page PDF: media verification loads the stored file with pdf-lib and refuses anything it cannot parse. */
+async function validPdf(): Promise<Buffer> {
+  const doc = await PDFDocument.create();
+  doc.addPage();
+  return Buffer.from(await doc.save());
+}
+
 const HANA_ORG = "9c000000-cccc-4ccc-8ccc-000000000001";
 const CONSUMER = "44444444-4444-4444-8444-444444444444";
 const SUPER_EMAIL = "pr88-super-admin@example.test";
@@ -99,10 +107,10 @@ async function newRoleContext(browser: Browser, info: TestInfo, locale: "en" | "
 /** Real Email + Password sign in; lands anywhere outside /auth. */
 async function signIn(page: Page, email: string): Promise<void> {
   await page.goto("/auth/sign-in");
-  await page.getByLabel(/^email address$|^البريد الإلكتروني$/i).fill(email);
+  await page.getByLabel(SIGN_IN_IDENTIFIER_LABEL).fill(email);
   await page.getByLabel(/^password$|^كلمة المرور$/i).fill(E2E_PASSWORD);
   await expect(page.locator('input[name="captchaToken"]')).not.toHaveValue("", { timeout: 15_000 });
-  await page.getByRole("button", { name: /^sign in$|^تسجيل الدخول$/i }).click();
+  await page.getByRole("button", { name: SIGN_IN_BUTTON }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/auth"), { waitUntil: "commit", timeout: 30_000 });
 }
 
@@ -206,10 +214,10 @@ test.describe.serial("PR #88 functional (desktop · en · light)", () => {
     await op.getByTestId("bv-file-input").setInputFiles({
       name: "commercial-register.pdf",
       mimeType: "application/pdf",
-      buffer: Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"),
+      buffer: await validPdf(),
     });
     await expect(op.getByText("Document added.")).toBeVisible({ timeout: 20_000 });
-    await expect(op.getByText("commercial-register.pdf")).toBeVisible();
+    await expect(op.locator("text=commercial-register.pdf >> visible=true").first()).toBeVisible();
     await op.locator("#bv-note").fill("PR88 e2e — please verify.");
     await op.getByTestId("bv-submit").click();
     await expect(op.getByTestId("bv-status")).toHaveAttribute("data-status", "pending", { timeout: 20_000 });
@@ -229,7 +237,7 @@ test.describe.serial("PR #88 functional (desktop · en · light)", () => {
     await rp.goto("/admin/business-verification?q=Cairo%20Ceramics");
     await rp.getByRole("link", { name: "Cairo Ceramics Showroom" }).click();
     await expect(rp).toHaveURL(/\/admin\/business-verification\/[0-9a-f-]{36}$/);
-    await expect(rp.getByText("commercial-register.pdf")).toBeVisible();
+    await expect(rp.locator("text=commercial-register.pdf >> visible=true").first()).toBeVisible();
 
     await (await openDialog(rp, rp.getByRole("button", { name: "Start review" }))).getByRole("button", { name: "Start review" }).click();
     // ConfirmDialog closes on success and refreshes the server data; its done copy survives the close as a toast
@@ -375,7 +383,7 @@ const CHECKS: Check[] = [
   { name: "admin-users-filtered", role: "admin", url: "/admin/users?type=importer", visible: (p) => p.getByText(/fady|فادي/i) },
   { name: "admin-staff", role: "admin", url: "/admin/staff?q=zz-no-such-staff-zz", visible: (p) => p.getByText(/^(No staff match\.|لا يوجد أعضاء مطابقون\.)$/) },
   { name: "admin-bv-queue", role: "admin", url: "/admin/business-verification?status=verified", visible: (p) => p.getByTestId("admin-business-verification") },
-  { name: "admin-bv-detail", role: "admin", url: () => `/admin/business-verification/${openBvId()}`, visible: (p) => p.getByText("commercial-register.pdf") },
+  { name: "admin-bv-detail", role: "admin", url: () => `/admin/business-verification/${openBvId()}`, visible: (p) => p.locator("text=commercial-register.pdf >> visible=true").first() },
   { name: "showroom-verification", role: "showroom", url: "/showroom/verification", visible: (p) => p.getByTestId("bv-status") },
   { name: "admin-phone-cooldowns", role: "superAdmin", url: () => `/admin/phone-cooldowns?phone=${encodeURIComponent(RUN_E164)}`, visible: (p) => p.getByTestId("admin-phone-cooldowns") },
   { name: "settings-secondary-phone", role: "consumer", url: "/home/settings", visible: (p) => p.getByTestId("secondary-phone") },

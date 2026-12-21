@@ -7,6 +7,8 @@ import { loadMandatoryBusinessSetup } from "@/server/queries/business-setup";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { loadAccountBasics, missingBasics } from "@/server/queries/account-basics";
 import { loadSpecialtySource } from "@/server/queries/specialty-source";
+import { prefillBusinessAnswers } from "@/lib/onboarding/business-prefill";
+import { userFacingEmail } from "@/lib/auth/craftsman-login-alias";
 import type { BusinessBasics } from "@/features/onboarding/business-flow";
 
 export const dynamic = "force-dynamic";
@@ -29,8 +31,8 @@ export const dynamic = "force-dynamic";
  * /business/new. An invited employee never lands here: they join an existing organization via their invitation link.
  *
  * A business registration also answers its account basics here (ADR-0026, owner decision 2026-10-29), never on a
- * separate page: the business location counts as theirs once the business exists, and a step asks only the owner's
- * phone and specialties (from their business type's list) still missing.
+ * separate page: the business location counts as theirs once the business exists, and a step asks only the specialties
+ * (from their business type's list) still missing; the number is the business's own.
  */
 export default async function BusinessOnboardingPage() {
   const state = await getRegistrationState();
@@ -43,19 +45,33 @@ export default async function BusinessOnboardingPage() {
   // While the first business is outstanding the registered type IS the type (never the draft's, never the picker's).
   const mandatory = await loadMandatoryBusinessSetup();
   const presetOrgType = mandatory.required ? mandatory.orgType : businessOrgTypeFromAccountType(data.selectedAccountType);
-  const answers = mandatory.required ? { ...data.business, orgType: mandatory.orgType } : data.business;
+  const account = mandatory.required ? await loadSignUpDetails() : null;
+  const answers = mandatory.required
+    ? prefillBusinessAnswers({ ...data.business, orgType: mandatory.orgType }, account!)
+    : data.business;
 
   const basics = mandatory.required ? await loadOwnerBasics() : null;
 
-  return <BusinessFlow answers={answers} presetOrgType={presetOrgType} draftId={data.draftId} basics={basics} />;
+  return <BusinessFlow answers={answers} presetOrgType={presetOrgType} draftId={data.draftId} basics={basics} accountEmail={account?.email ?? null} />;
 }
 
-/** The owner's missing phone and specialties, or null when nothing is owed (or the read fails: never a lock-out). */
+/** What sign-up already asked. A failed read only means the person types it again. */
+async function loadSignUpDetails(): Promise<{ displayName: string | null; verifiedPhone: string | null; email: string | null }> {
+  const supabase = await getServerSupabase();
+  const user = (await supabase.auth.getUser()).data.user;
+  if (!user) return { displayName: null, verifiedPhone: null, email: null };
+  const { data } = await supabase.from("profiles").select("display_name, phone_e164, phone_verified_at").eq("user_id", user.id).maybeSingle();
+  return {
+    displayName: data?.display_name ?? null,
+    verifiedPhone: data?.phone_verified_at ? data.phone_e164 : null,
+    email: userFacingEmail(user.email),
+  };
+}
+
+/** The owner's missing specialties, or null when none are owed (or the read fails: never a lock-out). */
 async function loadOwnerBasics(): Promise<BusinessBasics | null> {
   const basics = await loadAccountBasics(await getServerSupabase()).catch(() => null);
-  if (!basics) return null;
-  const missing = missingBasics(basics);
-  if (!missing.phone && !missing.specialties) return null;
-  const source = missing.specialties ? await loadSpecialtySource(basics.specialtyKind) : null;
-  return { phone: missing.phone, specialties: missing.specialties && source !== null, source };
+  if (!basics || !missingBasics(basics).specialties) return null;
+  const source = await loadSpecialtySource(basics.specialtyKind);
+  return source === null ? null : { specialties: true, source };
 }

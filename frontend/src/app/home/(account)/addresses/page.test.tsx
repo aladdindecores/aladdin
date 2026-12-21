@@ -13,6 +13,8 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: "en" }) }) }));
 const flags = { preview: true, ordering: true };
+const account = vi.hoisted(() => ({ base: "/home" }));
+vi.mock("@/lib/workspace/account-base", () => ({ accountBase: async () => account.base }));
 vi.mock("@/lib/env", () => ({
   isMarketplacePreviewEnabled: () => flags.preview,
   isMarketplaceOrderingEnabled: () => flags.ordering,
@@ -38,6 +40,7 @@ const back = () => screen.queryByRole("link", { name: "Back to checkout" });
 beforeEach(() => {
   flags.preview = true;
   flags.ordering = true;
+  account.base = "/home";
   vi.mocked(getRegistrationState).mockReset().mockResolvedValue("access_ready");
   vi.mocked(loadBuyerAddresses).mockReset().mockResolvedValue({ addresses: [], accountPhone: null, accountPhoneVerified: false });
 });
@@ -51,6 +54,18 @@ describe("/home/addresses", () => {
   it.each([{}, { from: "https://evil.example" }, { from: ["checkout", "x"] }])("shows no checkout link for %o", async (query) => {
     await show(query);
     expect(back()).toBeNull();
+  });
+
+  it("does not exist for a business account", async () => {
+    account.base = "/showroom";
+    await expect(show()).rejects.toMatchObject({ to: "404" });
+    expect(loadBuyerAddresses).not.toHaveBeenCalled();
+  });
+
+  it("keeps a business buyer coming from checkout", async () => {
+    account.base = "/showroom";
+    await show({ from: "checkout" });
+    expect(back()).toHaveAttribute("href", "/market/checkout");
   });
 
   it("shows no checkout link while ordering is closed", async () => {

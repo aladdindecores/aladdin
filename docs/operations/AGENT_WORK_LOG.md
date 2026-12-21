@@ -9446,3 +9446,56 @@ An automated review of #467 found that `admin_organization_approval_set` and `ad
 ## 2026-12-19 - Cleanup after the 333 release
 
 Removed the temporary CI workflows `seller-description-apply-proof` and `account-approval-apply-proof` (their header said "remove it after the release"; they ran on every change to `supabase/migrations/202612*.sql`). The scratch-proof scripts and pinned forward-fixes stay; a workflow can be brought back from git history. `RUNTIME_STATE.md` has the new top entry: Acceptance and Production at 333, frontend `814d17f8` live. Nothing else changed.
+
+## 2026-12-19 - One account, plan 1A: business profile and addresses under the account type's URL
+
+Branch `feat/one-account-routes` (not pushed). Owner decision 2026-12-19 (one login = one account of one type); spec `docs/superpowers/specs/2026-12-19-one-login-one-account-design.md`, plan `docs/superpowers/plans/2026-12-19-one-account-1a-routes-addresses.md`. Done: Noon-style header account menu; "My account" section in every sidebar; `accountBase()` (a person or employee stays on `/home`, a business-only account is on `/<type>`); `/<type>/addresses` (branch addresses, `BranchesCard`) and `/<type>/profile` for showroom, supplier, manufacturer, importer, contractor, engineer; `/home/addresses` (except `from=checkout`) and `/home/profile` are 404 for a business account. No database change, nothing deployed. **Unfinished / known:** plan 1B (checkout with a branch address, recipient fields, verifying a second number) - until then a business buyer's checkout still uses `/home/addresses`, and its "change number" link points to `/home/profile`, which is 404 for that account. Then plans 6, 2, 3, 4, 5.
+
+## 2026-12-20 - One account, plan 1B-1: the business's data has one place
+
+Branch `feat/one-account-routes` (not pushed). Plan `docs/superpowers/plans/2026-12-20-one-account-1b1-business-single-source.md`, spec `docs/superpowers/specs/2026-12-20-one-account-1b-profile-addresses-checkout-design.md`.
+
+- The repository moved to `aladdindecores/aladdin`. `origin`, the hosted-db origin guards, `CLAUDE.md` and `docs/agents/` follow it. Not changed: `.github/CODEOWNERS`, and the `hmohamed080/aladdin-backups` references (unknown whether that repository moved).
+- Migration `20261220090001`: a business name is filed in `name_ar` or `name_en` by its script (any Arabic letter makes it Arabic), the other stays empty until written; new `organization_name_set`; `my_account_basics` falls back to the owned business's contact phone. pgTAP `487_business_single_source_test.sql` has not run (no local Docker; runs on CI).
+- A business edits its name, number, email and picture on the profile page only (`/showroom/profile` and the other type URLs); Settings shows them read-only or not at all. Sign-up asks "Business name" once, onboarding is prefilled, and a mobile number is required for every business type. The number shows "Not confirmed" until 1B-2.
+- Checks: vitest 581 files / 6327 tests passed, 54 skipped (with `NODE_OPTIONS=--no-experimental-webstorage`; Node 26 otherwise breaks `localStorage` in happy-dom); tsc clean; eslint 0 errors.
+- Not done: browser check (no signed-in session, and `.env.local` points at a hosted project without the new migration), Playwright, pgTAP.
+- Final whole-branch review found four faults, fixed in one pass: the permission contract `supabase/permissions/20261220090001.json` (written by hand, not yet compared with a database); a business owner keeps the sign-in number and secondary phone in Settings; the profile e-mail is the business contact e-mail (editable, the same one Settings shows); an empty language column keeps the base name. Suite after: 6327 passed, 5 load-timeout failures in `own-products-ui` and `app/page` that pass on their own (67/67).
+- Deferred from the review: Google/Facebook name prefilled without a review step; sign-up error text still says "full name" for a business; a cleared draft e-mail is refilled; a stored landline blocks the Settings contact save; `organization_name_set` lacks `require_verified_caller`; the lock text says "verified" for an approved business; a 1-letter name gets a generic error; an Admin-approved rename can leave the old Arabic translation; extra reads per showroom page; pgTAP 487's last assertion cannot fail.
+
+## 2026-12-20 - GitHub move: backup repository is now `aladdindecore/aladdin-backups`
+
+The application repository moved to `aladdindecores/aladdin`; the private backup repository moved to the account `aladdindecore`. Its environments and secrets came with it. The hard-coded name is updated (`report-run.py`, the console default in `lib/env/backups.ts`, preflight, tests, README) and the schedule poll is hourly instead of every 30 minutes. The built kit was pushed to the backup repository (`76732a5`); manual Production backup run `50611062633` and its reconcile succeeded.
+
+Open: a new `BACKUP_GITHUB_TOKEN` (issued by `aladdindecore`) on `aladdin-frontend-production` after this change is deployed. Newer Worker versions are uploaded but not live, so set it with `wrangler versions secret put` on the version built from `main`, not in the dashboard. `scripts/hosted-db/*-apply.sh` still expect the old `origin` URL.
+
+## 2026-12-20 - One project's refused claim stopped both backups
+
+A manual Acceptance run made during the repository move kept its ledger slot (its reconcile failed on the old repository name). The next scheduled run's Acceptance claim was refused, `gate` required every control leg to succeed, and the Production data job was skipped after it had claimed its own slot (run `50615473396`). Both rows were closed through `public.backup_report_run` (Production `skipped`, Acceptance `succeeded` with the run's verified coverage).
+
+Fix: `gate` and `backup` run when a control leg fails, and a leg authorizes its project only when its own `Claim run` step succeeded.
+
+## 2026-12-20 - Repository move: remaining references
+
+`scripts/hosted-db/{acceptance,production}-apply.sh` now require an `origin` on `aladdindecores/aladdin`; an existing clone runs `git remote set-url origin https://github.com/aladdindecores/aladdin.git`. Agent and workflow docs name the new repository.
+
+Verified after the move: a backup started from the Production admin console succeeded with the new token (run `50620039320`), and an Acceptance run on the fixed workflow succeeded (run `50620896571`).
+
+Reconnecting the Git repository had reset the `aladdin-frontend-production` Workers Builds settings to the defaults (`pnpm run build`, `npx wrangler deploy`, no build variables), so its builds failed at the deploy step; had the command worked it would have deployed live. Restored on the owner's request to the upload-only settings in `docs/guides/cloudflare-frontend.md`; non-production branch builds are off. Unverified until the next build of `main`. After any repository reconnect, check both Workers' build settings.
+
+## 2026-12-20 - One account 1B-1: CI and review follow-ups on PR #487
+
+- CI found three faults, fixed: pgTAP 108 did not list the `organization.name_changed` audit action; `organization_update_i18n` refused a timezone-only save on a verified business (the new trigger fills a language name, so "no names" now means "keep them" there); the e2e duplicate-phone case used the Showroom owner's primary phone form, which business Settings no longer has (the test now uses a second personal account and a new case covers the owner).
+- Fixed from the deferred list: a business sign-up is asked for its business name in the error too; `organization_name_set` requires a confirmed, active caller and locks like the other identity writers; an Admin-approved rename that changes only the base name empties the other language instead of keeping the old name there (send both names in one request to keep both); pgTAP 487's last assertion can now fail and covers two real translations.
+- New `/<type>/settings/email` (six types) and a "Change sign-in email" link in business Settings (not for phone accounts).
+- Database tests run on CI only (no local Docker).
+- Owner decision: a verified business's name change asks for the Arabic and the English name only (no third 'registered name' field). On approval the base name follows them (same language when that name still exists), and a request cannot empty both. The RPC still accepts `p_name` for direct callers; the app no longer sends it.
+
+## 2026-12-20 - Node 26 across the repository
+
+- Branch `chore/node-26`. Owner request: the project runs the Node the owner uses (26.15.1). `.nvmrc`, `engines`, all workflows and the guides say 26. Node 26 ships no Corepack, so workflows install `pnpm@9.0.0` with npm.
+- Node 25+ defines its own `localStorage`, which hid happy-dom's: Vitest workers run with `--no-experimental-webstorage`.
+- `theme-switch.test.tsx` failed intermittently on Node 26: happy-dom 20.11.1 holds `MutationObserver` callbacks only through a `WeakRef`, so a garbage collection stopped the observer. The test now holds it strongly and waits for the button to re-enable. Forcing a collection failed 4/4 before and passed 4/4 after.
+- `seller-account-approval-prod-plan.test.mjs` already failed on `main` (a sixth migration arrived); it now looks only at the migrations of that release.
+- `@types/node` stays at ^22.
+- **Owner step:** the Cloudflare `NODE_VERSION` build variable overrides `.nvmrc`. Set `26.15.1` on the preview Worker and check its build (the image preinstalls 22 and 24, and how its pnpm step behaves on 26 is unverified); set production only after that, when this merges.
