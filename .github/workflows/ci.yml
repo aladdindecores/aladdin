@@ -2,7 +2,7 @@
 #
 # Runs on pull requests into the protected `main` and on pushes to `main`.
 # Uses ONLY official GitHub actions (checkout / setup-node / setup-python),
-# with corepack (bundled with Node) for pnpm and pipx (preinstalled on runners)
+# with npm (bundled with Node) for pnpm and pipx (preinstalled on runners)
 # for the uv tool — so there are no third-party actions to vet.
 #
 # Stable status-check job names for branch protection: `frontend`, `backend`, `docs`,
@@ -55,11 +55,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
-      - name: Enable pnpm (corepack, pinned to packageManager)
+          node-version: "26"
+      - name: Install pnpm (pinned to packageManager)
         run: |
-          corepack enable
-          corepack prepare pnpm@9.0.0 --activate
+          npm install --global pnpm@9.0.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter frontend typecheck
       - run: pnpm --filter frontend lint
@@ -95,11 +94,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22" # wrangler 4 requires Node 22
-      - name: Enable pnpm (corepack, pinned to packageManager)
+          node-version: "26"
+      - name: Install pnpm (pinned to packageManager)
         run: |
-          corepack enable
-          corepack prepare pnpm@9.0.0 --activate
+          npm install --global pnpm@9.0.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter frontend cf:build
       - name: Bundle the Worker (dry run, no upload) and keep it under the 64 MiB limit
@@ -294,12 +292,11 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "26"
       # The media-storage script tests load sharp from the frontend workspace.
-      - name: Enable pnpm (corepack, pinned to packageManager)
+      - name: Install pnpm (pinned to packageManager)
         run: |
-          corepack enable
-          corepack prepare pnpm@9.0.0 --activate
+          npm install --global pnpm@9.0.0
       - run: pnpm install --frozen-lockfile
       - name: Unit tests (migration-history guard, migration policy, media storage)
         run: node --test scripts/*.test.mjs

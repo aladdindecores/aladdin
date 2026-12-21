@@ -32,11 +32,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
-      - name: Enable pnpm (corepack, pinned to packageManager)
+          node-version: "26"
+      - name: Install pnpm (pinned to packageManager)
         run: |
-          corepack enable
-          corepack prepare pnpm@9.0.0 --activate
+          npm install --global pnpm@9.0.0
       - name: Refuse anything but the acceptance resources
         working-directory: edge/media-worker
         run: |
@@ -63,15 +62,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "26"
       - name: Cloudflare account preflight (fail closed on a missing or different account)
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: node scripts/r2-account-preflight.mjs
-      - name: Enable pnpm (corepack, pinned to packageManager)
+      - name: Install pnpm (pinned to packageManager)
         run: |
-          corepack enable
-          corepack prepare pnpm@9.0.0 --activate
+          npm install --global pnpm@9.0.0
       - run: pnpm install --frozen-lockfile --filter @aladdin/backend-worker --filter @aladdin/media-worker
       - name: Deploy aladdin-media-edge-preview
         if: vars.CLOUDFLARE_MEDIA_PREVIEW_ENABLED == 'true'

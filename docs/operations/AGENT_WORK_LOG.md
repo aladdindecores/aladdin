@@ -9510,3 +9510,12 @@ Comparison header: large title, then a row with the search and each plan's butto
 ## 2026-12-20 - Plans migration renumbered to 20261220100001
 
 `main` gained `20261220090001` after this branch was cut, so `migration-policy` refused `20261219100001`. The migration and its permission contract are now `20261220100001` (contract = `20261220090001` plus the 12 plans functions; SQL unchanged). Acceptance had applied it under the old number: its migration history row is renamed with `supabase migration repair` (history only, no schema or data change). Production never had either.
+
+## 2026-12-20 - Node 26 across the repository
+
+- Branch `chore/node-26`. Owner request: the project runs the Node the owner uses (26.15.1). `.nvmrc`, `engines`, all workflows and the guides say 26. Node 26 ships no Corepack, so workflows install `pnpm@9.0.0` with npm.
+- Node 25+ defines its own `localStorage`, which hid happy-dom's: Vitest workers run with `--no-experimental-webstorage`.
+- `theme-switch.test.tsx` failed intermittently on Node 26: happy-dom 20.11.1 holds `MutationObserver` callbacks only through a `WeakRef`, so a garbage collection stopped the observer. The test now holds it strongly and waits for the button to re-enable. Forcing a collection failed 4/4 before and passed 4/4 after.
+- `seller-account-approval-prod-plan.test.mjs` already failed on `main` (a sixth migration arrived); it now looks only at the migrations of that release.
+- `@types/node` stays at ^22.
+- **Owner step:** the Cloudflare `NODE_VERSION` build variable overrides `.nvmrc`. Set `26.15.1` on the preview Worker and check its build (the image preinstalls 22 and 24, and how its pnpm step behaves on 26 is unverified); set production only after that, when this merges.
