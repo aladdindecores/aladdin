@@ -16,10 +16,19 @@ type Translate = typeof import("./translate");
  * stays on screen meanwhile. `preloadCatalog` lets tests resolve it up front so their renders stay synchronous.
  */
 let loaded: Translate | undefined;
-const pending: Promise<Translate> = import("./translate").then((module) => (loaded = module));
+let pending: Promise<Translate> | undefined;
+
+/**
+ * Starts the fetch on first use, from a render, never when this module is merely evaluated: Next preloads this module's chunk on
+ * pages that do not mount the provider (it shares a chunk list with `next/link`), and an `import()` at module level would pull the
+ * catalog in with it.
+ */
+function loadCatalog(): Promise<Translate> {
+  return (pending ??= import("./translate").then((module) => (loaded = module)));
+}
 
 export function preloadCatalog(): Promise<unknown> {
-  return pending;
+  return loadCatalog();
 }
 
 /**
@@ -37,7 +46,7 @@ export function I18nProvider({
   dir: "ltr" | "rtl";
   children: ReactNode;
 }) {
-  const catalog = loaded ?? use(pending);
+  const catalog = loaded ?? use(loadCatalog());
   const value = useMemo(() => ({ locale, dir, t: catalog.createTranslator(locale) }), [locale, dir, catalog]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
