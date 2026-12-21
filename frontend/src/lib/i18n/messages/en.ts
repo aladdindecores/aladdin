@@ -6043,6 +6043,7 @@ export const en = {
       title: "Business contact",
       phone: "Business phone",
       whatsapp: "WhatsApp number",
+      whatsappHint: "Leave empty to use the business number.",
       email: "Business email",
       visibility: "Who can see this",
       visibilityHint: "Hidden by default. Other businesses see only the details you switch on. Admin always sees the phone and email you registered.",
