@@ -9495,3 +9495,10 @@ Reconnecting the Git repository had reset the `aladdin-frontend-production` Work
 
 - On the owner's request: migration applied to Acceptance, then PR #487 merged (`9b627fb3`). Production untouched. Details in `RUNTIME_STATE.md`.
 - Open: signed-in browser check of name editing and `/<type>/settings/email`; next is plan 1B-2.
+
+## 2026-12-21 - One account 1B-2: addresses, confirmed numbers, checkout, business completion (branch `feat/one-account-phone-verify`, unpushed)
+
+- Five migrations `20261221090001` .. `090005`, none applied anywhere (no Docker here, so pgTAP 488 .. 492 run on CI only): confirmed numbers per business and per person (a WhatsApp code, never a sign-in method); a branch address names who receives orders; a business buys to its branch address; buyers are offered a confirmed WhatsApp number (the business number by default); a business account has its own five-item completion percentage (20% each).
+- App: confirm panels on the business profile, branch addresses, contact card and checkout; a person can confirm another recipient number apart from the sign-in one; checkout for a business under its own URLs; `/home/addresses` no longer serves a business even from checkout; the completion card on the showroom home, the shared business home and the business profile.
+- Owner decisions carried: onboarding never asks for a code (the typed number counts as unconfirmed and the percentage pulls the owner back); a mobile sign-up number is already confirmed.
+- Open: push for CI, apply to Acceptance then Production (Production also lacks `20261220090001`); `ownNumberOnly` copy is unused now.
