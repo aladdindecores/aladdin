@@ -9,7 +9,7 @@ import { LanguageSwitch } from "@/components/layout/switchers";
 import { useI18n } from "@/lib/i18n/context";
 import { CHOICES_BY_KEY, REGISTRATION_CHOICE_ORDER } from "@/lib/onboarding/account-types";
 import { useCartViewer } from "@/features/marketplace/live/viewer-context";
-import { isMarketplaceOrderingEnabled } from "@/lib/env";
+import { isMarketplaceOrderingEnabled } from "@/lib/env/public-flags";
 import { useLiveCart } from "@/features/marketplace/live/live-cart-store";
 import styles from "./landing-header.module.css";
 
