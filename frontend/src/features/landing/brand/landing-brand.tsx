@@ -49,6 +49,7 @@ export function LandingBrand({ site = {}, market = { open: false, live: [], imag
       <div className={`${styles.onlyMobile} ${styles.stickyBar}`}>
         <div className={styles.mBar}><LandingBrandMobileHeader showCart={market.open && isMarketplaceOrderingEnabled()} signedIn={signedIn} locale={locale} theme={theme} /></div>
       </div>
+      <main>
       <div className={styles.onlyDesktop}>
       <section className={styles.heroWrap}>
         <div className={styles.hero}>
@@ -185,6 +186,7 @@ export function LandingBrand({ site = {}, market = { open: false, live: [], imag
       </section>
       </div>
       <div className={styles.onlyMobile}><MobileCta signedIn={signedIn} locale={locale} /></div>
+      </main>
 
       <div className={styles.onlyDesktop}>
       <footer id="footer" className={styles.footer}>
