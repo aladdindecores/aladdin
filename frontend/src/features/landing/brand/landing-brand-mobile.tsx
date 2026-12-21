@@ -79,7 +79,8 @@ export function MobileHero({ locale = "ar", hero }: { locale?: Locale; hero?: He
   return (
     <section id="m-top" style={{ padding: "0 12px" }}>
       <div style={{ position: "relative", background: "var(--lb-hero)", border: "1px solid var(--lb-hero-line)", borderTop: 0, color: "var(--lb-hero-fg)", borderRadius: "0 0 28px 28px", overflow: "hidden", paddingBottom: "12px" }}>
-        <HeroAccordion content={locale === "en" ? HERO_ACCORDION_EN : (hero ?? HERO_ACCORDION)} />
+        {/* The phone's visible hero image is the LCP element: it is not lazy and is fetched at high priority (same URL as the desktop copy's preload). */}
+        <HeroAccordion content={locale === "en" ? HERO_ACCORDION_EN : (hero ?? HERO_ACCORDION)} priorityImage />
       </div>
     </section>
   );

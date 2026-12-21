@@ -34,9 +34,10 @@ type Env = {
 } & Record<string, unknown>;
 
 const HSTS = "max-age=63072000";
-// Browsers re-check after an hour (a deploy may change a public file under the
-// same name); the edge copy is keyed by the deployed version, so it can live a day.
-const IMAGE_BROWSER_CACHE = "public, max-age=3600, stale-while-revalidate=86400";
+// Browsers keep an optimized image for a day and refresh it in the background for a further day (PageSpeed
+// "efficient cache lifetimes", 2026-12-21); a public file changed under the same name shows within a day.
+// The edge copy is keyed by the deployed version, so it can live a day.
+const IMAGE_BROWSER_CACHE = "public, max-age=86400, stale-while-revalidate=86400";
 const IMAGE_EDGE_CACHE = "public, max-age=86400";
 
 function withHsts(response: Response, request: Request): Response {
