@@ -48,11 +48,10 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "26"
       - name: Install pinned dependencies
         run: |
-          corepack enable
-          corepack prepare pnpm@9.0.0 --activate
+          npm install --global pnpm@9.0.0
           pnpm install --frozen-lockfile
           pnpm --filter frontend exec playwright install --with-deps chromium
       - name: Start local Supabase and replay migrations + seeds

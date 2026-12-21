@@ -9502,3 +9502,12 @@ Reconnecting the Git repository had reset the `aladdin-frontend-production` Work
 - App: confirm panels on the business profile, branch addresses, contact card and checkout; a person can confirm another recipient number apart from the sign-in one; checkout for a business under its own URLs; `/home/addresses` no longer serves a business even from checkout; the completion card on the showroom home, the shared business home and the business profile.
 - Owner decisions carried: onboarding never asks for a code (the typed number counts as unconfirmed and the percentage pulls the owner back); a mobile sign-up number is already confirmed.
 - Open: push for CI, apply to Acceptance then Production (Production also lacks `20261220090001`); `ownNumberOnly` copy is unused now.
+
+## 2026-12-20 - Node 26 across the repository
+
+- Branch `chore/node-26`. Owner request: the project runs the Node the owner uses (26.15.1). `.nvmrc`, `engines`, all workflows and the guides say 26. Node 26 ships no Corepack, so workflows install `pnpm@9.0.0` with npm.
+- Node 25+ defines its own `localStorage`, which hid happy-dom's: Vitest workers run with `--no-experimental-webstorage`.
+- `theme-switch.test.tsx` failed intermittently on Node 26: happy-dom 20.11.1 holds `MutationObserver` callbacks only through a `WeakRef`, so a garbage collection stopped the observer. The test now holds it strongly and waits for the button to re-enable. Forcing a collection failed 4/4 before and passed 4/4 after.
+- `seller-account-approval-prod-plan.test.mjs` already failed on `main` (a sixth migration arrived); it now looks only at the migrations of that release.
+- `@types/node` stays at ^22.
+- **Owner step:** the Cloudflare `NODE_VERSION` build variable overrides `.nvmrc`. Set `26.15.1` on the preview Worker and check its build (the image preinstalls 22 and 24, and how its pnpm step behaves on 26 is unverified); set production only after that, when this merges.
