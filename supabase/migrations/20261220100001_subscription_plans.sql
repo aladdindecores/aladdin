@@ -1,3 +1,4 @@
+-- migration-policy: out-of-order-reviewed - already applied to Acceptance on 2026-12-21 before 20261221090001..20261221100001 landed on main; no database applies this file after those, and Production receives it only through an owner-approved dry-run and db push, never by repair
 -- Subscription plans: the catalogue behind the public /plans page (docs/database/subscription-plans.md; owner approval
 -- 2026-12-19).
 --
