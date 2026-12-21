@@ -32,6 +32,9 @@ select pg_temp.as_user(current_setting('t.seller'));
 select set_config('t.p1', (public.marketplace_seller_product_save(jsonb_build_object(
   'organization_id', current_setting('t.a'), 'product_type_key', 'wallpaper', 'name_ar', 'ورق واتساب', 'name_en', 'Whatsapp paper',
   'variants', jsonb_build_array(jsonb_build_object('sku', 'WA-1', 'selling_unit', 'roll', 'price_egp', 100)))) ->> 'id'), true);
+select set_config('t.loc', public.marketplace_seller_default_location(current_setting('t.a')::uuid)::text, true);
+select public.marketplace_seller_stock_adjust((select id from public.marketplace_product_variants where sku = 'WA-1'),
+  current_setting('t.loc')::uuid, 5, 'wa-stock-0001');
 reset role;
 select set_config('t.slug', (select slug from public.marketplace_products where id = current_setting('t.p1')::uuid), true);
 
