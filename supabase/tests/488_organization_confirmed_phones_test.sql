@@ -6,7 +6,7 @@
 create extension if not exists pgtap;
 
 begin;
-select plan(25);
+select plan(26);
 
 \set owner '48800000-0000-4000-8000-000000000001'
 \set clerk '48800000-0000-4000-8000-000000000002'
@@ -112,6 +112,9 @@ set local request.jwt.claims = '{"sub":"48800000-0000-4000-8000-000000000002","r
 select is((select public.organization_confirmed_phones('9c000000-cccc-4ccc-8ccc-000000000488')),
   array['+201048800010'], 'E4 another manager never reads the owner''s sign-in number');
 reset role;
+select pg_temp.age(:'clerk');
+select is(pg_temp.start(:'clerk', '+201048800001', '488a0000-0000-4000-8000-000000000006', '555555'), 'challenge_created',
+  'E5 another manager is not told that a number is the owner''s verified sign-in number');
 
 select * from finish();
 rollback;

@@ -114,7 +114,14 @@ begin
   if not app.user_manages_organization(p_user_id, p_org_id) then
     return jsonb_build_object('status', 'unavailable');
   end if;
-  if app.organization_phone_is_confirmed(p_org_id, p_phone) then
+  -- "Already confirmed" is what the caller may learn: a number the business confirmed, the caller's own verified sign-in
+  -- number, or an owner's number that is already the business number. Another owner's private sign-in number is not
+  -- revealed (it simply gets a code like any unconfirmed number).
+  if exists (select 1 from app.organization_confirmed_phones x where x.organization_id = p_org_id and x.phone_e164 = p_phone)
+     or exists (select 1 from public.profiles p where p.user_id = p_user_id and p.deleted_at is null
+                   and p.phone_e164 = p_phone and p.phone_verified_at is not null)
+     or (p_phone = (select o.contact_phone from public.organizations o where o.id = p_org_id)
+         and app.organization_phone_is_confirmed(p_org_id, p_phone)) then
     return jsonb_build_object('status', 'already_verified');
   end if;
 
