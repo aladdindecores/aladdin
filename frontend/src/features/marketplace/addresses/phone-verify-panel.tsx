@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/controls";
 import { OtpInput } from "@/components/ui/otp-input";
 import { InlineError, InlineSuccess } from "@/components/ui/primitives";
@@ -31,6 +31,7 @@ export function PhoneVerifyPanel({ onVerified, business, extra }: {
   const router = useRouter();
   const [stage, setStage] = useState<Stage>({ name: "idle" });
   const [busy, setBusy] = useState(false);
+  const codeBox = useRef<HTMLDivElement>(null);
   const [note, setNote] = useState<{ tone: "error" | "info"; key: string } | null>(null);
 
   function show(r: PhoneVerificationActionResult) {
@@ -64,10 +65,11 @@ export function PhoneVerifyPanel({ onVerified, business, extra }: {
     setBusy(false);
   }
 
-  async function verify(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  // Not a <form>: the panel sits inside other forms (the contact card), and a nested form's submit never reaches its handler there,
+  // so the browser would navigate with the code in the URL. The button and the Enter key call this directly.
+  async function verify() {
     // the OTP control keeps the combined digits in a hidden input named "code"; read them at submit so a corrected digit is never stale
-    const code = String(new FormData(e.currentTarget).get("code") ?? "");
+    const code = codeBox.current?.querySelector<HTMLInputElement>('input[name="code"]')?.value ?? "";
     if (stage.name !== "sent" || !/^\d{6}$/.test(code)) {
       setNote({ tone: "error", key: "buyerAddresses.phone.wrong" });
       return;
@@ -82,16 +84,16 @@ export function PhoneVerifyPanel({ onVerified, business, extra }: {
   return (
     <div className="flex flex-col gap-sm" data-testid="phone-verify-panel">
       {stage.name === "idle" ? (
-        <Button size="sm" onClick={send} disabled={busy}>{t("buyerAddresses.phone.sendCode")}</Button>
+        <Button type="button" size="sm" onClick={send} disabled={busy}>{t("buyerAddresses.phone.sendCode")}</Button>
       ) : (
-        <form onSubmit={verify} className="flex flex-col gap-sm">
+        <div ref={codeBox} className="flex flex-col gap-sm" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void verify(); } }}>
           <label className="text-label font-medium text-fg-secondary" htmlFor="phone-verify-code">{t("buyerAddresses.phone.codeLabel")}</label>
           <OtpInput name="code" id="phone-verify-code" autoFocus />
           <div className="flex gap-sm">
-            <Button type="submit" size="sm" disabled={busy}>{t("buyerAddresses.phone.verify")}</Button>
-            <Button variant="ghost" size="sm" onClick={send} disabled={busy}>{t("buyerAddresses.phone.resend")}</Button>
+            <Button type="button" size="sm" onClick={() => void verify()} disabled={busy}>{t("buyerAddresses.phone.verify")}</Button>
+            <Button type="button" variant="ghost" size="sm" onClick={send} disabled={busy}>{t("buyerAddresses.phone.resend")}</Button>
           </div>
-        </form>
+        </div>
       )}
       {note ? (note.tone === "error" ? <InlineError>{t(note.key)}</InlineError> : <p className="text-label text-fg-secondary" role="status">{t(note.key)}</p>) : null}
     </div>
