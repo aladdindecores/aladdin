@@ -81,7 +81,7 @@ export function LandingBrand({ site = {}, market = { open: false, live: [], imag
           {audienceCards.map((r) => (
             <a key={r.slug} href={`/for/${r.slug}`} className={styles.role}>
               <div className={styles.roleImg}>
-                <Image src={`/landing-brand/${r.img}.jpg`} alt="" fill sizes="(max-width: 900px) 40vw, 240px" />
+                <Image src={`/landing-brand/${r.img}.jpg`} quality={65} alt="" fill sizes="(max-width: 900px) 40vw, 240px" />
                 <i><BrandIcon name={r.icon} size={22} /></i>
               </div>
               <div className={styles.roleBody}>
@@ -109,7 +109,7 @@ export function LandingBrand({ site = {}, market = { open: false, live: [], imag
               ))}
             </ul>
           </div>
-          <div className={styles.servicesImg}><Image src="/landing-brand/room.jpg" alt="" fill sizes="(max-width: 900px) 100vw, 480px" /></div>
+          <div className={styles.servicesImg}><Image src="/landing-brand/room.jpg" quality={65} alt="" fill sizes="(max-width: 900px) 100vw, 480px" /></div>
         </div>
       </section>
       </Variant>
@@ -166,7 +166,7 @@ export function LandingBrand({ site = {}, market = { open: false, live: [], imag
             {c.experience.items.map((e) => <li key={e.label}><BrandIcon name={e.icon} size={26} />{e.label}</li>)}
           </ul>
         </div>
-        <div className={styles.devices}><Image src="/landing-brand/devices.jpg" alt={c.experience.alt} width={1400} height={518} sizes="(max-width: 900px) 100vw, 640px" /></div>
+        <div className={styles.devices}><Image src="/landing-brand/devices.jpg" quality={65} alt={c.experience.alt} width={1400} height={518} sizes="(max-width: 900px) 100vw, 640px" /></div>
       </section>
       </Variant>
       <Variant kind="mobile" device={device}><MobileExperience locale={locale} /></Variant>
@@ -180,7 +180,7 @@ export function LandingBrand({ site = {}, market = { open: false, live: [], imag
 
       <section id="faq" className={`${styles.section} ${styles.faq}`}>
         <div className={styles.faqIntro}><h2>{c.faq.title}</h2><p>{c.faq.body}</p></div>
-        <div className={styles.faqImg}><Image src="/landing-brand/faqimg.jpg" alt="" fill sizes="240px" /></div>
+        <div className={styles.faqImg}><Image src="/landing-brand/faqimg.jpg" quality={65} alt="" fill sizes="240px" /></div>
         <LandingBrandFaq locale={locale} />
       </section>
 
@@ -195,7 +195,7 @@ export function LandingBrand({ site = {}, market = { open: false, live: [], imag
               <a className={styles.btnOutline} href={joinHref}><BrandIcon name="user-plus" size={18} />{signedIn ? c.nav.account : c.cta.create}</a>
             </div>
           </div>
-          <div className={styles.ctaImg}><Image src="/landing-brand/cta.jpg" alt="" fill sizes="(max-width: 900px) 100vw, 520px" /></div>
+          <div className={styles.ctaImg}><Image src="/landing-brand/cta.jpg" quality={65} alt="" fill sizes="(max-width: 900px) 100vw, 520px" /></div>
         </div>
       </section>
       </Variant>
