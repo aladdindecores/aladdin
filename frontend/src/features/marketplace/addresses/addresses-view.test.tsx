@@ -9,6 +9,7 @@ const save = vi.fn();
 const del = vi.fn();
 const setDefault = vi.fn();
 const start = vi.fn();
+const startExtra = vi.fn();
 const locate = vi.fn();
 vi.mock("./device-location", () => ({ requestDeviceLocation: (...a: unknown[]) => locate(...a) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
@@ -20,6 +21,8 @@ vi.mock("@/server/actions/marketplace-addresses", () => ({
 vi.mock("@/server/actions/phone-verification", () => ({
   startPrimaryPhoneVerification: (...a: unknown[]) => start(...a),
   verifyPrimaryPhone: vi.fn(),
+  startExtraPhoneVerification: (...a: unknown[]) => startExtra(...a),
+  verifyExtraPhone: vi.fn(),
 }));
 
 const ACCT = "+201012345678";
@@ -71,6 +74,14 @@ describe("addresses view", () => {
     expect(screen.getAllByTestId("phone-state-verify")).toHaveLength(1);
     expect(screen.getAllByTestId("phone-state-own")).toHaveLength(1);
     expect(screen.getAllByTestId("phone-state-ready")).toHaveLength(1);
+  });
+
+  it("lets a person confirm another recipient number, apart from the account number", async () => {
+    startExtra.mockResolvedValue({ status: "unavailable" });
+    renderWithI18n(<AddressesView addresses={[address({ recipient_phone_e164: "+201099999999" })]} accountPhone={ACCT} mapsConfig={none} />, "en");
+    fireEvent.click(screen.getByRole("button", { name: "Send me a code" }));
+    await waitFor(() => expect(startExtra).toHaveBeenCalledWith("+201099999999"));
+    expect(start).not.toHaveBeenCalled();
   });
 
   it("asks for a code through the existing authority and says plainly when it is unavailable", async () => {

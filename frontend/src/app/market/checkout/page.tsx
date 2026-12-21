@@ -11,6 +11,9 @@ import { isMarketplaceOrderingEnabled, isMarketplacePreviewEnabled } from "@/lib
 import { LOCALE_COOKIE, directionFor, resolveLocale } from "@/lib/i18n/config";
 import { I18nProvider } from "@/lib/i18n/provider";
 import { getCurrentUser } from "@/server/auth/session";
+import { accountBase } from "@/lib/workspace/account-base";
+import { loadBusinessAccount } from "@/server/queries/business-account";
+import { loadBusinessAddresses } from "@/server/queries/business-addresses";
 import { loadBuyerAddresses } from "@/server/queries/marketplace-addresses";
 import { loadMyIdentity } from "@/server/queries/profile-identity";
 
@@ -32,8 +35,12 @@ export default async function MarketplaceCheckoutRoute() {
   const locale = resolveLocale(store.get(LOCALE_COOKIE)?.value);
   const c = buyerCopy[locale];
   const user = await getCurrentUser();
-  const addressState = user ? await loadBuyerAddresses() : null;
-  const identity = user ? await loadMyIdentity() : null;
+  // A business buys to one of its branch addresses; a person to their own saved ones. Which one is decided by the account, not by a switch.
+  const base = user ? await accountBase() : "/home";
+  const businessAccount = user && base !== "/home" ? await loadBusinessAccount() : null;
+  const addressState = user && !businessAccount ? await loadBuyerAddresses() : null;
+  const businessAddresses = businessAccount ? await loadBusinessAddresses(businessAccount.orgId) : null;
+  const identity = user && !businessAccount ? await loadMyIdentity() : null;
   const next = encodeURIComponent("/market/checkout");
 
   const frame = await loadMarketFrame(locale);
@@ -42,7 +49,9 @@ export default async function MarketplaceCheckoutRoute() {
       <MarketplaceShell {...frame}>
         {user ? (
           <CheckoutPage
-            addresses={addressState?.addresses ?? []}
+            addresses={businessAddresses ?? addressState?.addresses ?? []}
+            base={base}
+            business={businessAccount ? { orgId: businessAccount.orgId, contactPhone: businessAccount.contactPhone } : null}
             accountPhone={identity ? { e164: identity.phoneE164, verified: identity.phoneVerified } : null}
             userName={typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name.trim().split(/\s+/)[0]?.slice(0, 40) ?? "" : ""}
           />

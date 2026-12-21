@@ -111,7 +111,12 @@ export function AddressesView({ addresses, accountPhone, mapsConfig, suggestion 
                       <PhoneVerifyPanel />
                     </div>
                   ) : null}
-                  {state === "own_number_only" ? <p className="text-label text-warning" data-testid="phone-state-own">{t("buyerAddresses.phone.ownNumberOnly")}</p> : null}
+                  {state === "own_number_only" ? (
+                    <div className="flex flex-col gap-xs" data-testid="phone-state-own">
+                      <p className="text-label text-warning">{t("buyerAddresses.phone.needsVerification")}</p>
+                      <PhoneVerifyPanel extra={{ e164: a.recipient_phone_e164 }} />
+                    </div>
+                  ) : null}
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-xs bg-surface-2 px-md py-1.5">

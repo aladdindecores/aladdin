@@ -35,7 +35,15 @@ import {
  * receipt is uploaded to the checkout session BEFORE the order can be confirmed; the confirm call is idempotent (one key per
  * session), so a double press can never place two orders.
  */
-export function CheckoutPage({ addresses, userName, accountPhone }: { addresses: SavedAddress[]; userName: string; accountPhone: CheckoutAccountPhone | null }) {
+export function CheckoutPage({ addresses, userName, accountPhone, base, business }: {
+  addresses: SavedAddress[];
+  userName: string;
+  accountPhone: CheckoutAccountPhone | null;
+  /** The account's own URL prefix (`/home` for a person, the type URL for a business). */
+  base: string;
+  /** A business buyer: the addresses are its branch addresses and numbers are confirmed for it, not for a sign-in. */
+  business: { orgId: string; contactPhone: string | null } | null;
+}) {
   const { locale, dir } = useI18n();
   const c = checkoutCopy[locale];
   const router = useRouter();
@@ -226,7 +234,7 @@ export function CheckoutPage({ addresses, userName, accountPhone }: { addresses:
                         {addresses.map((a) => <option key={a.id} value={a.id}>{addressLabel(a)}</option>)}
                       </Select>
                     ) : (
-                      <Link href="/home/addresses?from=checkout" className={styles.secondary}>{c.addAddress}</Link>
+                      <Link href={`${base}/addresses?from=checkout`} className={styles.secondary}>{c.addAddress}</Link>
                     )}
                   </label>
                   {quote.delivery.next_day ? (
@@ -249,6 +257,8 @@ export function CheckoutPage({ addresses, userName, accountPhone }: { addresses:
             {prepared.missing.includes("phone_unverified") ? (
               <CheckoutPhoneStep
                 account={accountPhone}
+                base={base}
+                business={business}
                 recipientPhone={fulfilment === "delivery" ? addresses.find((a) => a.id === addressId)?.recipient_phone_e164 ?? null : null}
                 onChanged={() => setAttempt((n) => n + 1)}
               />
@@ -340,7 +350,7 @@ export function CheckoutPage({ addresses, userName, accountPhone }: { addresses:
               </button>
               {!canConfirm(prepared) ? (
                 <ul className={styles.warn} role="status">
-                  {prepared.missing.length === 0 ? <li>{c.notReady}</li> : prepared.missing.map((m) => <li key={m}>{isMissingCode(m) ? c.missing[m] : c.notReady}</li>)}
+                  {prepared.missing.length === 0 ? <li>{c.notReady}</li> : prepared.missing.map((m) => <li key={m}>{m === "recipient_missing" ? <Link href={`${base}/addresses?from=checkout`} className="underline">{c.missing[m]}</Link> : isMissingCode(m) ? c.missing[m] : c.notReady}</li>)}
                 </ul>
               ) : null}
               <p className={styles.hint}>{c.holdNote}</p>

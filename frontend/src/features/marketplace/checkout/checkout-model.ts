@@ -22,6 +22,7 @@ export const MISSING_CODES = [
   "insufficient_stock",
   "address_missing",
   "phone_unverified",
+  "recipient_missing",
   "delivery_not_available",
   "next_day_not_available",
   "pickup_not_available",

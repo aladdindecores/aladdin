@@ -28,9 +28,9 @@ export default async function AddressesSettingsPage({ searchParams }: { searchPa
   const state = await getRegistrationState();
   if (state === "unverified") redirect("/auth/sign-in");
   if (!hasAppAccess(state)) redirect("/onboarding");
-  // A business account's addresses are its branches, under its own URL. Its checkout still comes here until plan 1B.
+  // A business account's addresses are its branches, under its own URL; its checkout goes there too.
   const from = (await searchParams).from;
-  if (from !== "checkout" && (await accountBase()) !== "/home") notFound();
+  if ((await accountBase()) !== "/home") notFound();
 
   const store = await cookies();
   const locale = resolveLocale(store.get(LOCALE_COOKIE)?.value);
