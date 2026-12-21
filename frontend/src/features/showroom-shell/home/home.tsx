@@ -1,3 +1,4 @@
+import { BusinessCompletionCard } from "@/features/profile/business-completion-card";
 import hero from "./home-hero.module.css";
 import { cn } from "@/lib/ui/cn";
 import { getMessages, createTranslator } from "@/lib/i18n/translate";
@@ -153,6 +154,7 @@ export async function ShowroomHome({
 
   return (
     <div className="flex flex-col gap-lg">
+      <BusinessCompletionCard />
       <div data-testid="showroom-hero" className={cn(hero.root, "relative flex flex-wrap items-center justify-between gap-md overflow-hidden rounded-lg p-md tablet:p-lg")}>
         {/* The showroom photograph, washed into the Aladdin navy so the text stays readable in both themes. */}
         <div aria-hidden="true" className={cn(hero.photo, "absolute inset-0")} />

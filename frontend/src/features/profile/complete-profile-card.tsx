@@ -45,6 +45,11 @@ export const ITEM_HREF: Record<ProfileCompletionItem, string> = {
   services: "/home/profile/complete",
   work_status: "/home/profile/complete",
   readiness: "/home/profile/complete",
+  // A business account's items, completed under its own type URL.
+  business_name: "{module}/profile",
+  business_logo: "{module}/profile",
+  business_phone: "{module}/profile",
+  business_address: "{module}/addresses",
 };
 
 /**
