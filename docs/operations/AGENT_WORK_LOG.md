@@ -9517,3 +9517,9 @@ Reconnecting the Git repository had reset the `aladdin-frontend-production` Work
 - `app.organization_phone_is_confirmed` counts the verified sign-in number of any active `org.manage` member as confirmed for the business. An automated review flagged that a second manager who knows the owner's personal number could type it as the business WhatsApp number and have it offered to buyers without the owner's consent.
 - Owner decision: keep the rule. The business number is the default for WhatsApp, and a different number is confirmed with a code; the rule is what lets a mobile sign-up business start confirmed. The person doing it holds `org.manage`, which the owner granted, and must already know the number, so nothing unknown is revealed; the same person can already change the business name, logo and addresses.
 - Not changed: no migration, no test change. Revisit if managers are ever granted without owner trust (member invitations, plan 4): the narrower rule would count a sign-in number only when its holder set the field, or after a code.
+
+## 2026-12-21 - One account 1B-2 merged (PR #494) and applied to Acceptance (340)
+
+- PR #494 merged (`d1bc1569`), all 15 checks green. Migrations `20261221090001` .. `090005` applied to Acceptance on the owner's request: each by `supabase db query --remote` in one guarded transaction (guard that the version is absent, the file text, the history row), in order, no repair/`--include-all`. History 335 -> 340.
+- Verified read-only: functions, grants, constraints, and completion parity (9 of 42 users differ, all business managers). Details in `RUNTIME_STATE.md`.
+- Not done: Production (still lacks `20261220090001` and the five); real WhatsApp code send and checkout on Acceptance.
