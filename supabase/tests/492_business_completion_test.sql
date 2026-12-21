@@ -66,7 +66,7 @@ select ok(not ('business_phone' = any (pg_temp.miss(:'mob'))), '10 a mobile sign
 -- people and non-owners keep the formula they had
 select is(app.profile_completion(:'person'), app.profile_completion_before_business_items(:'person'), '11 a person without a business is unchanged');
 select is(app.profile_completion(:'owner') -> 'has_org', 'true'::jsonb, '12 a business reports it has an organization');
-select throws_ok(format('set local role authenticated; select app.profile_completion(%L)', :'owner'), '42501', null, '13 the function is not callable by a client');
+select is(has_function_privilege('authenticated', 'app.profile_completion(uuid)', 'execute'), false, '13 the function is not callable by a client');
 
 select * from finish();
 rollback;
