@@ -834,6 +834,9 @@ export type Database = {
           latitude: number | null
           location_source: string
           longitude: number | null
+          recipient_first_name: string | null
+          recipient_last_name: string | null
+          recipient_phone_e164: string | null
           nickname: string | null
           organization_id: string
           street: string | null
@@ -854,6 +857,9 @@ export type Database = {
           latitude?: number | null
           location_source?: string
           longitude?: number | null
+          recipient_first_name?: string | null
+          recipient_last_name?: string | null
+          recipient_phone_e164?: string | null
           nickname?: string | null
           organization_id: string
           street?: string | null
@@ -874,6 +880,9 @@ export type Database = {
           latitude?: number | null
           location_source?: string
           longitude?: number | null
+          recipient_first_name?: string | null
+          recipient_last_name?: string | null
+          recipient_phone_e164?: string | null
           nickname?: string | null
           organization_id?: string
           street?: string | null

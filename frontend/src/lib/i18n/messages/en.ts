@@ -3617,6 +3617,7 @@ export const en = {
       nickname: "Nickname (optional)",
       nicknamePlaceholder: "For example: Mum's flat",
       recipientTitle: "Who receives the order",
+      businessRecipientHint: "The person who receives orders at this branch. The number must be confirmed by a code before an order can be sent here.",
       firstName: "First name",
       lastName: "Last name",
       mobile: "Mobile number",
@@ -3643,6 +3644,8 @@ export const en = {
     },
     phone: {
       verified: "Mobile verified",
+      confirmed: "Confirmed",
+      notConfirmed: "Not confirmed",
       needsVerification: "Verify this mobile number to use the address at checkout.",
       ownNumberOnly: "Only your own verified mobile number can be used at checkout for now. Edit the address to use your number.",
       sendCode: "Send me a code",

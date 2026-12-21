@@ -112,8 +112,27 @@ export const addressDraftSchema = z
   })
   .superRefine(checkPlace);
 
-/** A business (branch) address: the same place, with no receiving person (a receiver belongs to a person's own address only). */
-export const businessAddressDraftSchema = z.object(placeShape).superRefine(checkPlace);
+/**
+ * A business (branch) address: the same place, plus who receives orders there. The recipient is all three of first name, last
+ * name and an E.164 mobile, or none of them (a branch may be saved before anyone is named; checkout then asks for one).
+ */
+export const businessAddressDraftSchema = z
+  .object({
+    ...placeShape,
+    // Absent keys stay absent (the database then keeps the stored recipient); empty values clear it.
+    recipient_first_name: text(40).optional().transform((v) => (v === "" ? null : v)),
+    recipient_last_name: text(40).optional().transform((v) => (v === "" ? null : v)),
+    recipient_phone_e164: z.string().trim().optional().transform((v) => (v === "" ? null : v)),
+  })
+  .superRefine((a, ctx) => {
+    checkPlace(a, ctx);
+    const keys = [a.recipient_first_name, a.recipient_last_name, a.recipient_phone_e164];
+    const given = keys.filter((v) => v !== null && v !== undefined).length;
+    if (given !== 0 && given !== 3) ctx.addIssue({ code: "custom", path: ["recipient_first_name"], message: "name_required" });
+    else if (a.recipient_phone_e164 && !/^\+[1-9]\d{7,14}$/.test(a.recipient_phone_e164)) {
+      ctx.addIssue({ code: "custom", path: ["recipient_phone_e164"], message: "invalid_phone" });
+    }
+  });
 
 export type AddressDraft = z.input<typeof addressDraftSchema>;
 export type ValidAddress = z.output<typeof addressDraftSchema>;

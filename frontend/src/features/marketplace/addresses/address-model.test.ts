@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_ADDRESSES,
   addressDraftSchema,
+  businessAddressDraftSchema,
   canAddAddress,
   firstAddressIssue,
   maskPhone,
@@ -124,5 +125,19 @@ describe("address presentation", () => {
     expect(MAX_ADDRESSES).toBe(3);
     expect(canAddAddress(2)).toBe(true);
     expect(canAddAddress(3)).toBe(false);
+  });
+});
+
+describe("businessAddressDraftSchema recipient", () => {
+  const place = { id: "11111111-1111-4111-8111-111111111111", kind: "home", governorate_key: "cairo", area_key: "maadi", street: "12 Road 9", building: "4", floor: "1", apartment: "2", landmark: "bank" };
+  it("accepts no recipient and a complete one", () => {
+    expect(businessAddressDraftSchema.safeParse(place).success).toBe(true);
+    expect(businessAddressDraftSchema.safeParse({ ...place, recipient_first_name: "", recipient_last_name: "", recipient_phone_e164: "" }).success).toBe(true);
+    const ok = businessAddressDraftSchema.safeParse({ ...place, recipient_first_name: "Mona", recipient_last_name: "Adel", recipient_phone_e164: "+201012345678" });
+    expect(ok.success && ok.data.recipient_phone_e164).toBe("+201012345678");
+  });
+  it("refuses a part of a recipient and a number that is not E.164", () => {
+    expect(businessAddressDraftSchema.safeParse({ ...place, recipient_first_name: "Mona" }).success).toBe(false);
+    expect(businessAddressDraftSchema.safeParse({ ...place, recipient_first_name: "Mona", recipient_last_name: "Adel", recipient_phone_e164: "01012345678" }).success).toBe(false);
   });
 });

@@ -3484,6 +3484,7 @@ export const ar: Messages = {
       nickname: "اسم مختصر (اختياري)",
       nicknamePlaceholder: "مثال: شقة ماما",
       recipientTitle: "من يستلم الطلب",
+      businessRecipientHint: "الشخص الذي يستلم الطلبات في هذا الفرع. لازم يتأكد الرقم بكود قبل ما نقدر نرسل طلب لهذا العنوان.",
       firstName: "الاسم الأول",
       lastName: "اسم العائلة",
       mobile: "رقم الموبايل",
@@ -3510,6 +3511,8 @@ export const ar: Messages = {
     },
     phone: {
       verified: "تم التحقق من الموبايل",
+      confirmed: "مؤكد",
+      notConfirmed: "غير مؤكد",
       needsVerification: "تحقق من رقم الموبايل هذا لتستخدم العنوان عند إتمام الطلب.",
       ownNumberOnly: "حاليًا يمكن استخدام رقم موبايلك الذي تم التحقق منه فقط عند إتمام الطلب. عدّل العنوان لتستخدم رقمك.",
       sendCode: "أرسل لي كودًا",
