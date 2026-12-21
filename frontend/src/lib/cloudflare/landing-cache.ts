@@ -1,3 +1,5 @@
+import { DEVICE_COOKIE, DEVICE_SEEN_COOKIE } from "../auth/known-device";
+
 /**
  * Edge cache for the anonymous public Landing page (`/`), used by the Worker entry (`cloudflare/worker.ts`).
  *
@@ -11,13 +13,25 @@
  * to the app, untouched.
  *
  * Safety rules, each covered by landing-cache.test.ts:
- *   - request: GET `/` with no query string, no Cookie / Authorization / Range / conditional headers, no Next RSC,
- *     prefetch or Server Action headers, and an `Accept` that wants HTML;
- *   - response: 200 `text/html` with no `Set-Cookie`; anything else is passed through and never stored;
+ *   - request: GET `/` with no query string, no Authorization / Range / conditional headers, no Next RSC, prefetch or
+ *     Server Action headers, no Cookie other than the two known-device cookies, and an `Accept` that wants HTML;
+ *   - response: 200 `text/html` whose only `Set-Cookie`, if any, is a known-device cookie; anything else is passed through and
+ *     never stored. The stored copy never carries a cookie (see "Known-device cookies" below);
  *   - the key carries the deployed Worker version, so a deploy never serves HTML that points at chunks it replaced;
  *   - off unless LANDING_EDGE_CACHE_SECONDS is a positive number (capped at 15 minutes): the switch to turn it off;
  *   - browsers still receive the app's own `private, no-store` header: only the edge keeps a copy.
  */
+
+/*
+ * Known-device cookies. The middleware gives every browser a random `aladdin_device` id on its first page load, the Landing
+ * included (`src/middleware.ts`). Left as a hard "no cookie" rule, that made `/` uncacheable for good: a first visit answers with
+ * Set-Cookie (never stored) and every later visit sends Cookie (never served from the edge), so every view rendered in the Worker.
+ * The id only feeds the signed-in "known devices" list and is not read when rendering `/`, so the page is the same with or without
+ * it. Therefore: a request that carries only these cookies is still an anonymous page load, a response whose only cookie is one of
+ * them is still a plain page, and the copy kept at the edge has the cookie removed so one visitor's id is never handed to another.
+ * A visitor served from the edge gets the cookie on the next page that is rendered (sign-in pages always are).
+ */
+const KNOWN_DEVICE_COOKIES: ReadonlySet<string> = new Set([DEVICE_COOKIE, DEVICE_SEEN_COOKIE]);
 
 /** Response header that says what happened, so a hosted check can tell a hit from a miss (`HIT`, `MISS`, `BYPASS`). */
 export const LANDING_CACHE_HEADER = "x-landing-cache";
@@ -29,7 +43,6 @@ const MAX_SECONDS = 15 * 60;
 
 /** Request headers whose presence means the answer could differ per visitor, or is not a plain page load. */
 const NOT_ANONYMOUS_PAGE_LOAD = [
-  "cookie",
   "authorization",
   "range",
   "if-none-match",
@@ -56,19 +69,34 @@ export function landingCacheSeconds(raw: unknown): number {
   return Math.min(Number(text), MAX_SECONDS);
 }
 
+/** True when a Cookie header holds nothing but known-device cookies (an empty header counts). */
+function onlyKnownDeviceCookies(header: string | null): boolean {
+  if (!header) return true;
+  return header.split(";").every((pair) => {
+    const name = pair.split("=")[0]?.trim() ?? "";
+    return name === "" || KNOWN_DEVICE_COOKIES.has(name);
+  });
+}
+
+/** True when every Set-Cookie of the response is a known-device cookie (none at all counts). */
+function onlyKnownDeviceSetCookies(response: Response): boolean {
+  return response.headers.getSetCookie().every((cookie) => KNOWN_DEVICE_COOKIES.has(cookie.split("=")[0]?.trim() ?? ""));
+}
+
 /** True only for an anonymous, plain browser load of the Landing page. */
 export function isCacheableLandingRequest(request: Request): boolean {
   if (request.method !== "GET") return false;
   const url = new URL(request.url);
   if (url.pathname !== "/" || url.search !== "") return false;
   if (NOT_ANONYMOUS_PAGE_LOAD.some((name) => request.headers.has(name))) return false;
+  if (!onlyKnownDeviceCookies(request.headers.get("cookie"))) return false;
   return (request.headers.get("accept") ?? "").toLowerCase().includes("text/html");
 }
 
-/** True only for a complete HTML page that sets no cookie. */
+/** True only for a complete HTML page that sets no cookie other than a known-device one. */
 export function isCacheableLandingResponse(response: Response): boolean {
   if (response.status !== 200) return false;
-  if (response.headers.has("set-cookie")) return false;
+  if (!onlyKnownDeviceSetCookies(response)) return false;
   return (response.headers.get("content-type") ?? "").toLowerCase().startsWith("text/html");
 }
 
@@ -81,11 +109,12 @@ export function landingCacheKey(url: string, version: string, device?: string): 
   return new Request(key.toString(), { method: "GET" });
 }
 
-/** The copy the edge stores: kept for `seconds`, with `Vary` removed (the Cache API only understands Accept-Encoding). */
+/** The copy the edge stores: kept for `seconds`, with `Vary` removed (the Cache API only understands Accept-Encoding) and no cookie. */
 export function edgeCopy(response: Response, seconds: number): Response {
   const copy = new Response(response.body, response);
   copy.headers.set("cache-control", `public, max-age=${seconds}`);
   copy.headers.delete("vary");
+  copy.headers.delete("set-cookie");
   return copy;
 }
 

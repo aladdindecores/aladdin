@@ -77,6 +77,19 @@ describe("isCacheableLandingRequest", () => {
     }
   });
 
+  it("treats a visitor who carries only the known-device cookies as anonymous", () => {
+    const id = "02c8aaf2-9499-49f3-8b3e-4d499bc6e0d2";
+    expect(isCacheableLandingRequest(visit("/", { cookie: `aladdin_device=${id}` }))).toBe(true);
+    expect(isCacheableLandingRequest(visit("/", { cookie: `aladdin_device=${id}; aladdin_device_seen=s:2026-12-21` }))).toBe(true);
+  });
+
+  it("refuses a visitor who carries any other cookie next to the device cookie", () => {
+    const id = "02c8aaf2-9499-49f3-8b3e-4d499bc6e0d2";
+    for (const cookie of [`aladdin_device=${id}; sb-abc-auth-token=x`, `locale=ar; aladdin_device=${id}`, `aladdin_device_extra=1`, "aladdin_device_seen"]) {
+      expect(isCacheableLandingRequest(visit("/", { cookie }))).toBe(cookie === "aladdin_device_seen");
+    }
+  });
+
   it("refuses Next.js client navigations, prefetches and Server Actions", () => {
     for (const header of ["rsc", "next-action", "next-url", "next-router-state-tree", "next-router-prefetch", "next-router-segment-prefetch"]) {
       expect(isCacheableLandingRequest(visit("/", { [header]: "1" }))).toBe(false);
@@ -98,6 +111,18 @@ describe("isCacheableLandingResponse", () => {
     expect(isCacheableLandingResponse(new Response("", { status: 302, headers: { location: "/x", "content-type": HTML } }))).toBe(false);
     expect(isCacheableLandingResponse(new Response("{}", { status: 200, headers: { "content-type": "application/json" } }))).toBe(false);
     expect(isCacheableLandingResponse(page({ headers: { "set-cookie": "sb-access=abc; Path=/" } }))).toBe(false);
+  });
+
+  it("accepts a page whose only cookie is a known-device one, and nothing else", () => {
+    const withCookies = (...cookies: string[]) => {
+      const response = page();
+      for (const cookie of cookies) response.headers.append("set-cookie", cookie);
+      return response;
+    };
+    expect(isCacheableLandingResponse(withCookies("aladdin_device=abc; Path=/; HttpOnly"))).toBe(true);
+    expect(isCacheableLandingResponse(withCookies("aladdin_device=abc; Path=/", "aladdin_device_seen=s; Path=/"))).toBe(true);
+    expect(isCacheableLandingResponse(withCookies("aladdin_device=abc; Path=/", "sb-access=abc; Path=/"))).toBe(false);
+    expect(isCacheableLandingResponse(withCookies("aladdin_devices=abc; Path=/"))).toBe(false);
   });
 });
 
@@ -125,6 +150,36 @@ describe("edgeCopy", () => {
     expect(stored.headers.get("link")).toBe("</a.woff2>; rel=preload");
     expect(stored.headers.get("content-type")).toBe(HTML);
     expect(await stored.text()).toBe("<html>landing</html>");
+  });
+});
+
+describe("serveLanding and the known-device cookie", () => {
+  const deviceCookie = "aladdin_device=02c8aaf2-9499-49f3-8b3e-4d499bc6e0d2; Path=/; Secure; HttpOnly";
+
+  it("stores the first visit's page without the cookie, serves it to others, and still gives the first visitor their cookie", async () => {
+    const { cache, store } = fakeCache();
+    const render = vi.fn(async () => page({ headers: { "set-cookie": deviceCookie } }));
+
+    const first = await serve(visit(), cache, render);
+    expect(first.headers.get(LANDING_CACHE_HEADER)).toBe("MISS");
+    expect(first.headers.get("set-cookie")).toBe(deviceCookie);
+    expect(store.size).toBe(1);
+    expect([...store.values()][0]!.headers.has("set-cookie")).toBe(false);
+
+    const second = await serve(visit("/", { cookie: "aladdin_device=11111111-1111-1111-1111-111111111111" }), cache, render);
+    expect(second.headers.get(LANDING_CACHE_HEADER)).toBe("HIT");
+    expect(second.headers.has("set-cookie")).toBe(false);
+    expect(render).toHaveBeenCalledTimes(1);
+  });
+
+  it("never stores or serves a page for a visitor with a session cookie", async () => {
+    const { cache, store } = fakeCache();
+    const render = vi.fn(async () => page({ headers: { "set-cookie": "sb-abc-auth-token=secret; Path=/" } }));
+    const signedIn = await serve(visit("/", { cookie: "sb-abc-auth-token=secret; aladdin_device=x" }), cache, render);
+    expect(signedIn.headers.has(LANDING_CACHE_HEADER)).toBe(false);
+    const anon = await serve(visit(), cache, render);
+    expect(anon.headers.get(LANDING_CACHE_HEADER)).toBe("BYPASS");
+    expect(store.size).toBe(0);
   });
 });
 
