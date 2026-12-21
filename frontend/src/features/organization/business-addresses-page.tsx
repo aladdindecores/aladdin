@@ -13,7 +13,7 @@ import { getPageContext } from "@/server/queries/page-context";
  * the same). A buyer who came from checkout (`?from=checkout`, the only value honoured: the target is fixed, never read from the
  * URL) also gets a way back to it.
  */
-export default async function BusinessAddressesPage({ searchParams }: { searchParams?: Promise<{ from?: string | string[] }> } = {}) {
+export default async function BusinessAddressesPage({ searchParams }: { searchParams?: Promise<{ from?: string | string[] }> }) {
   const ctx = await getPageContext();
   if (!ctx) return null;
   const { supabase, org, locale } = ctx;

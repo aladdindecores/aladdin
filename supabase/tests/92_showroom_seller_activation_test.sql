@@ -71,7 +71,7 @@ select set_config('request.jwt.claims','{"sub":"92000002-0000-4000-8000-00000000
 select ok(app.showroom_listing_visible('92b00001-0000-4000-8000-000000000092','92c00001-0000-4000-8000-000000000092'),'legacy product remains visible to other accounts (the rule every catalog read path now enforces)');
 select throws_ok($$select public.branch_update_i18n('92b00002-0000-4000-8000-000000000092',null,null,'Cross tenant attack',null,null)$$,'22023',null,'cross-tenant address changes denied');
 select set_config('request.jwt.claims','{"sub":"92000003-0000-4000-8000-000000000092","role":"authenticated"}',true);
-select ok((public.my_profile_completion()->'missing') ? 'organization_address','affected legacy seller marked for profile completion');
+select ok((pg_temp.legacy_me()->'missing') ? 'organization_address','affected legacy seller marked for profile completion');
 select set_config('test.legacy_product',public.create_product('92b00001-0000-4000-8000-000000000092','New legacy draft','finishing','piece')::text,true);
 select throws_ok(format('select public.set_product_published(%L,true,1)',current_setting('test.legacy_product')),'42501',null,'legacy seller cannot publish new product without address');
 select lives_ok($$select public.start_order('92f00001-0000-4000-8000-000000000092',1)$$,'captured existing order operations continue');

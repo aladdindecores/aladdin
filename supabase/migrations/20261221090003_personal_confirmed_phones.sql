@@ -19,9 +19,12 @@ revoke all on app.user_confirmed_phones from public, anon, authenticated, servic
 comment on table app.user_confirmed_phones is
   'Recipient numbers a person proved by code, apart from the sign-in number. Written only by public.phone_verification_verify_extra; never a sign-in method.';
 
-alter table app.phone_verification_challenges drop constraint phone_verification_challenges_purpose_check;
+alter table app.phone_verification_challenges drop constraint ck_pvc_purpose, drop constraint ck_pvc_subject;
 alter table app.phone_verification_challenges
-  add constraint phone_verification_challenges_purpose_check check (purpose in ('primary_proof', 'business_proof', 'extra_proof'));
+  add constraint ck_pvc_purpose check (purpose in ('primary_proof', 'signup_proof', 'business_proof', 'extra_proof')),
+  add constraint ck_pvc_subject check (
+       (purpose in ('primary_proof', 'business_proof', 'extra_proof') and user_id is not null and registration_id is null)
+    or (purpose = 'signup_proof'                                       and user_id is null     and registration_id is not null));
 
 create or replace function app.marketplace_buyer_phone_is_verified(p_user uuid, p_e164 text)
 returns boolean language sql stable security definer set search_path = '' as $$

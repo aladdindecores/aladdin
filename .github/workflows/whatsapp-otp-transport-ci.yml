@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "26"
       - name: Install pinned TypeScript (no lockfile mutation)
         run: npm install --no-save --package-lock=false typescript@5.8.3 wrangler@4 miniflare@4.20260730.0
       - name: Refuse non-acceptance settings or enabled OTP delivery

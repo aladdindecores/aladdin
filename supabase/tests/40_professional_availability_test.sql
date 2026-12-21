@@ -342,7 +342,9 @@ select is(
       and p.proname <> 'job_match_rows'
       -- app.profile_completion READS it for the Engineer's informational completion steps (20261205150005).
       -- Read-only, gates nothing, expires nothing.
-      and p.proname <> 'profile_completion'),
+      -- app.profile_completion_before_business_items is the same function under its new name (20261221090005).
+      and p.proname <> 'profile_completion'
+      and p.proname <> 'profile_completion_before_business_items'),
   0, 'no other function in app/public writes or reads available_for_work — no expiry job exists');
 
 -- ===========================================================================

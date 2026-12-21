@@ -9502,3 +9502,24 @@ Reconnecting the Git repository had reset the `aladdin-frontend-production` Work
 - App: confirm panels on the business profile, branch addresses, contact card and checkout; a person can confirm another recipient number apart from the sign-in one; checkout for a business under its own URLs; `/home/addresses` no longer serves a business even from checkout; the completion card on the showroom home, the shared business home and the business profile.
 - Owner decisions carried: onboarding never asks for a code (the typed number counts as unconfirmed and the percentage pulls the owner back); a mobile sign-up number is already confirmed.
 - Open: push for CI, apply to Acceptance then Production (Production also lacks `20261220090001`); `ownNumberOnly` copy is unused now.
+
+## 2026-12-20 - Node 26 across the repository
+
+- Branch `chore/node-26`. Owner request: the project runs the Node the owner uses (26.15.1). `.nvmrc`, `engines`, all workflows and the guides say 26. Node 26 ships no Corepack, so workflows install `pnpm@9.0.0` with npm.
+- Node 25+ defines its own `localStorage`, which hid happy-dom's: Vitest workers run with `--no-experimental-webstorage`.
+- `theme-switch.test.tsx` failed intermittently on Node 26: happy-dom 20.11.1 holds `MutationObserver` callbacks only through a `WeakRef`, so a garbage collection stopped the observer. The test now holds it strongly and waits for the button to re-enable. Forcing a collection failed 4/4 before and passed 4/4 after.
+- `seller-account-approval-prod-plan.test.mjs` already failed on `main` (a sixth migration arrived); it now looks only at the migrations of that release.
+- `@types/node` stays at ^22.
+- **Owner step:** the Cloudflare `NODE_VERSION` build variable overrides `.nvmrc`. Set `26.15.1` on the preview Worker and check its build (the image preinstalls 22 and 24, and how its pnpm step behaves on 26 is unverified); set production only after that, when this merges.
+
+## 2026-12-21 - Decision: a manager's sign-in number counts as confirmed for the business (security review of PR #494)
+
+- `app.organization_phone_is_confirmed` counts the verified sign-in number of any active `org.manage` member as confirmed for the business. An automated review flagged that a second manager who knows the owner's personal number could type it as the business WhatsApp number and have it offered to buyers without the owner's consent.
+- Owner decision: keep the rule. The business number is the default for WhatsApp, and a different number is confirmed with a code; the rule is what lets a mobile sign-up business start confirmed. The person doing it holds `org.manage`, which the owner granted, and must already know the number, so nothing unknown is revealed; the same person can already change the business name, logo and addresses.
+- Not changed: no migration, no test change. Revisit if managers are ever granted without owner trust (member invitations, plan 4): the narrower rule would count a sign-in number only when its holder set the field, or after a code.
+
+## 2026-12-21 - One account 1B-2 merged (PR #494) and applied to Acceptance (340)
+
+- PR #494 merged (`d1bc1569`), all 15 checks green. Migrations `20261221090001` .. `090005` applied to Acceptance on the owner's request: each by `supabase db query --remote` in one guarded transaction (guard that the version is absent, the file text, the history row), in order, no repair/`--include-all`. History 335 -> 340.
+- Verified read-only: functions, grants, constraints, and completion parity (9 of 42 users differ, all business managers). Details in `RUNTIME_STATE.md`.
+- Not done: Production (still lacks `20261220090001` and the five); real WhatsApp code send and checkout on Acceptance.
