@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FOOTER_LINKS, SOCIAL_LINKS } from "./landing-brand-links";
 import { LandingBrandLegalBar } from "./landing-brand-legal-bar";
-import { isMarketplaceOrderingEnabled } from "@/lib/env";
+import { isMarketplaceOrderingEnabled } from "@/lib/env/public-flags";
 import Image from "next/image";
 import { directionFor } from "@/lib/i18n/config";
 import type { Locale } from "@/lib/i18n/locales";
