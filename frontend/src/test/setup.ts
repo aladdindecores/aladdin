@@ -1,6 +1,10 @@
 import "@testing-library/jest-dom/vitest";
 import { vi, afterEach } from "vitest";
 import { cleanup } from "@testing-library/react";
+import { preloadCatalog } from "@/lib/i18n/provider";
+
+// The full-catalog provider loads its catalog with import(); resolving it up front keeps every test render synchronous.
+await preloadCatalog();
 
 afterEach(() => {
   cleanup();
