@@ -25,7 +25,10 @@ const COPY = {
     saving: "Saving…",
     verify: "Verify this number with a WhatsApp code to place the order:",
     change: "Change the number",
-    otherNumber: "The chosen address uses another recipient number. An order only accepts your account mobile: edit the address or choose another one.",
+    otherNumber: "The chosen address uses another recipient number. Confirm it with a WhatsApp code to use it, or edit the address.",
+    businessTitle: "Recipient number",
+    businessVerify: "Confirm this number with a WhatsApp code to place the order:",
+    businessNone: "This business has no mobile number yet. Add one to its profile, then confirm it.",
     addresses: "Edit addresses",
   },
   ar: {
@@ -35,7 +38,10 @@ const COPY = {
     saving: "جارٍ الحفظ…",
     verify: "وثّق هذا الرقم برمز على واتساب لتتمكن من تأكيد الطلب:",
     change: "تغيير الرقم",
-    otherNumber: "العنوان المختار يستخدم رقم مستلم آخر. الطلب يقبل رقم موبايل حسابك فقط: عدّل العنوان أو اختر غيره.",
+    otherNumber: "العنوان المختار يستخدم رقم مستلم آخر. أكّده برمز على واتساب لتستخدمه، أو عدّل العنوان.",
+    businessTitle: "رقم المستلم",
+    businessVerify: "أكّد هذا الرقم برمز على واتساب لتتمكن من تأكيد الطلب:",
+    businessNone: "لا يوجد رقم موبايل لهذا النشاط بعد. أضفه في ملفه ثم أكّده.",
     addresses: "تعديل العناوين",
   },
 } as const;
@@ -47,8 +53,12 @@ const LINK = "text-label font-medium text-accent hover:underline";
  * with the existing verification authority, or notice that the chosen address names a different number. The database decides
  * whether the order may be placed; this only asks it again (`onChanged`) after a change.
  */
-export function CheckoutPhoneStep({ account, recipientPhone, onChanged }: {
+export function CheckoutPhoneStep({ account, recipientPhone, onChanged, base = "/home", business = null }: {
   account: CheckoutAccountPhone | null;
+  /** The account's own URL prefix: `/home` for a person, the type URL for a business. */
+  base?: string;
+  /** A business buyer: the number to confirm is the branch recipient's (or, for a pickup, the business's own), never the sign-in number. */
+  business?: { orgId: string; contactPhone: string | null } | null;
   /** The chosen delivery address's recipient number; null for branch pickup. */
   recipientPhone: string | null;
   onChanged: () => void;
@@ -81,6 +91,24 @@ export function CheckoutPhoneStep({ account, recipientPhone, onChanged }: {
     });
   };
 
+  if (business) {
+    const target = recipientPhone ?? business.contactPhone;
+    return (
+      <section className={styles.card} aria-labelledby="co-phone">
+        <h2 id="co-phone" className={styles.cardTitle} data-plain><ShieldIcon size={20} aria-hidden="true" />{c.businessTitle}</h2>
+        <div className="flex flex-col gap-sm">
+          {target ? (
+            <>
+              <p className="text-body">{c.businessVerify} <bdi dir="ltr">{maskPhone(target)}</bdi></p>
+              <PhoneVerifyPanel business={{ orgId: business.orgId, e164: target }} onVerified={onChanged} />
+            </>
+          ) : <p className="text-body">{c.businessNone}</p>}
+          {recipientPhone ? <Link href={`${base}/addresses?from=checkout`} className={LINK}>{c.addresses}</Link> : <Link href={`${base}/profile?from=checkout`} className={LINK}>{c.change}</Link>}
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className={styles.card} aria-labelledby="co-phone">
       <h2 id="co-phone" className={styles.cardTitle} data-plain><ShieldIcon size={20} aria-hidden="true" />{c.title}</h2>
@@ -98,13 +126,14 @@ export function CheckoutPhoneStep({ account, recipientPhone, onChanged }: {
           <>
             <p className="text-body">{c.verify} <bdi dir="ltr">{maskPhone(account.e164)}</bdi></p>
             <PhoneVerifyPanel onVerified={onChanged} />
-            <Link href="/home/profile" className={LINK}>{c.change}</Link>
+            <Link href={`${base}/profile?from=checkout`} className={LINK}>{c.change}</Link>
           </>
         ) : null}
         {otherNumber ? (
           <>
             <p className="text-label text-warning" role="status">{c.otherNumber}</p>
-            <Link href="/home/addresses?from=checkout" className={LINK}>{c.addresses}</Link>
+            <PhoneVerifyPanel extra={{ e164: recipientPhone! }} onVerified={onChanged} />
+            <Link href={`${base}/addresses?from=checkout`} className={LINK}>{c.addresses}</Link>
           </>
         ) : null}
       </div>

@@ -1,3 +1,19 @@
+## Acceptance at 340: one account 1B-2 applied (2026-12-21)
+
+- `main` `d1bc1569` (PR #494). Acceptance (`nxossqhdfltcqdwvbewi`): history 335 -> **340**, latest `20261221090005`. `20261221090001` .. `20261221090005` (confirmed business and extra numbers, business checkout, business WhatsApp number, business completion) applied on the owner's request by `supabase db query`, one guarded transaction each with its history row (stored statement identical to the file), not through `acceptance-apply.sh`.
+- Read back: 5 new history rows; the five `app` functions exist; `public.organization_confirmed_phones` and `public.business_address_save` are `authenticated` only; `phone_verification_start_org/verify_org/start_extra/verify_extra` are `service_role` only; `anon` has nothing; `ck_pvc_purpose`, `ck_pvc_subject`, `ck_pvc_organization` exist.
+- Read-only check of `app.profile_completion` against `app.profile_completion_before_business_items` for all 42 users: no null; 9 differ and all 9 manage an organization (business formula); the other 33 are identical. No real code send or checkout was tried on Acceptance.
+- **Production (`kkpkgjrweysgvhvkhzun`): `20261220090001` and `20261221090001` .. `090005` NOT applied.** Do not promote a Workers Builds version for Production before they are.
+
+## Acceptance at 335: one business record (`20261220090001`) applied; PR #487 merged (2026-12-20)
+
+- Superseded: `20261221090001` .. `20261221090005` are applied to Acceptance (see the entry above); not on Production.
+
+- `main` `9b627fb3` (PR #487). Acceptance (`nxossqhdfltcqdwvbewi`): history 334 -> **335**, latest `20261220090001`, applied on the owner's request by `supabase db query` in one guarded transaction with its history row (stored statement identical to the file), not through `acceptance-apply.sh`. No data row changed. Grants read back: `organization_name_set` is `authenticated` only; `app.file_organization_name` is executable by neither.
+- Behaviour checked on Acceptance inside rolled-back transactions: verified business refuses `organization_name_set` and empty or one-letter change requests, a timezone-only save keeps the names, an approved two-name change applies both; unverified business stores Arabic and English (one may be empty, not both); a typed name is filed under its language; `my_account_basics` returns a phone.
+- **Production (`kkpkgjrweysgvhvkhzun`): `20261220090001` NOT applied.** Do not promote the version Workers Builds uploaded for `9b627fb3`; apply the migration first and release with the `Cloudflare production` workflow.
+- Acceptance also holds `20261219100001_subscription_plans` (open PR #479, not on `main`). Its timestamp is older than `20261220090001`: if Production gets `20261220090001` first, `supabase db push` will need `--include-all` for it.
+
 ## Subscription plans: built on `feat/subscription-plans`, migration applied to Acceptance only (2026-12-20)
 
 - `20261220100001_subscription_plans.sql` (7 tables, draft seed only, `plans_published` + five `admin_plans*` RPCs, `plans.view` / `plans.manage`) is applied to **Acceptance** `nxossqhdfltcqdwvbewi` (latest `20261220100001`; pushed on 2026-12-20 as `20261219100001`, its history row renamed the same day after `main` gained `20261220090001`) and **not to Production**. Read back by SQL: the seven tables have RLS, anon can execute only `plans_published`, which returns null (draft only, nothing published). Permission contract: `supabase/permissions/20261220100001.json`, written by hand.

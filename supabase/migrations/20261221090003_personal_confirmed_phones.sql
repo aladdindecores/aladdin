@@ -1,0 +1,166 @@
+-- ===========================================================================
+-- A personal account confirms another recipient number (one account 1B-2).
+--
+-- Same authority and limits as the sign-in number and the business numbers. A
+-- success writes one row saying THIS PERSON proved THIS NUMBER; it never writes
+-- profiles, so the number is not a sign-in method and the sign-in number is not
+-- touched. The own verified sign-in mobile stays accepted without a new code.
+-- New migration only; no row is changed or deleted.
+-- ===========================================================================
+
+create table app.user_confirmed_phones (
+  user_id      uuid not null references public.users (id) on delete cascade,
+  phone_e164   text not null check (phone_e164 ~ '^\+[1-9][0-9]{7,14}$'),
+  confirmed_at timestamptz not null default clock_timestamp(),
+  primary key (user_id, phone_e164)
+);
+alter table app.user_confirmed_phones enable row level security;
+revoke all on app.user_confirmed_phones from public, anon, authenticated, service_role;
+comment on table app.user_confirmed_phones is
+  'Recipient numbers a person proved by code, apart from the sign-in number. Written only by public.phone_verification_verify_extra; never a sign-in method.';
+
+alter table app.phone_verification_challenges drop constraint ck_pvc_purpose, drop constraint ck_pvc_subject;
+alter table app.phone_verification_challenges
+  add constraint ck_pvc_purpose check (purpose in ('primary_proof', 'signup_proof', 'business_proof', 'extra_proof')),
+  add constraint ck_pvc_subject check (
+       (purpose in ('primary_proof', 'business_proof', 'extra_proof') and user_id is not null and registration_id is null)
+    or (purpose = 'signup_proof'                                       and user_id is null     and registration_id is not null));
+
+create or replace function app.marketplace_buyer_phone_is_verified(p_user uuid, p_e164 text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.profiles p
+                  where p.user_id = p_user and p.deleted_at is null
+                    and p.phone_e164 is not null and p.phone_e164 = p_e164 and p.phone_verified_at is not null)
+      or exists (select 1 from app.user_confirmed_phones x where x.user_id = p_user and x.phone_e164 = p_e164);
+$$;
+
+create function public.phone_verification_start_extra(p_user_id uuid, p_phone text, p_challenge_id uuid, p_kid text, p_code_mac text, p_ip_key text)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  cfg      app.phone_verification_config;
+  v_now    timestamptz := clock_timestamp();
+  v_last   timestamptz;
+  v_n_hour integer;
+  v_n_day  integer;
+  v_old_h  timestamptz;
+  v_exp    timestamptz;
+begin
+  if p_user_id is null or p_phone is null or p_phone !~ '^\+[1-9][0-9]{7,14}$' or p_challenge_id is null
+     or p_kid is null or p_kid !~ '^[A-Za-z0-9_-]{1,32}$' or p_code_mac is null or p_code_mac !~ '^[a-f0-9]{64}$'
+     or p_ip_key is null or p_ip_key !~ '^[a-f0-9]{64}$' then
+    raise exception 'invalid verification request' using errcode = '22023';
+  end if;
+  select * into cfg from app.phone_verification_config;
+  if not cfg.enabled then return jsonb_build_object('status', 'unavailable'); end if;
+
+  perform app.phone_verification_user_lock(p_user_id);                                   -- (1)
+  perform 1 from public.profiles p where p.user_id = p_user_id and p.deleted_at is null for update;   -- (2)
+  if not found or not exists (select 1 from public.users u where u.id = p_user_id and u.status in ('active', 'pending_verification')) then
+    return jsonb_build_object('status', 'unavailable');
+  end if;
+  if app.marketplace_buyer_phone_is_verified(p_user_id, p_phone) then
+    return jsonb_build_object('status', 'already_verified');
+  end if;
+
+  select max(created_at) into v_last from app.phone_verification_challenges where user_id = p_user_id;
+  if v_last is not null and v_last > v_now - cfg.resend_cooldown then
+    return jsonb_build_object('status', 'rate_limited', 'retry_after_seconds', ceil(extract(epoch from (v_last + cfg.resend_cooldown - v_now)))::integer);
+  end if;
+  select count(*), min(created_at) into v_n_hour, v_old_h from app.phone_verification_challenges where user_id = p_user_id and created_at > v_now - interval '1 hour';
+  if v_n_hour >= cfg.user_hourly_starts then
+    return jsonb_build_object('status', 'rate_limited', 'retry_after_seconds', greatest(1, ceil(extract(epoch from (v_old_h + interval '1 hour' - v_now)))::integer));
+  end if;
+  select count(*) into v_n_day from app.phone_verification_challenges where user_id = p_user_id and created_at > v_now - interval '1 day';
+  if v_n_day >= cfg.user_daily_starts then
+    return jsonb_build_object('status', 'rate_limited', 'retry_after_seconds', 3600);
+  end if;
+  if app.phone_verification_ip_bump('start', p_ip_key, interval '1 hour') > cfg.ip_hourly_starts then   -- (4) leaf
+    return jsonb_build_object('status', 'rate_limited', 'retry_after_seconds', 600);
+  end if;
+
+  update app.phone_verification_challenges                                               -- (3)
+     set invalidated_at = v_now, invalidated_why = 'superseded'
+   where user_id = p_user_id and purpose = 'extra_proof' and consumed_at is null and invalidated_at is null;
+  v_exp := v_now + cfg.challenge_ttl;
+  insert into app.phone_verification_challenges (id, user_id, purpose, phone_e164, kid, code_mac, created_at, expires_at)
+  values (p_challenge_id, p_user_id, 'extra_proof', p_phone, p_kid, decode(p_code_mac, 'hex'), v_now, v_exp);
+  insert into public.audit_log (actor_user_id, action, subject_type, subject_id, metadata)
+  values (p_user_id, 'phone_verification.started', 'user', p_user_id, jsonb_build_object('purpose', 'extra_proof'));
+  return jsonb_build_object('status', 'challenge_created', 'challenge_id', p_challenge_id, 'expires_at', v_exp,
+                            'resend_available_at', v_now + cfg.resend_cooldown, 'phone_e164', p_phone);
+end;
+$$;
+revoke all on function public.phone_verification_start_extra(uuid, text, uuid, text, text, text) from public, anon, authenticated;
+grant execute on function public.phone_verification_start_extra(uuid, text, uuid, text, text, text) to service_role;
+comment on function public.phone_verification_start_extra(uuid, text, uuid, text, text, text) is
+  'service_role only. Opens a challenge proving the server-authenticated person holds another recipient number. Same limits and outcomes as phone_verification_start.';
+
+create function public.phone_verification_verify_extra(p_user_id uuid, p_challenge_id uuid, p_candidates jsonb, p_ip_key text)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  cfg     app.phone_verification_config;
+  v_now   timestamptz := clock_timestamp();
+  c       app.phone_verification_challenges;
+  v_cand  bytea;
+  v_ok    boolean := false;
+  v_fails integer;
+  k       text;
+begin
+  if p_user_id is null or p_challenge_id is null or p_ip_key is null or p_ip_key !~ '^[a-f0-9]{64}$'
+     or p_candidates is null or jsonb_typeof(p_candidates) <> 'object' or (select count(*) from jsonb_object_keys(p_candidates)) not between 1 and 3 then
+    raise exception 'invalid verification request' using errcode = '22023';
+  end if;
+  for k in select jsonb_object_keys(p_candidates) loop
+    if k !~ '^[A-Za-z0-9_-]{1,32}$' or jsonb_typeof(p_candidates -> k) <> 'string' or (p_candidates ->> k) !~ '^[a-f0-9]{64}$' then
+      raise exception 'invalid verification request' using errcode = '22023';
+    end if;
+  end loop;
+  select * into cfg from app.phone_verification_config;
+  if not cfg.enabled then return jsonb_build_object('status', 'unavailable'); end if;
+  select b.attempts into v_fails from app.phone_verification_ip_buckets b
+   where b.action = 'fail' and b.ip_key = p_ip_key and b.window_start > v_now - interval '15 minutes';
+  if coalesce(v_fails, 0) >= cfg.ip_failures_15m then
+    return jsonb_build_object('status', 'rate_limited', 'retry_after_seconds', 900);
+  end if;
+
+  perform app.phone_verification_user_lock(p_user_id);                                   -- (1)
+  perform 1 from public.profiles p where p.user_id = p_user_id and p.deleted_at is null for update;   -- (2)
+
+  <<attempt>>
+  loop
+    if not found then exit attempt; end if;
+    select * into c from app.phone_verification_challenges ch                            -- (3)
+     where ch.id = p_challenge_id and ch.user_id = p_user_id and ch.purpose = 'extra_proof' for update;
+    if not found then exit attempt; end if;
+    if c.consumed_at is not null or c.invalidated_at is not null then exit attempt; end if;
+    if c.expires_at <= v_now then
+      update app.phone_verification_challenges set invalidated_at = v_now, invalidated_why = 'expired' where id = c.id;
+      exit attempt;
+    end if;
+    v_cand := case when jsonb_typeof(p_candidates -> c.kid) = 'string' then decode(p_candidates ->> c.kid, 'hex') end;
+    if v_cand is null or v_cand is distinct from c.code_mac then
+      update app.phone_verification_challenges
+         set attempts = attempts + 1,
+             invalidated_at  = case when attempts + 1 >= cfg.max_attempts then v_now end,
+             invalidated_why = case when attempts + 1 >= cfg.max_attempts then 'too_many_attempts' end
+       where id = c.id;
+      exit attempt;
+    end if;
+    update app.phone_verification_challenges set consumed_at = v_now where id = c.id;
+    insert into app.user_confirmed_phones (user_id, phone_e164, confirmed_at) values (p_user_id, c.phone_e164, v_now)
+    on conflict (user_id, phone_e164) do nothing;
+    insert into public.audit_log (actor_user_id, action, subject_type, subject_id, metadata)
+    values (p_user_id, 'phone_verification.completed', 'user', p_user_id, jsonb_build_object('purpose', 'extra_proof', 'channel', 'whatsapp'));
+    v_ok := true;
+    exit attempt;
+  end loop;
+
+  if v_ok then return jsonb_build_object('status', 'verified'); end if;
+  perform app.phone_verification_ip_bump('fail', p_ip_key, interval '15 minutes');       -- (4) leaf
+  return jsonb_build_object('status', 'invalid');
+end;
+$$;
+revoke all on function public.phone_verification_verify_extra(uuid, uuid, jsonb, text) from public, anon, authenticated;
+grant execute on function public.phone_verification_verify_extra(uuid, uuid, jsonb, text) to service_role;
+comment on function public.phone_verification_verify_extra(uuid, uuid, jsonb, text) is
+  'service_role only. Verifies a recipient-number challenge and records the confirmed number. Writes nothing on profiles. Every failure is the single generic status invalid.';

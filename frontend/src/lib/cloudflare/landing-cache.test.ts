@@ -30,13 +30,14 @@ function fakeCache() {
   return { cache, store };
 }
 
-async function serve(request: Request, cache: LandingCache, render: () => Promise<Response>, over: { version?: string | undefined; seconds?: number } = {}) {
+async function serve(request: Request, cache: LandingCache, render: () => Promise<Response>, over: { version?: string | undefined; seconds?: number; device?: string } = {}) {
   const pending: Promise<unknown>[] = [];
   const response = await serveLanding({
     request,
     cache,
     version: "version" in over ? over.version : "v1",
     seconds: over.seconds ?? 300,
+    device: over.device,
     render,
     defer: (work) => pending.push(work),
   });
@@ -107,6 +108,13 @@ describe("landingCacheKey", () => {
     expect(landingCacheKey("https://www.aladdindecore.com/", "v7").url).not.toBe(key.url);
     expect(landingCacheKey("https://aladdindecore.com/", "v8").url).not.toBe(key.url);
   });
+
+  it("keeps one copy per layout, and the same key as before when the page has a single layout", () => {
+    const phone = landingCacheKey("https://aladdindecore.com/", "v7", "mobile");
+    expect(phone.url).toBe("https://aladdindecore.com/?__landing_version=v7&__landing_device=mobile");
+    expect(landingCacheKey("https://aladdindecore.com/", "v7", "desktop").url).not.toBe(phone.url);
+    expect(landingCacheKey("https://aladdindecore.com/", "v7").url).toBe("https://aladdindecore.com/?__landing_version=v7");
+  });
 });
 
 describe("edgeCopy", () => {
@@ -153,6 +161,17 @@ describe("serveLanding", () => {
     await serve(visit(), cache, render, { version: "v1" });
     const afterDeploy = await serve(visit(), cache, render, { version: "v2" });
     expect(afterDeploy.headers.get(LANDING_CACHE_HEADER)).toBe("MISS");
+    expect(render).toHaveBeenCalledTimes(2);
+  });
+
+  it("never serves a phone's copy to a computer", async () => {
+    const { cache } = fakeCache();
+    const render = vi.fn(async () => page());
+    await serve(visit(), cache, render, { device: "mobile" });
+    const computer = await serve(visit(), cache, render, { device: "desktop" });
+    expect(computer.headers.get(LANDING_CACHE_HEADER)).toBe("MISS");
+    const phone = await serve(visit(), cache, render, { device: "mobile" });
+    expect(phone.headers.get(LANDING_CACHE_HEADER)).toBe("HIT");
     expect(render).toHaveBeenCalledTimes(2);
   });
 

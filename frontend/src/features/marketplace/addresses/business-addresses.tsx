@@ -13,6 +13,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { requestBranchVerificationAction, setBranchActiveAction } from "@/server/actions/organization-governance";
 import { createBranchWithAddressAction, saveBranchWithAddressAction } from "@/server/actions/business-addresses";
 import { AddressForm } from "./address-form";
+import { PhoneVerifyPanel } from "./phone-verify-panel";
 import { placeLabel, streetLine, type SavedAddress } from "./address-model";
 
 export type BusinessAddressItem = SavedAddress & { branchId: string };
@@ -29,7 +30,7 @@ type Editing = { kind: "branch"; row: BranchCardRow; address: BusinessAddressIte
  * "request verification" and "deactivate" sit beside it. The database re-checks who may do what; `canManage` only decides which
  * buttons are offered.
  */
-export function BusinessAddresses({ orgId, rows, addresses, mapsConfig, orgIsApproved, canAddBranch = false, suggestions = {} }: {
+export function BusinessAddresses({ orgId, rows, addresses, mapsConfig, orgIsApproved, canAddBranch = false, suggestions = {}, defaultRecipientPhone }: {
   orgId: string;
   rows: BranchCardRow[];
   addresses: BusinessAddressItem[];
@@ -39,6 +40,8 @@ export function BusinessAddresses({ orgId, rows, addresses, mapsConfig, orgIsApp
   canAddBranch?: boolean;
   /** Per branch id: the registration location of a branch that has no address yet. */
   suggestions?: Record<string, BranchSuggestion>;
+  /** Asks who receives orders at each branch, starting the number from this one (the account's own, or null). Left out: no recipient section. */
+  defaultRecipientPhone?: string | null;
 }) {
   const { t, locale } = useI18n();
   const router = useRouter();
@@ -68,6 +71,7 @@ export function BusinessAddresses({ orgId, rows, addresses, mapsConfig, orgIsApp
           seed={!isNew && editing.seeded ? suggestions[editing.row.id] : null}
           availableKinds={["home"]}
           accountPhone={null}
+          defaultRecipientPhone={defaultRecipientPhone}
           mapsConfig={mapsConfig}
           isFirst={false}
           title={isNew ? t("governance.branches.addTitle") : undefined}
@@ -123,6 +127,17 @@ export function BusinessAddresses({ orgId, rows, addresses, mapsConfig, orgIsApp
                     <>
                       <p className="text-label text-fg-secondary">{placeLabel(address, locale)}</p>
                       <p className="text-label text-fg-secondary">{streetLine(address, { building: t("buyerAddresses.list.buildingLabel"), floor: t("buyerAddresses.list.floorLabel"), apartment: t("buyerAddresses.list.apartmentLabel") })}</p>
+                      {address.recipient_phone_e164 ? (
+                        <div className="flex flex-col gap-xs" data-testid="branch-recipient">
+                          <p className="text-label text-fg-secondary">
+                            {t("buyerAddresses.form.recipientTitle")}: {address.recipient_first_name} {address.recipient_last_name} · <span dir="ltr">{address.recipient_phone_e164}</span>
+                          </p>
+                          <p className={address.recipient_phone_verified ? "text-label text-success" : "text-label text-fg-muted"}>
+                            {t(address.recipient_phone_verified ? "buyerAddresses.phone.confirmed" : "buyerAddresses.phone.notConfirmed")}
+                          </p>
+                          {b.canManage && !address.recipient_phone_verified ? <PhoneVerifyPanel business={{ orgId, e164: address.recipient_phone_e164 }} /> : null}
+                        </div>
+                      ) : null}
                     </>
                   ) : suggestion && b.canManage ? (
                     <>

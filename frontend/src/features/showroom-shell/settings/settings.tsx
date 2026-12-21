@@ -129,7 +129,7 @@ async function BusinessSection({ ctx, locale, canManageOrg }: { ctx: Ctx; locale
   const { supabase, org } = ctx;
   const m = getMessages(locale);
   const t = createTranslator(locale);
-  const [{ data: record }, identityState, imageUrl, coverUrl, ownContact] = await Promise.all([
+  const [{ data: record }, identityState, imageUrl, coverUrl, ownContact, confirmed] = await Promise.all([
     supabase
       .from("organizations")
       .select("name, org_type, status, business_verified_at, name_ar, name_en, timezone, description, legal_name, contact_phone, contact_email, facebook_url, instagram_url, tiktok_url, website_url")
@@ -141,7 +141,10 @@ async function BusinessSection({ ctx, locale, canManageOrg }: { ctx: Ctx; locale
     loadOrganizationCoverUrl(supabase, org.organizationId),
     // WhatsApp and the visibility flags (org.manage only); the phone and e-mail below come from the organization itself.
     canManageOrg ? getOwnOrganizationContact(supabase, org.organizationId) : Promise.resolve(null),
+    // The numbers this business has proved (a WhatsApp code): a different WhatsApp number is offered to buyers only once confirmed.
+    canManageOrg ? supabase.rpc("organization_confirmed_phones", { p_org_id: org.organizationId }) : Promise.resolve(null),
   ]);
+  const confirmedNumbers = new Set(((confirmed?.data as string[] | null | undefined) ?? []));
   // The badge is business verification, not approval of the application (status above).
   const verified = record?.business_verified_at != null;
   const pending = record?.status === "pending_verification";
@@ -196,6 +199,7 @@ async function BusinessSection({ ctx, locale, canManageOrg }: { ctx: Ctx; locale
               showPhone: ownContact?.show_phone ?? false,
               showWhatsapp: ownContact?.show_whatsapp ?? false,
               showEmail: ownContact?.show_email ?? false,
+              whatsappConfirmed: canManageOrg ? Boolean(ownContact?.whatsapp_e164 && confirmedNumbers.has(ownContact.whatsapp_e164)) : undefined,
             }}
           />
         </div>

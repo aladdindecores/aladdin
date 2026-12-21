@@ -19,6 +19,8 @@ create function pg_temp.attest_owned_fixture() returns void language sql securit
   ) f where owner=(select auth.uid())
   on conflict(namespace,object_key) do nothing;
 $$;
+create function pg_temp.legacy_me() returns jsonb language sql security definer set search_path = '' as $$
+  select app.profile_completion_before_business_items((current_setting('request.jwt.claims', true)::jsonb ->> 'sub')::uuid) $$;
 
 select plan(150);
 
@@ -144,12 +146,12 @@ select throws_ok($$ select public.user_activities_set(array['sales_rep']) $$, '2
 select set_config('test.draft_showroom', public.business_draft_save(p_legal_name => 'P60 showroom LLC', p_display_name => 'P60 showroom', p_org_type => 'showroom_dealer', p_primary_branch_name => 'HQ')::text, true);
 select set_config('test.org_showroom', public.business_draft_submit(current_setting('test.draft_showroom')::uuid)::text, true);
 select is((select org_type::text from public.organizations where id = current_setting('test.org_showroom')::uuid), 'showroom_dealer', 'showroom: the organization is created only by the explicit business flow, with the intended type');
-select is((select array_agg(x order by x) from jsonb_array_elements_text(public.my_profile_completion() -> 'missing') x), array['organization_activities','organization_address','organization_links'], 'showroom: the owner is now asked for activities, the optional onboarding address and a social or website link');
+select is((select array_agg(x order by x) from jsonb_array_elements_text(pg_temp.legacy_me() -> 'missing') x), array['organization_activities','organization_address','organization_links'], 'showroom: the owner is now asked for activities, the optional onboarding address and a social or website link');
 select lives_ok(format($$ select public.organization_activities_set(%L, array['decor_showroom']) $$, current_setting('test.org_showroom')), 'showroom: sets an organization subtype');
-select is((public.my_profile_completion() ->> 'percent')::int, 71, 'showroom: missing address and link still prevent profile completion (5 of 7 after P1 M1)');
+select is((pg_temp.legacy_me() ->> 'percent')::int, 71, 'showroom: missing address and link still prevent profile completion (5 of 7 after P1 M1)');
 select lives_ok(format($$ select public.branch_update_i18n(%L, null, null, '60 Profile Completion Street', null, 'Africa/Cairo') $$, (select id from public.branches where organization_id=current_setting('test.org_showroom')::uuid and deleted_at is null limit 1)), 'showroom: owner completes address through the authorized branch editor RPC');
 select lives_ok(format($$ select public.organization_social_links_set(%L, null, null, null, 'https://p60-showroom.example.com') $$, current_setting('test.org_showroom')), 'showroom: owner adds a website link from Settings');
-select is((public.my_profile_completion() ->> 'percent')::int, 100, 'showroom: reaches 100%');
+select is((pg_temp.legacy_me() ->> 'percent')::int, 100, 'showroom: reaches 100%');
 select is(public.my_registration_state(), 'active_personal', 'showroom: a REAL membership is what yields active_personal');
 reset role;
 
@@ -185,9 +187,9 @@ select throws_ok($$ select public.user_activities_set(array['sales_rep']) $$, '2
 select set_config('test.draft_supplier', public.business_draft_save(p_legal_name => 'P60 supplier LLC', p_display_name => 'P60 supplier', p_org_type => 'supplier', p_primary_branch_name => 'HQ')::text, true);
 select set_config('test.org_supplier', public.business_draft_submit(current_setting('test.draft_supplier')::uuid)::text, true);
 select is((select org_type::text from public.organizations where id = current_setting('test.org_supplier')::uuid), 'supplier', 'supplier: the organization is created only by the explicit business flow, with the intended type');
-select is((select array_agg(x order by x) from jsonb_array_elements_text(public.my_profile_completion() -> 'missing') x), array['organization_activities'], 'supplier: the owner is now asked for organization activities');
+select is((select array_agg(x order by x) from jsonb_array_elements_text(pg_temp.legacy_me() -> 'missing') x), array['organization_activities'], 'supplier: the owner is now asked for organization activities');
 select lives_ok(format($$ select public.organization_activities_set(%L, array['distributor']) $$, current_setting('test.org_supplier')), 'supplier: sets an organization subtype');
-select is((public.my_profile_completion() ->> 'percent')::int, 100, 'supplier: reaches 100%');
+select is((pg_temp.legacy_me() ->> 'percent')::int, 100, 'supplier: reaches 100%');
 select is(public.my_registration_state(), 'active_personal', 'supplier: a REAL membership is what yields active_personal');
 reset role;
 
@@ -223,9 +225,9 @@ select throws_ok($$ select public.user_activities_set(array['sales_rep']) $$, '2
 select set_config('test.draft_manufacturer', public.business_draft_save(p_legal_name => 'P60 manufacturer LLC', p_display_name => 'P60 manufacturer', p_org_type => 'manufacturer', p_primary_branch_name => 'HQ')::text, true);
 select set_config('test.org_manufacturer', public.business_draft_submit(current_setting('test.draft_manufacturer')::uuid)::text, true);
 select is((select org_type::text from public.organizations where id = current_setting('test.org_manufacturer')::uuid), 'manufacturer', 'manufacturer: the organization is created only by the explicit business flow, with the intended type');
-select is((select array_agg(x order by x) from jsonb_array_elements_text(public.my_profile_completion() -> 'missing') x), array['organization_activities'], 'manufacturer: the owner is now asked for organization activities');
+select is((select array_agg(x order by x) from jsonb_array_elements_text(pg_temp.legacy_me() -> 'missing') x), array['organization_activities'], 'manufacturer: the owner is now asked for organization activities');
 select lives_ok(format($$ select public.organization_activities_set(%L, array['paint_manufacturer']) $$, current_setting('test.org_manufacturer')), 'manufacturer: sets an organization subtype');
-select is((public.my_profile_completion() ->> 'percent')::int, 100, 'manufacturer: reaches 100%');
+select is((pg_temp.legacy_me() ->> 'percent')::int, 100, 'manufacturer: reaches 100%');
 select is(public.my_registration_state(), 'active_personal', 'manufacturer: a REAL membership is what yields active_personal');
 reset role;
 
@@ -261,9 +263,9 @@ select throws_ok($$ select public.user_activities_set(array['sales_rep']) $$, '2
 select set_config('test.draft_importer', public.business_draft_save(p_legal_name => 'P60 importer LLC', p_display_name => 'P60 importer', p_org_type => 'importer', p_primary_branch_name => 'HQ')::text, true);
 select set_config('test.org_importer', public.business_draft_submit(current_setting('test.draft_importer')::uuid)::text, true);
 select is((select org_type::text from public.organizations where id = current_setting('test.org_importer')::uuid), 'importer', 'importer: the organization is created only by the explicit business flow, with the intended type');
-select is((select array_agg(x order by x) from jsonb_array_elements_text(public.my_profile_completion() -> 'missing') x), array['organization_activities'], 'importer: the owner is now asked for organization activities');
+select is((select array_agg(x order by x) from jsonb_array_elements_text(pg_temp.legacy_me() -> 'missing') x), array['organization_activities'], 'importer: the owner is now asked for organization activities');
 select lives_ok(format($$ select public.organization_activities_set(%L, array['paint_importer']) $$, current_setting('test.org_importer')), 'importer: sets an organization subtype');
-select is((public.my_profile_completion() ->> 'percent')::int, 100, 'importer: reaches 100%');
+select is((pg_temp.legacy_me() ->> 'percent')::int, 100, 'importer: reaches 100%');
 select is(public.my_registration_state(), 'active_personal', 'importer: a REAL membership is what yields active_personal');
 reset role;
 

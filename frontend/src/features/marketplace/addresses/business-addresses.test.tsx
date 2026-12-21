@@ -1,10 +1,11 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithI18n } from "@/test/render";
 import { BusinessAddresses, type BranchCardRow, type BusinessAddressItem } from "./business-addresses";
 
 const refresh = vi.fn();
 const save = vi.fn();
+const saveBranch = vi.fn(async (..._a: unknown[]) => ({ ok: true }) as unknown);
 const del = vi.fn();
 vi.mock("./device-location", () => ({ requestDeviceLocation: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
@@ -12,11 +13,15 @@ vi.mock("@/server/actions/business-addresses", () => ({
   saveBusinessAddressAction: (...a: unknown[]) => save(...a),
   deleteBusinessAddressAction: (...a: unknown[]) => del(...a),
   createBranchWithAddressAction: vi.fn(),
-  saveBranchWithAddressAction: vi.fn(),
+  saveBranchWithAddressAction: (...a: unknown[]) => saveBranch(...a),
 }));
 vi.mock("@/server/actions/organization-governance", () => ({ requestBranchVerificationAction: vi.fn(), setBranchActiveAction: vi.fn() }));
 vi.mock("@/server/actions/organization-i18n", () => ({ updateBranchI18nAction: vi.fn() }));
 vi.mock("@/server/actions/organization-profile", () => ({ setBranchLocationAction: vi.fn() }));
+vi.mock("@/server/actions/phone-verification", () => ({
+  startBusinessPhoneVerification: vi.fn(async () => ({ status: "unavailable" })), verifyBusinessPhone: vi.fn(),
+  startPrimaryPhoneVerification: vi.fn(), verifyPrimaryPhone: vi.fn(), startExtraPhoneVerification: vi.fn(), verifyExtraPhone: vi.fn(),
+}));
 vi.mock("@/server/actions/marketplace-addresses", () => ({ saveBuyerAddressAction: vi.fn() }));
 
 const ORG = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -38,7 +43,7 @@ function row(id: string, name: string, over: Partial<BranchCardRow> = {}): Branc
 const rows = [row(BR1, "Maadi branch"), row(BR2, "Zayed branch")];
 const base = { orgId: ORG, mapsConfig: none, orgIsApproved: true } as const;
 
-beforeEach(() => [refresh, save, del].forEach((m) => m.mockReset()));
+beforeEach(() => { [refresh, save, del].forEach((m) => m.mockReset()); saveBranch.mockClear(); });
 
 describe("business addresses (branch cards)", () => {
   it("shows one card per branch, with the edit pencil, verification and deactivate", () => {
@@ -82,5 +87,46 @@ describe("business addresses (branch cards)", () => {
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add branch" })).toBeNull();
     expect(screen.getAllByTestId("branch-address-card")).toHaveLength(2);
+  });
+
+  describe("who receives the order", () => {
+    const full = (over: Partial<BusinessAddressItem> = {}) => address({ floor: "2", apartment: "5", landmark: "near the bank", ...over });
+
+    it("the form asks who receives orders and starts the number from the account number", () => {
+      renderWithI18n(<BusinessAddresses {...base} rows={rows} addresses={[full()]} defaultRecipientPhone="+201012345678" />, "en");
+      fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]!);
+      expect(document.getElementById("addr-first")).toBeTruthy();
+      expect((document.getElementById("addr-phone-national") as HTMLInputElement).value.replace(/\D/g, "")).toContain("1012345678");
+    });
+
+    it("saving sends the three recipient keys", async () => {
+      renderWithI18n(<BusinessAddresses {...base} rows={rows} addresses={[full()]} defaultRecipientPhone="+201012345678" />, "en");
+      fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]!);
+      fireEvent.change(document.getElementById("addr-first")!, { target: { value: "Mona" } });
+      fireEvent.change(document.getElementById("addr-last")!, { target: { value: "Adel" } });
+      await act(async () => { fireEvent.submit(screen.getByTestId("address-form")); });
+      expect(saveBranch).toHaveBeenCalledTimes(1);
+      expect(saveBranch.mock.calls[0]![3]).toMatchObject({ recipient_first_name: "Mona", recipient_last_name: "Adel", recipient_phone_e164: "+201012345678" });
+    });
+
+    it("a card shows the recipient; an unconfirmed number offers the code, a confirmed one does not", () => {
+      const withRecipient = full({ recipient_first_name: "Mona", recipient_last_name: "Adel", recipient_phone_e164: "+201012345678", recipient_phone_verified: false });
+      const first = renderWithI18n(<BusinessAddresses {...base} rows={rows} addresses={[withRecipient]} defaultRecipientPhone={null} />, "en");
+      expect(screen.getByText(/Mona Adel/)).toBeTruthy();
+      expect(screen.getByText("Not confirmed")).toBeTruthy();
+      expect(screen.getByRole("button", { name: /send/i })).toBeTruthy();
+      first.unmount();
+      renderWithI18n(<BusinessAddresses {...base} rows={rows} addresses={[{ ...withRecipient, recipient_phone_verified: true }]} defaultRecipientPhone={null} />, "en");
+      expect(screen.getByText("Confirmed")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /send/i })).toBeNull();
+    });
+
+    it("a member without branch rights sees the recipient but no edit and no confirm", () => {
+      const withRecipient = full({ recipient_first_name: "Mona", recipient_last_name: "Adel", recipient_phone_e164: "+201012345678" });
+      renderWithI18n(<BusinessAddresses {...base} rows={[row(BR1, "Maadi branch", { canManage: false })]} addresses={[withRecipient]} defaultRecipientPhone={null} />, "en");
+      expect(screen.getByText(/Mona Adel/)).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+      expect(screen.queryByRole("button", { name: /send/i })).toBeNull();
+    });
   });
 });

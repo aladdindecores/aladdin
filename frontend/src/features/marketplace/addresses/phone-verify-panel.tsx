@@ -6,7 +6,10 @@ import { Button } from "@/components/ui/controls";
 import { OtpInput } from "@/components/ui/otp-input";
 import { InlineError, InlineSuccess } from "@/components/ui/primitives";
 import { useI18n } from "@/lib/i18n/context";
-import { startPrimaryPhoneVerification, verifyPrimaryPhone, type PhoneVerificationActionResult } from "@/server/actions/phone-verification";
+import {
+  startBusinessPhoneVerification, startExtraPhoneVerification, startPrimaryPhoneVerification,
+  verifyBusinessPhone, verifyExtraPhone, verifyPrimaryPhone, type PhoneVerificationActionResult,
+} from "@/server/actions/phone-verification";
 
 type Stage = { name: "idle" } | { name: "sent"; challengeId: string } | { name: "done" };
 
@@ -15,8 +18,15 @@ type Stage = { name: "idle" } | { name: "sent"; challengeId: string } | { name: 
  * actions the rest of the product uses. This panel owns no code, no timer and no number: it never receives or shows the code and
  * never sends the number; the server knows the account's phone. While the authority is switched off (its default) every answer is
  * "unavailable" and the panel says so plainly. A verified number flips every address that uses it, by derivation in the database.
+ *
+ * With `business` it proves that number for that organization, with `extra` another recipient number of the person; neither is
+ * ever a sign-in number. Only the number to prove is passed (the server re-checks who may ask and never returns the code).
  */
-export function PhoneVerifyPanel({ onVerified }: { onVerified?: () => void } = {}) {
+export function PhoneVerifyPanel({ onVerified, business, extra }: {
+  onVerified?: () => void;
+  business?: { orgId: string; e164: string };
+  extra?: { e164: string };
+} = {}) {
   const { t } = useI18n();
   const router = useRouter();
   const [stage, setStage] = useState<Stage>({ name: "idle" });
@@ -49,7 +59,8 @@ export function PhoneVerifyPanel({ onVerified }: { onVerified?: () => void } = {
 
   async function send() {
     setBusy(true);
-    show(await startPrimaryPhoneVerification());
+    show(business ? await startBusinessPhoneVerification(business.orgId, business.e164)
+      : extra ? await startExtraPhoneVerification(extra.e164) : await startPrimaryPhoneVerification());
     setBusy(false);
   }
 
@@ -62,7 +73,8 @@ export function PhoneVerifyPanel({ onVerified }: { onVerified?: () => void } = {
       return;
     }
     setBusy(true);
-    show(await verifyPrimaryPhone(stage.challengeId, code));
+    show(business ? await verifyBusinessPhone(business.orgId, stage.challengeId, code)
+      : extra ? await verifyExtraPhone(stage.challengeId, code) : await verifyPrimaryPhone(stage.challengeId, code));
     setBusy(false);
   }
 

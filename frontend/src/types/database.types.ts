@@ -834,6 +834,9 @@ export type Database = {
           latitude: number | null
           location_source: string
           longitude: number | null
+          recipient_first_name: string | null
+          recipient_last_name: string | null
+          recipient_phone_e164: string | null
           nickname: string | null
           organization_id: string
           street: string | null
@@ -854,6 +857,9 @@ export type Database = {
           latitude?: number | null
           location_source?: string
           longitude?: number | null
+          recipient_first_name?: string | null
+          recipient_last_name?: string | null
+          recipient_phone_e164?: string | null
           nickname?: string | null
           organization_id: string
           street?: string | null
@@ -874,6 +880,9 @@ export type Database = {
           latitude?: number | null
           location_source?: string
           longitude?: number | null
+          recipient_first_name?: string | null
+          recipient_last_name?: string | null
+          recipient_phone_e164?: string | null
           nickname?: string | null
           organization_id?: string
           street?: string | null
@@ -13091,6 +13100,10 @@ export type Database = {
           p_website_url: string
         }
         Returns: Json
+      }
+      organization_confirmed_phones: {
+        Args: { p_org_id: string }
+        Returns: string[]
       }
       organization_name_set: {
         Args: { p_org_id: string; p_name_ar: string; p_name_en: string }

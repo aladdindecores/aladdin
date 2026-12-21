@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getPageContext } from "@/server/queries/page-context";
 import { commerceStance } from "@/lib/workspace/supply-side";
+import { BusinessCompletionCard } from "@/features/profile/business-completion-card";
 import { BuyerDashboard } from "@/features/home/buyer-dashboard";
 import { SupplyDashboard } from "@/features/home/supply-dashboard";
 
@@ -45,16 +46,21 @@ export default async function B2BHomePage({
   // The Showroom's Home is /showroom/home (landing and every link go there); /b2b itself does not exist for it.
   if (ctx.org.orgType === "showroom_dealer") notFound();
 
-  return commerceStance(ctx.org.orgType) === "seller" ? (
-    <SupplyDashboard
-      ctx={ctx}
-      period={one(params.period)}
-      stage={one(params.stage)}
-      sort={one(params.sort)}
-      demandWindow={one(params.demandWindow)}
-    />
-  ) : (
-    <BuyerDashboard ctx={ctx} />
+  return (
+    <>
+      <BusinessCompletionCard />
+      {commerceStance(ctx.org.orgType) === "seller" ? (
+        <SupplyDashboard
+          ctx={ctx}
+          period={one(params.period)}
+          stage={one(params.stage)}
+          sort={one(params.sort)}
+          demandWindow={one(params.demandWindow)}
+        />
+      ) : (
+        <BuyerDashboard ctx={ctx} />
+      )}
+    </>
   );
 }
 

@@ -1,6 +1,8 @@
 create extension if not exists pgtap;
 begin;
 select no_plan();
+create function pg_temp.legacy_me() returns jsonb language sql security definer set search_path = '' as $$
+  select app.profile_completion_before_business_items((current_setting('request.jwt.claims', true)::jsonb ->> 'sub')::uuid) $$;
 insert into auth.users(id,instance_id,aud,role,email,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values('91000001-0000-4000-8000-000000000091','00000000-0000-0000-0000-000000000000','authenticated','authenticated','onboarding91-1@example.test',now(),'{}','{}',now(),now());
 insert into public.onboarding_progress(user_id,selected_track,selected_org_type,account_type_completed_at,completed_at) values('91000001-0000-4000-8000-000000000091','business','showroom_dealer',now(),now());
 insert into auth.users(id,instance_id,aud,role,email,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values('91000002-0000-4000-8000-000000000091','00000000-0000-0000-0000-000000000000','authenticated','authenticated','onboarding91-2@example.test',now(),'{}','{}',now(),now());
@@ -73,7 +75,7 @@ select throws_ok($q$select public.business_draft_save_v2(p_description=>repeat('
 select throws_ok($q$select public.business_draft_save_v2(p_detailed_address=>repeat('كلمة ',251))$q$,'22023',null,'address 251 words rejected');
 select lives_ok($q$select public.business_draft_save_v2(p_legal_name=>'Local legal',p_display_name=>'Local showroom',p_org_type=>'showroom_dealer',p_governorate=>'cairo',p_city=>'maadi',p_contact_phone=>'+201012345678',p_activity_type=>'decor_showroom',p_detailed_address=>'')$q$,'showroom can save blank optional address');
 select lives_ok($q$select public.business_draft_submit_v2()$q$,'showroom creation allows blank optional address');
-select ok((public.my_profile_completion()->'missing') ? 'organization_address','blank address remains a showroom account-completion item');
+select ok((pg_temp.legacy_me()->'missing') ? 'organization_address','blank address remains a showroom account-completion item');
 reset role;
 
 -- Every business type with a list takes its activity in business setup (20261029090002, owner lists 2026-10-29).

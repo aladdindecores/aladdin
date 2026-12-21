@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithI18n } from "@/test/render";
 import { en } from "@/lib/i18n/messages/en";
 
@@ -10,6 +10,11 @@ vi.mock("@/server/actions/organization-profile", () => ({
   setBranchLocationAction: vi.fn(),
 }));
 vi.mock("@/server/actions/contacts", () => ({ saveOrganizationContactAction: vi.fn(async () => ({ ok: true })) }));
+const startBusiness = vi.fn();
+vi.mock("@/server/actions/phone-verification", () => ({
+  startPrimaryPhoneVerification: vi.fn(), verifyPrimaryPhone: vi.fn(), startExtraPhoneVerification: vi.fn(), verifyExtraPhone: vi.fn(),
+  startBusinessPhoneVerification: (...a: unknown[]) => startBusiness(...a), verifyBusinessPhone: vi.fn(),
+}));
 
 import { OrganizationLegalNameField } from "./organization-legal-name-field";
 import { OrganizationContactCard } from "./organization-contact-card";
@@ -79,6 +84,26 @@ describe("OrganizationContactCard", () => {
     renderWithI18n(<OrganizationContactCard orgId="o1" contact={contact} canManage phoneRequired profileHref="/showroom/profile" />, "en");
     expect((screen.getByLabelText(C.showPhone) as HTMLInputElement).checked).toBe(false);
     expect((screen.getByLabelText(C.showEmail) as HTMLInputElement).checked).toBe(false);
+  });
+
+  it("says the WhatsApp number is optional and that the business number is used when it is left empty", () => {
+    renderWithI18n(<OrganizationContactCard orgId="o1" contact={contact} canManage phoneRequired profileHref="/showroom/profile" />, "en");
+    expect(screen.getByText("Leave empty to use the business number.")).toBeInTheDocument();
+    expect(screen.queryByTestId("phone-verify-panel")).toBeNull();
+  });
+
+  it("asks to confirm a different WhatsApp number that is not confirmed yet", async () => {
+    startBusiness.mockResolvedValue({ status: "unavailable" });
+    renderWithI18n(<OrganizationContactCard orgId="o1" contact={{ ...contact, whatsapp: "+201099999999", whatsappConfirmed: false }} canManage phoneRequired profileHref="/showroom/profile" />, "en");
+    expect(screen.getByText("Not confirmed")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Send me a code" }));
+    await waitFor(() => expect(startBusiness).toHaveBeenCalledWith("o1", "+201099999999"));
+  });
+
+  it("shows a confirmed WhatsApp number without asking again", () => {
+    renderWithI18n(<OrganizationContactCard orgId="o1" contact={{ ...contact, whatsapp: "+201099999999", whatsappConfirmed: true }} canManage phoneRequired profileHref="/showroom/profile" />, "en");
+    expect(screen.getByText("Confirmed")).toBeInTheDocument();
+    expect(screen.queryByTestId("phone-verify-panel")).toBeNull();
   });
 
   it("is a read-only summary for a member without org.manage", () => {

@@ -21,10 +21,12 @@ export type Keyring = { current: string; keys: ReadonlyMap<string, Buffer> };
  */
 export type ChallengeContext =
   | { challengeId: string; purpose: "primary_proof"; userId: string }
-  | { challengeId: string; purpose: "signup_proof"; registrationId: string };
+  | { challengeId: string; purpose: "signup_proof"; registrationId: string }
+  /** A number of a business the user manages / another recipient number of a person: neither is ever a sign-in number. */
+  | { challengeId: string; purpose: "business_proof" | "extra_proof"; userId: string };
 
 function subjectOf(ctx: ChallengeContext): string {
-  return ctx.purpose === "primary_proof" ? ctx.userId : ctx.registrationId;
+  return ctx.purpose === "signup_proof" ? ctx.registrationId : ctx.userId;
 }
 
 /**
@@ -76,7 +78,7 @@ const DIGITS = /^[0-9]{1,12}$/;
  * throws. That makes the encoding injective without relying on callers having validated first.
  */
 export function computeMac(key: Buffer, ctx: ChallengeContext, code: string): string {
-  const purposeOk = ctx.purpose === "primary_proof" || ctx.purpose === "signup_proof";
+  const purposeOk = ["primary_proof", "signup_proof", "business_proof", "extra_proof"].includes(ctx.purpose);
   const subject = purposeOk ? subjectOf(ctx) : "";
   if (!purposeOk || !UUID.test(ctx.challengeId) || !UUID.test(subject) || !DIGITS.test(code)) {
     throw new Error("invalid MAC context");

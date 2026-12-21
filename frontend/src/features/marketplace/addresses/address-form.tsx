@@ -34,6 +34,7 @@ export function AddressForm({
   seed,
   availableKinds,
   accountPhone,
+  defaultRecipientPhone,
   mapsConfig,
   isFirst,
   save,
@@ -48,6 +49,11 @@ export function AddressForm({
   /** The kinds still free for a NEW address (Home, Work, Other: one each); an existing address keeps its own kind. */
   availableKinds?: readonly AddressKind[];
   accountPhone: string | null;
+  /**
+   * A business address asks who receives orders there: pass the number to start from (the account's own, or null). Left out
+   * (undefined) the business form has no recipient section and its saves keep whatever recipient is stored.
+   */
+  defaultRecipientPhone?: string | null;
   mapsConfig: MapsConfig;
   isFirst: boolean;
   /**
@@ -87,7 +93,11 @@ export function AddressForm({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<{ field: string; message: string } | null>(null);
 
-  const startPhone = useMemo(() => splitE164(initial?.recipient_phone_e164 ?? accountPhone), [initial, accountPhone]);
+  const businessRecipient = Boolean(save) && defaultRecipientPhone !== undefined;
+  const startPhone = useMemo(
+    () => splitE164((save ? initial?.recipient_phone_e164 || defaultRecipientPhone : initial?.recipient_phone_e164 ?? accountPhone) ?? null),
+    [initial, accountPhone, defaultRecipientPhone, save],
+  );
   const label = (o: { ar: string; en: string }) => (locale === "ar" ? o.ar : o.en);
   const cities = gov ? (CITIES_BY_GOVERNORATE[gov] ?? []) : [];
 
@@ -149,11 +159,15 @@ export function AddressForm({
     if (pending) return;
     // An untouched field keeps the saved (or account) number; once edited, what is in the field wins - an emptied or
     // invalid number is refused, never silently replaced by the old one.
-    const e164 = phoneTouched ? (phone?.e164 ?? "") : (initial?.recipient_phone_e164 ?? accountPhone ?? "");
+    const e164 = phoneTouched ? (phone?.e164 ?? "") : (save ? initial?.recipient_phone_e164 || defaultRecipientPhone || "" : initial?.recipient_phone_e164 ?? accountPhone ?? "");
+    // A branch with nobody named sends an empty recipient (the number alone is only a prefill, never a recipient).
+    const recipient = first.trim() || last.trim()
+      ? { recipient_first_name: first, recipient_last_name: last, recipient_phone_e164: e164 }
+      : { recipient_first_name: "", recipient_last_name: "", recipient_phone_e164: "" };
     const draft = {
       id, kind, nickname, governorate_key: gov, area_key: area, street, building, floor, apartment, landmark,
       latitude: lat || null, longitude: lng || null, location_source: lat && lng ? (source === "device" ? "device" : "map") : source === "catalogue" ? "catalogue" : "manual",
-      ...(save ? {} : { recipient_first_name: first, recipient_last_name: last, recipient_phone_e164: e164, make_default: makeDefault }),
+      ...(save ? (businessRecipient ? recipient : {}) : { recipient_first_name: first, recipient_last_name: last, recipient_phone_e164: e164, make_default: makeDefault }),
     };
     const issue = save ? firstBusinessIssue(draft) : firstAddressIssue(draft);
     if (issue) {
@@ -251,8 +265,9 @@ export function AddressForm({
         <Input id="addr-nickname" value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={40} placeholder={t("buyerAddresses.form.nicknamePlaceholder")} autoComplete="off" />
       </LabeledField>
 
-      {save ? null : <fieldset className="flex flex-col gap-sm border-t pt-md">
+      {save && !businessRecipient ? null : <fieldset className="flex flex-col gap-sm border-t pt-md">
         <legend className="text-label font-medium text-fg-secondary">{t("buyerAddresses.form.recipientTitle")}</legend>
+        {businessRecipient ? <p className="text-label text-fg-muted">{t("buyerAddresses.form.businessRecipientHint")}</p> : null}
         <div className="grid gap-sm sm:grid-cols-2">
           <LabeledField label={t("buyerAddresses.form.firstName")} htmlFor="addr-first" error={fieldError("name")}>
             <Input id="addr-first" value={first} onChange={(e) => setFirst(e.target.value)} maxLength={40} autoComplete="given-name" />

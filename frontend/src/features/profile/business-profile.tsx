@@ -13,6 +13,7 @@ import { splitE164, type CanonicalPhone } from "@/lib/contact/phone";
 import { cn } from "@/lib/ui/cn";
 import { saveBusinessEmailAction, saveBusinessNameAction, saveBusinessPhoneAction } from "@/server/actions/business-profile";
 import { OrganizationImageField } from "@/features/organization/organization-image-field";
+import { PhoneVerifyPanel } from "@/features/marketplace/addresses/phone-verify-panel";
 import type { BusinessAccount } from "@/server/queries/business-account";
 
 const formatPhone = (e164: string) => e164.replace(/^(\+\d{1,3}?)(\d{2})(\d+)$/, "$1-$2-$3");
@@ -106,6 +107,9 @@ export function BusinessProfile({ account, settingsHref }: { account: BusinessAc
               <p className={cn("text-label", account.phoneVerified ? "text-success" : "text-fg-muted")}>
                 {account.phoneVerified ? (ar ? "مؤكد" : "Confirmed") : ar ? "غير مؤكد" : "Not confirmed"}
               </p>
+            ) : null}
+            {account.contactPhone && !account.phoneVerified ? (
+              <PhoneVerifyPanel business={{ orgId: account.orgId, e164: account.contactPhone }} />
             ) : null}
           </div>
         </div>

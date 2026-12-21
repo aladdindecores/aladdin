@@ -3,7 +3,6 @@ import "server-only";
 import { cache } from "react";
 import { userFacingEmail } from "@/lib/auth/craftsman-login-alias";
 import { getServerSupabase } from "@/lib/supabase/server";
-import { getCurrentUser } from "@/server/auth/session";
 import { getOwnOrganizationContact } from "@/server/queries/contacts";
 import { loadIdentityState } from "@/server/queries/organization-governance";
 import { loadOrganizationImageUrl } from "@/server/queries/organization-image";
@@ -16,7 +15,7 @@ export type BusinessAccount = {
   nameEn: string | null;
   logoUrl: string | null;
   contactPhone: string | null;
-  /** The business number is also the owner's verified number. */
+  /** The business number was confirmed by code (or is the owner's own verified number). */
   phoneVerified: boolean;
   /** The business contact e-mail, the one customers may see. Changing it does not change how the owner signs in. */
   email: string | null;
@@ -38,13 +37,12 @@ export const loadBusinessAccount = cache(async function loadBusinessAccount(): P
 
   const orgId = active.organizationId;
   const supabase = await getServerSupabase();
-  const user = await getCurrentUser();
-  const [{ data: org, error }, contact, logoUrl, identity, { data: profile }] = await Promise.all([
+  const [{ data: org, error }, contact, logoUrl, identity, { data: confirmed }] = await Promise.all([
     supabase.from("organizations").select("name, name_ar, name_en, contact_phone, contact_email").eq("id", orgId).maybeSingle(),
     getOwnOrganizationContact(supabase, orgId),
     loadOrganizationImageUrl(supabase, orgId),
     loadIdentityState(orgId),
-    supabase.from("profiles").select("phone_e164, phone_verified_at").eq("user_id", user?.id ?? "").maybeSingle(),
+    supabase.rpc("organization_confirmed_phones", { p_org_id: orgId }),
   ]);
   if (error) throw error;
   if (!org) return null;
@@ -61,7 +59,7 @@ export const loadBusinessAccount = cache(async function loadBusinessAccount(): P
     nameEn: org.name_en ?? (arabicBase ? null : org.name),
     logoUrl,
     contactPhone,
-    phoneVerified: Boolean(contactPhone && profile?.phone_verified_at && profile.phone_e164 === contactPhone),
+    phoneVerified: Boolean(contactPhone && ((confirmed as string[] | null) ?? []).includes(contactPhone)),
     email: userFacingEmail(org.contact_email ?? contact.contact_email),
     nameLocked: identity?.locked ?? true,
     contact: {
