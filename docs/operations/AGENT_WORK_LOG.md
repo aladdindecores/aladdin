@@ -9511,3 +9511,9 @@ Reconnecting the Git repository had reset the `aladdin-frontend-production` Work
 - `seller-account-approval-prod-plan.test.mjs` already failed on `main` (a sixth migration arrived); it now looks only at the migrations of that release.
 - `@types/node` stays at ^22.
 - **Owner step:** the Cloudflare `NODE_VERSION` build variable overrides `.nvmrc`. Set `26.15.1` on the preview Worker and check its build (the image preinstalls 22 and 24, and how its pnpm step behaves on 26 is unverified); set production only after that, when this merges.
+
+## 2026-12-21 - Decision: a manager's sign-in number counts as confirmed for the business (security review of PR #494)
+
+- `app.organization_phone_is_confirmed` counts the verified sign-in number of any active `org.manage` member as confirmed for the business. An automated review flagged that a second manager who knows the owner's personal number could type it as the business WhatsApp number and have it offered to buyers without the owner's consent.
+- Owner decision: keep the rule. The business number is the default for WhatsApp, and a different number is confirmed with a code; the rule is what lets a mobile sign-up business start confirmed. The person doing it holds `org.manage`, which the owner granted, and must already know the number, so nothing unknown is revealed; the same person can already change the business name, logo and addresses.
+- Not changed: no migration, no test change. Revisit if managers are ever granted without owner trust (member invitations, plan 4): the narrower rule would count a sign-in number only when its holder set the field, or after a code.
