@@ -8,6 +8,7 @@ import { getMessages } from "@/lib/i18n/translate";
 import { CITIES_BY_GOVERNORATE, GOVERNORATE_OPTIONS } from "@/lib/installer/location-data";
 import type { BranchLocationValue } from "@/lib/location/describe-location";
 import { formatCount } from "@/lib/ui/format";
+import { loadBusinessAccount } from "@/server/queries/business-account";
 import { loadBusinessAddresses } from "@/server/queries/business-addresses";
 import { loadManagedBranches } from "@/server/queries/organization-governance";
 import type { Database } from "@/types/database.types";
@@ -16,13 +17,16 @@ import type { Database } from "@/types/database.types";
  * The Branches card of Settings, shared by the Showroom's settings page and the other accounts' one: every branch as a card with
  * its one address, the edit pencil, verification and deactivate, and "Add branch" (the branch and its address are created together).
  */
-export async function BranchesCard({ supabase, org, locale, canManageBranches }: {
+export async function BranchesCard({ supabase, org, locale, canManageBranches, defaultRecipientPhone }: {
   supabase: SupabaseClient<Database>;
   org: { organizationId: string; branches: { id: string; name: string }[] };
   locale: Locale;
   canManageBranches: boolean;
+  /** Where a new recipient number starts (the account's own number). Left out: the business account's own number is read here. */
+  defaultRecipientPhone?: string | null;
 }) {
   const m = getMessages(locale);
+  const recipientStart = defaultRecipientPhone !== undefined ? defaultRecipientPhone : ((await loadBusinessAccount())?.contactPhone ?? null);
   const [{ data: record }, { data: branchRows }, managed, addresses] = await Promise.all([
     supabase.from("organizations").select("status, timezone").eq("id", org.organizationId).maybeSingle(),
     org.branches.length > 0
@@ -78,6 +82,7 @@ export async function BranchesCard({ supabase, org, locale, canManageBranches }:
             orgId={org.organizationId}
             rows={rows}
             addresses={addresses}
+            defaultRecipientPhone={recipientStart}
             mapsConfig={readMapsConfig()}
             orgIsApproved={record?.status === "active"}
             canAddBranch={canManageBranches && record?.status === "active"}

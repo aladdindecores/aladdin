@@ -1,3 +1,12 @@
+## Acceptance at 335: one business record (`20261220090001`) applied; PR #487 merged (2026-12-20)
+
+- Not applied anywhere: `20261221090001` .. `20261221090005` (one account 1B-2, branch `feat/one-account-phone-verify`, unpushed). Apply to Acceptance first, then Production together with `20261220090001`.
+
+- `main` `9b627fb3` (PR #487). Acceptance (`nxossqhdfltcqdwvbewi`): history 334 -> **335**, latest `20261220090001`, applied on the owner's request by `supabase db query` in one guarded transaction with its history row (stored statement identical to the file), not through `acceptance-apply.sh`. No data row changed. Grants read back: `organization_name_set` is `authenticated` only; `app.file_organization_name` is executable by neither.
+- Behaviour checked on Acceptance inside rolled-back transactions: verified business refuses `organization_name_set` and empty or one-letter change requests, a timezone-only save keeps the names, an approved two-name change applies both; unverified business stores Arabic and English (one may be empty, not both); a typed name is filed under its language; `my_account_basics` returns a phone.
+- **Production (`kkpkgjrweysgvhvkhzun`): `20261220090001` NOT applied.** Do not promote the version Workers Builds uploaded for `9b627fb3`; apply the migration first and release with the `Cloudflare production` workflow.
+- Acceptance also holds `20261219100001_subscription_plans` (open PR #479, not on `main`). Its timestamp is older than `20261220090001`: if Production gets `20261220090001` first, `supabase db push` will need `--include-all` for it.
+
 ## Acceptance and Production at 333: seller description and account approval released (2026-12-19)
 
 This entry supersedes the history numbers of the entries below (Production 322, Acceptance 321) and the "not applied" lines of the org-type, birthday, seller-description and account-approval work.

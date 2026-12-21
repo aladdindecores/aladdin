@@ -154,6 +154,11 @@ export const PROFILE_COMPLETION_ITEMS = [
   "services",
   "work_status",
   "readiness",
+  // A business account's five items (20261221090005_business_completion.sql); "organization_activities" above is the fifth.
+  "business_name",
+  "business_logo",
+  "business_phone",
+  "business_address",
 ] as const;
 export type ProfileCompletionItem = (typeof PROFILE_COMPLETION_ITEMS)[number];
 

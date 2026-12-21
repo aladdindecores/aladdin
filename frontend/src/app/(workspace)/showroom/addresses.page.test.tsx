@@ -10,10 +10,10 @@ import Page from "./addresses/page";
 describe("/showroom/addresses", () => {
   it("sends another account type to its own module", async () => {
     state.base = "/supplier";
-    await expect(Page()).rejects.toThrow("REDIRECT /supplier/addresses");
+    await expect(Page({})).rejects.toThrow("REDIRECT /supplier/addresses");
   });
   it("is the showroom's own page", async () => {
     state.base = "/showroom";
-    await expect(Page()).resolves.toBeTruthy();
+    await expect(Page({})).resolves.toBeTruthy();
   });
 });

@@ -7,18 +7,24 @@ const refresh = vi.fn();
 const setPhone = vi.fn();
 const start = vi.fn();
 const verify = vi.fn();
+const startExtra = vi.fn();
+const startBusiness = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("@/server/actions/profile-identity", () => ({ setPhoneAction: (...a: unknown[]) => setPhone(...a) }));
 vi.mock("@/server/actions/phone-verification", () => ({
   startPrimaryPhoneVerification: (...a: unknown[]) => start(...a),
   verifyPrimaryPhone: (...a: unknown[]) => verify(...a),
+  startExtraPhoneVerification: (...a: unknown[]) => startExtra(...a),
+  verifyExtraPhone: vi.fn(),
+  startBusinessPhoneVerification: (...a: unknown[]) => startBusiness(...a),
+  verifyBusinessPhone: vi.fn(),
 }));
 
 const ACCT = "+201012345678";
 const changed = vi.fn();
 
 beforeEach(() => {
-  [refresh, setPhone, start, verify, changed].forEach((m) => m.mockReset());
+  [refresh, setPhone, start, verify, startExtra, startBusiness, changed].forEach((m) => m.mockReset());
 });
 
 describe("checkout mobile step", () => {
@@ -55,9 +61,34 @@ describe("checkout mobile step", () => {
     await waitFor(() => expect(changed).toHaveBeenCalledTimes(1));
   });
 
-  it("explains an address that names another number", () => {
+  it("lets a person confirm the other number an address names, apart from the account number", async () => {
+    startExtra.mockResolvedValue({ status: "unavailable" });
     renderWithI18n(<CheckoutPhoneStep account={{ e164: ACCT, verified: true }} recipientPhone="+201099999999" onChanged={changed} />, "en");
     expect(screen.getByRole("link", { name: "Edit addresses" })).toHaveAttribute("href", "/home/addresses?from=checkout");
-    expect(screen.queryByTestId("phone-verify-panel")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Send me a code" }));
+    await waitFor(() => expect(startExtra).toHaveBeenCalledWith("+201099999999"));
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  describe("for a business account", () => {
+    const business = { orgId: "11111111-1111-4111-8111-111111111111", contactPhone: "+201055555555" };
+
+    it("confirms the branch recipient's number for that business, under its own URLs", async () => {
+      startBusiness.mockResolvedValue({ status: "unavailable" });
+      renderWithI18n(<CheckoutPhoneStep account={null} recipientPhone="+201099999999" base="/showroom" business={business} onChanged={changed} />, "en");
+      expect(screen.queryByRole("textbox")).toBeNull(); // no account-number form
+      fireEvent.click(screen.getByRole("button", { name: "Send me a code" }));
+      await waitFor(() => expect(startBusiness).toHaveBeenCalledWith(business.orgId, "+201099999999"));
+      expect(screen.getByRole("link", { name: "Edit addresses" })).toHaveAttribute("href", "/showroom/addresses?from=checkout");
+      expect(document.body.innerHTML).not.toContain("/home/");
+    });
+
+    it("confirms the business number for a pickup", async () => {
+      startBusiness.mockResolvedValue({ status: "unavailable" });
+      renderWithI18n(<CheckoutPhoneStep account={null} recipientPhone={null} base="/showroom" business={business} onChanged={changed} />, "en");
+      fireEvent.click(screen.getByRole("button", { name: "Send me a code" }));
+      await waitFor(() => expect(startBusiness).toHaveBeenCalledWith(business.orgId, "+201055555555"));
+      expect(screen.getByRole("link", { name: "Change the number" })).toHaveAttribute("href", "/showroom/profile?from=checkout");
+    });
   });
 });

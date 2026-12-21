@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithI18n } from "@/test/render";
 import { CheckoutPage } from "./checkout-page";
@@ -14,7 +14,11 @@ vi.mock("@/server/actions/marketplace-checkout", () => ({
   requestReceiptUploadAction: vi.fn(),
 }));
 vi.mock("@/server/actions/profile-identity", () => ({ setPhoneAction: vi.fn() }));
-vi.mock("@/server/actions/phone-verification", () => ({ startPrimaryPhoneVerification: vi.fn(), verifyPrimaryPhone: vi.fn() }));
+const startBusiness = vi.fn();
+vi.mock("@/server/actions/phone-verification", () => ({
+  startPrimaryPhoneVerification: vi.fn(), verifyPrimaryPhone: vi.fn(), startExtraPhoneVerification: vi.fn(), verifyExtraPhone: vi.fn(),
+  startBusinessPhoneVerification: (...a: unknown[]) => startBusiness(...a), verifyBusinessPhone: vi.fn(),
+}));
 const cart = { ready: true, lines: [{ slug: "chair", sku: "C-1", qty: 1 }], clear: vi.fn() };
 vi.mock("@/features/marketplace/live/live-cart-store", () => ({ useLiveCart: () => cart }));
 
@@ -55,11 +59,11 @@ const summary = (label: string) => screen.getByText(label, { selector: "dt, dt s
 
 const show = async (p: CheckoutPrepared, locale: "en" | "ar" = "en") => {
   prepare.mockResolvedValue({ ok: true, prepared: p });
-  renderWithI18n(<CheckoutPage addresses={[]} userName="" accountPhone={null} />, locale);
+  renderWithI18n(<CheckoutPage addresses={[]} userName="" accountPhone={null} base="/home" business={null} />, locale);
   await screen.findByRole("heading", { name: locale === "ar" ? "ملخص الطلب" : "Order summary" });
 };
 
-beforeEach(() => prepare.mockReset());
+beforeEach(() => { prepare.mockReset(); startBusiness.mockReset(); });
 
 describe("checkout delivery fee", () => {
   it("is not shown as free, and the total not as final, before an address is chosen", async () => {
@@ -102,5 +106,43 @@ describe("checkout delivery fee", () => {
     await show(prepared({ status: "available", free: false, fee: 80 }, []));
     expect(summary("Delivery")).toHaveTextContent("80");
     expect(summary("Total")).toHaveTextContent("530");
+  });
+});
+
+describe("checkout for a business account", () => {
+  const business = { orgId: "11111111-1111-4111-8111-111111111111", contactPhone: "+201055555555" };
+  const branch = {
+    id: "22222222-2222-4222-8222-222222222222", kind: "work" as const, nickname: "Main", governorate_key: "cairo", area_key: "maadi", district: null,
+    street: "Road 9", building: "4", floor: null, apartment: null, landmark: null, latitude: null, longitude: null, location_source: "manual" as const, created_at: "2026-12-21T00:00:00Z",
+    recipient_first_name: "Omar", recipient_last_name: "Said", recipient_phone_e164: "+201099999999", recipient_phone_verified: false, is_default: false,
+  };
+  const showBusiness = async (p: CheckoutPrepared, addresses: typeof branch[] = []) => {
+    prepare.mockResolvedValue({ ok: true, prepared: p });
+    renderWithI18n(<CheckoutPage addresses={addresses} userName="" accountPhone={null} base="/showroom" business={business} />, "en");
+    await screen.findByRole("heading", { name: "Order summary" });
+  };
+
+  it("sends a business to its own addresses page, never to /home", async () => {
+    await showBusiness(prepared({ status: "not_available", free: false, fee: 0 }, ["address_missing"]));
+    expect(screen.getByRole("link", { name: "Add an address" })).toHaveAttribute("href", "/showroom/addresses?from=checkout");
+    expect(document.body.innerHTML).not.toContain("/home/");
+  });
+
+  it("offers the branch addresses it was given", async () => {
+    await showBusiness(prepared({ status: "available", free: true, fee: 0 }, []), [branch]);
+    expect(screen.getAllByText(/Main — Cairo/).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("link", { name: "Add an address" })).toBeNull();
+  });
+
+  it("says a recipient is missing and links to the branch address", async () => {
+    await showBusiness(prepared({ status: "available", free: true, fee: 0 }, ["recipient_missing"]), [branch]);
+    expect(screen.getByText("Add who receives the order to this branch address.")).toBeInTheDocument();
+  });
+
+  it("confirms the recipient number for the business from the page", async () => {
+    startBusiness.mockResolvedValue({ status: "unavailable" });
+    await showBusiness(prepared({ status: "available", free: true, fee: 0 }, ["phone_unverified"]), [branch]);
+    fireEvent.click(screen.getByRole("button", { name: "Send me a code" }));
+    await waitFor(() => expect(startBusiness).toHaveBeenCalledWith(business.orgId, "+201099999999"));
   });
 });

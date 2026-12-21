@@ -62,10 +62,9 @@ describe("/home/addresses", () => {
     expect(loadBuyerAddresses).not.toHaveBeenCalled();
   });
 
-  it("keeps a business buyer coming from checkout", async () => {
+  it("does not exist for a business buyer coming from checkout either: its checkout uses its own addresses page", async () => {
     account.base = "/showroom";
-    await show({ from: "checkout" });
-    expect(back()).toHaveAttribute("href", "/market/checkout");
+    await expect(show({ from: "checkout" })).rejects.toMatchObject({ to: "404" });
   });
 
   it("shows no checkout link while ordering is closed", async () => {

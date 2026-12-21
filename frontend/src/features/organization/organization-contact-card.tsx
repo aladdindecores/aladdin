@@ -6,6 +6,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { Button, Checkbox, LabeledField } from "@/components/ui/controls";
 import { PhoneField } from "@/components/ui/phone-field";
 import { InlineError, InlineSuccess } from "@/components/ui/primitives";
+import { PhoneVerifyPanel } from "@/features/marketplace/addresses/phone-verify-panel";
 import { splitE164 } from "@/lib/contact/phone";
 import { saveOrganizationContactAction, type ContactState } from "@/server/actions/contacts";
 
@@ -16,6 +17,8 @@ export type OrganizationContactView = {
   showPhone: boolean;
   showWhatsapp: boolean;
   showEmail: boolean;
+  /** The saved WhatsApp number has been confirmed by the business (a WhatsApp code). Unset: not asked about. */
+  whatsappConfirmed?: boolean;
 };
 
 const initial: ContactState = { ok: false };
@@ -73,9 +76,19 @@ export function OrganizationContactCard({
         <ReadOnly label={t("showroomSettings.contact.email")} value={contact.email} />
       </dl>
       <Link href={profileHref} className="self-start text-label font-medium text-accent hover:underline">{t("showroomSettings.contact.editOnProfile")}</Link>
-      <LabeledField label={t("showroomSettings.contact.whatsapp")} htmlFor="contact-whatsapp" optional={t("common.optional")}>
+      <LabeledField label={t("showroomSettings.contact.whatsapp")} htmlFor="contact-whatsapp" optional={t("common.optional")} hint={t("showroomSettings.contact.whatsappHint")}>
         <PhoneField id="contact-whatsapp" defaultCountryIso2={savedWhatsapp?.countryIso2} defaultNational={savedWhatsapp?.national} onChange={(v) => setWhatsapp(v?.e164 ?? null)} onInvalidChange={setWhatsappInvalid} compact />
       </LabeledField>
+      {contact.whatsapp && contact.whatsappConfirmed !== undefined && whatsapp === contact.whatsapp ? (
+        contact.whatsappConfirmed ? (
+          <p className="text-label text-success">{t("buyerAddresses.phone.confirmed")}</p>
+        ) : (
+          <div className="flex flex-col gap-xs">
+            <p className="text-label text-warning">{t("buyerAddresses.phone.notConfirmed")}</p>
+            <PhoneVerifyPanel business={{ orgId, e164: contact.whatsapp }} />
+          </div>
+        )
+      ) : null}
       <fieldset className="flex flex-col gap-sm border-t border-strong pt-md">
         <legend className="text-label font-medium text-fg-secondary">{t("showroomSettings.contact.visibility")}</legend>
         <p className="text-label text-fg-muted">{t("showroomSettings.contact.visibilityHint")}</p>

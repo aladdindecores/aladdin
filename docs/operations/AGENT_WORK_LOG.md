@@ -9491,6 +9491,18 @@ Reconnecting the Git repository had reset the `aladdin-frontend-production` Work
 - Database tests run on CI only (no local Docker).
 - Owner decision: a verified business's name change asks for the Arabic and the English name only (no third 'registered name' field). On approval the base name follows them (same language when that name still exists), and a request cannot empty both. The RPC still accepts `p_name` for direct callers; the app no longer sends it.
 
+## 2026-12-20 - PR #487 merged; `20261220090001` applied to Acceptance
+
+- On the owner's request: migration applied to Acceptance, then PR #487 merged (`9b627fb3`). Production untouched. Details in `RUNTIME_STATE.md`.
+- Open: signed-in browser check of name editing and `/<type>/settings/email`; next is plan 1B-2.
+
+## 2026-12-21 - One account 1B-2: addresses, confirmed numbers, checkout, business completion (branch `feat/one-account-phone-verify`, unpushed)
+
+- Five migrations `20261221090001` .. `090005`, none applied anywhere (no Docker here, so pgTAP 488 .. 492 run on CI only): confirmed numbers per business and per person (a WhatsApp code, never a sign-in method); a branch address names who receives orders; a business buys to its branch address; buyers are offered a confirmed WhatsApp number (the business number by default); a business account has its own five-item completion percentage (20% each).
+- App: confirm panels on the business profile, branch addresses, contact card and checkout; a person can confirm another recipient number apart from the sign-in one; checkout for a business under its own URLs; `/home/addresses` no longer serves a business even from checkout; the completion card on the showroom home, the shared business home and the business profile.
+- Owner decisions carried: onboarding never asks for a code (the typed number counts as unconfirmed and the percentage pulls the owner back); a mobile sign-up number is already confirmed.
+- Open: push for CI, apply to Acceptance then Production (Production also lacks `20261220090001`); `ownNumberOnly` copy is unused now.
+
 ## 2026-12-20 - Node 26 across the repository
 
 - Branch `chore/node-26`. Owner request: the project runs the Node the owner uses (26.15.1). `.nvmrc`, `engines`, all workflows and the guides say 26. Node 26 ships no Corepack, so workflows install `pnpm@9.0.0` with npm.
@@ -9499,3 +9511,9 @@ Reconnecting the Git repository had reset the `aladdin-frontend-production` Work
 - `seller-account-approval-prod-plan.test.mjs` already failed on `main` (a sixth migration arrived); it now looks only at the migrations of that release.
 - `@types/node` stays at ^22.
 - **Owner step:** the Cloudflare `NODE_VERSION` build variable overrides `.nvmrc`. Set `26.15.1` on the preview Worker and check its build (the image preinstalls 22 and 24, and how its pnpm step behaves on 26 is unverified); set production only after that, when this merges.
+
+## 2026-12-21 - Decision: a manager's sign-in number counts as confirmed for the business (security review of PR #494)
+
+- `app.organization_phone_is_confirmed` counts the verified sign-in number of any active `org.manage` member as confirmed for the business. An automated review flagged that a second manager who knows the owner's personal number could type it as the business WhatsApp number and have it offered to buyers without the owner's consent.
+- Owner decision: keep the rule. The business number is the default for WhatsApp, and a different number is confirmed with a code; the rule is what lets a mobile sign-up business start confirmed. The person doing it holds `org.manage`, which the owner granted, and must already know the number, so nothing unknown is revealed; the same person can already change the business name, logo and addresses.
+- Not changed: no migration, no test change. Revisit if managers are ever granted without owner trust (member invitations, plan 4): the narrower rule would count a sign-in number only when its holder set the field, or after a code.
