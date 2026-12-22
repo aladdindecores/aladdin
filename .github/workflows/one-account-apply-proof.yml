@@ -1,0 +1,46 @@
+# Temporary: measures what the eight migrations of the prod-one-account plan change, on a throwaway runner database, for
+# docs/operations/ONE_ACCOUNT_PRODUCTION_PLAN_20261222.md. No secrets and no hosted project. Remove it after the release.
+name: one-account-apply-proof
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/migrations/202612*.sql"
+      - "scripts/hosted-db/one-account-scratch-proof.mjs"
+      - "scripts/hosted-db/acceptance-gate.mjs"
+      - ".github/workflows/one-account-apply-proof.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  one-account-apply-proof:
+    name: one-account-apply-proof
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+
+      - name: Install pnpm (pinned to packageManager)
+        run: |
+          npm install --global pnpm@9.0.0
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Start a database at the Production migration state
+        run: |
+          pnpm exec supabase db start
+          pnpm exec supabase db reset --version 20261218140001 --no-seed
+
+      - name: Measure the changes
+        run: node scripts/hosted-db/one-account-scratch-proof.mjs
+
+      - name: Stop the database
+        if: always()
+        run: pnpm exec supabase stop --no-backup || true
