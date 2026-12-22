@@ -1577,6 +1577,17 @@ PLANS["prod-seller-account-approval"] = { target: "production", fixes: ["account
   preContract: "20261217100001", postContract: ACCOUNT_APPROVAL_PENDING.at(-1), changed: [...new Set([...SELLER_DESCRIPTION_CHANGED, ...ACCOUNT_APPROVAL_CHANGED])] };
 
 
+// prod-one-account: PRODUCTION, 333 -> 341, ONE plain push of eight migrations on top of Production at 333 / 20261218140001 (read 2026-12-19, nothing applied since): the one-account business record (20261220090001, plan 1B-1), the subscription
+// plans (20261220100001, PR #479), the five 1B-2 ones (20261221090001 .. 090005: confirmed numbers, business checkout, completion) and the duplicate confirmed-number audit (20261221100001, PR #505). Acceptance took them in version order too (one at a time),
+// so the plain push applies exactly the order Acceptance proved. `db push` cannot put the plans last without --include-all, which this repo never uses, so they go in version order.
+// No row is rewritten (the migrations replace functions, add nine small tables (seven for the plans, two for confirmed numbers) and the triggers), but the new tables fill with real data soon after, so recovery is a restore of a fresh, restore-verified Production snapshot (no forward-fix).
+// "changed" is MEASURED by one-account-scratch-proof.mjs on a CI runner (workflow one-account-apply-proof); paste its printed list here.
+export const ONE_ACCOUNT_PENDING = ["20261220090001", "20261220100001", "20261221090001", "20261221090002", "20261221090003", "20261221090004", "20261221090005", "20261221100001"];
+export const ONE_ACCOUNT_CHANGED = [];
+PLANS["prod-one-account"] = { target: "production", fixes: [], recovery: "snapshot-restore", freshBackup: true, applied: 333, latest: "20261218140001", pending: ONE_ACCOUNT_PENDING,
+  preContract: "20261218140001", postContract: ONE_ACCOUNT_PENDING.at(-1), changed: ONE_ACCOUNT_CHANGED };
+
+
 
 export const FORWARD_FIX = {
   // account-approval: drops the four admin RPCs, admin_subject_review_state, the two views and two helpers, and puts the previous bodies back (directory, guard, verification submit, user verification state, the two organization screens). The enum value stays. Refuses (RAISE, nothing changed) after a later migration or once a verification was revoked. Run it BEFORE seller-description.
