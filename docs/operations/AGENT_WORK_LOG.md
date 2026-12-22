@@ -9570,3 +9570,7 @@ Comparison header: large title, then a row with the search and each plan's butto
 
 - PRs #479, #511, #512 merged; the owner ran preflight and apply; PASS. Read-only smoke on Production matched the plan. `RUNTIME_STATE.md` updated.
 - `Cloudflare production` `frontend-upload` started on `d2ee97a1` (run 51046521029), waiting for approval. Open: check the version at 0%, promote by hand, signed-in check of the new pages; the temporary `one-account-apply-proof` workflow can be removed after the release.
+
+## 2026-12-22 - Fix: a showroom could not save its branch address
+
+- Found on Production: an active, verified showroom whose branch has no text address got "check the highlighted field" on save (`showroom_live_address_guard`, raised by the rename step). The action now writes the text address from the structured one when none is stored. Two Production showrooms are affected until this is released.
