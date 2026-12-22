@@ -1,3 +1,10 @@
+## Acceptance at 341: duplicate confirmed-number audit (`20261221100001`) applied; PR #505 merged (2026-12-22)
+
+- `main` `064132a0` (PR #505). Acceptance (`nxossqhdfltcqdwvbewi`): history 340 -> **341**, latest `20261221100001`, applied on the owner's request by `supabase db query` in one guarded transaction with its history row.
+- Read back: the trigger `app.tg_confirmed_phone_duplicate()` is on `app.organization_confirmed_phones` and `app.user_confirmed_phones` (2 triggers); `authenticated` cannot execute it. A real test on the preview wrote one `phone.duplicate_confirmed` row to `public.audit_log` (scope `person`, 1 other holder, last 4 digits only).
+- The subscription-plans migration `20261220100001` is also applied on Acceptance but is not on `main` (PR #479, Draft); its 12 functions are carried in the permission contracts `20261221090001` .. `100001` on that branch.
+- **Production (`kkpkgjrweysgvhvkhzun`): `20261220090001`, `20261221090001` .. `090005` and `20261221100001` NOT applied.** Do not promote a Workers Builds version for Production before they are.
+
 ## Acceptance at 340: one account 1B-2 applied (2026-12-21)
 
 - `main` `d1bc1569` (PR #494). Acceptance (`nxossqhdfltcqdwvbewi`): history 335 -> **340**, latest `20261221090005`. `20261221090001` .. `20261221090005` (confirmed business and extra numbers, business checkout, business WhatsApp number, business completion) applied on the owner's request by `supabase db query`, one guarded transaction each with its history row (stored statement identical to the file), not through `acceptance-apply.sh`.
