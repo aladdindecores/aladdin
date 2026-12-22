@@ -488,14 +488,15 @@ select is(
   (select m.status::text from public.memberships m
    where m.organization_id = (select id from public.organizations where name = 'Zayed Tiles')
      and m.user_id = '70000002-0000-4000-8000-000000000002'),
-  'active', '13: the referring salesperson holds an ACTIVE membership');
-select ok(
+  null, '13: a referrer who already has a business gets no membership in the referred one');
+select is(
   (select count(*) from public.memberships m
    join public.membership_capabilities c on c.membership_id = m.id
    where m.organization_id = (select id from public.organizations where name = 'Zayed Tiles')
      and m.user_id = '70000002-0000-4000-8000-000000000002'
-     and c.capability_key like 'sales.%') >= 4,
-  '13: ...as a SALESPERSON, with the sales capability set');
+     and c.capability_key like 'sales.%'),
+  0::bigint,
+  '13: ...and no sales capability there');
 -- The audit trail answers the review questions on its own.
 select is(
   (select a.metadata->>'resolution' from public.audit_log a
