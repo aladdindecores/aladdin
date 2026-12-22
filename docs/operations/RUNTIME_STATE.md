@@ -3,7 +3,9 @@
 - Production (`kkpkgjrweysgvhvkhzun`): history 333 -> **341**, latest `20261221100001`. The owner ran `production-apply.sh --plan prod-one-account` with backup label `aladdin-production-20261222T095352Z`; the script reported PASS (permissions match `20261221100001`, catalog diff limited to the plan's functions, media/storage counts verified).
 - Read-only `one-account-smoke.sql` afterwards: 9 new tables all with RLS, 3 triggers present, function grants as expected. The subscription-plans migration is now on `main` (PR #479) and on both databases.
 - Recovery is a restore of that snapshot (no forward-fix); it loses writes after 09:53Z on 2026-12-22.
-- **Frontend: not yet released.** `frontend-upload` (0% traffic, run 51046521029, commit `d2ee97a1`) was started and waits for the owner's approval; checking at 0% and promoting are still to do.
+- **Frontend released:** version `aed4dd4e-ac36-474e-b417-4d5d7968743a` (commit `d2ee97a1`, run 51046521029) promoted to 100% by the owner on 2026-12-22. Rollback target: `1720e74d-6544-450b-9124-f65ca16fd763` (commit `625a07f2`, run 50820149404).
+- **What this release added over the previous version:** the subscription plans page `/plans` and Admin `/admin/plans` (PR #479). The one-account screens of PRs #487 and #494 were already in the previous version since 2026-12-21, which ran before their migrations were on Production; their database functions exist there only since this apply.
+- Checked with unauthenticated requests on both hostnames: `/`, `/plans`, `/auth/*` and `/api/health` answer 200, protected pages 307. **No signed-in check yet.**
 
 ## Acceptance at 341: duplicate confirmed-number audit (`20261221100001`) applied; PR #505 merged (2026-12-22)
 
