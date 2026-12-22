@@ -16,8 +16,9 @@ routes = [{ pattern = "media.aladdindecore.com", custom_domain = true }]
 [vars]
 # "on" enables a route family; any other value disables it (fails closed).
 PRIVATE_ROUTES = "on"
-# Conditional public images stay with the app (/p/media), as on Acceptance, until approved separately.
-PUBLIC_ROUTES = "off"
+# Conditional public images (/c/<namespace>/<id>/<variant>): database eligibility on every request. On for Production together
+# with MEDIA_EDGE_PUBLIC_ENABLED in the frontend Worker; deploy this Worker first. Rolling back: "off" (the app falls back to /market/media).
+PUBLIC_ROUTES = "on"
 # Keep verified bytes in the local edge cache (content-addressed by sha256).
 # Authorization still runs on every request. "off" reads R2 every time.
 EDGE_CACHE = "on"

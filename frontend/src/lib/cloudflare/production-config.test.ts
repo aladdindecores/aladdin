@@ -241,6 +241,19 @@ describe("Production edge delivery of private images", () => {
     video.env.production.vars.MEDIA_EDGE_DELIVERY_ENABLED = "false";
     expect(checkFrontend(video).join()).toMatch(/VIDEO_ENABLED needs MEDIA_EDGE_DELIVERY_ENABLED/);
   });
+
+  it("serves public images from the media Worker only with edge delivery on, and the media Worker's public routes are on with it", () => {
+    expect(frontendConfig().env.production.vars.MEDIA_EDGE_PUBLIC_ENABLED).toBe("true");
+    const noDelivery = frontendConfig();
+    noDelivery.env.production.vars.MEDIA_EDGE_DELIVERY_ENABLED = "false";
+    noDelivery.env.production.vars.VIDEO_ENABLED = "false";
+    expect(checkFrontend(noDelivery).join()).toMatch(/MEDIA_EDGE_PUBLIC_ENABLED needs MEDIA_EDGE_DELIVERY_ENABLED/);
+    const typo = frontendConfig();
+    typo.env.production.vars.MEDIA_EDGE_PUBLIC_ENABLED = "yes";
+    expect(checkFrontend(typo).join()).toMatch(/MEDIA_EDGE_PUBLIC_ENABLED must be "true" or "false"/);
+    const toml = readFileSync(join(FRONTEND, "..", "edge", "media-worker", "wrangler.toml"), "utf8");
+    expect(toml.match(/^\[vars\][\s\S]*?(?=^\[env)/m)![0]).toMatch(/^PUBLIC_ROUTES = "on"$/m);
+  });
 });
 
 describe("Production release media modes (match-live is fail-closed and never reopens Supabase Storage writes)", () => {
