@@ -9566,6 +9566,11 @@ Comparison header: large title, then a row with the search and each plan's butto
 
 - `aladdin-production-20261222T095352Z` (backup run 51027199346, restore run 51028657976 `RESULT: PASS`, 333 migrations) pinned in `PRODUCTION_RESTORE_VERIFIED_SNAPSHOTS`. Preflight and apply are the owner's step. Production untouched.
 
+## 2026-12-22 - Production at 341 (`prod-one-account` applied by the owner)
+
+- PRs #479, #511, #512 merged; the owner ran preflight and apply; PASS. Read-only smoke on Production matched the plan. `RUNTIME_STATE.md` updated.
+- `Cloudflare production` `frontend-upload` started on `d2ee97a1` (run 51046521029), waiting for approval. Open: check the version at 0%, promote by hand, signed-in check of the new pages; the temporary `one-account-apply-proof` workflow can be removed after the release.
+
 ## 2026-12-21 - Static robots.txt (SEO 100 -> 92 in PageSpeed was a robots.txt timeout)
 
 - PageSpeed mobile SEO fell from 100 to 92 on one audit: `robots.txt is not valid`, "Timed out fetching resource". The repo had no robots file, so `/robots.txt` reached the app Worker (1.8-2.7 s from Egypt, like any Worker route; static files answer in 0.28 s) and the live body was only Cloudflare's managed Content Signals comments. A local Lighthouse run the same hour scored SEO 100: the check sits near its time limit. Not measured: whether the Worker got slower after earlier changes (no earlier robots.txt timing).
