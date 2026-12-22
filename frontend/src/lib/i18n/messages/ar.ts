@@ -70,7 +70,7 @@ export const ar: Messages = {
     switch: "تبديل مساحة العمل",
     personal: "الحساب الشخصي",
     workplaces: "أماكن عملك",
-    addBusiness: "طلب إضافة مؤسسة جديدة",
+    addBusiness: "أنشئ نشاطك",
     dashboardLink: "لوحة {name}",
     backToAccount: "حسابي",
     editProfile: "تعديل ملفك الشخصي",
@@ -250,7 +250,7 @@ export const ar: Messages = {
     action: {
       profile: "ملفك الشخصي",
       profileBody: "حدّث اسمك وبيانات التواصل وطريقة ظهورك على علاء الدين.",
-      addBusiness: "أضف نشاطًا تجاريًا",
+      addBusiness: "أنشئ نشاطك",
       addBusinessBody: "تملك معرضًا أو شركة توريد أو تجارة؟ أنشئها من الحساب نفسه.",
     },
     pilot: { title: "أنت ضمن النسخة التجريبية من علاء الدين" },
@@ -399,7 +399,7 @@ export const ar: Messages = {
     myWork: "شغلي",
     network: "الشبكة",
     connectShowroom: "ربط معرض",
-    addBusiness: "إضافة نشاط",
+    addBusiness: "أنشئ نشاطك",
   },
   personalSettings: {
     title: "الإعدادات",
@@ -639,7 +639,7 @@ export const ar: Messages = {
       subtitle: "أخبرنا عن المعرض الذي تعمل فيه وسيراجعه فريقنا.",
       noticeTitle: "أنت تخبرنا عن جهة عملك",
       noticeBody:
-        "هذا يختلف عن إنشاء نشاط تجاري تملكه — ستنضم إلى هذا المعرض كمسؤول مبيعات وليس كمالك له. وإذا أردت إنشاء نشاط تملكه، استخدم «أضف نشاطًا تجاريًا».",
+        "هذا يختلف عن إنشاء نشاط تجاري تملكه — ستنضم إلى هذا المعرض كمسؤول مبيعات وليس كمالك له. وإذا أردت إنشاء نشاط تملكه، استخدم «أنشئ نشاطك».",
       nameLabel: "اسم المعرض",
       nameHint: "الاسم الذي يعرفه العملاء.",
       namePlaceholder: "مثال: معرض سيراميك القاهرة",

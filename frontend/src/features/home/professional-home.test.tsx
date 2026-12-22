@@ -180,6 +180,11 @@ describe("ProfessionalHome", () => {
     }
   });
 
+  it("does not offer Add a business to someone who already works in one", () => {
+    const { container } = renderWithI18n(<ProfessionalHome {...baseProps} hasBusiness />, "en");
+    expect(container.querySelector('a[href="/business/new"]')).toBeNull();
+  });
+
   it("offers the verification review link only when it needs attention", () => {
     const { container: clean } = renderWithI18n(<ProfessionalHome {...baseProps} />, "en");
     expect(clean.querySelector('a[href="/onboarding/professional/review"]')).toBeNull();

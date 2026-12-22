@@ -104,7 +104,10 @@ export function ProfessionalHome({
   completedJobsCount,
   locale,
   t,
+  hasBusiness = false,
 }: {
+  /** An employee already belongs to a business, so is never offered one of their own. */
+  hasBusiness?: boolean;
   data: PersonalHomeData;
   /** The one live assignment to lead with, or null (§21). */
   currentWork: MyAssignmentRow | null;
@@ -204,7 +207,7 @@ export function ProfessionalHome({
                   />
                 ) : null}
                 <QuickLink href="/home/settings" Icon={SettingsIcon} label={t("personalNav.settings")} />
-                {canCreateBusiness({ persona: data.accountType, entries: [] }) ? (
+                {!hasBusiness && canCreateBusiness({ persona: data.accountType, entries: [] }) ? (
                   <QuickLink href="/business/new" Icon={BuildingIcon} label={t("personalHome.action.addBusiness")} />
                 ) : null}
               </ul>

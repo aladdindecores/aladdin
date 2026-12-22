@@ -30,9 +30,6 @@ export const BUSINESS_CREATOR_PERSONAS = [
   "contractor",
 ] as const;
 
-/** Organization types whose OWNER is, by definition, one of the approved creators. */
-const BUSINESS_CREATOR_ORG_TYPES: readonly string[] = ["showroom_dealer", "supplier", "manufacturer", "importer"];
-
 /** A salesperson works inside someone else's business; never a creator. */
 const NEVER_CREATORS: readonly string[] = ["sales", "installer_technician"];
 
@@ -43,22 +40,18 @@ export function canCreateBusiness(input: {
   entries: readonly WorkspaceEntry[];
 }): boolean {
   const { persona, entries } = input;
+  // One login, one business: an account that already has one (owned or worked in) never gets a second.
+  if (entries.some((e) => e.kind === "business")) return false;
   if (persona && NEVER_CREATORS.includes(persona)) return false;
   if (persona && (BUSINESS_CREATOR_PERSONAS as readonly string[]).includes(persona)) return true;
-  // A business-only identity has no personal persona; what makes them a creator is
-  // OWNING a business of an approved type — a mere member or manager does not.
-  return entries.some(
-    (e) =>
-      e.kind === "business" &&
-      e.relationship === "owner" &&
-      e.orgType !== null &&
-      BUSINESS_CREATOR_ORG_TYPES.includes(e.orgType),
-  );
+  return false;
 }
 
 /**
  * Whether `/business/new` (and the draft writers behind it) may proceed. Two
  * independent conditions, either of which is enough:
+ *
+ * An account that already has a business is refused before either (the database refuses it too).
  *
  *   A. `mayCompleteBusinessDraft` — the caller already has an OPEN business draft,
  *      or registered with a concrete business-type intent (track "business" and a
@@ -74,6 +67,7 @@ export function decideBusinessCreation(input: {
   /** `onboarding_progress` says the person registered to create a business of this type. */
   registrationBusinessIntent: boolean;
 }): { allowed: boolean; via: "draft" | "registration" | "entitlement" | null } {
+  if (input.entries.some((e) => e.kind === "business")) return { allowed: false, via: null };
   if (input.openDraftId) return { allowed: true, via: "draft" };
   if (input.registrationBusinessIntent) return { allowed: true, via: "registration" };
   if (canCreateBusiness(input)) return { allowed: true, via: "entitlement" };

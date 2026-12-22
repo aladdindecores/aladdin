@@ -80,7 +80,7 @@ export const en = {
     /* The narrow control for people who WORK in a business (an employee, a
        salesperson's affiliated showroom) — not the generic workspace switcher. */
     workplaces: "Your workplaces",
-    addBusiness: "Request New Organization",
+    addBusiness: "Create your business",
     dashboardLink: "{name} dashboard",
     backToAccount: "My account",
     editProfile: "Edit your profile",
@@ -268,7 +268,7 @@ export const en = {
     action: {
       profile: "Your profile",
       profileBody: "Update your name, contact details, and how you appear on Aladdin.",
-      addBusiness: "Add a business",
+      addBusiness: "Create your business",
       addBusinessBody: "Own a showroom, distribution, or trading business? Set it up on the same account.",
     },
     pilot: { title: "You're in the Aladdin Pilot" },
@@ -421,7 +421,7 @@ export const en = {
     myWork: "My work",
     network: "Network",
     connectShowroom: "Connect showroom",
-    addBusiness: "Add business",
+    addBusiness: "Create your business",
   },
   personalSettings: {
     title: "Settings",
@@ -664,7 +664,7 @@ export const en = {
       subtitle: "Tell us about the showroom you work for and our team will review it.",
       noticeTitle: "You're telling us about your employer",
       noticeBody:
-        "This isn't the same as creating your own business — you'll join this showroom as a salesperson, not as its owner. If you want to set up a business you own, use Add a business instead.",
+        "This isn't the same as creating your own business — you'll join this showroom as a salesperson, not as its owner. If you want to set up a business you own, use Create your business instead.",
       nameLabel: "Showroom name",
       nameHint: "The name customers know it by.",
       namePlaceholder: "e.g. Cairo Ceramics Showroom",

@@ -104,10 +104,10 @@ describe("/business/new — server-side entitlement (direct URL)", () => {
     expect(r.redirectedTo).toBeNull();
   });
 
-  it("an eligible existing business owner can add another", async () => {
+  it("an account that already has a business cannot add another", async () => {
     state.entries = [ownerOf("importer")];
     const r = await visit();
-    expect(r.redirectedTo).toBeNull();
+    expect(r.redirectedTo).not.toBeNull();
   });
 
   it("a first business from an approved registration choice completes with no organization yet", async () => {
