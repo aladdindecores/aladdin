@@ -149,7 +149,8 @@ test.describe("2 + 5 — a professional applies for their one business", () => {
     }).toPass();
     await proceed.click();
     await page.waitForURL(/model=organization/);
-    await createBusiness(page, office, "Zayed HQ", { orgType: /^Engineer$/ });
+    // The type chosen at registration (Engineer) carries through, so the wizard does not ask for it.
+    await createBusiness(page, office, "Zayed HQ");
 
     // The application is tracked on the business's own verification page; it is not yet approved.
     await page.goto("/engineer/verification");
