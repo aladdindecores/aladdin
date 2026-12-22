@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { HeroAccordion } from "./hero-accordion";
 import { HERO_ACCORDION, type HeroAccordionContent } from "./landing-sections";
 
-vi.mock("next/image", () => ({ default: (props: { alt: string; src: string; unoptimized?: boolean }) => <span role="img" aria-label={props.alt} data-src={props.src} data-unoptimized={props.unoptimized ? "yes" : "no"} /> }));
+vi.mock("next/image", () => ({ default: (props: { alt: string; src: string; unoptimized?: boolean; fetchPriority?: string }) => <span role="img" aria-label={props.alt} data-src={props.src} data-unoptimized={props.unoptimized ? "yes" : "no"} data-fetchpriority={props.fetchPriority ?? "none"} /> }));
 
 const still: HeroAccordionContent = { ...HERO_ACCORDION, autoplay: false };
 const headers = () => screen.getAllByRole("button").filter((b) => b.hasAttribute("aria-expanded"));
@@ -11,6 +11,15 @@ const headers = () => screen.getAllByRole("button").filter((b) => b.hasAttribute
 afterEach(() => vi.useRealTimers());
 
 describe("hero accordion", () => {
+  it("fetches only the open panel image at high priority when it is the LCP image", () => {
+    const { container, rerender } = render(<HeroAccordion content={{ ...still, startIndex: 1 }} priorityImage />);
+    const priorities = () => [...container.querySelectorAll("[data-fetchpriority]")].map((n) => n.getAttribute("data-fetchpriority"));
+    expect(priorities().filter((p) => p === "high")).toHaveLength(1);
+    expect(priorities()[1]).toBe("high");
+    rerender(<HeroAccordion content={{ ...still, startIndex: 1 }} />);
+    expect(priorities().every((p) => p === "none")).toBe(true);
+  });
+
   it("keeps exactly one panel open and switches on click", () => {
     render(<HeroAccordion content={still} />);
     expect(headers()).toHaveLength(5);

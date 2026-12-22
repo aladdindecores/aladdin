@@ -114,7 +114,7 @@ export function HeroAccordion({ content, priorityImage = false }: { content: Her
           const regionId = `${uid}-r${index}`;
           return (
             <li key={panel.id} className={styles.panel} data-open={open || undefined} onPointerMove={drift} onPointerEnter={(event) => { setHovered(index); hoverOpen(event, index, open); }} onPointerLeave={(event) => { setHovered(-1); clearHover(); settle(event); }}>
-              <Image src={panel.image.src} alt={open ? panel.image.alt : ""} fill quality={65} sizes="(max-width: 700px) 100vw, 60vw" className={styles.img} priority={priorityImage && index === firstOpen} unoptimized={isSiteMediaSrc(panel.image.src)} />
+              <Image src={panel.image.src} alt={open ? panel.image.alt : ""} fill quality={65} sizes="(max-width: 700px) 100vw, 60vw" className={styles.img} priority={priorityImage && index === firstOpen} fetchPriority={priorityImage && index === firstOpen ? "high" : undefined} unoptimized={isSiteMediaSrc(panel.image.src)} />
               {content.autoplay ? (
                 <button type="button" className={styles.toggle} aria-pressed={!playing} aria-label={playing ? content.pause : content.play} onClick={() => setPlaying((p) => !p)} disabled={reduced}>
                   <svg viewBox="0 0 36 36" aria-hidden="true">
