@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ISSUE_FIELD, businessAddressDraftSchema } from "@/features/marketplace/addresses/address-model";
+import { CITIES_BY_GOVERNORATE, GOVERNORATE_OPTIONS } from "@/lib/installer/location-data";
 import { validateBusinessLocation } from "@/lib/location/business-location";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { moduleBase } from "@/lib/workspace/module-base";
@@ -50,6 +51,16 @@ async function followLocation(supabase: Supabase, branchId: string, governorate:
     p_city_custom: checked.value.cityCustomName ?? "",
   });
 }
+/**
+ * The branch's text address written out from the structured one. An active showroom must keep a text address on its main
+ * branch (`showroom_live_address_guard`), and any update of that row is refused while it has none.
+ */
+function textAddress(a: z.output<typeof businessAddressDraftSchema>): string {
+  const city = CITIES_BY_GOVERNORATE[a.governorate_key]?.find((c) => c.value === a.area_key)?.ar ?? a.area_key;
+  const governorate = GOVERNORATE_OPTIONS.find((g) => g.value === a.governorate_key)?.ar ?? a.governorate_key;
+  return [a.street, a.building, a.floor, a.apartment, a.landmark, city, governorate].filter(Boolean).join(", ");
+}
+
 const branchNames = z.object({ nameAr: z.string().trim().max(120), nameEn: z.string().trim().max(120) }).refine((n) => n.nameAr.length > 0 || n.nameEn.length > 0, "name_required");
 
 /** Saves (creates or updates) the one address of a branch (the main branch included). */
@@ -116,15 +127,17 @@ export async function saveBranchWithAddressAction(orgId: string, branchId: strin
     return { ok: false, code: `${ERROR_PREFIX}invalid`, field: ISSUE_FIELD[issue?.message ?? ""] ?? "characters" };
   }
   const supabase = await getServerSupabase();
-  // The legacy text address and timezone are kept as they are: branch_update_i18n turns an empty value into NULL, and the
-  // showroom live-address guard and the verification request still read them until those move to business_addresses.
+  // A stored text address and the timezone are kept as they are: branch_update_i18n turns an empty value into NULL, and the
+  // showroom live-address guard and the verification request still read them until those move to business_addresses. A branch
+  // with no text address gets one from the structured address.
   const current = await supabase.from("branches").select("address_ar, address_en, timezone").eq("id", branchId).maybeSingle();
   if (current.error || !current.data) return { ok: false, code: codeFor(current.error) };
+  const stored = current.data.address_ar?.trim() || current.data.address_en?.trim();
   const renamed = await supabase.rpc("branch_update_i18n", {
     p_branch_id: branchId,
     p_name_ar: n.data.nameAr,
     p_name_en: n.data.nameEn,
-    p_address_ar: current.data.address_ar ?? "",
+    p_address_ar: stored ? (current.data.address_ar ?? "") : textAddress(parsed.data),
     p_address_en: current.data.address_en ?? "",
     p_timezone: current.data.timezone ?? "",
   });
