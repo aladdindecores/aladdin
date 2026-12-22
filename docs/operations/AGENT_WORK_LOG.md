@@ -9580,3 +9580,10 @@ Comparison header: large title, then a row with the search and each plan's butto
 ## 2026-12-22 - Fix: a showroom could not save its branch address
 
 - Found on Production: an active, verified showroom whose branch has no text address got "check the highlighted field" on save (`showroom_live_address_guard`, raised by the rename step). The action now writes the text address from the structured one when none is stored. Two Production showrooms are affected until this is released.
+
+## 2026-12-22 - One account, phase 2: one business per account, no switcher
+
+- Branch `feat/one-account-phase2` (plan `docs/superpowers/plans/2026-12-22-one-account-2-remove-workspaces.md`): database guard `20261223090001`, workspace switchers and "add business" removed, `/business/applications` replaced by `/<type>/verification`, an approved seller opens the Marketplace products, a refused invitation says why.
+- Demo account `yasser-engineer` (engineer who was also an employee) deleted from Production on the owner's request, 2026-12-22.
+- Frontend `0b86e769` (fix #515, branch address save) uploaded and promoted by the owner.
+- Open: owners with a personal persona (4 on Production) lose the personal `/home` pages (settings, points, network, jobs, work, engineer requests); the business module has all but engineer purchase requests. Regression e2e specs `g-org-application-flow`, `h-governance`, `b-product-form-workspaces` and the `audit/` captures still walk the retired multi-business screens. Production apply needs its own reviewed plan and fresh backup; the owner runs it.

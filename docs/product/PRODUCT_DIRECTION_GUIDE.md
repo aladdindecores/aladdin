@@ -67,7 +67,7 @@ One person can legitimately relate to the platform in several capacities (End Co
 **Where each capacity lives is not uniform.** Personal personas (End Consumer, Installer/Technician, Engineer, Interior Designer, Sales, Contractor, Trainer, Trainee) describe **the person**. The business classifications in that list (Showroom/Dealer, Supplier, Manufacturer, Importer, Wholesaler, contractor company, design/engineering office) describe **a business the person owns or works in** — canonically `organizations.org_type`, never the person's long-term identity. See [Business Classification Belongs to the Organization](#business-classification-belongs-to-the-organization).
 
 ## Canonical Identity Model
-> **Changed 2026-12-19 (decided, not yet implemented): one login is one account of one type.** It replaces the "one person, many businesses" rules below, in *Multiple Business Contexts*, *Switching* and *An Existing User Can Create a Business Later*. See [Change History](#2026-12-19--one-login-is-one-account).
+> **Changed 2026-12-19 (phases 1-2 implemented; phase 2, no switcher and one business per account, 2026-12-22): one login is one account of one type.** It replaces the "one person, many businesses" rules below, in *Multiple Business Contexts*, *Switching* and *An Existing User Can Create a Business Later*. See [Change History](#2026-12-19--one-login-is-one-account).
 
 - **One login = one account = one account type.** A second business is a **second account**, with its own mobile number or email.
 - **One canonical identity per person**, regardless of sign-in method (email, mobile number or username + password, or Google / Facebook). No duplicate accounts per role, per contact channel, or per business.
