@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   PERSONAL_CONTEXT,
+  accountBaseFor,
+  oneAccountEntries,
   landingFor,
   resolveActiveBusinessId,
   resolveWorkContext,
@@ -109,5 +111,35 @@ describe("pending applications are limited workspaces (rc2 product decision)", (
   });
   it("an explicit selection of the pending organization is honoured (it is the owner's own limited workspace)", () => {
     expect(resolveActiveBusinessId([ok, pending], "org-pending")).toBe("org-pending");
+  });
+});
+
+/**
+ * One login, one business (owner decision 2026-12-19): a business account IS the business, so it has no Personal
+ * workspace; a member stays a person who works in one business.
+ */
+describe("oneAccountEntries", () => {
+  const member: WorkspaceEntry = { ...orgA, relationship: "member" } as WorkspaceEntry;
+
+  it("an owner has the business only", () => {
+    expect(oneAccountEntries([personal, orgA])).toEqual([orgA]);
+  });
+
+  it("a member keeps the Personal workspace beside the business", () => {
+    expect(oneAccountEntries([personal, member])).toEqual([personal, member]);
+  });
+
+  it("leaves a personal-only account alone", () => {
+    expect(oneAccountEntries([personal])).toEqual([personal]);
+  });
+
+  it("keeps one business, the approved one", () => {
+    const pending = { ...orgA, isApproved: false } as WorkspaceEntry;
+    const approved = { ...orgB, isApproved: true } as WorkspaceEntry;
+    expect(oneAccountEntries([pending, approved])).toEqual([approved]);
+  });
+
+  it("sends an owner's account pages to the business module", () => {
+    expect(accountBaseFor(oneAccountEntries([personal, orgA]), "/engineer")).toBe("/engineer");
   });
 });

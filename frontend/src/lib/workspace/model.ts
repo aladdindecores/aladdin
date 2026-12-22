@@ -63,6 +63,21 @@ export function businessEntries(entries: WorkspaceEntry[]) {
 }
 
 /**
+ * One login, one business (owner decision 2026-12-19). A business account IS the business: its owner gets no Personal
+ * workspace, so landing, account pages and shells treat it as business-only. A member stays a person who works in one
+ * business. The database refuses a second business; for an older row that has two, the approved one is kept.
+ */
+export function oneAccountEntries(entries: WorkspaceEntry[]): WorkspaceEntry[] {
+  const business = approvedFirst(businessEntries(entries))[0];
+  if (!business) return entries;
+  if (businessEntries(entries).some((b) => b.relationship === "owner")) {
+    return [approvedFirst(businessEntries(entries).filter((b) => b.relationship === "owner"))[0]!];
+  }
+  const personal = personalEntry(entries);
+  return personal ? [personal, business] : [business];
+}
+
+/**
  * The caller's SELECTED work context, honoring the cookie only when it names a
  * context they genuinely have. A stale cookie (membership since suspended or
  * revoked, or a Personal context that no longer exists) resolves safely rather
