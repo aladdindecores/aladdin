@@ -14,7 +14,7 @@
 create extension if not exists pgtap;
 
 begin;
-select plan(38);
+select plan(39);
 -- rc2: this fixture activates / approves showrooms directly, bypassing the seller-readiness triggers PR #84 added
 -- (showroom_activation_complete / showroom_product_publish_complete). They are disabled for this
 -- transaction only (rolled back with it); the readiness rules themselves are asserted in tests 92-94.
@@ -188,6 +188,16 @@ update public.organizations set status = 'active', is_verified = true
  where created_by = '44444444-4444-4444-8444-444444444444';
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"44444444-4444-4444-8444-444444444444","role":"authenticated"}';
+select throws_ok(
+  $$ select public.business_draft_save(p_display_name => 'AH Import', p_org_type => 'importer') $$,
+  '42501', null, 'E: an approved business account still cannot open a second business');
+-- The rest of this file covers accounts that already hold two businesses.
+-- The one-business rule (20261223090001, tested in 494) is lifted from here on, for this rolled-back test only.
+reset role;
+alter table public.memberships disable trigger enforce_one_business;
+create or replace function app.account_business_id(p_uid uuid) returns uuid
+  language sql stable security definer set search_path = '' as 'select null::uuid';
+set local role authenticated;
 select isnt(public.business_draft_save(
   p_legal_name => 'AH Import LLC', p_display_name => 'AH Import', p_org_type => 'importer',
   p_primary_branch_name => 'Port Said'), null, 'E: the same user can open a NEW business draft');

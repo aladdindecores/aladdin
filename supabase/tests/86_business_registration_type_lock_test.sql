@@ -201,8 +201,8 @@ set local request.jwt.claims = '{"sub":"86000010-0000-4000-8000-000000000086","r
 select lives_ok($$ select public.business_draft_save(p_legal_name => 'P86 First LLC', p_display_name => 'P86 First', p_org_type => 'supplier') $$, '8a. first business saved');
 select lives_ok($$ select public.business_draft_submit(null) $$, '8b. first business created');
 select throws_ok($$ select public.business_draft_save(p_legal_name => 'P86 Second LLC', p_display_name => 'P86 Second', p_org_type => 'importer') $$,
-  '42501', 'an organization application is not available right now',
-  '8c. Showroom application model: a second business needs the FIRST to be approved (type lock itself is not global)');
+  '42501', 'adding a business is not available for this account',
+  '8c. a business account cannot open a second business');
 select is(public.my_organization_application_slot(), 'first_pending', '8d. the first application is the one open slot');
 reset role;
 select is((select string_agg(org_type::text, ',' order by org_type::text) from public.organizations where created_by = '86000010-0000-4000-8000-000000000086'),
@@ -216,8 +216,9 @@ set local request.jwt.claims = '{"sub":"86000006-0000-4000-8000-000000000086","r
 select lives_ok($$ select public.business_draft_save(p_display_name => 'P86 Engineer Co', p_org_type => 'importer') $$,
   '9. an Engineer creating a business of another approved type: unchanged');
 set local request.jwt.claims = '{"sub":"86000007-0000-4000-8000-000000000086","role":"authenticated"}';
-select lives_ok($$ select public.business_draft_save(p_display_name => 'P86 Owner Co', p_org_type => 'manufacturer') $$,
-  '10. an existing entitled Owner creating another approved type: unchanged');
+select throws_ok($$ select public.business_draft_save(p_display_name => 'P86 Owner Co', p_org_type => 'manufacturer') $$,
+  '42501', 'adding a business is not available for this account',
+  '10. an existing Owner cannot create another business');
 set local request.jwt.claims = '{"sub":"86000011-0000-4000-8000-000000000086","role":"authenticated"}';
 select lives_ok($$ select public.business_draft_save(p_display_name => 'P86 Staff Co', p_org_type => 'importer') $$,
   '10b. platform staff are not locked');

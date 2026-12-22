@@ -67,7 +67,7 @@ select is((select can_abandon from public.my_organization_applications() where o
   true, 'A7: and may abandon it');
 select is(public.my_organization_application_slot(), 'first_rejected', 'A8: the slot reads first_rejected (not a second org)');
 select throws_ok($$ select public.business_draft_save(p_legal_name => 'Replacement LLC', p_display_name => 'Replacement', p_org_type => 'engineer') $$,
-  '42501', 'an organization application is not available right now',
+  '42501', 'adding a business is not available for this account',
   'A9: a replacement cannot be opened until the rejected one is abandoned');
 select throws_ok(format($q$select public.organization_application_submit(%L)$q$, (select id from _ids where k = 'o1')),
   '22023', null, 'A10: a rejected application is final - it cannot be resubmitted');
@@ -139,7 +139,14 @@ select public.review_start((select id from _ids where k = 'a2'));
 select public.review_approve((select id from _ids where k = 'a2'), false);
 
 set local request.jwt.claims = :'u2';
-select is(public.my_organization_application_slot(), 'additional_available', 'B1: with the first approved an additional application is available');
+select is(public.my_organization_application_slot(), 'not_entitled', 'B1: with the first approved there is no additional application');
+-- B2 onwards covers additional applications that existing databases may still hold.
+-- The one-business rule (20261223090001, tested in 494) is lifted from here on, for this rolled-back test only.
+reset role;
+alter table public.memberships disable trigger enforce_one_business;
+create or replace function app.account_business_id(p_uid uuid) returns uuid
+  language sql stable security definer set search_path = '' as 'select null::uuid';
+set local role authenticated;
 select isnt(public.business_draft_save(p_legal_name => 'Import Co LLC', p_display_name => 'Import Co', p_org_type => 'importer'), null, 'B2: the additional application opens');
 insert into _ids select 'o3', public.business_draft_submit(
   (select id from public.business_creation_drafts where user_id = '77000002-0000-4000-8000-000000000077' and completed_at is null));

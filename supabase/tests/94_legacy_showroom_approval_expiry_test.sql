@@ -1,5 +1,9 @@
 create extension if not exists pgtap;
 begin;
+
+-- This file builds multi-business data that existing databases may still hold; new data cannot be created this way.
+-- The one-business guard (20261223090001, tested in 494) is off for this rolled-back test only.
+alter table public.memberships disable trigger enforce_one_business;
 select no_plan();
 -- Synthetic pre-rollout records only; all changes roll back. Temporarily bypass
 -- the new rollout guards while constructing historical products/orders/decisions.

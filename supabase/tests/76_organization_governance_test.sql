@@ -15,7 +15,7 @@
 create extension if not exists pgtap;
 
 begin;
-select plan(58);
+select plan(59);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: 1 engineer (applicant), 2 contractor (applicant), 3 outsider engineer.
@@ -108,7 +108,7 @@ select is((select count(*)::int from public.audit_log
 set local role authenticated;
 set local request.jwt.claims = :'eng';
 select throws_ok($$ select public.business_draft_save(p_legal_name => 'Second LLC', p_display_name => 'Second', p_org_type => 'importer') $$,
-  '42501', 'an organization application is not available right now',
+  '42501', 'adding a business is not available for this account',
   'C1: a second application is refused while the first is pending review');
 
 -- ===========================================================================
@@ -126,7 +126,7 @@ select is((select application_status from public.my_organization_applications()
 select is((select reason from public.my_organization_applications() where organization_id = (select id from _o1)),
   'Please add the licence number.', 'D4: with the reviewer''s reason');
 select throws_ok($$ select public.business_draft_save(p_legal_name => 'Second LLC', p_display_name => 'Second', p_org_type => 'importer') $$,
-  '42501', 'an organization application is not available right now',
+  '42501', 'adding a business is not available for this account',
   'D5: a second application is still refused while changes are requested');
 select is(public.organization_application_submit((select id from _o1)), (select id from _a1),
   'D6: resubmitting after changes reuses the same application (no duplicate)');
@@ -159,6 +159,16 @@ select is(app.can_publish_catalog((select id from _o1)), true, 'E2: and may publ
 select is((select application_status from public.my_organization_applications()
             where organization_id = (select id from _o1)), 'approved', 'E3: its application reads approved');
 
+select throws_ok($$ select public.business_draft_save(p_legal_name => 'Nile Import LLC', p_display_name => 'Nile Import', p_org_type => 'importer') $$,
+  '42501', 'adding a business is not available for this account',
+  'E3b: an approved business account still cannot open a second application');
+-- E4 onwards covers accounts that already hold two businesses.
+-- The one-business rule (20261223090001, tested in 494) is lifted from here on, for this rolled-back test only.
+reset role;
+alter table public.memberships disable trigger enforce_one_business;
+create or replace function app.account_business_id(p_uid uuid) returns uuid
+  language sql stable security definer set search_path = '' as 'select null::uuid';
+set local role authenticated;
 select isnt(public.business_draft_save(p_legal_name => 'Nile Import LLC', p_display_name => 'Nile Import', p_org_type => 'importer'), null,
   'E4: once the first is approved a second application may be opened');
 create temp table _o2 as

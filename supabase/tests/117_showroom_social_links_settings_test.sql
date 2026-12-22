@@ -425,6 +425,13 @@ update public.organizations set status = 'active' where id = (select v::uuid fro
 set local session_replication_role = origin;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"11700006-0000-4000-8000-000000000117","role":"authenticated"}';
+-- A second, legacy showroom (data that predates the rule).
+-- The one-business rule (20261223090001, tested in 494) is lifted from here on, for this rolled-back test only.
+reset role;
+alter table public.memberships disable trigger enforce_one_business;
+create or replace function app.account_business_id(p_uid uuid) returns uuid
+  language sql stable security definer set search_path = '' as 'select null::uuid';
+set local role authenticated;
 select lives_ok($q$select public.business_draft_save_v2(p_display_name=>'Showroom 117 D legacy',p_legal_name=>'Showroom 117 D LLC',p_org_type=>'showroom_dealer',p_governorate=>'cairo',p_city=>'maadi',p_contact_phone=>'+201012345120',p_activity_type=>'decor_showroom')$q$,'owner 6 saves a second, legacy showroom through _v2');
 insert into _ids select 'o6b', public.business_draft_submit_v2()::text;
 reset role;

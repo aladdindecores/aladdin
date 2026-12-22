@@ -180,6 +180,13 @@ update public.users set primary_account_type = 'engineer' where id = '22222222-2
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}';
 
+-- This caller already belongs to an organization; only the new-owner capability grant is under test.
+-- The one-business rule (20261223090001, tested in 494) is lifted from here on, for this rolled-back test only.
+reset role;
+alter table public.memberships disable trigger enforce_one_business;
+create or replace function app.account_business_id(p_uid uuid) returns uuid
+  language sql stable security definer set search_path = '' as 'select null::uuid';
+set local role authenticated;
 select public.business_draft_save(
   p_legal_name => 'Activity Fresh Org LLC',
   p_display_name => 'Activity Fresh Org',

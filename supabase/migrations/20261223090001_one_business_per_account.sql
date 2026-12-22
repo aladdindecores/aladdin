@@ -121,3 +121,22 @@ as $$
   );
 $$;
 revoke all on function app.can_create_or_complete_business(uuid) from public, anon, authenticated, service_role;
+
+-- A referral is not an employment. When the referrer already has a business, the referred showroom is still created and
+-- the points still awarded, but no sales membership is granted. The function is patched in place (the technique of
+-- 20261015090022) so that earlier rewrites of its body are kept; the migration fails if either marker is not there.
+do $$
+declare
+  v_def   text := pg_get_functiondef('public.showroom_referral_approve(uuid,uuid,text,text,text,text)'::regprocedure);
+  v_start constant text := 'insert into public.organization_join_requests';
+  v_end   constant text := 'where id = v_rid and status <> ''approved'';';
+begin
+  if position(v_start in v_def) = 0 or position(v_end in v_def) = 0 then
+    raise exception 'showroom_referral_approve is not in the expected shape';
+  end if;
+  v_def := replace(v_def, v_start,
+    'if coalesce(app.account_business_id(v_f.referred_by), v_org_id) = v_org_id then' || chr(10) || '  ' || v_start);
+  v_def := replace(v_def, v_end, v_end || chr(10) || '  end if;');
+  execute v_def;
+end;
+$$;
