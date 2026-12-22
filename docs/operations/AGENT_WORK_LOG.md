@@ -9577,6 +9577,10 @@ Comparison header: large title, then a row with the search and each plan's butto
 - Frontend `aed4dd4e-ac36-474e-b417-4d5d7968743a` (`d2ee97a1`) checked at 0% and promoted to 100% by the owner; new over the previous version: `/plans` and `/admin/plans`.
 - Open: signed-in check on Production (addresses, WhatsApp confirmation, checkout, `/admin/plans`); remove the temporary `one-account-apply-proof` workflow; issues #503, #504, #506.
 
+## 2026-12-22 - Fix: a showroom could not save its branch address
+
+- Found on Production: an active, verified showroom whose branch has no text address got "check the highlighted field" on save (`showroom_live_address_guard`, raised by the rename step). The action now writes the text address from the structured one when none is stored. Two Production showrooms are affected until this is released.
+
 ## 2026-12-21 - The Landing edge cache could never hit: known-device cookie
 
 - Found on Production: `/` answered `x-landing-cache: BYPASS` 6 of 6 times (anonymous, `Accept: text/html`), first byte 2.4-4.9 s from Egypt (MRS), against 0.28 s for a static file. Cause: `src/middleware.ts` sets `aladdin_device` on a browser's first page load, `landing-cache.ts` refused any response with Set-Cookie and any request with Cookie, so no visit could ever be stored or served. Not related to the device-layout hint.
