@@ -9530,6 +9530,13 @@ Reconnecting the Git repository had reset the `aladdin-frontend-production` Work
 - The preview Worker is deployed by hand (`Cloudflare frontend preview`, `workflow_dispatch`, only from `main`); it had been at the 2026-12-17 build, so it did not contain 1B-1/1B-2 until redeployed.
 - **Decision (owner, 2026-12-21): "middle" option.** A confirmed number proves possession, not exclusivity. The sign-in number stays unique per account; recipient and WhatsApp numbers are contact data and may repeat across accounts (Noon and Amazon do not enforce uniqueness of delivery phones, and refusing a repeat would reveal which numbers already have an account). Nothing is refused; when an account confirms a number another account already holds (an organization-confirmed number, a person's extra number or another person's verified sign-in number) an audit row `phone.duplicate_confirmed` is written (scope, count of other holders, last four digits only). The same person re-using their own number is not a duplicate. Migration `20261221100001` (triggers on the two confirmed-phone tables); pgTAP 493. Not applied anywhere yet.
 
+
+## 2026-12-22 - Acceptance at 341; `RUNTIME_STATE` updated
+
+- PR #505 (duplicate confirmed-number audit, `20261221100001`) merged and applied to Acceptance on the owner's request; `RUNTIME_STATE.md` now records Acceptance at 341. Production untouched.
+- PR #479 (subscription plans, Draft): CI green after the plans functions were added to the permission contracts `20261221090001` .. `100001` and an out-of-order marker to its migration. The date written in that marker (2026-12-21) is unverified. Not merged: tied to the Production ordering decision.
+- Open: issues #503, #504, #506; Production apply order and plan pieces (gate plan definition, rollback script, smoke SQL) still to build; Production apply is the owner's step.
+
 ## 2026-12-21 - The Landing edge cache could never hit: known-device cookie
 
 - Found on Production: `/` answered `x-landing-cache: BYPASS` 6 of 6 times (anonymous, `Accept: text/html`), first byte 2.4-4.9 s from Egypt (MRS), against 0.28 s for a static file. Cause: `src/middleware.ts` sets `aladdin_device` on a browser's first page load, `landing-cache.ts` refused any response with Set-Cookie and any request with Cookie, so no visit could ever be stored or served. Not related to the device-layout hint.
