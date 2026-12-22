@@ -136,6 +136,10 @@
         // (scripts/hosted-db/media-edge-ticket-key.mjs). Rolling back: remove these two lines and VIDEO_ENABLED, then release.
         "MEDIA_EDGE_ORIGIN": "https://media.aladdindecore.com",
         "MEDIA_EDGE_DELIVERY_ENABLED": "true",
+        // Public shop, portfolio and avatar images through the media Worker (Mode C): the Worker re-checks in the database, on every
+        // request, that the image may be shown right now, and serves the recorded thumb/card/full sizes. Needs `PUBLIC_ROUTES = "on"` on
+        // aladdin-media-edge (deploy that Worker FIRST). Rolling back: "false" and a frontend release; URLs return to /market/media.
+        "MEDIA_EDGE_PUBLIC_ENABLED": "true",
         // Product video (ADR-0020): needs the two lines above and aladdin-video-transcode-production (it picks up uploads
         // on its cron). Images were checked on the live site on 2026-12-13. Rolling back: remove this line and release.
         "VIDEO_ENABLED": "true",
