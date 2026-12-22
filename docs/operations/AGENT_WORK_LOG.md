@@ -9580,9 +9580,3 @@ Comparison header: large title, then a row with the search and each plan's butto
 ## 2026-12-22 - Fix: a showroom could not save its branch address
 
 - Found on Production: an active, verified showroom whose branch has no text address got "check the highlighted field" on save (`showroom_live_address_guard`, raised by the rename step). The action now writes the text address from the structured one when none is stored. Two Production showrooms are affected until this is released.
-
-## 2026-12-21 - The Landing edge cache could never hit: known-device cookie
-
-- Found on Production: `/` answered `x-landing-cache: BYPASS` 6 of 6 times (anonymous, `Accept: text/html`), first byte 2.4-4.9 s from Egypt (MRS), against 0.28 s for a static file. Cause: `src/middleware.ts` sets `aladdin_device` on a browser's first page load, `landing-cache.ts` refused any response with Set-Cookie and any request with Cookie, so no visit could ever be stored or served. Not related to the device-layout hint.
-- Change (`frontend/src/lib/cloudflare/landing-cache.ts`): a request whose only cookies are `aladdin_device` / `aladdin_device_seen`, and a response whose only Set-Cookie is one of them, still count as an anonymous page; the copy kept at the edge has Set-Cookie removed, so one visitor's id is never given to another. The visitor served from the edge gets the cookie on the next rendered page. Any other cookie still bypasses.
-- Not verified: `x-landing-cache: HIT` on a deployed Worker and the real first-byte gain. Check on the preview with two anonymous `curl -H "Accept: text/html"` requests, then after the Production deploy.
