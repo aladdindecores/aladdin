@@ -1,5 +1,5 @@
 {
- "reason": "Renamed so they apply after versions already applied on Acceptance or main (PR #100: after 20261020090001; PR #118: 20261029120001 sorted before the Acceptance-applied 20261030090001/2). 20261105100001 was renamed to 20261107090003 (WhatsApp OTP delivery switch) before it was applied anywhere, so it sorts after main's 20261107090002. Reintroducing one would run it twice under two versions. 20261128160001-20261128160008 (Engineer, PR #296) were renamed before they were applied anywhere, so they sort after main's 20261129090001. 20261129160001-20261129160008 (the same files) were renamed again before they were applied anywhere, so they sort after main's 20261129170001. 20261130150001-20261130150008 (the same files) were renamed again before they were applied anywhere, so they sort after main's 20261205090001.",
+ "reason": "Renamed so they apply after versions already applied on Acceptance or main (PR #100: after 20261020090001; PR #118: 20261029120001 sorted before the Acceptance-applied 20261030090001/2). 20261105100001 was renamed to 20261107090003 (WhatsApp OTP delivery switch) before it was applied anywhere, so it sorts after main's 20261107090002. Reintroducing one would run it twice under two versions. 20261128160001-20261128160008 (Engineer, PR #296) were renamed before they were applied anywhere, so they sort after main's 20261129090001. 20261129160001-20261129160008 (the same files) were renamed again before they were applied anywhere, so they sort after main's 20261129170001. 20261130150001-20261130150008 (the same files) were renamed again before they were applied anywhere, so they sort after main's 20261205090001. 20261219100001 (subscription plans, PR #479) was applied to Acceptance, then renamed to sort after main's 20261220090001; the Acceptance history row was repaired.",
  "versions": {
   "20261017160000": "20261021090001",
   "20261017160001": "20261021090002",
@@ -56,6 +56,7 @@
   "20261130150005": "20261205150005",
   "20261130150006": "20261205150006",
   "20261130150007": "20261205150007",
-  "20261130150008": "20261205150008"
+  "20261130150008": "20261205150008",
+  "20261219100001": "20261220100001"
  }
 }
