@@ -9580,9 +9580,3 @@ Comparison header: large title, then a row with the search and each plan's butto
 ## 2026-12-22 - Fix: a showroom could not save its branch address
 
 - Found on Production: an active, verified showroom whose branch has no text address got "check the highlighted field" on save (`showroom_live_address_guard`, raised by the rename step). The action now writes the text address from the structured one when none is stored. Two Production showrooms are affected until this is released.
-
-## 2026-12-21 - Public images through the media Worker (Mode C) prepared for Production, not deployed
-
-- Why: the Landing's home store card downloaded a 1.5 MB original (`/market/media/<id>`, also with `?v=card`) because `MEDIA_EDGE_PUBLIC_ENABLED` was never set (code default `false`) and the Production media Worker had `PUBLIC_ROUTES = "off"`. Production data checked read-only: the only Marketplace image is on R2, verified, with `thumb`, `card` and `full` recorded.
-- Change: `PUBLIC_ROUTES = "on"` in `edge/media-worker/wrangler.toml` (Production), `MEDIA_EDGE_PUBLIC_ENABLED = "true"` in `frontend/wrangler.jsonc` (Production), a release check that the public flag needs edge delivery, and a test. It also covers public portfolio images and avatars.
-- Not done: nothing deployed. Owner approval is the gate ("until approved separately"). Order: media Worker first, then the frontend; canary in the PR description.
