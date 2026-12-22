@@ -58,7 +58,7 @@ export function ShowroomWorkspaceMenu({ name, branches = [], activeBranchId = nu
           <MapPinIcon size={16} className="shrink-0" /><span className="flex min-w-0 flex-col"><span className="truncate">{b.name}</span>{b.place ? <span className="truncate text-label text-fg-muted">{b.place}</span> : null}</span>{b.id === activeBranchId ? <CheckIcon size={16} className="ms-auto shrink-0" /> : null}
         </button>)}
       </> : null}
-      {accountHref ? <Link role="menuitem" href={accountHref} onClick={() => setOpen(false)} className={menuItemClass(false)}><UserIcon size={16} className="shrink-0" />{t("workspace.backToAccount")}</Link> : null}
+      {accountHref ? <Link role="menuitem" data-testid="member-account-link" href={accountHref} onClick={() => setOpen(false)} className={menuItemClass(false)}><UserIcon size={16} className="shrink-0" />{t("workspace.backToAccount")}</Link> : null}
     </div> : null}
   </div>;
 }

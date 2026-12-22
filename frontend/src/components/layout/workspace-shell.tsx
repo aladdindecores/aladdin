@@ -119,6 +119,8 @@ export async function WorkspaceShell({
             </>
           }
           mobileContext={
+            <>
+            {personalEntry(workspace.entries) ? <MemberAccountLink label={m.workspace.backToAccount} /> : null}
             <WorkspaceContextMobile
               orgLabel={m.nav.organization}
               orgName={orgDisplayName || active.organizationName}
@@ -130,6 +132,7 @@ export async function WorkspaceShell({
                 ) : undefined
               }
             />
+            </>
           }
           actions={<SalesRealtime orgId={active.organizationId} branchId={active.activeBranchId} />}
         />

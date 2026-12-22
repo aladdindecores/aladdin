@@ -7,8 +7,6 @@ import {
   getRegistrationState,
   hasAppAccess,
 } from "@/server/queries/registration";
-import { loadWorkspaces } from "@/server/queries/workspace";
-import { personalEntry } from "@/lib/workspace/model";
 import {
   listOrganizations,
   listProfessionals,
@@ -25,12 +23,10 @@ export const requireEngineer = cache(async () => {
   if (state === "unverified") redirect("/auth/sign-in");
   if (!hasAppAccess(state)) redirect("/onboarding");
   const supabase = await getServerSupabase();
-  const [account, workspaces] = await Promise.all([
-    loadPersonalHome(),
-    loadWorkspaces(supabase),
-  ]);
-  if (!account || !isEngineer(account) || !personalEntry(workspaces.entries))
-    redirect("/home");
+  // The persona is enough: an engineer who owns a business has no Personal workspace, but keeps their own saved ideas
+  // and requests.
+  const account = await loadPersonalHome();
+  if (!account || !isEngineer(account)) redirect("/home");
   return { account, supabase };
 });
 

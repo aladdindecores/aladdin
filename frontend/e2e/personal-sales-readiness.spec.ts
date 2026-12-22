@@ -164,7 +164,6 @@ const genericSwitcher = (page: Page) => page.getByTestId("workspace-switcher");
 
 /** One login, one business: an employee has one link back to their own account. */
 const accountLink = (page: Page) => page.getByTestId("member-account-link").locator("visible=true").first();
-const isWide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 768;
 
 test.describe("Sprint 13 — personal experience + sales affiliation", () => {
   /* ============================ 1. Consumer home ============================ */
@@ -362,7 +361,9 @@ test.describe("Sprint 13 — personal experience + sales affiliation", () => {
     // ...and the B2B Sales workspace is reachable.
     await page.waitForURL(/\/showroom(\/|$)/, { waitUntil: "commit" });
     await expect(genericSwitcher(page)).toHaveCount(0);
-    if (isWide(page)) await expect(accountLink(page)).toBeVisible();
+    await page.getByTestId("business-menu-trigger").click();
+    await expect(accountLink(page)).toBeVisible();
+    await page.keyboard.press("Escape");
     await page.goto("/showroom/customers");
     await expect(page).toHaveURL(/\/showroom\/customers/);
     await noOverflow(page);
@@ -450,41 +451,29 @@ test.describe("Sprint 13 — personal experience + sales affiliation", () => {
   });
 
   /* ==================== 8. Last-workspace restoration ===================== */
-  test("8 — a valid work-context selection is restored after signing back in", async ({
+  test("8 — an owner lands on the business; an employee has one link each way", async ({
     page,
     request,
   }) => {
     await prefs(page, "en");
-    // Mostafa owns Horizon Contracting AND is a personal contractor: both contexts.
-    await signIn(page, request, "mostafa@example.test", /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
-
-    // A Contractor (not one of the approved five) has NO generic switcher on /home.
+    // Mostafa OWNS Horizon Contracting: the account is the business, with no Personal home and no way "back" to one.
+    await signIn(page, request, "mostafa@example.test", /\/contractor(\/|$)/);
+    await expect(accountLink(page)).toHaveCount(0);
     await page.goto("/home");
-    await expect(genericSwitcher(page)).toHaveCount(0);
-    await expect(page.getByText(/add business|request new organization|إضافة نشاط تجاري|طلب إضافة مؤسسة جديدة/i)).toHaveCount(0);
+    await expect(page).toHaveURL(/\/contractor(\/|$)/);
 
-    // Phones show the organization as a plain label; the workplace control is a
-    // tablet-and-up header control, so the context-restoration journey runs wide.
+    // Youssef is EMPLOYED by Cairo Ceramics: personal account first, and a link each way.
+    await page.context().clearCookies();
+    await prefs(page, "en");
+    await signIn(page, request, "youssef@example.test", /\/home$/);
     await page.goto("/showroom/home");
     await page.waitForURL(/\/showroom(\/|$)/, { waitUntil: "commit" });
-    await expect(genericSwitcher(page)).toHaveCount(0);
-    if (!isWide(page)) {
-      await expect(page.getByText("Horizon Contracting", { exact: true }).locator("visible=true").first()).toBeVisible();
-      return;
-    }
-
-    // Back to the personal account → sign out → back in: it is where he lands.
+    await page.getByTestId("business-menu-trigger").click();
     await accountLink(page).click();
     await page.waitForURL(/\/home$/, { waitUntil: "commit" });
     await signOutFromAccountMenu(page);
     await page.waitForURL(/\/auth\/sign-in/, { waitUntil: "commit" });
-    await signIn(page, request, "mostafa@example.test", /\/home$/);
-
-    // No valid selection at all → Personal is the default when both exist.
-    await page.context().clearCookies();
-    await prefs(page, "en");
-    await signIn(page, request, "mostafa@example.test", /\/home$/);
-    await expect(page).toHaveURL(/\/home$/);
+    await signIn(page, request, "youssef@example.test", /\/home$/);
   });
 
   test("8 — landing is never derived from persona: a Salesperson is not sent to /showroom/home", async ({

@@ -1,11 +1,16 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock("@/components/layout/context-switchers", () => ({ BranchSwitcher: () => null, WorkspaceContextMobile: () => null }));
 vi.mock("@/components/layout/app-header", () => ({
-  AppHeader: ({ context }: { context?: ReactNode }) => <header>{context}</header>,
+  AppHeader: ({ context, mobileContext }: { context?: ReactNode; mobileContext?: ReactNode }) => (
+    <header>
+      <div data-testid="wide-context">{context}</div>
+      <div data-testid="phone-context">{mobileContext}</div>
+    </header>
+  ),
   HeaderSeparator: () => null,
 }));
 vi.mock("@/components/layout/app-shell", () => ({
@@ -62,6 +67,9 @@ describe("B2B WorkspaceShell — one business, no switcher", () => {
 
   it("gives a member the way back to their own account", async () => {
     await renderShell([{ kind: "personal", name: "P", persona: "sales" }, business("showroom_dealer", "member")]);
-    expect(screen.getByTestId("member-account-link").getAttribute("href")).toBe("/home");
+    for (const bar of ["wide-context", "phone-context"]) {
+      const link = within(screen.getByTestId(bar)).getByTestId("member-account-link");
+      expect(link.getAttribute("href")).toBe("/home");
+    }
   });
 });
