@@ -81,6 +81,8 @@ export const en = {
        salesperson's affiliated showroom) — not the generic workspace switcher. */
     workplaces: "Your workplaces",
     addBusiness: "Request New Organization",
+    dashboardLink: "{name} dashboard",
+    backToAccount: "My account",
     editProfile: "Edit your profile",
     connectShowroom: "Connect a showroom",
     relationship: {

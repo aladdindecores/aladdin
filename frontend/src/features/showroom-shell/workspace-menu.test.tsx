@@ -3,82 +3,33 @@ import { fireEvent, screen } from "@testing-library/react";
 import { renderWithI18n } from "@/test/render";
 import { ShowroomWorkspaceMenu } from "./workspace-menu";
 import { ar } from "@/lib/i18n/messages/ar";
-import { en } from "@/lib/i18n/messages/en";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
-const action = vi.hoisted(() => ({ select: vi.fn(async () => ({ error: false })) }));
-vi.mock("./workspace-action", () => ({ selectShowroomWorkspace: action.select }));
 const branchAction = vi.hoisted(() => ({ select: vi.fn(async () => undefined) }));
 vi.mock("@/server/actions/context", () => ({ selectBranch: branchAction.select }));
 
-const entries = [
-  { kind: "business" as const, organizationId: "org-1", name: "Cairo Ceramics Showroom", orgType: "showroom_dealer", relationship: "owner" as never },
-];
+const branches = [{ id: "b-1", name: "Main", place: "New Cairo, Cairo" }, { id: "b-2", name: "Zayed", place: null }];
+const name = "Cairo Ceramics Showroom";
 
-describe("workspace switcher terminology", () => {
-  it("uses the approved Arabic labels and the existing destinations", () => {
-    renderWithI18n(<ShowroomWorkspaceMenu entries={entries} activeKey="org-1" canCreate />, "ar");
-    fireEvent.click(screen.getByRole("button", { name: ar.workspace.switch }));
-    const add = screen.getByRole("menuitem", { name: "طلب إضافة مؤسسة جديدة" });
-    const mine = screen.getByRole("menuitem", { name: "مؤسساتي وطلباتي" });
-    expect(add.getAttribute("href")).toBe("/showroom/add-business");
-    expect(mine.getAttribute("href")).toBe("/business/applications");
-    expect(screen.queryByText("إضافة نشاط تجاري")).toBeNull();
-    expect(screen.queryByText("طلبات المؤسسات")).toBeNull();
+describe("the business menu (no workspace switcher)", () => {
+  it("is a plain name when there is nothing to choose", () => {
+    renderWithI18n(<ShowroomWorkspaceMenu name={name} branches={[branches[0]!]} activeBranchId="b-1" orgWide />, "en");
+    expect(screen.getByTestId("business-name").textContent).toBe(name);
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("uses the approved English labels", () => {
-    renderWithI18n(<ShowroomWorkspaceMenu entries={entries} activeKey="org-1" canCreate />, "en");
-    fireEvent.click(screen.getByRole("button", { name: en.workspace.switch }));
-    expect(screen.getByRole("menuitem", { name: "Request New Organization" })).toBeTruthy();
-    expect(screen.getByRole("menuitem", { name: "My Organizations & Applications" })).toBeTruthy();
-    expect(screen.queryByText(/Add business activity|Organization applications$/)).toBeNull();
-  });
-
-  it("offers neither action to someone who may not create organizations, and lists only approved workspaces", () => {
-    renderWithI18n(<ShowroomWorkspaceMenu entries={entries} activeKey="org-1" canCreate={false} />, "en");
-    fireEvent.click(screen.getByRole("button", { name: en.workspace.switch }));
-    expect(screen.queryByRole("menuitem", { name: "Request New Organization" })).toBeNull();
-    expect(screen.queryByRole("menuitem", { name: "My Organizations & Applications" })).toBeNull();
-    expect(screen.getAllByRole("menuitem")).toHaveLength(1);
-  });
-
-  it("keeps the organization applications page and the legacy switcher on the same words", () => {
-    expect(ar.orgApplications.title).toBe("مؤسساتي وطلباتي");
-    expect(en.orgApplications.title).toBe("My Organizations & Applications");
-    expect(ar.workspace.addBusiness).toBe("طلب إضافة مؤسسة جديدة");
-    expect(en.workspace.addBusiness).toBe("Request New Organization");
-  });
-
-  it("offers Personal first when the caller has a Personal workspace, and switches to it", async () => {
-    renderWithI18n(<ShowroomWorkspaceMenu entries={[{ kind: "personal", name: "Ahmed", persona: "engineer" }, ...entries]} activeKey="org-1" canCreate={false} />, "en");
-    fireEvent.click(screen.getByRole("button", { name: en.workspace.switch }));
-    const items = screen.getAllByRole("menuitem");
-    expect(items).toHaveLength(2);
-    expect(items[0]!.textContent).toBe(en.workspace.personal);
-    fireEvent.click(items[0]!);
-    await vi.waitFor(() => expect(action.select).toHaveBeenCalledWith("personal"));
-  });
-
-  it("never shows Personal to a business-only identity", () => {
-    renderWithI18n(<ShowroomWorkspaceMenu entries={entries} activeKey="org-1" canCreate />, "en");
-    fireEvent.click(screen.getByRole("button", { name: en.workspace.switch }));
-    expect(screen.queryByRole("menuitem", { name: en.workspace.personal })).toBeNull();
-  });
-});
-
-describe("branches inside the workspace menu", () => {
-  const branches = [{ id: "b-1", name: "Main", place: "New Cairo, Cairo" }, { id: "b-2", name: "Zayed", place: null }];
-  it("lists the branches with their place and switches the data scope", () => {
-    renderWithI18n(<ShowroomWorkspaceMenu entries={entries} activeKey="org-1" canCreate={false} branches={branches} activeBranchId={null} orgWide />, "en");
-    fireEvent.click(screen.getByTestId("workspace-switcher"));
+  it("lists the branches with their place and switches the data scope, and nothing else", () => {
+    renderWithI18n(<ShowroomWorkspaceMenu name={name} branches={branches} activeBranchId={null} orgWide />, "en");
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(name) }));
     expect(screen.getByText("New Cairo, Cairo")).toBeTruthy();
+    expect(screen.getAllByRole("menuitem")).toHaveLength(3);
     fireEvent.click(screen.getByRole("menuitem", { name: /Zayed/ }));
     expect(branchAction.select).toHaveBeenCalledWith("b-2");
   });
-  it("shows no branch section for a single branch", () => {
-    renderWithI18n(<ShowroomWorkspaceMenu entries={entries} activeKey="org-1" canCreate={false} branches={[branches[0]!]} activeBranchId="b-1" orgWide />, "en");
-    fireEvent.click(screen.getByTestId("workspace-switcher"));
-    expect(screen.queryByText("New Cairo, Cairo")).toBeNull();
+
+  it("gives a member the way back to their own account", () => {
+    renderWithI18n(<ShowroomWorkspaceMenu name={name} accountHref="/home" />, "ar");
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(name) }));
+    expect(screen.getByRole("menuitem", { name: ar.workspace.backToAccount }).getAttribute("href")).toBe("/home");
   });
 });

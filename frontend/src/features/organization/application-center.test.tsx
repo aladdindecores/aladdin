@@ -17,8 +17,6 @@ vi.mock("@/server/actions/organization-application", () => ({
   abandonOrganizationApplication: (id: string) => abandon(id),
   updateApplicationNames: (i: unknown) => names(i),
 }));
-const selectWorkspace = vi.fn(async (..._a: unknown[]) => undefined);
-vi.mock("@/server/actions/context", () => ({ selectWorkspace: (v: string) => selectWorkspace(v) }));
 
 import { ApplicationCenter } from "./application-center";
 
@@ -53,15 +51,13 @@ describe("ApplicationCenter", () => {
     expect(screen.getByText("Approved Co")).toBeTruthy();
     expect(screen.getByText("Pending Co")).toBeTruthy();
     // Only the approved one can be opened as a workspace; the pending one has no such control.
-    expect(screen.getAllByRole("button", { name: en.orgApplications.approved.open })).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: en.orgApplications.approved.open })).toHaveLength(1);
     expect(screen.getByTestId("not-a-workspace-note").textContent).toBe(en.orgApplications.notWorkspace);
   });
 
-  it("opening an approved organization selects that workspace", async () => {
+  it("an approved organization is opened by a plain link to its own module", () => {
     renderWithI18n(<ApplicationCenter slot="additional_available" rows={[row({ organizationId: "a", status: "approved" })]} />, "en");
-    fireEvent.click(screen.getByRole("button", { name: en.orgApplications.approved.open }));
-    await waitFor(() => expect(selectWorkspace).toHaveBeenCalledWith("a"));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/engineer"));
+    expect(screen.getByRole("link", { name: en.orgApplications.approved.open }).getAttribute("href")).toBe("/engineer");
   });
 
   it("explains why another application is blocked and offers no start link", () => {

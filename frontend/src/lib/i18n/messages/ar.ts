@@ -71,6 +71,8 @@ export const ar: Messages = {
     personal: "الحساب الشخصي",
     workplaces: "أماكن عملك",
     addBusiness: "طلب إضافة مؤسسة جديدة",
+    dashboardLink: "لوحة {name}",
+    backToAccount: "حسابي",
     editProfile: "تعديل ملفك الشخصي",
     connectShowroom: "اربط معرضًا",
     relationship: {

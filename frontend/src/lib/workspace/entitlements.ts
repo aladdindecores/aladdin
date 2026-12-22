@@ -5,10 +5,7 @@
  * Pure module (no server imports) so the rule is unit-testable and every surface
  * that offers "add a business" asks the same function.
  *
- *   1. SWITCHING where you work is a matter of real memberships: anyone who
- *      genuinely belongs to an organization may move between them. It confers no
- *      authority — every request still re-checks membership, capability, branch
- *      scope and RLS.
+ *   1. WORKING in a business is a matter of a real membership. There is no switching: one login, one business.
  *   2. CREATING a business is an ENTITLEMENT of the account type. It is approved
  *      only for the five types below. Holding a membership never grants it: an
  *      employee or a salesperson can work in a showroom without being offered a
@@ -57,22 +54,6 @@ export function canCreateBusiness(input: {
       e.orgType !== null &&
       BUSINESS_CREATOR_ORG_TYPES.includes(e.orgType),
   );
-}
-
-/**
- * The GENERIC workspace switcher (header crumb with the Personal row, every
- * organization and "Add business") exists only for the approved five categories
- * — the same set that may create a business. Holding a membership never puts it
- * on a header: a Salesperson, an employee or an ordinary personal account who
- * belongs to a showroom reaches that workplace through the narrower
- * `WorkplaceSwitcher` (inside /b2b) or the Sales affiliation route
- * (`/home/showroom`), never through this control.
- */
-export function showsGenericWorkspaceSwitcher(input: {
-  persona: string | null | undefined;
-  entries: readonly WorkspaceEntry[];
-}): boolean {
-  return canCreateBusiness(input);
 }
 
 /**

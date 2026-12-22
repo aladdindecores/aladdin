@@ -42,12 +42,6 @@ vi.mock("@/server/queries/profile-identity", () => ({ loadMyIdentity: async () =
 vi.mock("@/server/queries/account-basics", () => ({ loadAccountBasics: async () => null }));
 vi.mock("@/server/queries/marketplace-addresses", () => ({ loadBuyerAddresses: async () => null }));
 
-// Layout chrome that is not under test is stubbed. The generic switcher is a
-// marker: it is mounted only for the approved five categories, and always
-// carries "Add business activity" with it.
-vi.mock("@/components/layout/workspace-switcher", () => ({
-  WorkspaceSwitcher: () => <div data-testid="workspace-switcher">Workspace · Add business activity</div>,
-}));
 vi.mock("@/components/layout/app-header", () => ({
   AppHeader: ({ context }: { context?: ReactNode }) => <header>{context}</header>,
 }));
@@ -205,21 +199,20 @@ describe("/home layout — workspace switcher scope and account label", () => {
     });
   });
 
-  describe("approved categories", () => {
-    it.each(["contractor", "showroom_dealer", "supplier", "manufacturer", "importer"])(
-      "%s keeps the generic switcher with Add business activity",
-      async (accountType) => {
-        state.home = home(accountType);
-        await renderLayout();
-        expect(screen.getByTestId("workspace-switcher").textContent).toContain("Add business activity");
-        expect(screen.getByTestId("nav-keys").textContent!.split(",")).toContain("addBusiness");
-      },
-    );
-
-    it("engineer keeps the generic switcher with Add business activity", async () => {
-      state.home = home("engineer");
+  describe("a member of a business", () => {
+    it.each([["end_consumer", "consumer"], ["contractor", "professional"]])("%s: gets a link to the business dashboard", async (accountType, variant) => {
+      state.home = home(accountType, variant);
+      state.entries = [personalEntry(accountType), memberOf()];
       await renderLayout();
-      expect(screen.getByTestId("workspace-switcher").textContent).toContain("Add business activity");
+      const link = screen.getByTestId("member-dashboard-link");
+      expect(link.getAttribute("href")).toBe("/showroom/home");
+      expect(link.textContent).toContain("Nile Showroom");
+    });
+
+    it("has no link without a business", async () => {
+      state.home = home("contractor");
+      await renderLayout();
+      expect(screen.queryByTestId("member-dashboard-link")).toBeNull();
     });
   });
 

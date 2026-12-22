@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n/context";
 import { Card, Badge, InlineError, InlineSuccess, SectionTitle } from "@/components/ui/primitives";
-import { Button, Input, LabeledField } from "@/components/ui/controls";
+import { Button, ButtonLink, Input, LabeledField } from "@/components/ui/controls";
 import { BuildingIcon, PlusIcon } from "@/components/ui/icons";
 import { APPLICATION_ORG_TYPES } from "@/lib/onboarding/account-types";
 import { businessHomeFor } from "@/lib/workspace/model";
@@ -22,7 +22,6 @@ import {
   submitOrganizationApplication,
   updateApplicationNames,
 } from "@/server/actions/organization-application";
-import { selectWorkspace } from "@/server/actions/context";
 
 /**
  * Organization applications — the owner's view of every organization they have applied for.
@@ -123,8 +122,6 @@ function typeLabel(t: (k: string) => string, orgType: string | null, fallback: s
 
 function ApprovedCard({ row }: { row: ApplicationRow }) {
   const { t } = useI18n();
-  const router = useRouter();
-  const [pending, start] = useTransition();
   return (
     <Card pad="sm" className="flex items-center justify-between gap-md" >
       <div className="flex min-w-0 flex-col gap-0.5">
@@ -133,20 +130,9 @@ function ApprovedCard({ row }: { row: ApplicationRow }) {
       </div>
       <div className="flex shrink-0 items-center gap-sm">
         <Badge tone="success">{t("orgApplications.status.approved")}</Badge>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={pending}
-          onClick={() =>
-            start(async () => {
-              await selectWorkspace(row.organizationId);
-              router.push(businessHomeFor(row.orgType));
-            })
-          }
-        >
+        <ButtonLink href={businessHomeFor(row.orgType)} variant="outline" size="sm">
           {t("orgApplications.approved.open")}
-        </Button>
+        </ButtonLink>
       </div>
     </Card>
   );

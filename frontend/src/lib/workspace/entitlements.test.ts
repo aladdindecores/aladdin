@@ -4,7 +4,6 @@ import {
   BUSINESS_CREATOR_PERSONAS,
   canCreateBusiness,
   decideBusinessCreation,
-  showsGenericWorkspaceSwitcher,
 } from "./entitlements";
 
 const personal: WorkspaceEntry = { kind: "personal", name: "P", persona: null };
@@ -53,29 +52,6 @@ describe("canCreateBusiness — an entitlement of the account type, never of a m
   it("never lets a salesperson or craftsman create, even as owner of an approved-type org", () => {
     expect(canCreateBusiness({ persona: "sales", entries: [biz("showroom_dealer", "owner")] })).toBe(false);
     expect(canCreateBusiness({ persona: "installer_technician", entries: [biz("supplier", "owner")] })).toBe(false);
-  });
-});
-
-describe("showsGenericWorkspaceSwitcher — only the approved five categories", () => {
-  const show = (persona: string | null, entries: WorkspaceEntry[]) => showsGenericWorkspaceSwitcher({ persona, entries });
-
-  it("is shown for each approved category", () => {
-    for (const persona of ["showroom_dealer", "supplier", "manufacturer", "importer", "engineer", "contractor"]) {
-      expect(show(persona, [personal]), persona).toBe(true);
-    }
-  });
-
-  it("is never shown for installer, sales or personal — even with memberships", () => {
-    for (const persona of ["installer_technician", "sales", "end_consumer"]) {
-      expect(show(persona, [personal]), persona).toBe(false);
-      expect(show(persona, [personal, biz("showroom_dealer", "member")]), `${persona} + membership`).toBe(false);
-      expect(show(persona, [personal, biz("showroom_dealer", "manager")]), `${persona} + manager`).toBe(false);
-    }
-  });
-
-  it("is shown to a business-only owner of an approved business type, not to its employee", () => {
-    expect(show(null, [biz("showroom_dealer", "owner")])).toBe(true);
-    expect(show(null, [biz("showroom_dealer", "member")])).toBe(false);
   });
 });
 

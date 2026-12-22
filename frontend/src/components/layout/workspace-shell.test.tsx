@@ -3,12 +3,6 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
-vi.mock("@/components/layout/workspace-switcher", () => ({
-  WorkspaceSwitcher: () => <div data-testid="workspace-switcher">Add business activity</div>,
-}));
-vi.mock("@/components/layout/workplace-switcher", () => ({
-  WorkplaceSwitcher: () => <div data-testid="workplace-switcher">workplaces</div>,
-}));
 vi.mock("@/components/layout/context-switchers", () => ({ BranchSwitcher: () => null, WorkspaceContextMobile: () => null }));
 vi.mock("@/components/layout/app-header", () => ({
   AppHeader: ({ context }: { context?: ReactNode }) => <header>{context}</header>,
@@ -57,34 +51,17 @@ async function renderShell(entries: WorkspaceEntry[], orgType = "showroom_dealer
   return render(tree as React.ReactElement);
 }
 
-describe("B2B WorkspaceShell — workplace access is kept apart from the generic switcher entitlement", () => {
-  it("an employee or manager keeps moving between their workplaces, with NO generic switcher or Add business", async () => {
-    for (const relationship of ["member", "manager"] as const) {
-      const { container, unmount } = await renderShell([business("showroom_dealer", relationship)]);
-      expect(screen.getByTestId("workplace-switcher"), relationship).toBeTruthy();
-      expect(screen.queryByTestId("workspace-switcher")).toBeNull();
-      expect(container.textContent).not.toMatch(/Add business/);
-      unmount();
-    }
-  });
-
-  it("a salesperson inside a showroom gets the workplace control, never the generic switcher", async () => {
-    await renderShell([{ kind: "personal", name: "P", persona: "sales" }, business("showroom_dealer", "member")]);
-    expect(screen.getByTestId("workplace-switcher")).toBeTruthy();
+describe("B2B WorkspaceShell — one business, no switcher", () => {
+  it("shows an owner the business name, with no switcher and no way to a Personal account", async () => {
+    const { container } = await renderShell([business("supplier", "owner")], "supplier");
+    expect(screen.getByTestId("business-name").textContent).toBe("Nile");
     expect(screen.queryByTestId("workspace-switcher")).toBeNull();
+    expect(screen.queryByTestId("workplace-switcher")).toBeNull();
+    expect(container.querySelector('a[href="/home"]')).toBeNull();
   });
 
-  it.each(["showroom_dealer", "supplier", "manufacturer", "importer"])(
-    "the owner of a %s keeps the generic switcher with Add business activity",
-    async (orgType) => {
-      await renderShell([business(orgType, "owner")], orgType);
-      expect(screen.getByTestId("workspace-switcher").textContent).toBe("Add business activity");
-      expect(screen.queryByTestId("workplace-switcher")).toBeNull();
-    },
-  );
-
-  it("an engineer working in a business keeps the generic switcher", async () => {
-    await renderShell([{ kind: "personal", name: "P", persona: "engineer" }, business("engineer", "member")], "engineer");
-    expect(screen.getByTestId("workspace-switcher")).toBeTruthy();
+  it("gives a member the way back to their own account", async () => {
+    await renderShell([{ kind: "personal", name: "P", persona: "sales" }, business("showroom_dealer", "member")]);
+    expect(screen.getByTestId("member-account-link").getAttribute("href")).toBe("/home");
   });
 });
