@@ -1,6 +1,6 @@
 {
   "version": "20261221090005",
-  "source": "Exact function permission contract after 20261221090005 (business_completion: app.profile_completion(uuid) is renamed to app.profile_completion_before_business_items(uuid) and re-created with the same grants). Written by hand from the reviewed shapes of the existing functions; regenerate from a real database inspection before relying on it.",
+  "source": "Exact function permission contract after 20261221090005 (business_completion: app.profile_completion(uuid) is renamed to app.profile_completion_before_business_items(uuid) and re-created with the same grants). Written by hand from the reviewed shapes of the existing functions; regenerate from a real database inspection before relying on it. Plus the 12 subscription-plans functions of 20261220100001, which run before this migration.",
   "publicRPCs": [
     "public.invitation_lookup(text)",
     "public.marketplace_public_browse(text,text,text,text,integer,integer,numeric,numeric,jsonb,boolean,integer,text,text,text,text[])",
@@ -16,6 +16,7 @@
     "public.marketplace_public_units(text)",
     "public.marketplace_public_warranty(text)",
     "public.media_storage_resolve(text,text,text)",
+    "public.plans_published()",
     "public.public_media_edge_sources(text,uuid[])",
     "public.public_portfolio_media_key(uuid)",
     "public.public_portfolio_project_media(uuid)",
@@ -15817,6 +15818,204 @@
           "grantable": false
         }
       ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "service_role": false,
+        "authenticated": false,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "app.plans_apply(jsonb)",
+      "schemaUsage": {
+        "anon": true,
+        "service_role": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      }
+    },
+    {
+      "kind": "f",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "grants": [
+        {
+          "role": "postgres",
+          "grantable": false
+        }
+      ],
+      "definer": false,
+      "effective": {
+        "anon": false,
+        "service_role": false,
+        "authenticated": false,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "app.plans_check(jsonb)",
+      "schemaUsage": {
+        "anon": true,
+        "service_role": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      }
+    },
+    {
+      "kind": "f",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "grants": [
+        {
+          "role": "postgres",
+          "grantable": false
+        }
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "service_role": false,
+        "authenticated": false,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "app.plans_document()",
+      "schemaUsage": {
+        "anon": true,
+        "service_role": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      }
+    },
+    {
+      "kind": "f",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "grants": [
+        {
+          "role": "postgres",
+          "grantable": false
+        }
+      ],
+      "definer": false,
+      "effective": {
+        "anon": false,
+        "service_role": false,
+        "authenticated": false,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "app.plans_is_text(jsonb)",
+      "schemaUsage": {
+        "anon": true,
+        "service_role": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      }
+    },
+    {
+      "kind": "f",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "grants": [
+        {
+          "role": "postgres",
+          "grantable": false
+        }
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "service_role": false,
+        "authenticated": false,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "app.plans_lock(integer)",
+      "schemaUsage": {
+        "anon": true,
+        "service_role": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      }
+    },
+    {
+      "kind": "f",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "grants": [
+        {
+          "role": "postgres",
+          "grantable": false
+        }
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "service_role": false,
+        "authenticated": false,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "app.plans_require(boolean)",
+      "schemaUsage": {
+        "anon": true,
+        "service_role": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      }
+    },
+    {
+      "kind": "f",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "grants": [
+        {
+          "role": "postgres",
+          "grantable": false
+        }
+      ],
       "definer": false,
       "effective": {
         "anon": false,
@@ -22826,6 +23025,191 @@
         "supabase_storage_admin": false
       },
       "signature": "public.admin_phone_cooldown_status(text)",
+      "schemaUsage": {
+        "anon": true,
+        "service_role": true,
+        "authenticated": true,
+        "authenticator": true,
+        "dashboard_user": true,
+        "supabase_auth_admin": true,
+        "supabase_storage_admin": true
+      }
+    },
+    {
+      "kind": "f",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "grants": [
+        {
+          "role": "authenticated",
+          "grantable": false
+        },
+        {
+          "role": "postgres",
+          "grantable": false
+        }
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "service_role": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "public.admin_plans()",
+      "schemaUsage": {
+        "anon": true,
+        "service_role": true,
+        "authenticated": true,
+        "authenticator": true,
+        "dashboard_user": true,
+        "supabase_auth_admin": true,
+        "supabase_storage_admin": true
+      }
+    },
+    {
+      "kind": "f",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "grants": [
+        {
+          "role": "authenticated",
+          "grantable": false
+        },
+        {
+          "role": "postgres",
+          "grantable": false
+        }
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "service_role": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "public.admin_plans_publish(integer,text)",
+      "schemaUsage": {
+        "anon": true,
+        "service_role": true,
+        "authenticated": true,
+        "authenticator": true,
+        "dashboard_user": true,
+        "supabase_auth_admin": true,
+        "supabase_storage_admin": true
+      }
+    },
+    {
+      "kind": "f",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "grants": [
+        {
+          "role": "authenticated",
+          "grantable": false
+        },
+        {
+          "role": "postgres",
+          "grantable": false
+        }
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "service_role": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "public.admin_plans_restore(integer,integer,text)",
+      "schemaUsage": {
+        "anon": true,
+        "service_role": true,
+        "authenticated": true,
+        "authenticator": true,
+        "dashboard_user": true,
+        "supabase_auth_admin": true,
+        "supabase_storage_admin": true
+      }
+    },
+    {
+      "kind": "f",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "grants": [
+        {
+          "role": "authenticated",
+          "grantable": false
+        },
+        {
+          "role": "postgres",
+          "grantable": false
+        }
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "service_role": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "public.admin_plans_save_draft(jsonb,integer)",
+      "schemaUsage": {
+        "anon": true,
+        "service_role": true,
+        "authenticated": true,
+        "authenticator": true,
+        "dashboard_user": true,
+        "supabase_auth_admin": true,
+        "supabase_storage_admin": true
+      }
+    },
+    {
+      "kind": "f",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "grants": [
+        {
+          "role": "authenticated",
+          "grantable": false
+        },
+        {
+          "role": "postgres",
+          "grantable": false
+        }
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "service_role": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "public.admin_plans_unpublish(text)",
       "schemaUsage": {
         "anon": true,
         "service_role": true,
@@ -40377,6 +40761,47 @@
         "supabase_storage_admin": false
       },
       "signature": "public.phone_verification_verify_org(uuid,uuid,uuid,jsonb,text)",
+      "schemaUsage": {
+        "anon": true,
+        "service_role": true,
+        "authenticated": true,
+        "authenticator": true,
+        "dashboard_user": true,
+        "supabase_auth_admin": true,
+        "supabase_storage_admin": true
+      }
+    },
+    {
+      "kind": "f",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "grants": [
+        {
+          "role": "anon",
+          "grantable": false
+        },
+        {
+          "role": "authenticated",
+          "grantable": false
+        },
+        {
+          "role": "postgres",
+          "grantable": false
+        }
+      ],
+      "definer": true,
+      "effective": {
+        "anon": true,
+        "service_role": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "public.plans_published()",
       "schemaUsage": {
         "anon": true,
         "service_role": true,
