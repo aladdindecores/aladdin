@@ -9561,3 +9561,7 @@ Comparison header: large title, then a row with the search and each plan's butto
 - PR #505 (duplicate confirmed-number audit, `20261221100001`) merged and applied to Acceptance on the owner's request; `RUNTIME_STATE.md` now records Acceptance at 341. Production untouched.
 - PR #479 (subscription plans, Draft): CI green after the plans functions were added to the permission contracts `20261221090001` .. `100001` and an out-of-order marker to its migration. The date written in that marker (2026-12-21) is unverified. Not merged: tied to the Production ordering decision.
 - Open: issues #503, #504, #506; Production apply order and plan pieces (gate plan definition, rollback script, smoke SQL) still to build; Production apply is the owner's step.
+
+## 2026-12-22 - Production snapshot pinned for `prod-one-account`
+
+- `aladdin-production-20261222T095352Z` (backup run 51027199346, restore run 51028657976 `RESULT: PASS`, 333 migrations) pinned in `PRODUCTION_RESTORE_VERIFIED_SNAPSHOTS`. Preflight and apply are the owner's step. Production untouched.
