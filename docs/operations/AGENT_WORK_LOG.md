@@ -9447,6 +9447,14 @@ An automated review of #467 found that `admin_organization_approval_set` and `ad
 
 Removed the temporary CI workflows `seller-description-apply-proof` and `account-approval-apply-proof` (their header said "remove it after the release"; they ran on every change to `supabase/migrations/202612*.sql`). The scratch-proof scripts and pinned forward-fixes stay; a workflow can be brought back from git history. `RUNTIME_STATE.md` has the new top entry: Acceptance and Production at 333, frontend `814d17f8` live. Nothing else changed.
 
+## 2026-12-19 - Subscription plans page and Admin screen (branch `feat/subscription-plans`)
+
+Added the public page `/plans` (cards, comparison table with search, FAQ, call to action) and the Admin screen `/admin/plans` (plans, features, page texts, history; draft, preview, publish, restore, unpublish). Spec and plan: `docs/superpowers/specs/2026-12-19-subscription-plans-design.md`, `docs/superpowers/plans/2026-12-19-subscription-plans.md`. Data model: `docs/database/subscription-plans.md`. The plans are information only: no payment, subscription or limit enforcement.
+
+Verified: typecheck, lint (no errors), frontend tests (one upload test in `own-products-ui` failed once in the full run and passed 3 of 3 alone; the branch does not touch it), script tests 989 pass / 0 fail. `/plans` screenshots in Arabic and English, light and dark, 390px and 1440px, from the seed text through a temporary uncommitted stub. Fixed on the way: unreadable check marks in dark mode.
+
+Unfinished: the migration is applied nowhere (pgTAP, including 480, passed in CI on PR #479); the Admin screen was not opened in a browser (it needs a database); no hosted apply plan yet; the copy and limits in the seed (10 and 1000 products) need the owner's review before the first publish.
+
 ## 2026-12-19 - One account, plan 1A: business profile and addresses under the account type's URL
 
 Branch `feat/one-account-routes` (not pushed). Owner decision 2026-12-19 (one login = one account of one type); spec `docs/superpowers/specs/2026-12-19-one-login-one-account-design.md`, plan `docs/superpowers/plans/2026-12-19-one-account-1a-routes-addresses.md`. Done: Noon-style header account menu; "My account" section in every sidebar; `accountBase()` (a person or employee stays on `/home`, a business-only account is on `/<type>`); `/<type>/addresses` (branch addresses, `BranchesCard`) and `/<type>/profile` for showroom, supplier, manufacturer, importer, contractor, engineer; `/home/addresses` (except `from=checkout`) and `/home/profile` are 404 for a business account. No database change, nothing deployed. **Unfinished / known:** plan 1B (checkout with a branch address, recipient fields, verifying a second number) - until then a business buyer's checkout still uses `/home/addresses`, and its "change number" link points to `/home/profile`, which is 404 for that account. Then plans 6, 2, 3, 4, 5.
@@ -9483,6 +9491,14 @@ Verified after the move: a backup started from the Production admin console succ
 
 Reconnecting the Git repository had reset the `aladdin-frontend-production` Workers Builds settings to the defaults (`pnpm run build`, `npx wrangler deploy`, no build variables), so its builds failed at the deploy step; had the command worked it would have deployed live. Restored on the owner's request to the upload-only settings in `docs/guides/cloudflare-frontend.md`; non-production branch builds are off. Unverified until the next build of `main`. After any repository reconnect, check both Workers' build settings.
 
+## 2026-12-20 - Subscription plans applied to Acceptance (branch `feat/subscription-plans`)
+
+On the owner's approval, `20261219100001_subscription_plans.sql` was applied to Acceptance with `supabase db push` after a dry run listed it as the only pending migration; history 333 -> 334. Production untouched. The owner is reviewing the pages on a local dev server against Acceptance. Unfinished: owner feedback, publishing the draft, the Production apply plan.
+
+## 2026-12-20 - Owner feedback on the plans page (branch `feat/subscription-plans`)
+
+Comparison header: large title, then a row with the search and each plan's button, sticky under the site header (measured, its height changes with width and account). "Plans" link added to the landing navigation. Site-wide: the page scrollbar is always visible (left in Arabic, right in English; the Arabic workspace shell keeps the window on the right, as before). Landing pages on a dark device no longer paint a navy canvas and gutter beside the light page (`data-landing-surface`). Unfinished: further owner feedback; the Production apply plan.
+
 ## 2026-12-20 - One account 1B-1: CI and review follow-ups on PR #487
 
 - CI found three faults, fixed: pgTAP 108 did not list the `organization.name_changed` audit action; `organization_update_i18n` refused a timezone-only save on a verified business (the new trigger fills a language name, so "no names" now means "keep them" there); the e2e duplicate-phone case used the Showroom owner's primary phone form, which business Settings no longer has (the test now uses a second personal account and a new case covers the owner).
@@ -9502,6 +9518,10 @@ Reconnecting the Git repository had reset the `aladdin-frontend-production` Work
 - App: confirm panels on the business profile, branch addresses, contact card and checkout; a person can confirm another recipient number apart from the sign-in one; checkout for a business under its own URLs; `/home/addresses` no longer serves a business even from checkout; the completion card on the showroom home, the shared business home and the business profile.
 - Owner decisions carried: onboarding never asks for a code (the typed number counts as unconfirmed and the percentage pulls the owner back); a mobile sign-up number is already confirmed.
 - Open: push for CI, apply to Acceptance then Production (Production also lacks `20261220090001`); `ownNumberOnly` copy is unused now.
+
+## 2026-12-20 - Plans migration renumbered to 20261220100001
+
+`main` gained `20261220090001` after this branch was cut, so `migration-policy` refused `20261219100001`. The migration and its permission contract are now `20261220100001` (contract = `20261220090001` plus the 12 plans functions; SQL unchanged). Acceptance had applied it under the old number: its migration history row is renamed with `supabase migration repair` (history only, no schema or data change). Production never had either.
 
 ## 2026-12-20 - Node 26 across the repository
 

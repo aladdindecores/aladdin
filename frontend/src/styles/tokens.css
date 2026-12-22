@@ -757,7 +757,10 @@
  * The Marketplace is designed light only (see brand-2026.module.css), but the viewer's theme still
  * puts `.dark` on <html>, which painted their shared controls black on cream. A page holding `[data-light-surface]` gets
  * the light semantics back, on <html> so that menus and toasts rendered outside the page follow too. The list is exactly
- * what `.dark` overrides, with the `:root` values; light-surface.test.ts fails when they drift apart. */
+ * what `.dark` overrides, with the `:root` values; light-surface.test.ts fails when they drift apart. The landing pages
+ * (`[data-landing-surface]`) are light too unless the visitor chose dark, so a dark device must not paint the canvas and
+ * scrollbar gutter navy beside them. */
+html.dark:not([data-theme-pref="dark"]):has([data-landing-surface]),
 html.dark:has([data-light-surface]) {
   color-scheme: light;
   --canvas: var(--quartz);
