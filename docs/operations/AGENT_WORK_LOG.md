@@ -9551,6 +9551,11 @@ Comparison header: large title, then a row with the search and each plan's butto
 - **Decision (owner, 2026-12-21): "middle" option.** A confirmed number proves possession, not exclusivity. The sign-in number stays unique per account; recipient and WhatsApp numbers are contact data and may repeat across accounts (Noon and Amazon do not enforce uniqueness of delivery phones, and refusing a repeat would reveal which numbers already have an account). Nothing is refused; when an account confirms a number another account already holds (an organization-confirmed number, a person's extra number or another person's verified sign-in number) an audit row `phone.duplicate_confirmed` is written (scope, count of other holders, last four digits only). The same person re-using their own number is not a duplicate. Migration `20261221100001` (triggers on the two confirmed-phone tables); pgTAP 493. Not applied anywhere yet.
 
 
+## 2026-12-22 - Production plan `prod-one-account` built (333 -> 341), not applied
+
+- Branch `feat/prod-one-account-plan`, stacked on #479 (the plans migration is not on `main` yet). Plan in `acceptance-gate.mjs` (`ONE_ACCOUNT_PENDING`, snapshot-restore recovery, `freshBackup`), registered in `production-apply.sh` / `production-preflight.sh`, plan test, measuring proof + workflow `one-account-apply-proof`, read-only `one-account-smoke.sql`, document `ONE_ACCOUNT_PRODUCTION_PLAN_20261222.md`.
+- The order suggested to the owner (plans last) is not possible with a plain push; the plan uses version order, as Acceptance did. `ONE_ACCOUNT_CHANGED` is empty until the CI measurement is pasted. Smoke SQL checked read-only on Acceptance at 341.
+- Open: paste the measured list; merge #479 then this PR; pin a fresh Production snapshot; owner runs preflight and apply with a GO. Production untouched.
 ## 2026-12-22 - Acceptance at 341; `RUNTIME_STATE` updated
 
 - PR #505 (duplicate confirmed-number audit, `20261221100001`) merged and applied to Acceptance on the owner's request; `RUNTIME_STATE.md` now records Acceptance at 341. Production untouched.
