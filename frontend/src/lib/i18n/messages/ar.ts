@@ -8069,7 +8069,6 @@ export const ar: Messages = {
       requestAgain: "اطلب الاعتماد من جديد",
       sending: "جارٍ الإرسال…",
       sent: "تم إرسال طلبك.",
-      openProducts: "فتح منتجات الماركت",
       errors: {
         not_permitted: "مالك المعرض فقط يمكنه طلب الاعتماد.",
         transition_refused: "لا يمكن إرسال طلبك الآن.",

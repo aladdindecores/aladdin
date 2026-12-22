@@ -8295,7 +8295,6 @@ export const en = {
       requestAgain: "Request approval again",
       sending: "Sending…",
       sent: "Your request was sent.",
-      openProducts: "Open Marketplace products",
       errors: {
         not_permitted: "Only the showroom owner can request approval.",
         transition_refused: "Your request cannot be sent right now.",
