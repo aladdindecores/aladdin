@@ -1,5 +1,6 @@
 import { test, expect, type Page, type APIRequestContext } from "@playwright/test";
 import { answerBusinessContactIfAsked, pickBusinessActivity, registerWithPassword, signIn, IDENTITIES } from "./helpers/auth";
+import { psql } from "./global-setup";
 
 /**
  * Account model (one login, one business) — targeted acceptance.
@@ -128,7 +129,11 @@ test.describe("1 — new business registration", () => {
 test.describe("2 + 5 — a professional applies for their one business", () => {
   test("applies without signing up again, then sees the approval status and no way to add another", async ({ page, request }) => {
     await prefs(page, "en", "light");
-    await registerAs(page, request, /^engineer$/i, "Nour Engineer", /\/(home|engineer)(\/|$|\?)/);
+    const email = await registerAs(page, request, /^engineer$/i, "Nour Engineer", /\/(home|engineer)(\/|$|\?)/);
+    // Self-registration does not yet give the account the Engineer persona that business creation reads (phase 3 of the
+    // one-account plan), so set it as the seeded engineers have it.
+    psql(`update public.users set primary_account_type = 'engineer'
+           where id = (select id from auth.users where email = '${email}');`);
 
     const office = `AH Engineering Office ${uniq()}`;
     await page.goto("/business/new");
