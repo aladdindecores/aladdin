@@ -11,6 +11,7 @@ import { useSidebarDisplay } from "@/components/layout/sidebar-shell";
 import { ActiveCarve } from "@/components/layout/nav-carve";
 import { NavLink, type NavItem } from "@/components/layout/nav-item";
 import {
+  BadgeCheckIcon,
   HomeIcon,
   UsersIcon,
   TargetIcon,
@@ -84,6 +85,7 @@ const ITEMS: Record<NavKey, Item> = {
   team: { href: "{module}/organization", key: "nav.team", exact: false, Icon: UsersIcon },
   reports: { href: "{module}/reports", key: "nav.reports", exact: false, Icon: BarChartIcon },
   activity: { href: "{module}/activity", key: "nav.activity", exact: false, Icon: ActivityIcon },
+  verification: { href: "{module}/verification", key: "nav.verification", exact: false, Icon: BadgeCheckIcon },
   settings: { href: "{module}/settings", key: "nav.settings", exact: false, Icon: SettingsIcon },
 };
 

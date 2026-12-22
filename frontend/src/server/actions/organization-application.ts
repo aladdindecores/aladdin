@@ -27,7 +27,7 @@ export async function submitOrganizationApplication(orgId: string): Promise<Appl
   const supabase = await getServerSupabase();
   const { error } = await supabase.rpc("organization_application_submit", { p_org_id: id.data });
   if (error) return failure(error);
-  revalidatePath("/business/applications");
+  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -37,7 +37,7 @@ export async function abandonOrganizationApplication(orgId: string): Promise<App
   const supabase = await getServerSupabase();
   const { error } = await supabase.rpc("organization_application_abandon", { p_org_id: id.data });
   if (error) return failure(error);
-  revalidatePath("/business/applications");
+  revalidatePath("/", "layout");
   revalidatePath("/", "layout");
   return { ok: true };
 }
@@ -66,6 +66,6 @@ export async function updateApplicationNames(input: z.input<typeof namesSchema>)
     p_timezone: org?.timezone ?? "",
   });
   if (error) return failure(error);
-  revalidatePath("/business/applications");
+  revalidatePath("/", "layout");
   return { ok: true };
 }

@@ -128,6 +128,13 @@ export function businessHomeFor(orgType: string | null | undefined): "/showroom/
   return orgType === "showroom_dealer" ? "/showroom/home" : "/home";
 }
 
+/** The one page of a business account that shows its approval status and Verified badge. */
+export function verificationHrefFor(orgType: string | null | undefined): string {
+  const home = businessHomeFor(orgType);
+  if (home === "/showroom/home") return "/showroom/verification";
+  return home === "/home" ? home : `${home}/verification`;
+}
+
 /**
  * The organization a B2B route should render for. B2B surfaces are business by
  * definition, so a Personal selection does not bounce the caller out of a link

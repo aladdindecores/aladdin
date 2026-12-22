@@ -32,12 +32,6 @@ export function NoPersonalWorkspace() {
             {t("workspace.addBusiness")}
           </Button>
         </Link>
-        {/* An application under review is not a workspace, but its owner can always track it. */}
-        <Link href="/business/applications" data-testid="no-workspace-applications">
-          <Button type="button" variant="outline">
-            {t("orgApplications.title")}
-          </Button>
-        </Link>
       </div>
     </div>
   );

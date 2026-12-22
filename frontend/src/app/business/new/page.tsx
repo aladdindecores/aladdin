@@ -44,8 +44,7 @@ export default async function AddBusinessPage({
   if (!data) redirect("/auth/sign-in");
   // Someone who may never create a business (a Personal account) goes home; the slot is irrelevant to them.
   if (!entitled) redirect("/home");
-  // A taken slot is explained on the applications page rather than bounced to /home.
-  if (!slotOpen) redirect("/business/applications");
+  if (!slotOpen) redirect("/home");
   if (!allowed) redirect("/home");
 
   const { model } = await searchParams;

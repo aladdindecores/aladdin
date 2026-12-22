@@ -28,11 +28,10 @@ describe("business draft writers — the same entitlement as the page", () => {
 
   it("submits engineer through the canonical draft and membership-creation RPC", async () => {
     state.allowed = true;
-    state.rpc.mockResolvedValueOnce({ data: "draft-1", error: null }).mockResolvedValueOnce({ data: "first_available", error: null }).mockResolvedValueOnce({ data: "org-1", error: null });
+    state.rpc.mockResolvedValueOnce({ data: "draft-1", error: null }).mockResolvedValueOnce({ data: "org-1", error: null });
     await submitBusiness({ displayName: "Engineering", legalName: "Engineering Consultants LLC", orgType: "engineer", governorate: "cairo", city: "nasr-city", contactPhone: "+201012345678" });
     expect(state.rpc).toHaveBeenNthCalledWith(1, "business_draft_save_v3", expect.objectContaining({ p_org_type: "engineer" }));
-    expect(state.rpc).toHaveBeenNthCalledWith(2, "my_organization_application_slot");
-    expect(state.rpc).toHaveBeenNthCalledWith(3, "business_draft_submit_v3", { p_draft_id: "draft-1" });
+    expect(state.rpc).toHaveBeenNthCalledWith(2, "business_draft_submit_v3", { p_draft_id: "draft-1" });
   });
 
   it("still denies engineer for an ineligible caller", async () => {
@@ -265,10 +264,10 @@ describe("showroom social links", () => {
   });
 
   it("submit saves the links then calls the v3 submit", async () => {
-    state.rpc.mockResolvedValueOnce({ data: "draft-1", error: null }).mockResolvedValueOnce({ data: "first_available", error: null }).mockResolvedValueOnce({ data: "org-1", error: null });
+    state.rpc.mockResolvedValueOnce({ data: "draft-1", error: null }).mockResolvedValueOnce({ data: "org-1", error: null });
     await submitBusiness({ ...complete, facebookUrl: "fb.com/shopname" });
     expect(state.rpc).toHaveBeenNthCalledWith(1, "business_draft_save_v3", expect.objectContaining({ p_facebook_url: "https://www.facebook.com/shopname" }));
-    expect(state.rpc).toHaveBeenNthCalledWith(3, "business_draft_submit_v3", { p_draft_id: "draft-1" });
+    expect(state.rpc).toHaveBeenNthCalledWith(2, "business_draft_submit_v3", { p_draft_id: "draft-1" });
   });
 
   it("maps database 22023 link messages to specific codes", async () => {

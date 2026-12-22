@@ -52,39 +52,6 @@ export function slotAllowsNewApplication(slot: ApplicationSlot): boolean {
   return slot === "first_available" || slot === "additional_available";
 }
 
-/** The i18n key (under `orgApplications.blocked.*`) explaining why a new application is unavailable. */
-export function blockedReasonKey(slot: ApplicationSlot): string | null {
-  switch (slot) {
-    case "first_pending":
-      return "orgApplications.blocked.firstPending";
-    case "first_rejected":
-      return "orgApplications.blocked.firstRejected";
-    case "additional_pending":
-      return "orgApplications.blocked.additionalPending";
-    case "not_entitled":
-      return "orgApplications.blocked.notEntitled";
-    default:
-      return null;
-  }
-}
-
-/** Approved organizations and open/closed applications are shown as two separate groups. */
-export function splitApplications(rows: readonly ApplicationRow[]): {
-  approved: ApplicationRow[];
-  open: ApplicationRow[];
-  history: ApplicationRow[];
-} {
-  const approved: ApplicationRow[] = [];
-  const open: ApplicationRow[] = [];
-  const history: ApplicationRow[] = [];
-  for (const r of rows) {
-    if (r.status === "approved") approved.push(r);
-    else if (r.status === "abandoned" || r.status === "closed") history.push(r);
-    else open.push(r);
-  }
-  return { approved, open, history };
-}
-
 /** Database hint -> UI error code, shared by every action that can be refused by the slot rule. */
 export function slotErrorCode(hint: string | null | undefined): string {
   switch (hint) {

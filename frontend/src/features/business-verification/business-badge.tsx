@@ -4,20 +4,18 @@ import { formatDate } from "@/lib/ui/format";
 import { Card, SectionTitle, StatePanel } from "@/components/ui/primitives";
 import { AlertIcon, BadgeCheckIcon, ClockIcon, FileTextIcon, ScrollIcon } from "@/components/ui/icons";
 import { loadMyBusinessVerification } from "@/server/queries/business-verification";
-import type { requireShowroomContext } from "@/features/showroom-shell/context";
+import type { PageContext } from "@/server/queries/page-context";
 import { BvOwnerPanel } from "./owner-panel";
 import { BvStatusBadge, BvSubmissionList } from "./parts";
 
-type Ctx = Awaited<ReturnType<typeof requireShowroomContext>>;
-
 /**
- * The owner's Business Verification page. Approval of the application (the organization is active) and the
- * Verified badge are two different things: this page asks for the badge. Everything shown comes from
+ * The Verified badge block of the verification page. Approval of the application (the organization is active) and the
+ * badge are two different things: this block asks for the badge. Everything shown comes from
  * `my_business_verification`, which only answers an org.manage holder of this organization.
  */
-export async function ShowroomVerification({ ctx, locale }: { ctx: Ctx; locale: Locale }) {
+export async function BusinessBadge({ supabase, organizationId, locale }: { supabase: PageContext["supabase"]; organizationId: string; locale: Locale }) {
   const t = createTranslator(locale);
-  const view = await loadMyBusinessVerification(ctx.supabase, ctx.org.organizationId);
+  const view = await loadMyBusinessVerification(supabase, organizationId);
 
   return (
     <div className="flex flex-col gap-lg pb-16 tablet:pb-0" data-testid="showroom-verification">
@@ -61,7 +59,7 @@ export async function ShowroomVerification({ ctx, locale }: { ctx: Ctx; locale: 
               <p className="mt-sm text-body text-fg-secondary">{t("businessVerification.owner.documentsBody")}</p>
               <div className="mt-md">
                 <BvOwnerPanel
-                  orgId={ctx.org.organizationId}
+                  orgId={organizationId}
                   drafts={view.drafts}
                   canUpload={view.canUpload}
                   canSubmit={view.canSubmit}

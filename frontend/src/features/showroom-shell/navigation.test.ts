@@ -97,10 +97,15 @@ describe("canonical business mappings", () => {
 });
 
 describe("a pending application's limited workspace (rc2 product decision)", () => {
-  it("shows only Home, My products and Settings - and no commercial entry - even for an owner with every capability", () => {
+  it("keeps the verification page reachable for a pending owner, so the approval status can be read", () => {
+    const ids = showroomNavigation(["org.manage", SHOWROOM_PENDING_MARKER]).flatMap((g) => g.items).map((i) => i.id);
+    expect(ids).toContain("verification");
+  });
+
+  it("shows only Home, My products, Verification and Settings - and no commercial entry - even for an owner with every capability", () => {
     const all = ["org.manage", "catalog.read", "catalog.write", "rfq.create", "rfq.respond", "quote.decide"];
     const ids = showroomNavigation([...all, SHOWROOM_PENDING_MARKER]).flatMap((g) => g.items).map((i) => i.id);
-    expect(ids.sort()).toEqual(["home", "my-products", "settings"]);
+    expect(ids.sort()).toEqual(["home", "my-products", "settings", "verification"]);
   });
   it("is unchanged for an approved organization", () => {
     const ids = showroomNavigation(["org.manage"]).flatMap((g) => g.items).map((i) => i.id);

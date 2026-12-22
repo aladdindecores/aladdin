@@ -134,7 +134,7 @@ describe("/business/new — server-side entitlement (direct URL)", () => {
       state.entries = [personal("engineer")];
       state.data = onboarding({ selectedAccountType: "engineer" });
       state.slot = slot;
-      expect((await visit()).redirectedTo).toBe("/business/applications");
+      expect((await visit()).redirectedTo).toBe("/home");
     },
   );
 

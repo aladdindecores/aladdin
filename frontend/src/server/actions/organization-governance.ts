@@ -27,7 +27,7 @@ function field(fd: FormData, key: string): string {
 
 function revalidate() {
   for (const path of allModulePaths("/settings")) revalidatePath(path);
-  revalidatePath("/business/applications");
+  revalidatePath("/", "layout");
 }
 
 export async function requestIdentityChangeAction(_prev: FormState, fd: FormData): Promise<FormState> {
