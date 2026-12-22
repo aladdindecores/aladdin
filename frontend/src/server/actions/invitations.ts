@@ -29,6 +29,7 @@ export async function acceptInvitation(_prev: InviteState, formData: FormData): 
   if (error) {
     // Map the RPC's guard errors to safe, translated messages (no enumeration).
     const message = (error.message ?? "").toLowerCase();
+    if (message.includes("one_business_per_account")) return { ok: false, code: "invite.error.hasBusiness" };
     if (message.includes("different email")) return { ok: false, code: "invite.error.wrongEmail" };
     if (message.includes("expired")) return { ok: false, code: "invite.error.expired" };
     if (message.includes("already been used")) return { ok: false, code: "invite.error.used" };

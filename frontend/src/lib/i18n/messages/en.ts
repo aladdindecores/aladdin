@@ -2860,6 +2860,7 @@ export const en = {
     error: {
       invalid: "This invitation link is invalid.",
       signInFirst: "Sign in with the invited email to accept.",
+      hasBusiness: "This account already belongs to a business. Accept the invitation with a different number or email.",
       wrongEmail: "This invitation was issued to a different email address.",
       expired: "This invitation has expired.",
       used: "This invitation has already been used.",
