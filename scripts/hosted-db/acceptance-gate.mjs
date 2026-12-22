@@ -1391,6 +1391,10 @@ export const RESTORE_VERIFIED_SNAPSHOTS = {
 };
 /** Restore-verified PRODUCTION snapshots (label must start with aladdin-production-). A label is pinned here only after its restore test reported RESULT: PASS; every other Production label is refused. */
 export const PRODUCTION_RESTORE_VERIFIED_SNAPSHOTS = {
+  // 2026-12-22: taken (manual backup run 51027199346 in aladdin-backups, 09:53Z, sha256 9851e15f6acb032cc7a6f850f784422cbb762db85ee82eb6e9803394ca62dd08) and restore-tested (restore run 51028657976:
+  // RESULT PASS, 256 tables / 36274 rows exact, R2 media inventory exact: 1405 files, 21 of 21 sampled restored) with Production at 333 migrations (latest 20261218140001).
+  // The snapshot the prod-one-account plan needs. A restore loses everything written after 09:53Z on 2026-12-22.
+  "aladdin-production-20261222T095352Z": { backupRun: "51027199346", restoreRun: "51028657976", tables: 256, rows: 36274, migrations: 333 },
   // 2026-12-07: taken (scheduled backup run 47727688772 in aladdin-backups, 01:14Z, coverage verified, ledger succeeded) and restore-tested (restore run 47810245070: RESULT PASS, sha256 536463829395d3d58a5a5b6c0b21a0c43e10a69c8d55244be44194d19b26cb2d,
   // schema fingerprint exact, 234 tables / 34671 rows exact, R2 media inventory exact: 1380 files, 21 of 21 sampled restored, site bucket 0 objects) with Production at 272 migrations (latest 20261205090001). The snapshot the prod-engineer-site-media plan needs.
   // A restore loses everything written after 01:14Z on 2026-12-07.
