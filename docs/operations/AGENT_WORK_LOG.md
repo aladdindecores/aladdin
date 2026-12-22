@@ -9580,3 +9580,21 @@ Comparison header: large title, then a row with the search and each plan's butto
 ## 2026-12-22 - Fix: a showroom could not save its branch address
 
 - Found on Production: an active, verified showroom whose branch has no text address got "check the highlighted field" on save (`showroom_live_address_guard`, raised by the rename step). The action now writes the text address from the structured one when none is stored. Two Production showrooms are affected until this is released.
+
+## 2026-12-21 - Static robots.txt (SEO 100 -> 92 in PageSpeed was a robots.txt timeout)
+
+- PageSpeed mobile SEO fell from 100 to 92 on one audit: `robots.txt is not valid`, "Timed out fetching resource". The repo had no robots file, so `/robots.txt` reached the app Worker (1.8-2.7 s from Egypt, like any Worker route; static files answer in 0.28 s) and the live body was only Cloudflare's managed Content Signals comments. A local Lighthouse run the same hour scored SEO 100: the check sits near its time limit. Not measured: whether the Worker got slower after earlier changes (no earlier robots.txt timing).
+- Change: `frontend/public/robots.txt` = `User-agent: *` / `Allow: /` (the behaviour that was already live; owner chose the minimum, 2026-12-21). No Disallow and no Sitemap line (`/sitemap.xml` is 404). Test: `src/lib/cloudflare/robots-txt.test.ts`.
+- Not verified: after deploy, `curl -s -o NUL -w "%{time_starttransfer}" https://aladdindecore.com/robots.txt` should be about 0.3 s, and the body should still carry Cloudflare's managed block in front of these two lines.
+
+## 2026-12-21 - Public images through the media Worker (Mode C) prepared for Production, not deployed
+
+- Why: the Landing's home store card downloaded a 1.5 MB original (`/market/media/<id>`, also with `?v=card`) because `MEDIA_EDGE_PUBLIC_ENABLED` was never set (code default `false`) and the Production media Worker had `PUBLIC_ROUTES = "off"`. Production data checked read-only: the only Marketplace image is on R2, verified, with `thumb`, `card` and `full` recorded.
+- Change: `PUBLIC_ROUTES = "on"` in `edge/media-worker/wrangler.toml` (Production), `MEDIA_EDGE_PUBLIC_ENABLED = "true"` in `frontend/wrangler.jsonc` (Production), a release check that the public flag needs edge delivery, and a test. It also covers public portfolio images and avatars.
+- Not done: nothing deployed. Owner approval is the gate ("until approved separately"). Order: media Worker first, then the frontend; canary in the PR description.
+
+## 2026-12-21 - The Landing edge cache could never hit: known-device cookie
+
+- Found on Production: `/` answered `x-landing-cache: BYPASS` 6 of 6 times (anonymous, `Accept: text/html`), first byte 2.4-4.9 s from Egypt (MRS), against 0.28 s for a static file. Cause: `src/middleware.ts` sets `aladdin_device` on a browser's first page load, `landing-cache.ts` refused any response with Set-Cookie and any request with Cookie, so no visit could ever be stored or served. Not related to the device-layout hint.
+- Change (`frontend/src/lib/cloudflare/landing-cache.ts`): a request whose only cookies are `aladdin_device` / `aladdin_device_seen`, and a response whose only Set-Cookie is one of them, still count as an anonymous page; the copy kept at the edge has Set-Cookie removed, so one visitor's id is never given to another. The visitor served from the edge gets the cookie on the next rendered page. Any other cookie still bypasses.
+- Not verified: `x-landing-cache: HIT` on a deployed Worker and the real first-byte gain. Check on the preview with two anonymous `curl -H "Accept: text/html"` requests, then after the Production deploy.
