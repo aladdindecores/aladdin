@@ -1,3 +1,10 @@
+## Production at 341: plan `prod-one-account` applied by the owner (2026-12-22)
+
+- Production (`kkpkgjrweysgvhvkhzun`): history 333 -> **341**, latest `20261221100001`. The owner ran `production-apply.sh --plan prod-one-account` with backup label `aladdin-production-20261222T095352Z`; the script reported PASS (permissions match `20261221100001`, catalog diff limited to the plan's functions, media/storage counts verified).
+- Read-only `one-account-smoke.sql` afterwards: 9 new tables all with RLS, 3 triggers present, function grants as expected. The subscription-plans migration is now on `main` (PR #479) and on both databases.
+- Recovery is a restore of that snapshot (no forward-fix); it loses writes after 09:53Z on 2026-12-22.
+- **Frontend: not yet released.** `frontend-upload` (0% traffic, run 51046521029, commit `d2ee97a1`) was started and waits for the owner's approval; checking at 0% and promoting are still to do.
+
 ## Acceptance at 341: duplicate confirmed-number audit (`20261221100001`) applied; PR #505 merged (2026-12-22)
 
 - `main` `064132a0` (PR #505). Acceptance (`nxossqhdfltcqdwvbewi`): history 340 -> **341**, latest `20261221100001`, applied on the owner's request by `supabase db query` in one guarded transaction with its history row.
