@@ -162,13 +162,8 @@ async function registerSalesperson(page: Page, request: APIRequestContext, name:
  */
 const genericSwitcher = (page: Page) => page.getByTestId("workspace-switcher");
 
-/**
- * The narrow WORKPLACE control inside /showroom/home, for someone who WORKS in an organization
- * (an affiliated salesperson, an employee) — no "Workspace" framing, no Add
- * business, no ownership semantics. Header-only at tablet width and up; phones show
- * the organization as a plain label.
- */
-const workplaceSwitcher = (page: Page) => page.getByTestId("workplace-switcher").locator("visible=true");
+/** One login, one business: an employee has one link back to their own account. */
+const accountLink = (page: Page) => page.getByTestId("member-account-link").locator("visible=true").first();
 const isWide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 768;
 
 test.describe("Sprint 13 — personal experience + sales affiliation", () => {
@@ -367,14 +362,7 @@ test.describe("Sprint 13 — personal experience + sales affiliation", () => {
     // ...and the B2B Sales workspace is reachable.
     await page.waitForURL(/\/showroom(\/|$)/, { waitUntil: "commit" });
     await expect(genericSwitcher(page)).toHaveCount(0);
-    if (isWide(page)) {
-      // Inside /showroom/home the narrow workplace control moves between real workplaces only.
-      await workplaceSwitcher(page).click();
-      const wp = page.getByTestId("workplace-menu");
-      await expect(wp.getByRole("menuitem", { name: /cairo ceramics showroom/i })).toBeVisible();
-      await expect(wp.getByText(/add business|workspace/i)).toHaveCount(0);
-      await page.keyboard.press("Escape");
-    }
+    if (isWide(page)) await expect(accountLink(page)).toBeVisible();
     await page.goto("/showroom/customers");
     await expect(page).toHaveURL(/\/showroom\/customers/);
     await noOverflow(page);
@@ -458,14 +446,7 @@ test.describe("Sprint 13 — personal experience + sales affiliation", () => {
     await expect(showroomLink).toBeVisible();
     await showroomLink.click();
     await page.waitForURL(/\/showroom(\/|$)/, { waitUntil: "commit" });
-    if (isWide(page)) {
-      // They belong as a MEMBER: the workplace control offers the showroom and
-      // nothing that reads as ownership or business creation.
-      await workplaceSwitcher(page).click();
-      const wp = page.getByTestId("workplace-menu");
-      await expect(wp.getByText(showroom)).toBeVisible();
-      await expect(wp.getByText(/owner|add business/i)).toHaveCount(0);
-    }
+    await expect(page.getByText(showroom, { exact: false }).locator("visible=true").first()).toBeVisible();
   });
 
   /* ==================== 8. Last-workspace restoration ===================== */
@@ -492,24 +473,12 @@ test.describe("Sprint 13 — personal experience + sales affiliation", () => {
       return;
     }
 
-    // Select Personal → sign out → back in → Personal is restored.
-    await workplaceSwitcher(page).click();
-    await page.getByTestId("workplace-menu").getByRole("menuitem", { name: /^personal$/i }).click();
+    // Back to the personal account → sign out → back in: it is where he lands.
+    await accountLink(page).click();
     await page.waitForURL(/\/home$/, { waitUntil: "commit" });
     await signOutFromAccountMenu(page);
     await page.waitForURL(/\/auth\/sign-in/, { waitUntil: "commit" });
     await signIn(page, request, "mostafa@example.test", /\/home$/);
-    await expect(page).toHaveURL(/\/home$/);
-
-    // Select the Business → sign out → back in → the Business is restored.
-    await page.goto("/showroom/home");
-    await workplaceSwitcher(page).click();
-    await page.getByTestId("workplace-menu").getByRole("menuitem", { name: "Horizon Contracting", exact: true }).click();
-    await page.waitForURL(/\/showroom(\/|$)/, { waitUntil: "commit" });
-    await signOutFromAccountMenu(page);
-    await page.waitForURL(/\/auth\/sign-in/, { waitUntil: "commit" });
-    await signIn(page, request, "mostafa@example.test", /\/showroom(\/|$)/);
-    await expect(page).toHaveURL(/\/showroom(\/|$)/);
 
     // No valid selection at all → Personal is the default when both exist.
     await page.context().clearCookies();

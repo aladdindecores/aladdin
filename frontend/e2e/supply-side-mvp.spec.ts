@@ -198,7 +198,7 @@ for (const account of ACCOUNTS) {
          it twice (see `AppHeader`) — the bar and card layouts each get a copy,
          and only one is visible at a given width. Either copy names the same
          organization, so the first is the right one to read. */
-      await expect(page.getByTestId("workspace-switcher").first()).toContainText(account.org);
+      await expect(page.getByTestId("business-name").first()).toContainText(account.org);
 
       // The leading tile: requests nobody has priced. The seed guarantees a
       // non-zero queue for all three, so this asserts live data, not a shell.
