@@ -76,7 +76,7 @@ as $$
 $$;
 revoke all on function app.may_apply_for_organization(uuid) from public, anon, authenticated;
 
--- The rule from 20261015090035, minus the "owner of an approved organization" path, and never for an account that
+-- The rule from 20261015090035 (organization type labels as renamed by 20261216090001), minus the "owner of an approved organization" path, and never for an account that
 -- already has a business (which also covers an open draft).
 create or replace function app.can_create_or_complete_business(p_uid uuid)
 returns boolean
@@ -110,7 +110,7 @@ as $$
               where op.user_id = p_uid
                 and op.selected_track = 'business'
                 and op.selected_org_type in
-                  ('showroom_dealer', 'supplier', 'manufacturer', 'importer', 'design_office', 'contractor_company')
+                  ('showroom_dealer', 'supplier', 'manufacturer', 'importer', 'engineer', 'contractor')
             )
           )
           or coalesce(app.effective_persona(p_uid) in ('engineer', 'contractor'), false)
