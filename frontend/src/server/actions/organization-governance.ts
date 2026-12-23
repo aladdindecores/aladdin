@@ -13,7 +13,7 @@ import { allModulePaths } from "@/lib/workspace/showroom-routes";
  * No authorization decision is made here. Who may request a name change, who may add a branch,
  * which organizations are approved, what is publicly verified and who counts as a co-owner are all
  * decided by the trusted RPCs (`organization_identity_change_request`, `branch_create`,
- * `branch_verification_request`, `org_co_owner_request`, ...). These actions validate shape,
+ * `branch_verification_request`, ...). These actions validate shape,
  * translate the outcome to a stable key and revalidate the page - a forged call can only be refused.
  *
  * Nothing here can reach the business TYPE: no parameter exists for it anywhere in the workflow.
@@ -93,15 +93,4 @@ export async function setBranchActiveAction(_prev: FormState, fd: FormData): Pro
   if (error) return { ok: false, code: mapGovernanceError(error) };
   revalidate();
   return { ok: true, code: "governance.branches.updated" };
-}
-
-export async function requestCoOwnerVerificationAction(_prev: FormState, fd: FormData): Promise<FormState> {
-  const orgId = uuid.safeParse(field(fd, "orgId"));
-  if (!orgId.success) return { ok: false, code: "states.genericRetry" };
-  const note = field(fd, "note").trim().slice(0, 500);
-  const supabase = await getServerSupabase();
-  const { error } = await supabase.rpc("org_co_owner_request", { p_org_id: orgId.data, p_note: note });
-  if (error) return { ok: false, code: mapGovernanceError(error) };
-  revalidate();
-  return { ok: true, code: "governance.coOwner.requested" };
 }
