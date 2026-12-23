@@ -1585,7 +1585,7 @@ PLANS["prod-seller-account-approval"] = { target: "production", fixes: ["account
 // (20261224090001, PR #519). No row is rewritten and no table is added, so recovery is one pinned forward-fix (functions and one trigger), not a snapshot restore.
 export const ONE_ACCOUNT_PHASE2_PENDING = ["20261223090001", "20261224090001"];
 // MEASURED by the workflow one-account-phase2-apply-proof.
-export const ONE_ACCOUNT_PHASE2_CHANGED = [];
+export const ONE_ACCOUNT_PHASE2_CHANGED = ["app.account_business_id", "app.can_create_or_complete_business", "app.enforce_one_business", "app.may_apply_for_organization", "public.invitation_revoke", "public.memberships.enforce_one_business", "public.my_co_owner_state", "public.org_co_owner_request", "public.org_co_owner_revoke", "public.showroom_referral_approve"];
 PLANS["prod-one-account-phase2"] = { target: "production", fixes: ["one-account-phase2"], recovery: "forward-fix", applied: 341, latest: "20261221100001", pending: ONE_ACCOUNT_PHASE2_PENDING,
   preContract: "20261221100001", postContract: "20261224090001", changed: ONE_ACCOUNT_PHASE2_CHANGED };
 

@@ -17,8 +17,8 @@ const P = PLANS["prod-one-account-phase2"];
 const here = dirname(fileURLToPath(import.meta.url));
 const fingerprint = readFileSync(join(here, "catalog-fingerprint.sql"), "utf8");
 
-const must = (sql) => {
-  const r = spawnSync("docker", ["exec", "-i", C, "psql", "-X", "-qAt", "-U", "supabase_admin", "-d", "postgres", "-v", "ON_ERROR_STOP=1"], { input: sql, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
+const must = (sql, user = "supabase_admin") => {
+  const r = spawnSync("docker", ["exec", "-i", C, "psql", "-X", "-qAt", "-U", user, "-d", "postgres", "-v", "ON_ERROR_STOP=1"], { input: sql, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
   if (r.status !== 0) throw new Error(r.stderr);
   return r.stdout.trim();
 };
@@ -48,7 +48,8 @@ console.log(`measured changed objects (${changed.length}):`);
 console.log(JSON.stringify(changed));
 const problems = [...changed.filter((x) => !P.changed.includes(x)).map((x) => `measured but not in the plan: ${x}`), ...P.changed.filter((x) => !changed.includes(x)).map((x) => `in the plan but not measured: ${x}`)];
 // Recovery: the forward-fix on top of the released state must give back exactly the pre-release catalog.
-must(readFileSync(join(here, "forward-fix/one-account-phase2-restore-previous.sql"), "utf8"));
+// Run as postgres, the role a hosted migration uses, so recreated functions get the same owner.
+must(readFileSync(join(here, "forward-fix/one-account-phase2-restore-previous.sql"), "utf8"), "postgres");
 const left = diff(before, load(must(fingerprint))).lines;
 if (left.length) {
   console.log(`FAIL the forward-fix leaves differences:\n${left.join("\n")}`);
