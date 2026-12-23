@@ -102,7 +102,7 @@ export function canNavigate(item: ShowroomNavItem, capabilities: readonly string
  * pending owner may use.
  */
 export const SHOWROOM_PENDING_MARKER = "workspace.pending_approval";
-const PENDING_ALLOWED_IDS: readonly string[] = ["home", "my-products", "settings"];
+const PENDING_ALLOWED_IDS: readonly string[] = ["home", "my-products", "verification", "settings"];
 
 export function showroomNavigation(capabilities: readonly string[]) {
   const pending = capabilities.includes(SHOWROOM_PENDING_MARKER);

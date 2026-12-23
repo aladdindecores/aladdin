@@ -206,8 +206,8 @@ select is(app.can_create_or_complete_business('78000002-0000-4000-8000-000000000
   'C1: an org.manage member of an approved Showroom is NOT thereby eligible to add a business');
 select is(app.application_slot('78000002-0000-4000-8000-000000000078'), 'first_available',
   'C2: and is not treated as owning an approved organization');
-select is(app.can_create_or_complete_business('78000001-0000-4000-8000-000000000078'), true,
-  'C3: the founder of an approved Showroom is eligible');
+select is(app.can_create_or_complete_business('78000001-0000-4000-8000-000000000078'), false,
+  'C3: the founder of an approved Showroom cannot add a second business');
 
 set local role authenticated;
 set local request.jwt.claims = :'u4';
@@ -247,13 +247,20 @@ select is((select count(*)::int from public.org_co_owners where user_id = '78000
 select is(app.is_verified_co_owner('78000002-0000-4000-8000-000000000078', (select id from _ids where k = 'alpha')), true,
   'C14: the verified co-owner is recognised');
 select is((select count(*)::int from public.audit_log where action = 'organization.co_owner_verified'), 1, 'C15: the verification is audited');
-select is(app.can_create_or_complete_business('78000002-0000-4000-8000-000000000078'), true,
-  'C16: the verified co-owner is eligible to apply for their own organization');
+select is(app.can_create_or_complete_business('78000002-0000-4000-8000-000000000078'), false,
+  'C16: a verified co-owner already has a business, so cannot open another');
 select is(app.application_slot('78000002-0000-4000-8000-000000000078'), 'additional_available',
   'C17: through the additional-application slot');
 select is(app.can_create_or_complete_business('78000003-0000-4000-8000-000000000078'), false,
   'C18: the sales manager is still not eligible');
 
+-- C19-C24 cover a co-owner application that existing databases may still hold.
+create temp table _rule as select pg_get_functiondef('app.can_create_or_complete_business(uuid)'::regprocedure) as def;
+alter table public.memberships disable trigger enforce_one_business;
+create or replace function app.account_business_id(p_uid uuid) returns uuid
+  language sql stable security definer set search_path = '' as 'select null::uuid';
+create or replace function app.can_create_or_complete_business(p_uid uuid) returns boolean
+  language sql stable security definer set search_path = '' as 'select true';
 set local role authenticated;
 set local request.jwt.claims = :'u2';
 select isnt(public.business_draft_save(p_legal_name => 'Bravo Showroom LLC', p_display_name => 'Bravo Showroom', p_org_type => 'showroom_dealer'), null,
@@ -268,6 +275,9 @@ select is((select created_by from public.organizations where id = (select id fro
 select throws_ok($$ select public.business_draft_save(p_legal_name => 'Charlie LLC', p_display_name => 'Charlie', p_org_type => 'supplier') $$,
   '42501', 'an organization application is not available right now', 'C23: the one-open-application limit still applies to co-owners');
 select is(public.my_organization_application_slot(), 'additional_pending', 'C24: the slot reads additional_pending');
+reset role;
+do $$ begin execute (select def from _rule); end $$;
+set local role authenticated;
 
 set local request.jwt.claims = :'u1';
 select throws_ok(format($q$select public.org_co_owner_revoke(%L, %L, 'x')$q$, (select id from _ids where k = 'alpha'), '78000002-0000-4000-8000-000000000078'),
@@ -474,10 +484,13 @@ set local request.jwt.claims = :'adm';
 select public.review_start((select id from _ids where k = 'co_beta'));
 select public.review_approve((select id from _ids where k = 'co_beta'), false);
 reset role;
-select is(app.can_create_or_complete_business('78000004-0000-4000-8000-000000000078'), true,
-  'D13: a VERIFIED co-owner of an Engineering Office is eligible to apply');
+select is(app.can_create_or_complete_business('78000004-0000-4000-8000-000000000078'), false,
+  'D13: a VERIFIED co-owner of an Engineering Office already has a business');
 select is(app.can_create_or_complete_business('78000005-0000-4000-8000-000000000078'), false,
   'D14: their unverified colleague with the same capability is not');
+-- D15-D18 cover a co-owner application that existing databases may still hold.
+create or replace function app.can_create_or_complete_business(p_uid uuid) returns boolean
+  language sql stable security definer set search_path = '' as 'select true';
 set local role authenticated;
 set local request.jwt.claims = :'u4';
 select throws_ok($$ select public.business_draft_save(p_legal_name => 'Sneaky Contracting LLC', p_display_name => 'Sneaky Contracting', p_org_type => 'contractor') $$,
@@ -490,6 +503,7 @@ select is(app.org_product_audience((select id from _ids where k = 'gamma')), nul
 select is((select primary_account_type::text from public.users where id = '78000004-0000-4000-8000-000000000078') is distinct from 'engineer', true,
   'D18: co-ownership did not grant the Engineer persona');
 reset role;
+do $$ begin execute (select def from _rule); end $$;
 update public.memberships set status = 'suspended' where user_id = '78000004-0000-4000-8000-000000000078' and organization_id = (select id from _ids where k = 'beta');
 select is(app.can_create_or_complete_business('78000004-0000-4000-8000-000000000078'), false,
   'D19: with the membership inactive the co-owner is not eligible');

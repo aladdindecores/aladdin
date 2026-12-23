@@ -5,10 +5,7 @@
  * Pure module (no server imports) so the rule is unit-testable and every surface
  * that offers "add a business" asks the same function.
  *
- *   1. SWITCHING where you work is a matter of real memberships: anyone who
- *      genuinely belongs to an organization may move between them. It confers no
- *      authority — every request still re-checks membership, capability, branch
- *      scope and RLS.
+ *   1. WORKING in a business is a matter of a real membership. There is no switching: one login, one business.
  *   2. CREATING a business is an ENTITLEMENT of the account type. It is approved
  *      only for the five types below. Holding a membership never grants it: an
  *      employee or a salesperson can work in a showroom without being offered a
@@ -33,9 +30,6 @@ export const BUSINESS_CREATOR_PERSONAS = [
   "contractor",
 ] as const;
 
-/** Organization types whose OWNER is, by definition, one of the approved creators. */
-const BUSINESS_CREATOR_ORG_TYPES: readonly string[] = ["showroom_dealer", "supplier", "manufacturer", "importer"];
-
 /** A salesperson works inside someone else's business; never a creator. */
 const NEVER_CREATORS: readonly string[] = ["sales", "installer_technician"];
 
@@ -46,38 +40,18 @@ export function canCreateBusiness(input: {
   entries: readonly WorkspaceEntry[];
 }): boolean {
   const { persona, entries } = input;
+  // One login, one business: an account that already has one (owned or worked in) never gets a second.
+  if (entries.some((e) => e.kind === "business")) return false;
   if (persona && NEVER_CREATORS.includes(persona)) return false;
   if (persona && (BUSINESS_CREATOR_PERSONAS as readonly string[]).includes(persona)) return true;
-  // A business-only identity has no personal persona; what makes them a creator is
-  // OWNING a business of an approved type — a mere member or manager does not.
-  return entries.some(
-    (e) =>
-      e.kind === "business" &&
-      e.relationship === "owner" &&
-      e.orgType !== null &&
-      BUSINESS_CREATOR_ORG_TYPES.includes(e.orgType),
-  );
-}
-
-/**
- * The GENERIC workspace switcher (header crumb with the Personal row, every
- * organization and "Add business") exists only for the approved five categories
- * — the same set that may create a business. Holding a membership never puts it
- * on a header: a Salesperson, an employee or an ordinary personal account who
- * belongs to a showroom reaches that workplace through the narrower
- * `WorkplaceSwitcher` (inside /b2b) or the Sales affiliation route
- * (`/home/showroom`), never through this control.
- */
-export function showsGenericWorkspaceSwitcher(input: {
-  persona: string | null | undefined;
-  entries: readonly WorkspaceEntry[];
-}): boolean {
-  return canCreateBusiness(input);
+  return false;
 }
 
 /**
  * Whether `/business/new` (and the draft writers behind it) may proceed. Two
  * independent conditions, either of which is enough:
+ *
+ * An account that already has a business is refused before either (the database refuses it too).
  *
  *   A. `mayCompleteBusinessDraft` — the caller already has an OPEN business draft,
  *      or registered with a concrete business-type intent (track "business" and a
@@ -93,6 +67,7 @@ export function decideBusinessCreation(input: {
   /** `onboarding_progress` says the person registered to create a business of this type. */
   registrationBusinessIntent: boolean;
 }): { allowed: boolean; via: "draft" | "registration" | "entitlement" | null } {
+  if (input.entries.some((e) => e.kind === "business")) return { allowed: false, via: null };
   if (input.openDraftId) return { allowed: true, via: "draft" };
   if (input.registrationBusinessIntent) return { allowed: true, via: "registration" };
   if (canCreateBusiness(input)) return { allowed: true, via: "entitlement" };

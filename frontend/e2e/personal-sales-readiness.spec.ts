@@ -162,14 +162,8 @@ async function registerSalesperson(page: Page, request: APIRequestContext, name:
  */
 const genericSwitcher = (page: Page) => page.getByTestId("workspace-switcher");
 
-/**
- * The narrow WORKPLACE control inside /showroom/home, for someone who WORKS in an organization
- * (an affiliated salesperson, an employee) — no "Workspace" framing, no Add
- * business, no ownership semantics. Header-only at tablet width and up; phones show
- * the organization as a plain label.
- */
-const workplaceSwitcher = (page: Page) => page.getByTestId("workplace-switcher").locator("visible=true");
-const isWide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 768;
+/** One login, one business: an employee has one link back to their own account. */
+const accountLink = (page: Page) => page.getByTestId("member-account-link").locator("visible=true").first();
 
 test.describe("Sprint 13 — personal experience + sales affiliation", () => {
   /* ============================ 1. Consumer home ============================ */
@@ -367,14 +361,9 @@ test.describe("Sprint 13 — personal experience + sales affiliation", () => {
     // ...and the B2B Sales workspace is reachable.
     await page.waitForURL(/\/showroom(\/|$)/, { waitUntil: "commit" });
     await expect(genericSwitcher(page)).toHaveCount(0);
-    if (isWide(page)) {
-      // Inside /showroom/home the narrow workplace control moves between real workplaces only.
-      await workplaceSwitcher(page).click();
-      const wp = page.getByTestId("workplace-menu");
-      await expect(wp.getByRole("menuitem", { name: /cairo ceramics showroom/i })).toBeVisible();
-      await expect(wp.getByText(/add business|workspace/i)).toHaveCount(0);
-      await page.keyboard.press("Escape");
-    }
+    await page.getByTestId("business-menu-trigger").click();
+    await expect(accountLink(page)).toBeVisible();
+    await page.keyboard.press("Escape");
     await page.goto("/showroom/customers");
     await expect(page).toHaveURL(/\/showroom\/customers/);
     await noOverflow(page);
@@ -458,64 +447,33 @@ test.describe("Sprint 13 — personal experience + sales affiliation", () => {
     await expect(showroomLink).toBeVisible();
     await showroomLink.click();
     await page.waitForURL(/\/showroom(\/|$)/, { waitUntil: "commit" });
-    if (isWide(page)) {
-      // They belong as a MEMBER: the workplace control offers the showroom and
-      // nothing that reads as ownership or business creation.
-      await workplaceSwitcher(page).click();
-      const wp = page.getByTestId("workplace-menu");
-      await expect(wp.getByText(showroom)).toBeVisible();
-      await expect(wp.getByText(/owner|add business/i)).toHaveCount(0);
-    }
+    await expect(page.getByText(showroom, { exact: false }).locator("visible=true").first()).toBeVisible();
   });
 
   /* ==================== 8. Last-workspace restoration ===================== */
-  test("8 — a valid work-context selection is restored after signing back in", async ({
+  test("8 — an owner lands on the business; an employee has one link each way", async ({
     page,
     request,
   }) => {
     await prefs(page, "en");
-    // Mostafa owns Horizon Contracting AND is a personal contractor: both contexts.
-    await signIn(page, request, "mostafa@example.test", /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
-
-    // A Contractor (not one of the approved five) has NO generic switcher on /home.
+    // Mostafa OWNS Horizon Contracting: the account is the business, with no Personal home and no way "back" to one.
+    await signIn(page, request, "mostafa@example.test", /\/contractor(\/|$)/);
+    await expect(accountLink(page)).toHaveCount(0);
     await page.goto("/home");
-    await expect(genericSwitcher(page)).toHaveCount(0);
-    await expect(page.getByText(/add business|request new organization|إضافة نشاط تجاري|طلب إضافة مؤسسة جديدة/i)).toHaveCount(0);
+    await expect(page).toHaveURL(/\/contractor(\/|$)/);
 
-    // Phones show the organization as a plain label; the workplace control is a
-    // tablet-and-up header control, so the context-restoration journey runs wide.
+    // Youssef is EMPLOYED by Cairo Ceramics: personal account first, and a link each way.
+    await page.context().clearCookies();
+    await prefs(page, "en");
+    await signIn(page, request, "youssef@example.test", /\/home$/);
     await page.goto("/showroom/home");
     await page.waitForURL(/\/showroom(\/|$)/, { waitUntil: "commit" });
-    await expect(genericSwitcher(page)).toHaveCount(0);
-    if (!isWide(page)) {
-      await expect(page.getByText("Horizon Contracting", { exact: true }).locator("visible=true").first()).toBeVisible();
-      return;
-    }
-
-    // Select Personal → sign out → back in → Personal is restored.
-    await workplaceSwitcher(page).click();
-    await page.getByTestId("workplace-menu").getByRole("menuitem", { name: /^personal$/i }).click();
+    await page.getByTestId("business-menu-trigger").click();
+    await accountLink(page).click();
     await page.waitForURL(/\/home$/, { waitUntil: "commit" });
     await signOutFromAccountMenu(page);
     await page.waitForURL(/\/auth\/sign-in/, { waitUntil: "commit" });
-    await signIn(page, request, "mostafa@example.test", /\/home$/);
-    await expect(page).toHaveURL(/\/home$/);
-
-    // Select the Business → sign out → back in → the Business is restored.
-    await page.goto("/showroom/home");
-    await workplaceSwitcher(page).click();
-    await page.getByTestId("workplace-menu").getByRole("menuitem", { name: "Horizon Contracting", exact: true }).click();
-    await page.waitForURL(/\/showroom(\/|$)/, { waitUntil: "commit" });
-    await signOutFromAccountMenu(page);
-    await page.waitForURL(/\/auth\/sign-in/, { waitUntil: "commit" });
-    await signIn(page, request, "mostafa@example.test", /\/showroom(\/|$)/);
-    await expect(page).toHaveURL(/\/showroom(\/|$)/);
-
-    // No valid selection at all → Personal is the default when both exist.
-    await page.context().clearCookies();
-    await prefs(page, "en");
-    await signIn(page, request, "mostafa@example.test", /\/home$/);
-    await expect(page).toHaveURL(/\/home$/);
+    await signIn(page, request, "youssef@example.test", /\/home$/);
   });
 
   test("8 — landing is never derived from persona: a Salesperson is not sent to /showroom/home", async ({

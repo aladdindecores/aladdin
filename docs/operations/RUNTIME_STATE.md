@@ -1,3 +1,8 @@
+## One account phase 2 on `feat/one-account-phase2`, NOT applied to any hosted database (2026-12-22)
+
+- Migration `20261223090001_one_business_per_account` (database guard: one business per account) and the app without the switcher are on the branch only. Acceptance and Production stay at 341.
+- Production frontend: `0b86e769` (fix #515) promoted by the owner. The demo account `yasser-engineer` was deleted from Production on 2026-12-22 on the owner's request.
+
 ## Production at 341: plan `prod-one-account` applied by the owner (2026-12-22)
 
 - Production (`kkpkgjrweysgvhvkhzun`): history 333 -> **341**, latest `20261221100001`. The owner ran `production-apply.sh --plan prod-one-account` with backup label `aladdin-production-20261222T095352Z`; the script reported PASS (permissions match `20261221100001`, catalog diff limited to the plan's functions, media/storage counts verified).

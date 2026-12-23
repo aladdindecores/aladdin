@@ -12,6 +12,8 @@ import { loadUnifiedCatalogBatch } from "@/features/showroom-shell/catalog/unifi
 import { UnifiedCatalogResults } from "@/features/showroom-shell/catalog/unified-catalog-results";
 import { loadB2bSavedBatchAction } from "@/server/actions/b2b-unified-feed";
 import { moduleBase } from "@/lib/workspace/module-base";
+import { loadPersonalHome } from "@/server/queries/personal-home";
+import { isEngineer } from "@/features/engineer/links";
 
 export const dynamic = "force-dynamic";
 
@@ -29,11 +31,20 @@ export default async function SavedProductsPage({ searchParams }: { searchParams
   const m = getMessages(locale);
   const params = parseShowroomCatalogParams(await searchParams);
   const view = resolveCatalogView((await cookies()).get(CATALOG_VIEW_COOKIE)?.value);
+  // An engineer who owns the office has no Personal home, so their own lists are linked from here.
+  const account = b2b === "/engineer" ? await loadPersonalHome() : null;
+  const ownLists = Boolean(account && isEngineer(account));
   const batch = await loadUnifiedCatalogBatch(supabase, org.organizationId, { category: params.category }, 0, PAGE_BATCH, locale, true);
 
   return (
     <div className="flex flex-col gap-lg pb-16 tablet:pb-0">
       <PageHeader locale={locale} Icon={BookmarkIcon} title={m.saved.title} subtitle={m.saved.subtitle} count={batch.total} />
+      {ownLists ? (
+        <p data-testid="my-engineer-lists" className="flex flex-wrap gap-4 text-label font-medium">
+          <Link href="/home/engineer/saved" className="text-accent hover:underline">{locale === "ar" ? "أفكاري المحفوظة" : "My saved ideas"}</Link>
+          <Link href="/home/engineer/requests" className="text-accent hover:underline">{locale === "ar" ? "طلباتي" : "My requests"}</Link>
+        </p>
+      ) : null}
       {batch.products.length === 0 ? (
         <StatePanel
           icon={<BookmarkIcon size={22} />}

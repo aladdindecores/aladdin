@@ -7,6 +7,7 @@ import type { Database } from "@/types/database.types";
 import { getServerSupabase } from "@/lib/supabase/server";
 import {
   resolveWorkContext,
+  oneAccountEntries,
   personalEntry,
   businessEntries,
   ORG_COOKIE,
@@ -57,7 +58,7 @@ export const loadWorkspaces = cache(async function loadWorkspaces(
   // An organization still under review is a LIMITED workspace: the owner may complete the profile and prepare DRAFT products, and
   // the shell says "pending Admin approval". It resolves no audience and holds no commercial authority in the database (no catalog,
   // offers, requests, RFQ, quotation, publishing), so offering it here grants nothing. `isApproved` lets the shell limit itself.
-  const entries: WorkspaceEntry[] = (data ?? [])
+  const rows: WorkspaceEntry[] = (data ?? [])
     .map((row) =>
     row.kind === "personal"
       ? { kind: "personal" as const, name: row.name ?? "", persona: row.persona ?? null }
@@ -71,6 +72,7 @@ export const loadWorkspaces = cache(async function loadWorkspaces(
         },
   );
 
+  const entries = oneAccountEntries(rows);
   const store = await cookies();
   return { entries, context: resolveWorkContext(entries, store.get(ORG_COOKIE)?.value) };
 });

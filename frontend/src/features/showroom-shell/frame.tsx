@@ -1,3 +1,4 @@
+import { personalEntry } from "@/lib/workspace/model";
 import { resolveBilingualText } from "@/lib/i18n/bilingual";
 import { loadBusinessAccount } from "@/server/queries/business-account";
 import { SHOWROOM_PENDING_MARKER } from "./navigation";
@@ -10,7 +11,6 @@ import { createTranslator } from "@/lib/i18n/translate";
 import { SIDEBAR_MODE_COOKIE, resolveSidebarMode } from "@/lib/ui/sidebar-mode";
 import { THEME_COOKIE, resolveTheme, resolveThemePreference } from "@/lib/theme/config";
 import { loadAccountIdentity } from "@/server/queries/identity";
-import { loadBusinessCreationAccess } from "@/server/queries/business-creation-access";
 import { listNotifications, countUnread } from "@/server/queries/notifications";
 import { toNotificationViews } from "@/features/notifications/view-model";
 import { ChatMenu, NotificationsMenu } from "@/components/layout/header-panels";
@@ -33,8 +33,8 @@ import { accountBase } from "@/lib/workspace/account-base";
  */
 export async function ShowroomFrame({ children }: { children: ReactNode }) {
   const { supabase, workspace, org } = await requireShowroomContext();
-  const [store, identity, access, rows, unread, branch, conversationRows, chatUnread, sellerStatus, branchAddresses, mainBranch, ownBase] = await Promise.all([
-    cookies(), loadAccountIdentity(), loadBusinessCreationAccess(),
+  const [store, identity, rows, unread, branch, conversationRows, chatUnread, sellerStatus, branchAddresses, mainBranch, ownBase] = await Promise.all([
+    cookies(), loadAccountIdentity(),
     listNotifications(supabase, { orgId: org.organizationId }),
     countUnread(supabase, { orgId: org.organizationId }),
     org.activeBranchId
@@ -73,7 +73,7 @@ export async function ShowroomFrame({ children }: { children: ReactNode }) {
   return <I18nProvider locale={locale} dir={directionFor(locale)}>
     <ShowroomShell key={org.organizationId} theme={resolveTheme(resolveThemePreference(store.get(THEME_COOKIE)?.value))} sidebarMode={resolveSidebarMode(store.get(SIDEBAR_MODE_COOKIE)?.value)} displayName={displayName} location={location} capabilities={navCapabilities} accountBase={ownBase}
       banner={org.isApproved === true ? undefined : <PendingApprovalBanner title={createTranslator(locale)("showroomPending.title")} body={createTranslator(locale)("showroomPending.body")} linkLabel={createTranslator(locale)("showroomPending.link")} />}
-      workspaceSwitch={<ShowroomWorkspaceMenu entries={workspace.entries} activeKey={org.organizationId} canCreate={access.allowed} branches={branchChoices} activeBranchId={org.activeBranchId} orgWide={org.canManageSales || org.capabilities.includes("branch.manage")} />}
+      workspaceSwitch={<ShowroomWorkspaceMenu name={business ? displayName : org.organizationName} accountHref={personalEntry(workspace.entries) ? "/home" : undefined} branches={branchChoices} activeBranchId={org.activeBranchId} orgWide={org.canManageSales || org.capabilities.includes("branch.manage")} />}
       chat={<ChatMenu
         items={toConversationViews(conversationRows, chatContexts, createTranslator(locale), locale, org.organizationId)}
         unreadCount={chatUnread}

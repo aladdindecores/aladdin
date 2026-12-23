@@ -176,6 +176,7 @@ export default async function PersonalHomePage() {
       {isInstaller ? installerCompletionCard : completionCard}
       <ProfessionalHome
         data={data}
+        hasBusiness={businessEntries(entries).length > 0}
         currentWork={featuredAssignment(assignments)}
         opportunities={isInstaller ? installerStrip : feed.cards}
         opportunitySummary={{ availableCount: availableOpportunitiesCount, nearbyCount: feed.nearbyCount }}

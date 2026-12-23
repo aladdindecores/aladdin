@@ -116,9 +116,14 @@ describe("resolveActiveLanding", () => {
     await expect(resolveActiveLanding(client)).resolves.toBe("/home");
   });
 
-  it("prefers Personal for a mixed identity with no valid selection", async () => {
-    // Owning a business no longer evicts a person from their personal home.
+  it("sends an owner to the business even with a personal persona: the account IS the business", async () => {
     const { client } = clientWithWorkspaces([personal, business("org-1", "AH Design Studio")]);
+
+    await expect(resolveActiveLanding(client)).resolves.toBe("/engineer");
+  });
+
+  it("keeps a MEMBER on their personal home", async () => {
+    const { client } = clientWithWorkspaces([personal, { ...business("org-1", "AH Design Studio"), relationship: "member" }]);
 
     await expect(resolveActiveLanding(client)).resolves.toBe("/home");
   });
@@ -174,10 +179,10 @@ describe("resolveActiveLanding - a business registration whose first business is
     await expect(resolveActiveLanding(client)).resolves.toBe("/engineer");
   });
 
-  it("leaves everyone else unchanged: an installer/sales/engineer-with-business keeps /home", async () => {
+  it("leaves everyone else unchanged: an installer, a salesperson and a person with no business keep /home", async () => {
     computeMandatoryBusinessSetup.mockResolvedValue({ required: false, orgType: null });
     await expect(resolveActiveLanding(clientWithWorkspaces([{ ...personal, persona: "installer_technician" }]).client)).resolves.toBe("/home");
     await expect(resolveActiveLanding(clientWithWorkspaces([{ ...personal, persona: "sales" }]).client)).resolves.toBe("/home");
-    await expect(resolveActiveLanding(clientWithWorkspaces([personal, business("org-1", "AH Showroom")]).client)).resolves.toBe("/home");
+    await expect(resolveActiveLanding(clientWithWorkspaces([personal]).client)).resolves.toBe("/home");
   });
 });

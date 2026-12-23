@@ -4,9 +4,7 @@ import { getMessages } from "@/lib/i18n/translate";
 import { resolveLocale, LOCALE_COOKIE } from "@/lib/i18n/config";
 import type { WorkspaceContext } from "@/server/queries/context";
 import { BranchSwitcher, WorkspaceContextMobile } from "@/components/layout/context-switchers";
-import { WorkspaceSwitcher } from "@/components/layout/workspace-switcher";
-import { WorkplaceSwitcher } from "@/components/layout/workplace-switcher";
-import { showsGenericWorkspaceSwitcher } from "@/lib/workspace/entitlements";
+import { BusinessNameCrumb, MemberAccountLink } from "@/components/layout/business-links";
 import { accountBaseFor, personalEntry } from "@/lib/workspace/model";
 import { AppHeader, HeaderSeparator } from "@/components/layout/app-header";
 import { MobileNav } from "@/components/layout/workspace-nav";
@@ -47,7 +45,7 @@ export async function WorkspaceShell({
 }: {
   workspace: WorkspaceContext;
   children: ReactNode;
-  /** The active organization's own Arabic/English name, already resolved for the caller's locale — see `WorkspaceSwitcher`'s `activeDisplayName`. */
+  /** The active organization's own Arabic/English name, already resolved for the caller's locale — shown in the header. */
   orgDisplayName?: string | null;
   /** The active (single) branch's own Arabic/English name, when there is exactly one in scope — see `BranchSwitcher`'s `activeDisplayName`. */
   branchDisplayName?: string | null;
@@ -107,27 +105,8 @@ export async function WorkspaceShell({
           variant="card"
           context={
             <>
-              {/* The generic switcher is for the approved five categories. Everyone
-                  else who genuinely belongs here — an employee, a salesperson in
-                  an affiliated showroom — keeps moving between their workplaces
-                  through the narrow control, with no Add business and no
-                  ownership framing. Membership access itself is untouched. */}
-              {showsGenericWorkspaceSwitcher({
-                persona: personalEntry(workspace.entries)?.persona ?? null,
-                entries: workspace.entries,
-              }) ? (
-                <WorkspaceSwitcher
-                  entries={workspace.entries}
-                  activeKey={active.organizationId}
-                  activeDisplayName={orgDisplayName}
-                />
-              ) : (
-                <WorkplaceSwitcher
-                  entries={workspace.entries}
-                  activeKey={active.organizationId}
-                  activeDisplayName={orgDisplayName}
-                />
-              )}
+              <BusinessNameCrumb name={orgDisplayName ?? active.organizationName} />
+              {personalEntry(workspace.entries) ? <MemberAccountLink label={m.workspace.backToAccount} /> : null}
               {/* The branch is a scope INSIDE the organization, so it reads as
                   the next crumb rather than as a second, unrelated chip. */}
               <HeaderSeparator />
@@ -140,6 +119,8 @@ export async function WorkspaceShell({
             </>
           }
           mobileContext={
+            <>
+            {personalEntry(workspace.entries) ? <MemberAccountLink label={m.workspace.backToAccount} /> : null}
             <WorkspaceContextMobile
               orgLabel={m.nav.organization}
               orgName={orgDisplayName || active.organizationName}
@@ -151,6 +132,7 @@ export async function WorkspaceShell({
                 ) : undefined
               }
             />
+            </>
           }
           actions={<SalesRealtime orgId={active.organizationId} branchId={active.activeBranchId} />}
         />

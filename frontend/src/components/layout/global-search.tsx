@@ -95,6 +95,7 @@ const NAV_ICONS: Record<NavKey, ComponentType<{ size?: number }>> = {
   team: UsersIcon,
   reports: BarChartIcon,
   activity: ActivityIcon,
+  verification: BadgeCheckIcon,
   settings: SettingsIcon,
 };
 
@@ -127,6 +128,7 @@ const NAV_HREFS: Record<NavKey, string> = {
   team: "{module}/organization",
   reports: "{module}/reports",
   activity: "{module}/activity",
+  verification: "{module}/verification",
   settings: "{module}/settings",
 };
 

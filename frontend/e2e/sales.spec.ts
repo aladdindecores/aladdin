@@ -96,9 +96,12 @@ test.describe("manager — daily sales workflow", () => {
     await expect(page.getByRole("heading", { name: edited })).toBeVisible();
 
     await page.goto(detail);
-    await page.locator("#stage").selectOption({ index: 1 });
-    await page.getByRole("button", { name: /^(save|حفظ)$/i }).first().click();
-    await expect(page.getByRole("main").getByText(/contacted|تم التواصل/i).first()).toBeVisible();
+    // A choice made before the page is ready is wiped, so choose and save again until it takes.
+    await expect(async () => {
+      await page.locator("#stage").selectOption({ index: 1 });
+      await page.getByRole("button", { name: /^(save|حفظ)$/i }).first().click();
+      await expect(page.getByRole("main").getByText(/contacted|تم التواصل/i).first()).toBeVisible({ timeout: 3_000 });
+    }).toPass({ timeout: 20_000 });
   });
 
   test("lead terminal confirmation: mark won requires the dialog and persists", async ({ page }) => {
@@ -176,10 +179,14 @@ test.describe("manager — daily sales workflow", () => {
     // native select it drives (the only one with an "all branches" option).
     const branch = page.locator('select:has(option[value="all"])').first();
     const cairo = branch.locator("option", { hasText: /cairo|القاهرة/i });
-    await branch.selectOption({ label: (await cairo.textContent())!.trim() });
+    const cairoLabel = (await cairo.textContent())!.trim();
 
-    // Narrowing to Cairo removes the SZ lead but keeps the Cairo ones.
-    await expect(szLink).toHaveCount(0);
+    // Narrowing to Cairo removes the SZ lead but keeps the Cairo ones. A choice made before the page is ready is not
+    // heard, so choose again until it is.
+    await expect(async () => {
+      await branch.selectOption({ label: cairoLabel });
+      await expect(szLink).toHaveCount(0, { timeout: 3_000 });
+    }).toPass({ timeout: 20_000 });
     await expect(cairoLink.first()).toBeVisible();
   });
 

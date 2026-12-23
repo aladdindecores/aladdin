@@ -1,10 +1,9 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getPageContext } from "@/server/queries/page-context";
 import { getMessages } from "@/lib/i18n/translate";
 import { isMarketplacePreviewEnabled } from "@/lib/env";
 import { loadMarketplaceSellerStanding } from "@/server/queries/marketplace-seller";
 import { PageHeader } from "@/components/ui/workspace-layout";
-import { ButtonLink } from "@/components/ui/controls";
 import { StorefrontIcon } from "@/components/ui/icons";
 import { SellerStandingPanel } from "@/features/marketplace/seller/standing-panel";
 
@@ -22,6 +21,8 @@ export default async function MarketplaceApprovalPage() {
   if (!isMarketplacePreviewEnabled() || org.orgType !== "showroom_dealer") notFound();
   const t = getMessages(locale).marketplaceSeller.approval;
   const standing = await loadMarketplaceSellerStanding(supabase, org.organizationId);
+  // An approved seller has nothing left to ask for here: the Marketplace starts at their products.
+  if (standing?.status === "approved") redirect("/showroom/marketplace/products");
 
   return (
     <div className="flex flex-col gap-lg">
@@ -32,13 +33,6 @@ export default async function MarketplaceApprovalPage() {
         locale={locale}
         organizationId={org.organizationId}
         canRequest={org.capabilities.includes("org.manage")}
-        extra={
-          standing?.status === "approved" ? (
-            <div>
-              <ButtonLink href="/showroom/marketplace/products" variant="accent">{t.openProducts}</ButtonLink>
-            </div>
-          ) : null
-        }
       />
     </div>
   );

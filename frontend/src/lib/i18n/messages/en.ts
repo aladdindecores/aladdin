@@ -80,7 +80,9 @@ export const en = {
     /* The narrow control for people who WORK in a business (an employee, a
        salesperson's affiliated showroom) — not the generic workspace switcher. */
     workplaces: "Your workplaces",
-    addBusiness: "Request New Organization",
+    addBusiness: "Create your business",
+    dashboardLink: "{name} dashboard",
+    backToAccount: "My account",
     editProfile: "Edit your profile",
     connectShowroom: "Connect a showroom",
     relationship: {
@@ -130,6 +132,7 @@ export const en = {
     marketplaceProducts: "Marketplace products",
     marketplaceAreas: "Delivery areas",
     marketplaceDelivery: "Delivery prices",
+    verification: "Business verification",
     orders: "Orders & purchases",
     productOffers: "Offers",
     projects: "Projects",
@@ -242,6 +245,7 @@ export const en = {
       marketplaceProducts: "Your products for consumers on the Marketplace.",
       marketplaceAreas: "The governorates and areas you deliver to on the Marketplace.",
       marketplaceDelivery: "Your delivery price for each area, and pickup from your showroom.",
+      verification: "Your business's approval status and Verified badge.",
       projects: "Execution and delivery.",
       team: "People, capabilities and branches.",
       reports: "Performance across the workspace.",
@@ -266,7 +270,7 @@ export const en = {
     action: {
       profile: "Your profile",
       profileBody: "Update your name, contact details, and how you appear on Aladdin.",
-      addBusiness: "Add a business",
+      addBusiness: "Create your business",
       addBusinessBody: "Own a showroom, distribution, or trading business? Set it up on the same account.",
     },
     pilot: { title: "You're in the Aladdin Pilot" },
@@ -419,7 +423,7 @@ export const en = {
     myWork: "My work",
     network: "Network",
     connectShowroom: "Connect showroom",
-    addBusiness: "Add business",
+    addBusiness: "Create your business",
   },
   personalSettings: {
     title: "Settings",
@@ -662,7 +666,7 @@ export const en = {
       subtitle: "Tell us about the showroom you work for and our team will review it.",
       noticeTitle: "You're telling us about your employer",
       noticeBody:
-        "This isn't the same as creating your own business — you'll join this showroom as a salesperson, not as its owner. If you want to set up a business you own, use Add a business instead.",
+        "This isn't the same as creating your own business — you'll join this showroom as a salesperson, not as its owner. If you want to set up a business you own, use Create your business instead.",
       nameLabel: "Showroom name",
       nameHint: "The name customers know it by.",
       namePlaceholder: "e.g. Cairo Ceramics Showroom",
@@ -2856,6 +2860,7 @@ export const en = {
     error: {
       invalid: "This invitation link is invalid.",
       signInFirst: "Sign in with the invited email to accept.",
+      hasBusiness: "This account already belongs to a business. Accept the invitation with a different number or email.",
       wrongEmail: "This invitation was issued to a different email address.",
       expired: "This invitation has expired.",
       used: "This invitation has already been used.",
@@ -4409,12 +4414,8 @@ export const en = {
   },
   /* Organization applications: an application is NEVER a workspace. */
   orgApplications: {
-    title: "My Organizations & Applications",
-    subtitle: "Track your organizations. An application becomes a workspace only after an Admin approves it.",
+    title: "Account approval",
     notWorkspace: "While an application is under review you can complete your profile and prepare draft products in a limited workspace. An organization gets no audience and no commercial access until it is approved.",
-    approved: { title: "Approved organizations", empty: "You have no approved organization yet.", open: "Open workspace" },
-    open: { title: "Open applications", empty: "You have no open application." },
-    history: { title: "History" },
     status: {
       draft: "Draft",
       pending_review: "Pending review",
@@ -4428,7 +4429,7 @@ export const en = {
       draft: "Submit it for Admin review to start the approval.",
       pending_review: "An Admin is reviewing it. Until it is approved it is not a workspace.",
       needs_changes: "The reviewer asked for changes. Update the details and resubmit.",
-      rejected: "This application was rejected. It stays on record. Start a new application to replace it.",
+      rejected: "This application was rejected. It stays on record. Abandon it, then apply again.",
       approved: "This organization is approved and ready to work.",
       abandoned: "You closed this application. Its record is kept.",
       closed: "This application is closed.",
@@ -4441,8 +4442,6 @@ export const en = {
       abandonConfirm: "Abandon this application? Its record is kept and you can start a new one.",
       abandonYes: "Yes, abandon it",
       keep: "Keep it",
-      startNew: "Start a new application",
-      addAnother: "Add another organization",
     },
     names: {
       heading: "Business names",
@@ -4450,12 +4449,6 @@ export const en = {
       en: "Name in English",
       save: "Save names",
       saved: "Names saved",
-    },
-    blocked: {
-      firstPending: "Your first organization is still in progress. You can add another once it is approved.",
-      firstRejected: "Your first application was rejected. Abandon it, then start a new application to replace it.",
-      additionalPending: "You already have an additional application open. Finish or abandon it before applying for another.",
-      notEntitled: "Adding an organization isn't available for this account type.",
     },
     error: {
       generic: "That didn't work. Please try again.",
@@ -6070,7 +6063,7 @@ export const en = {
     },
     coOwner: {
       title: "Ownership verification",
-      help: "Being a member of an approved business does not by itself prove you own it. If you are a co-owner or partner, ask for verification. Once it is confirmed you can apply for your own business, which still needs its own approval.",
+      help: "Being a member of an approved business does not by itself prove you own it. If you are a co-owner or partner, ask for verification.",
       request: "Request co-owner verification",
       requested: "Your request was sent for review.",
       dialogTitle: "Request co-owner verification",
@@ -8303,7 +8296,6 @@ export const en = {
       requestAgain: "Request approval again",
       sending: "Sending…",
       sent: "Your request was sent.",
-      openProducts: "Open Marketplace products",
       errors: {
         not_permitted: "Only the showroom owner can request approval.",
         transition_refused: "Your request cannot be sent right now.",

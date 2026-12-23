@@ -22,11 +22,11 @@ import { loadPersonalHome } from "@/server/queries/personal-home";
 import { personalNavKeys, personalMobileNavKeys } from "@/lib/nav/personal-modules";
 import { PersonalMobileNav } from "@/components/layout/personal-nav";
 import { PersonalKeysSidebar } from "@/components/layout/personal-keys-sidebar";
-import { PERSONAL_CONTEXT, personalEntry } from "@/lib/workspace/model";
-import { showsGenericWorkspaceSwitcher } from "@/lib/workspace/entitlements";
+import { businessEntries, businessHomeFor, personalEntry } from "@/lib/workspace/model";
+import { canCreateBusiness } from "@/lib/workspace/entitlements";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppShell } from "@/components/layout/app-shell";
-import { WorkspaceSwitcher } from "@/components/layout/workspace-switcher";
+import { MemberDashboardLink } from "@/components/layout/business-links";
 import { SIDEBAR_MODE_COOKIE, resolveSidebarMode } from "@/lib/ui/sidebar-mode";
 import { THEME_COOKIE, resolveTheme, resolveThemePreference } from "@/lib/theme/config";
 import { InstallerDashboardShell } from "@/features/installer/dashboard-preview/installer-dashboard-shell";
@@ -63,10 +63,8 @@ export const dynamic = "force-dynamic";
  * cockpit — that remains true. It was never a reason for a different visual
  * language, only for a different list of destinations.
  *
- * The workspace switcher is the one piece of workspace chrome that belongs here:
- * a person who also owns or works in a business must be able to reach it from
- * their personal surface, and a person who has none needs somewhere to add their
- * first — which is why it is present even for a lone Personal context.
+ * There is no workspace switcher (one login, one business): a business owner never gets this layout's Personal home,
+ * and an employee gets a single link to the business dashboard.
  *
  * THE SIDEBAR MODE COOKIE IS SHARED WITH THE WORKSPACE, deliberately. Someone
  * who collapsed the panel in their showroom expects it collapsed here; the
@@ -89,7 +87,7 @@ export default async function HomeLayout({ children }: { children: ReactNode }) 
   const themePreference = resolveThemePreference(store.get(THEME_COOKIE)?.value);
 
   // A Salesperson's Sales tools live in a business someone ELSE owns, so the
-  // switcher offers them the affiliation path alongside "add my own business".
+  // navigation offers them the affiliation path.
   //
   // Resolved the SAME way /home/showroom resolves it, and not from
   // `personal.persona`: that column is `users.primary_account_type` alone, while
@@ -124,6 +122,11 @@ export default async function HomeLayout({ children }: { children: ReactNode }) 
    * than none. Both loaders are render-scoped, so the page below pays nothing.
    */
   const home = personal ? await loadPersonalHome() : null;
+  // A person who works in a business reaches its dashboard from their own account: one link, no switcher.
+  const workplace = personal ? businessEntries(entries)[0] : undefined;
+  const dashboardLink = workplace ? (
+    <MemberDashboardLink href={businessHomeFor(workplace.orgType)} label={createTranslator(locale)("workspace.dashboardLink", { name: workplace.name })} />
+  ) : undefined;
 
   if (home?.accountType === "installer_technician") {
     // Stored values are catalogue keys ("new-cairo"); show the place's name.
@@ -143,21 +146,16 @@ export default async function HomeLayout({ children }: { children: ReactNode }) 
           avatarUrl={identity?.avatarUrl ?? null}
           location={location}
           searchJobs={searchJobs}
-          notifications={<NotificationsMenu items={toNotificationViews(rows, createTranslator(locale), locale)} unreadCount={unread} />}
+          notifications={<>{dashboardLink}<NotificationsMenu items={toNotificationViews(rows, createTranslator(locale), locale)} unreadCount={unread} /></>}
         >
           {children}
         </InstallerDashboardShell>
       </I18nProvider>
     );
   }
-  // The generic switcher belongs to the approved five categories only. A
-  // membership does not earn it (the caller still reaches their workplace through
-  // /b2b), and a salesperson's showroom affiliation is the nav's "Connect a
-  // showroom" row (`/home/showroom`), not a header control.
   const persona = home?.accountType ?? personal?.persona ?? null;
-  const showSwitcher = showsGenericWorkspaceSwitcher({ persona, entries });
   const navKeys = home
-    ? personalNavKeys({ variant: home.variant, isSalesPersona: showConnectShowroom, canCreateBusiness: showSwitcher })
+    ? personalNavKeys({ variant: home.variant, isSalesPersona: showConnectShowroom, canCreateBusiness: canCreateBusiness({ persona, entries }) })
     : [];
 
   if (isEngineer(home) && navKeys.length > 0) {
@@ -177,9 +175,7 @@ export default async function HomeLayout({ children }: { children: ReactNode }) 
                   variant="engineer"
                   location={location}
                   preferencesHref={navKeys.includes("settings") ? "/home/settings" : undefined}
-                  context={
-                    showSwitcher ? <WorkspaceSwitcher entries={entries} activeKey={PERSONAL_CONTEXT} /> : undefined
-                  }
+                  context={dashboardLink}
                 />
               }
             >
@@ -214,7 +210,7 @@ export default async function HomeLayout({ children }: { children: ReactNode }) 
                   variant="personal"
                   location={given ? (locale === "ar" ? given : given.replace("، ", ", ")) : g ? t(`onboarding.consumer.governorates.${g}`) : locale === "ar" ? "القاهرة، مصر" : "Cairo, Egypt"}
                   preferencesHref="/home/settings"
-                  context={showSwitcher ? <WorkspaceSwitcher entries={entries} activeKey={PERSONAL_CONTEXT} /> : undefined}
+                  context={dashboardLink}
                 />
               }
               mobileNav={<PersonalMobileNav keys={personalMobileNavKeys(navKeys)} />}
@@ -254,9 +250,7 @@ export default async function HomeLayout({ children }: { children: ReactNode }) 
                reached two ways, never two different pages for the same
                concern. */
             preferencesHref={navKeys.includes("settings") ? "/home/settings" : undefined}
-            context={
-              showSwitcher ? <WorkspaceSwitcher entries={entries} activeKey={PERSONAL_CONTEXT} /> : undefined
-            }
+            context={dashboardLink}
           />
         }
         mobileNav={

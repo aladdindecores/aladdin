@@ -49,7 +49,7 @@ test.describe("Hana Showroom dashboard — Foundation completion pass", () => {
     // B. Desktop header: org (building icon) and branch (pin icon) both
     // visible, org name NOT truncated, real Arabic values (not the English
     // fallback the un-seeded data used to show).
-    await expect(page.getByTestId("workspace-switcher")).toContainText("معرض سيراميك القاهرة");
+    await expect(page.getByTestId("business-name")).toContainText("معرض سيراميك القاهرة");
     // `.first()`: the branch name also appears a second time in the mobile
     // two-line context block, present in the DOM but hidden below `tablet`
     // — this is the desktop viewport's own crumb, which the header actually

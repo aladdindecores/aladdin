@@ -129,6 +129,7 @@ export async function signIn(
 ): Promise<void> {
   await stubTurnstileWhenOffline(page);
   await page.goto("/auth/sign-in");
+  await waitForCaptchaToken(page); // the page is ready: typing earlier gets wiped
   await page.getByLabel(SIGN_IN_IDENTIFIER_LABEL).fill(email);
   // Anchored: the "Show password" toggle is labelled too.
   await page.getByLabel(/^password$|^كلمة المرور$/i).fill(password);
@@ -282,6 +283,7 @@ export async function registerWithPassword(
 ): Promise<void> {
   await stubTurnstileWhenOffline(page);
   await page.goto("/auth/sign-up");
+  await waitForCaptchaToken(page); // the page is ready: typing earlier gets wiped
   await page.getByLabel(SIGN_UP_CONTACT_LABEL).fill(email);
   await page.getByLabel(/^password$|^كلمة المرور$/i).fill(E2E_PASSWORD);
   await page.getByLabel(/^full name$|^الاسم الكامل$/i).fill(displayName);

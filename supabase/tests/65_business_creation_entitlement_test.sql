@@ -164,8 +164,8 @@ select lives_ok($$ select public.business_draft_save(p_display_name => 'P65 Engi
 
 -- 7. Active owner of an approved business type.
 set local request.jwt.claims = '{"sub":"65000006-0000-4000-8000-000000000065","role":"authenticated"}';
-select lives_ok($$ select public.business_draft_save(p_display_name => 'P65 Second Business', p_org_type => 'importer') $$,
-  '7. the active owner of an approved business type may add another');
+select throws_ok($$ select public.business_draft_save(p_display_name => 'P65 Second Business', p_org_type => 'importer') $$,
+  '42501', null, '7. the active owner of an approved business cannot add another');
 
 -- 8. First-business registration: business track + approved type + no org yet.
 set local request.jwt.claims = '{"sub":"65000011-0000-4000-8000-000000000065","role":"authenticated"}';

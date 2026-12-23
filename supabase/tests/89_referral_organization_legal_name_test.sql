@@ -22,6 +22,10 @@ update auth.users set email_confirmed_at = now()
 insert into public.platform_role_grants (user_id, role, granted_by)
 values ('11111111-1111-4111-8111-111111111111', 'moderator', '11111111-1111-4111-8111-111111111111');
 
+-- The referrer here has no business of their own, so approval grants them the Sales membership. A referrer who
+-- already has one gets none (36_referral_points_test.sql).
+update public.memberships set status = 'revoked' where user_id = '70000002-0000-4000-8000-000000000002';
+
 select is((select count(*)::int from public.points_ledger), 0, 'the ledger starts empty');
 
 -- ===========================================================================

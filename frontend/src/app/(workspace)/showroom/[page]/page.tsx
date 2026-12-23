@@ -15,6 +15,6 @@ export default async function ShowroomModule({ params }: { params: Promise<{ pag
   return <section className="rounded-lg border bg-surface p-6">
     <h1 className="text-title font-semibold text-fg">{item.label[locale]}</h1>
     <p className="mt-2 text-body text-fg-secondary">{org.organizationName}</p>
-    <p className="mt-6 text-body text-fg-muted">{locale === "ar" ? "هذه الصفحة غير متاحة بعد. يمكنك الآن التنقل بين الأقسام وتبديل نشاطك التجاري." : "This page is not available yet. You can navigate sections and switch your business workspace."}</p>
+    <p className="mt-6 text-body text-fg-muted">{locale === "ar" ? "هذه الصفحة غير متاحة بعد. يمكنك الآن التنقل بين الأقسام." : "This page is not available yet. You can navigate sections."}</p>
   </section>;
 }

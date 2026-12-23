@@ -4,7 +4,6 @@ import {
   BUSINESS_CREATOR_PERSONAS,
   canCreateBusiness,
   decideBusinessCreation,
-  showsGenericWorkspaceSwitcher,
 } from "./entitlements";
 
 const personal: WorkspaceEntry = { kind: "personal", name: "P", persona: null };
@@ -43,39 +42,17 @@ describe("canCreateBusiness — an entitlement of the account type, never of a m
     }
   });
 
-  it("is granted to a business-only identity that OWNS a business of an approved type", () => {
-    for (const orgType of ["showroom_dealer", "supplier", "manufacturer", "importer"]) {
-      expect(canCreateBusiness({ persona: null, entries: [biz(orgType, "owner")] }), orgType).toBe(true);
+  it("is false for any account that already has a business: one login, one business", () => {
+    for (const persona of [null, ...BUSINESS_CREATOR_PERSONAS]) {
+      for (const relationship of ["owner", "manager", "member"] as const) {
+        expect(canCreateBusiness({ persona, entries: [personal, biz("supplier", relationship)] }), `${persona} ${relationship}`).toBe(false);
+      }
     }
-    expect(canCreateBusiness({ persona: null, entries: [biz("contractor", "owner")] })).toBe(false);
   });
 
   it("never lets a salesperson or craftsman create, even as owner of an approved-type org", () => {
     expect(canCreateBusiness({ persona: "sales", entries: [biz("showroom_dealer", "owner")] })).toBe(false);
     expect(canCreateBusiness({ persona: "installer_technician", entries: [biz("supplier", "owner")] })).toBe(false);
-  });
-});
-
-describe("showsGenericWorkspaceSwitcher — only the approved five categories", () => {
-  const show = (persona: string | null, entries: WorkspaceEntry[]) => showsGenericWorkspaceSwitcher({ persona, entries });
-
-  it("is shown for each approved category", () => {
-    for (const persona of ["showroom_dealer", "supplier", "manufacturer", "importer", "engineer", "contractor"]) {
-      expect(show(persona, [personal]), persona).toBe(true);
-    }
-  });
-
-  it("is never shown for installer, sales or personal — even with memberships", () => {
-    for (const persona of ["installer_technician", "sales", "end_consumer"]) {
-      expect(show(persona, [personal]), persona).toBe(false);
-      expect(show(persona, [personal, biz("showroom_dealer", "member")]), `${persona} + membership`).toBe(false);
-      expect(show(persona, [personal, biz("showroom_dealer", "manager")]), `${persona} + manager`).toBe(false);
-    }
-  });
-
-  it("is shown to a business-only owner of an approved business type, not to its employee", () => {
-    expect(show(null, [biz("showroom_dealer", "owner")])).toBe(true);
-    expect(show(null, [biz("showroom_dealer", "member")])).toBe(false);
   });
 });
 
@@ -100,8 +77,11 @@ describe("decideBusinessCreation — the /business/new gate", () => {
     expect(decideBusinessCreation({ ...base, persona: "engineer" })).toEqual({ allowed: true, via: "entitlement" });
   });
 
-  it("allows an eligible existing business owner to add another", () => {
-    expect(decideBusinessCreation({ ...base, entries: [biz("supplier", "owner")] })).toEqual({ allowed: true, via: "entitlement" });
+  it("denies an account that already has a business, whatever else says yes", () => {
+    const owned = { ...base, persona: "engineer", entries: [biz("supplier", "owner")] };
+    for (const input of [owned, { ...owned, registrationBusinessIntent: true }, { ...owned, openDraftId: "d1" }]) {
+      expect(decideBusinessCreation(input)).toEqual({ allowed: false, via: null });
+    }
   });
 
   it("allows a first business from an approved registration choice, with no organization yet", () => {

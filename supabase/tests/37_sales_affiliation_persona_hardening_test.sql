@@ -27,6 +27,10 @@
 create extension if not exists pgtap;
 
 begin;
+
+-- This file builds multi-business data that existing databases may still hold; new data cannot be created this way.
+-- The one-business guard (20261223090001, tested in 494) is off for this rolled-back test only.
+alter table public.memberships disable trigger enforce_one_business;
 select plan(43);
 
 update auth.users set email_confirmed_at = now()

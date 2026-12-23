@@ -74,6 +74,7 @@ export type NavKey =
   | "team"
   | "reports"
   | "activity"
+  | "verification"
   | "settings";
 
 // `marketplace` is the B2C seller group: selling to CONSUMERS on the public
@@ -176,6 +177,8 @@ export const NAV_CAPS: Record<NavKey, string[] | null> = {
   team: ["org.members.manage"],
   reports: [...SALES, ...COMMERCE, "catalog.read", "project.read"],
   activity: ["activity.read"],
+  // The approval status and the Verified badge of the business: its owner's page.
+  verification: ["org.manage"],
   settings: null,
 };
 
@@ -201,7 +204,7 @@ const BUYER_SECTIONS: { section: NavSection; keys: NavKey[] }[] = [
   // B2C — only ever reachable with the admin-granted seller entitlement, and only
   // a showroom (buyer stance) can be approved, so the seller layout has no copy.
   { section: "marketplace", keys: ["marketplaceApproval", "marketplaceProducts", "marketplaceAreas", "marketplaceDelivery"] },
-  { section: "business", keys: ["points", "projects", "team", "reports", "activity", "settings"] },
+  { section: "business", keys: ["points", "projects", "team", "verification", "reports", "activity", "settings"] },
 ];
 
 const SELLER_SECTIONS: { section: NavSection; keys: NavKey[] }[] = [
@@ -211,7 +214,7 @@ const SELLER_SECTIONS: { section: NavSection; keys: NavKey[] }[] = [
   { section: "selling", keys: ["customers", "leads", "followUps"] },
   // Still present, deliberately last: a distributor buys raw materials too.
   { section: "buying", keys: ["productOffers", "catalog", "saved"] },
-  { section: "business", keys: ["points", "projects", "team", "reports", "activity", "settings"] },
+  { section: "business", keys: ["points", "projects", "team", "verification", "reports", "activity", "settings"] },
 ];
 
 export function navSectionsFor(stance: CommerceStance) {

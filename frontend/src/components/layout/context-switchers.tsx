@@ -8,10 +8,6 @@ import { BuildingIcon, MapPinIcon } from "@/components/ui/icons";
 
 type Named = { id: string; name: string };
 
-// The organization dropdown that used to live here is superseded by
-// WorkspaceSwitcher: organizations are no longer a separate axis from the
-// Personal context, they are two kinds of the same thing — a work context.
-
 /**
  * Branch selector. The value shown ALWAYS matches the data scope:
  *  - a single in-scope branch renders as a read-only label (nothing to switch,
@@ -30,7 +26,7 @@ export function BranchSwitcher({
   branches: Named[];
   activeId: string | null;
   orgWide: boolean;
-  /** The single active branch's resolved Arabic/English name — see `WorkspaceSwitcher`'s identical override for why this is narrower than translating every row. */
+  /** The single active branch's resolved Arabic/English name — narrower than translating every row. */
   activeDisplayName?: string | null;
 }) {
   const { t } = useI18n();

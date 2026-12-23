@@ -313,7 +313,7 @@ select is(
    where m.organization_id = (select id from public.organizations where name = 'Zayed Tiles')
      and m.user_id = '70000002-0000-4000-8000-000000000002'
      and m.status = 'active'),
-  1, 'the referring salesperson still gets exactly one active membership');
+  0, 'a referrer who already has a business gets no second membership (the points are still awarded)');
 select is(
   (select count(*)::int from public.memberships m
    join public.membership_capabilities c on c.membership_id = m.id

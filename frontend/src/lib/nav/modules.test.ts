@@ -277,3 +277,12 @@ describe("seller stance", () => {
     });
   });
 });
+
+describe("the verification page of every business module", () => {
+  it("is offered to the owner from either seat, and not to a member without org.manage", () => {
+    for (const stance of ["buyer", "seller"] as const) {
+      expect(allowedNavKeys(["org.manage"], stance)).toContain("verification");
+      expect(allowedNavKeys(["sales.read"], stance)).not.toContain("verification");
+    }
+  });
+});

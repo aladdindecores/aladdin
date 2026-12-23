@@ -1,18 +1,18 @@
 import { test, expect, type Page, type APIRequestContext } from "@playwright/test";
 import { answerBusinessContactIfAsked, pickBusinessActivity, registerWithPassword, signIn, IDENTITIES } from "./helpers/auth";
+import { psql } from "./global-setup";
 
 /**
- * Pilot Account & Workspace Model — targeted acceptance.
+ * Account model (one login, one business) — targeted acceptance.
  *
  * ONE PERSON = ONE USER ID. Everything here drives the REAL flows (no auth bypass) against the local stack. Sign-up is
  * the canonical `/auth/sign-up` (Turnstile-gated: run where challenges.cloudflare.com loads):
  *
  *   1. a fresh user registers AS a showroom, creates that business (mandatory) and owns it in their own workspace;
- *   2. an existing personal professional (a seeded Engineer) applies for a business without signing up again;
- *   3. (RC2: a second business waits for the first application's Admin decision; covered by regression/g-org-application-flow);
- *   4. Consumer + business coexist — Personal still reaches /home;
+ *   2. a personal professional (a fresh Engineer) applies for their one business without signing up again;
+ *   4. a consumer is never offered a business;
  *   5. tenant isolation: a stale/foreign organization id grants nothing;
- *   6. a revoked membership disappears from the selector and loses access;
+ *   6. a revoked membership loses access;
  *   7. an invited employee joins an existing organization — no new organization;
  *   8. the migrated pilot business owners still land and operate.
  */
@@ -86,31 +86,19 @@ async function createBusiness(page: Page, name: string, branch: string, opts: { 
   await page.waitForURL(/\/(showroom|supplier|manufacturer|importer|engineer|contractor|showroom)(\/|$)/, { waitUntil: "commit" });
 }
 
-// The B2B shell renders the switcher twice — a desktop slot and a mobile row —
-// with CSS choosing which is shown. Match the VISIBLE one so the same journeys
-// run on both viewports.
-const switcher = (page: Page) => page.locator('[data-testid="workspace-switcher"]:visible').first();
+// The header is rendered for desktop and mobile with CSS choosing one, so match the VISIBLE business name.
+const businessName = (page: Page) => page.locator('[data-testid="business-name"]:visible').first();
 
-// The narrow WORKPLACE control (inside /showroom) for people who work in an
-// organization without being one of the approved five categories: no "Workspace"
-// framing, no Add business, no ownership semantics. Tablet-and-up header only.
-const workplaceSwitcher = (page: Page) => page.locator('[data-testid="workplace-switcher"]:visible').first();
+/** One login, one business: no switcher anywhere. */
+async function noSwitcher(page: Page) {
+  await expect(page.getByTestId("workspace-switcher")).toHaveCount(0);
+  await expect(page.getByTestId("workplace-switcher")).toHaveCount(0);
+}
 // Sign-out lives in the account menu (the header's loose sign-out button is gone).
 async function signOutFromAccountMenu(page: Page) {
   await page.getByTestId("profile-menu-trigger").click();
   await page.getByTestId("profile-sign-out").click();
 }
-const workplaceMenu = (page: Page) => page.locator('[data-testid="workplace-menu"]:visible').first();
-
-// A press that lands before hydration does nothing, so press again until the menu opens.
-async function openSwitcher(page: Page) {
-  const menu = page.locator('[data-testid="workspace-menu"]:visible').first();
-  await expect(async () => {
-    if (!(await menu.isVisible())) await switcher(page).click();
-    await expect(menu).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: 15_000 });
-}
-
 test.describe("1 — new business registration", () => {
   test("a fresh user registers AS a showroom and owns it", async ({ page, request }) => {
     await prefs(page, "en", "light");
@@ -131,35 +119,24 @@ test.describe("1 — new business registration", () => {
 
     // RC2: the first application opens the Showroom's limited workspace while Admin reviews it.
     await expect(page.getByText("Hala Ceramics", { exact: true }).first()).toBeAttached();
-    await openSwitcher(page);
-    const menu = page.locator('[data-testid="workspace-menu"]:visible').first();
-    await expect(menu.getByRole("menuitem", { name: /Hala Ceramics/ })).toContainText(/showroom/i);
-    // No fake Personal workspace: they never claimed a personal persona.
-    await expect(menu.getByRole("menuitem", { name: /^Personal$/ })).toHaveCount(0);
+    await noSwitcher(page);
+    // No fake Personal account: they never claimed a personal persona.
+    await expect(page.getByTestId("member-account-link")).toHaveCount(0);
     await noOverflow(page);
   });
 });
 
-test.describe("2 + 5 — an existing professional applies for a business", () => {
-  test("applies for an organization from the workspace menu, keeps their personal identity, and stays isolated", async ({
-    page,
-    request,
-  }) => {
+test.describe("2 + 5 — a professional applies for their one business", () => {
+  test("applies without signing up again, then sees the approval status and no way to add another", async ({ page, request }) => {
     await prefs(page, "en", "light");
-    // A PERSONAL persona - the seeded Engineer, also a member of Horizon Contracting. He stays an Engineer throughout.
-    const office = `AH Engineering Office ${uniq()}`;
-    await signIn(page, request, "yasser@example.test", /\/home(\/|$|\?)/);
-    // An Engineer's home is the Engineer dashboard: it names them on the profile card, with no "Welcome" heading.
-    await expect(page.getByRole("heading", { level: 2, name: "Yasser Fouad" })).toBeVisible();
+    const email = await registerAs(page, request, /^engineer$/i, "Nour Engineer", /\/(home|engineer)(\/|$|\?)/);
+    // Self-registration does not yet give the account the Engineer persona that business creation reads (phase 3 of the
+    // one-account plan), so set it as the seeded engineers have it.
+    psql(`update public.users set primary_account_type = 'engineer'
+           where id = (select id from auth.users where email = '${email}');`);
 
-    // ---- 2. Apply for a business from the authenticated product UI. No Sign Up. ----
-    // RC2: the menu offers Personal, the organizations he works in, and "Request New Organization".
-    await openSwitcher(page);
-    const menu = page.locator('[data-testid="workspace-menu"]:visible').first();
-    await expect(menu.getByRole("menuitem", { name: /Yasser Fouad.*Personal/ })).toBeVisible();
-    await expect(menu.getByRole("menuitem", { name: /Horizon Contracting/ })).toBeVisible();
-    await menu.getByRole("menuitem", { name: /request new organization/i }).click();
-    await page.waitForURL(/\/business\/new/, { waitUntil: "commit" });
+    const office = `AH Engineering Office ${uniq()}`;
+    await page.goto("/business/new");
     await expect(page.getByText(/sign up|create account/i)).toHaveCount(0);
 
     // An Engineer first chooses how he operates; an organization is an application an Admin approves.
@@ -172,17 +149,16 @@ test.describe("2 + 5 — an existing professional applies for a business", () =>
     }).toPass();
     await proceed.click();
     await page.waitForURL(/model=organization/);
-    await createBusiness(page, office, "Zayed HQ", { orgType: /^Engineer$/ });
+    // The type chosen at registration (Engineer) carries through, so the wizard does not ask for it.
+    await createBusiness(page, office, "Zayed HQ");
 
-    // The application is tracked; it is not yet an approved workspace.
-    await page.goto("/business/applications");
+    // The application is tracked on the business's own verification page; it is not yet approved.
+    await page.goto("/engineer/verification");
     await expect(page.getByTestId("application-pending_review")).toContainText(office);
 
-    // Applying did NOT change who he is: Personal is still his, with the Engineer persona.
-    await page.goto("/home");
-    // An Engineer's home is the Engineer dashboard: it names them on the profile card, with no "Welcome" heading.
-    await expect(page.getByRole("heading", { level: 2, name: "Yasser Fouad" })).toBeVisible();
-    await expect(page.getByText("Engineer").first()).toBeVisible();
+    // One business per account: creation is closed now.
+    await page.goto("/business/new");
+    await expect(page).not.toHaveURL(/\/business\/new/);
 
     // ---- 5. Tenant isolation: a stale/foreign organization id in the context cookie grants nothing. ----
     await page.context().addCookies([
@@ -200,9 +176,9 @@ test.describe("4 — consumer and business creation", () => {
     // The seeded End Consumer (a personal persona).
     await signIn(page, request, IDENTITIES.consumer, /\/home(\/|$|\?)/);
 
-    // Creating a business is not a personal-account action: no generic switcher,
-    // no Add business, and the server-side entitlement turns the URL away.
-    await expect(page.getByTestId("workspace-switcher")).toHaveCount(0);
+    // Creating a business is not a personal-account action: no Add business, and the server-side entitlement
+    // turns the URL away.
+    await noSwitcher(page);
     await expect(page.getByText(/add business/i)).toHaveCount(0);
     await page.goto("/business/new");
     await expect(page).toHaveURL(/\/home$/);
@@ -233,23 +209,17 @@ test.describe("7 — invitation regression", () => {
       await page.waitForURL(/\/(showroom|supplier|manufacturer|importer|engineer|contractor|home)(\/|$)/, { waitUntil: "commit" });
     }
 
-    // The invariant that matters: he joined the EXISTING organization. Exactly one
-    // Organization A entry, no second organization, and no second identity — the
-    // workplace control is read from his own memberships, so a duplicate would show
-    // here. He is an employee, not one of the approved five: no generic switcher.
-    await page.goto("/home");
-    await expect(page.getByTestId("workspace-switcher")).toHaveCount(0);
+    // The invariant that matters: he joined the EXISTING organization and is named as working in it. He has a
+    // personal account too, so he gets one link back to it and no switcher.
     await page.goto("/supplier");
-    await workplaceSwitcher(page).click();
-    const menu = workplaceMenu(page);
-    await expect(menu.getByRole("menuitem", { name: /Nile Finishing Supplies/ })).toHaveCount(1);
-    await expect(menu.getByRole("menuitem", { name: /Karim|^Personal$/ })).toHaveCount(1);
-    await expect(menu.getByText(/add business/i)).toHaveCount(0);
+    await expect(businessName(page)).toContainText("Nile Finishing Supplies");
+    await expect(page.getByTestId("member-account-link").first()).toBeAttached();
+    await noSwitcher(page);
   });
 });
 
 test.describe("6 — revoked membership", () => {
-  test("a revoked membership leaves the selector and loses access", async ({ page, request }, testInfo) => {
+  test("a revoked membership loses access", async ({ page, request }, testInfo) => {
     // Destructive: revokes a seeded membership through the trusted people-ops UI.
     test.skip(testInfo.project.name !== "chromium-desktop", "destructive: revokes a seeded membership");
     await prefs(page, "en", "light");
@@ -257,9 +227,7 @@ test.describe("6 — revoked membership", () => {
     // Karim (the Cairo branch rep) belongs to exactly one organization.
     await signIn(page, request, IDENTITIES.branchLimited, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
     await page.goto("/supplier");
-    await workplaceSwitcher(page).click();
-    await expect(workplaceMenu(page).getByRole("menuitem", { name: /Nile Finishing Supplies/ })).toBeVisible();
-    await page.keyboard.press("Escape");
+    await expect(businessName(page)).toContainText("Nile Finishing Supplies");
     await signOutFromAccountMenu(page);
     await page.waitForURL(/\/auth\/sign-in/, { waitUntil: "commit" });
 
@@ -276,8 +244,7 @@ test.describe("6 — revoked membership", () => {
     await signOutFromAccountMenu(page);
     await page.waitForURL(/\/auth\/sign-in/, { waitUntil: "commit" });
 
-    // Karim now has no business workspace: the organization is gone from the
-    // selector, and direct navigation cannot reach it.
+    // Karim now has no business: direct navigation cannot reach it.
     await signIn(page, request, IDENTITIES.branchLimited, /\/(home|showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
     await page.goto("/supplier");
     await expect(page.getByText("Nile Finishing Supplies", { exact: true })).toHaveCount(0);
@@ -299,17 +266,15 @@ test.describe("8 — migrated pilot owners", () => {
       await signIn(page, request, who, /\/(showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
       await expect(page.getByText(org, { exact: true }).first()).toBeAttached();
 
-      // Business-only: no Personal entry is offered (it would be empty and fake).
-      await openSwitcher(page);
-      await expect(
-        page.locator('[data-testid="workspace-menu"]:visible').first().getByRole("menuitem", { name: /^Personal$/ }),
-      ).toHaveCount(0);
+      // Business-only: nothing to switch to, and no Personal account to go back to (it would be empty and fake).
+      await noSwitcher(page);
+      await expect(page.getByTestId("member-account-link")).toHaveCount(0);
     });
   }
 });
 
 test.describe("bilingual + responsive — changed surfaces", () => {
-  test("the workspace selector and registration choice render correctly in Arabic RTL", async ({
+  test("the business header and registration choice render correctly in Arabic RTL", async ({
     page,
     request,
   }) => {
@@ -317,12 +282,7 @@ test.describe("bilingual + responsive — changed surfaces", () => {
     await signIn(page, request, "hana@example.test", /\/(showroom|supplier|manufacturer|importer|engineer|contractor)(\/|$)/);
 
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await openSwitcher(page);
-    const menu = page.locator('[data-testid="workspace-menu"]:visible').first();
-    // Arabic copy, not English leaking through.
-    await expect(menu.getByText("مساحة العمل").first()).toBeVisible();
-    await expect(menu.getByText("طلب إضافة مؤسسة جديدة")).toBeVisible();
-    await expect(menu.getByText(/^Workspace$|^Add business$/)).toHaveCount(0);
+    await noSwitcher(page);
     await noOverflow(page);
   });
 
