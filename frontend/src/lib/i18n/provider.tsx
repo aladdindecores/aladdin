@@ -5,6 +5,8 @@ import type { Locale } from "./locales";
 import { I18nContext } from "./context";
 
 type Translate = typeof import("./translate");
+/** A promise carrying its own result, which lets React's `use()` read it without suspending once it has settled. */
+type CatalogPromise = Promise<Translate> & { status?: "fulfilled"; value?: Translate };
 
 /**
  * The full bilingual catalog (about 600 KB of script) is loaded with `import()`, not bundled into this module. A module imported
@@ -15,8 +17,7 @@ type Translate = typeof import("./translate");
  * The server renders with it already resolved. In the browser the first render suspends until the chunk arrives; the server HTML
  * stays on screen meanwhile. `preloadCatalog` lets tests resolve it up front so their renders stay synchronous.
  */
-let loaded: Translate | undefined;
-let pending: Promise<Translate> | undefined;
+let pending: CatalogPromise | undefined;
 
 /**
  * Starts the fetch on first use, from a render, never when this module is merely evaluated: Next preloads this module's chunk on
@@ -24,7 +25,13 @@ let pending: Promise<Translate> | undefined;
  * catalog in with it.
  */
 function loadCatalog(): Promise<Translate> {
-  return (pending ??= import("./translate").then((module) => (loaded = module)));
+  if (pending) return pending;
+  const promise: CatalogPromise = import("./translate").then((module) => {
+    promise.status = "fulfilled";
+    promise.value = module;
+    return module;
+  });
+  return (pending = promise);
 }
 
 export function preloadCatalog(): Promise<unknown> {
@@ -46,7 +53,9 @@ export function I18nProvider({
   dir: "ltr" | "rtl";
   children: ReactNode;
 }) {
-  const catalog = loaded ?? use(loadCatalog());
+  // Always through `use()`: a render that suspended and then skipped it when retried breaks React's hook order
+  // (production error #467, seen on any page load where the chunk arrived between the two).
+  const catalog = use(loadCatalog());
   const value = useMemo(() => ({ locale, dir, t: catalog.createTranslator(locale) }), [locale, dir, catalog]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
