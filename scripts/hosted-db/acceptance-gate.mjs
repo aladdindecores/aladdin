@@ -1581,6 +1581,14 @@ PLANS["prod-seller-account-approval"] = { target: "production", fixes: ["account
   preContract: "20261217100001", postContract: ACCOUNT_APPROVAL_PENDING.at(-1), changed: [...new Set([...SELLER_DESCRIPTION_CHANGED, ...ACCOUNT_APPROVAL_CHANGED])] };
 
 
+// prod-one-account-phase2: PRODUCTION, 341 -> 343, ONE plain push: one business per account (20261223090001, PR #516) and cancel invitation + co-owner removal
+// (20261224090001, PR #519). No row is rewritten and no table is added, so recovery is one pinned forward-fix (functions and one trigger), not a snapshot restore.
+export const ONE_ACCOUNT_PHASE2_PENDING = ["20261223090001", "20261224090001"];
+// MEASURED by the workflow one-account-phase2-apply-proof.
+export const ONE_ACCOUNT_PHASE2_CHANGED = ["app.account_business_id", "app.can_create_or_complete_business", "app.enforce_one_business", "app.may_apply_for_organization", "public.invitation_revoke", "public.memberships.enforce_one_business", "public.my_co_owner_state", "public.org_co_owner_request", "public.org_co_owner_revoke", "public.showroom_referral_approve"];
+PLANS["prod-one-account-phase2"] = { target: "production", fixes: ["one-account-phase2"], recovery: "forward-fix", applied: 341, latest: "20261221100001", pending: ONE_ACCOUNT_PHASE2_PENDING,
+  preContract: "20261221100001", postContract: "20261224090001", changed: ONE_ACCOUNT_PHASE2_CHANGED };
+
 // prod-one-account: PRODUCTION, 333 -> 341, ONE plain push of eight migrations on top of Production at 333 / 20261218140001 (read 2026-12-19, nothing applied since): the one-account business record (20261220090001, plan 1B-1), the subscription
 // plans (20261220100001, PR #479), the five 1B-2 ones (20261221090001 .. 090005: confirmed numbers, business checkout, completion) and the duplicate confirmed-number audit (20261221100001, PR #505). Acceptance took them in version order too (one at a time),
 // so the plain push applies exactly the order Acceptance proved. `db push` cannot put the plans last without --include-all, which this repo never uses, so they go in version order.
@@ -1760,6 +1768,8 @@ PLANS["prod-one-account"] = { target: "production", fixes: [], recovery: "snapsh
 
 
 export const FORWARD_FIX = {
+  // prod-one-account-phase2: the one-business guard (20261223090001) and the cancel-invitation / co-owner removal (20261224090001).
+  "one-account-phase2": { file: "forward-fix/one-account-phase2-restore-previous.sql", sha256: "ce540bc71ccf0b46a24a746c8543dda6ac5c7f37102f9608c5b429b98d57c237" },
   // account-approval: drops the four admin RPCs, admin_subject_review_state, the two views and two helpers, and puts the previous bodies back (directory, guard, verification submit, user verification state, the two organization screens). The enum value stays. Refuses (RAISE, nothing changed) after a later migration or once a verification was revoked. Run it BEFORE seller-description.
   "account-approval": { file: "forward-fix/account-approval-restore-previous.sql", sha256: "835ddd39d6337c22d2b79be3c546782d96bb3fe4f9e18925174349798780141b" },
   // seller-description: puts the previous marketplace_public_seller body back (no description key). Refuses (RAISE, nothing changed) after a later migration. Run it BEFORE the older fixes.
