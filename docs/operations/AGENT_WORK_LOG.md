@@ -9621,3 +9621,10 @@ Comparison header: large title, then a row with the search and each plan's butto
 - Also seen: `pnpm cf:build` does not work on Windows (spawn of `pnpm`, `VAR=x cmd` build command, symlinks, sharp), and a Windows-built Worker answers 500.
 - Result of the change: server bundle `handler.mjs` 46.5 MB -> 36.1 MB (inlined manifests 19.5 -> 11.5 MB), 438 -> 283 pages; lint, typecheck, 6467 tests green. `@next/next/no-html-link-for-pages` is off (a root dynamic segment makes it flag every link; it never matched static App Router pages).
 - Measured on the preview (2026-12-23, same 100 anonymous requests to `/zz-missing-a`, `/auth/sign-in`, `/auth/sign-up`, `/legal/terms`; main `907df250` vs this branch `3598135a`): median CPU 941 -> 29 ms, P90 1070 -> 201 ms, full GCs per request 4.85 -> 0.25, median startup CPU 871 -> 0 ms, memory P50 155 -> 142 MB. Still above 128 MB, so headroom is not restored; signed-in pages were not measured. Next lever if Production shows recycling again: de-duplicate the inlined manifests.
+
+## 2026-12-23 - Worker memory: non-Latin1 characters escaped after the build
+
+- Cause: the built Worker held 341 characters above U+00FF (all in regex literals), so V8 stored the whole script at two bytes per character.
+- Change: `scripts/build-cloudflare.mjs` rewrites them as `\uXXXX` escapes in `.open-next` (assets skipped); CI fails if the bundled Worker holds one again.
+- Measured on the preview (module-routes version `00fb6b82` vs this change `e0aac3b0`, warm-up then 209 anonymous requests each): memory P50 143 -> 111 MB, P99 144 -> 123 MB, median CPU 30 -> 23 ms, P90 138 -> 42 ms, full GCs per request 0.22 -> 0.
+- Not verified: signed-in pages, Arabic search on the preview, Production.
