@@ -31,6 +31,12 @@ const eslintConfig = [
     },
   },
   {
+    // Off: with a dynamic first segment (`app/(workspace)/[module]`) the rule's URL pattern matches every internal link.
+    // It never matched a static App Router page (it compares a slash-less pattern with a slashed URL), so nothing is lost.
+    name: "aladdin/no-html-link-rule-off",
+    rules: { "@next/next/no-html-link-for-pages": "off" },
+  },
+  {
     ignores: [".next/**", ".next-perf/**", ".next-review/**", "node_modules/**", "next-env.d.ts", ".open-next/**", ".wrangler/**", "cloudflare/worker.ts"],
   },
   {

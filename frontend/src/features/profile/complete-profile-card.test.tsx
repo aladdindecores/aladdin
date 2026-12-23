@@ -1,4 +1,5 @@
 import { existsSync, readdirSync } from "node:fs";
+import { orgTypeOfModule } from "@/lib/workspace/showroom-routes";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
@@ -68,7 +69,9 @@ describe("CompleteProfileCard", () => {
     const resolves = (dir: string, segments: string[]): boolean => {
       if (segments.length === 0) return existsSync(path.join(dir, "page.tsx"));
       const [head, ...rest] = segments;
-      return resolves(path.join(dir, head!), rest) || groupsIn(dir).some((group) => resolves(group, segments));
+      // A business module address (/supplier/...) is served by the shared `[module]` folder.
+      const shared = orgTypeOfModule(head!) && resolves(path.join(dir, "[module]"), rest);
+      return shared || resolves(path.join(dir, head!), rest) || groupsIn(dir).some((group) => resolves(group, segments));
     };
     for (const item of PROFILE_COMPLETION_ITEMS) {
       const route = (itemHref(item, "/supplier").split("#")[0] ?? "");

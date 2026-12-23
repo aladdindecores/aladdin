@@ -26,7 +26,8 @@ describe("Showroom navigation shares one persistent layout", () => {
 
   it("both trees the sidebar links into live inside that group", () => {
     // /b2b is retired (ADR-0045): the Showroom and the other business modules share the group.
-    for (const name of ["showroom", "supplier", "manufacturer", "importer", "engineer", "contractor"]) {
+    // `[module]` serves the Supplier, Manufacturer, Importer, Engineer and Contractor addresses.
+    for (const name of ["showroom", "[module]"]) {
       expect(existsSync(join(GROUP, name, "layout.tsx")), name).toBe(true);
     }
   });
