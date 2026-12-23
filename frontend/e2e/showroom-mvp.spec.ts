@@ -83,9 +83,8 @@ test.describe("showroom workspace", () => {
       await page.goto(route);
       await expect(page.locator("main h1").first(), `${route} has a page title`).toBeVisible();
       await expectNoHorizontalOverflow(page);
+      expect(errors, `console errors on ${route}: ${errors.join(" | ")}`).toEqual([]);
     }
-
-    expect(errors, `console errors: ${errors.join(" | ")}`).toEqual([]);
   });
 
   test("the sidebar is grouped into the RC2 workspace sections", async ({ page, request }, testInfo) => {
