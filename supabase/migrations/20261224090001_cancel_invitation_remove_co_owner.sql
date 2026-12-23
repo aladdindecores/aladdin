@@ -31,6 +31,7 @@ comment on function public.invitation_revoke(uuid) is 'Cancel a pending org invi
 revoke execute on function public.invitation_revoke(uuid) from public, anon, service_role;
 grant execute on function public.invitation_revoke(uuid) to authenticated;
 
+-- migration-policy: destructive-reviewed - checked 2026-12-23, owner approved: released apps (4654c257, 140590c9) hide the co-owner section when my_co_owner_state fails, the request button exists only inside it, and nothing calls org_co_owner_revoke.
 drop function public.org_co_owner_request(uuid, text);
 drop function public.org_co_owner_revoke(uuid, uuid, text);
 drop function public.my_co_owner_state();
