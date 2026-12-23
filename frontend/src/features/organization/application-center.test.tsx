@@ -19,7 +19,6 @@ vi.mock("@/server/actions/organization-application", () => ({
 }));
 
 import { ApplicationStatusSection } from "./application-center";
-vi.mock("@/server/actions/organization-governance", () => ({ requestCoOwnerVerificationAction: vi.fn() }));
 
 const row = (over: Partial<ApplicationRow>): ApplicationRow => ({
   organizationId: "o1",
@@ -36,7 +35,7 @@ const row = (over: Partial<ApplicationRow>): ApplicationRow => ({
 
 beforeEach(() => vi.clearAllMocks());
 
-const show = (r: ApplicationRow | null, locale: "en" | "ar" = "en") => renderWithI18n(<ApplicationStatusSection row={r} coOwners={[]} />, locale);
+const show = (r: ApplicationRow | null, locale: "en" | "ar" = "en") => renderWithI18n(<ApplicationStatusSection row={r} />, locale);
 
 describe("ApplicationStatusSection", () => {
   it("shows the one business's approval status and no way to start another application", () => {
@@ -47,7 +46,7 @@ describe("ApplicationStatusSection", () => {
     expect(screen.queryByTestId("not-a-workspace-note")).toBeNull();
   });
 
-  it("renders nothing for someone who has no application and no ownership claim", () => {
+  it("renders nothing for someone who has no application", () => {
     const { container } = show(null);
     expect(container.textContent).toBe("");
   });

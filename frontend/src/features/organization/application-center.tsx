@@ -8,7 +8,6 @@ import { Button, Input, LabeledField } from "@/components/ui/controls";
 import { BuildingIcon } from "@/components/ui/icons";
 import { APPLICATION_ORG_TYPES } from "@/lib/onboarding/account-types";
 import type { ApplicationRow, ApplicationStatus } from "@/lib/workspace/applications";
-import { CoOwnerSection, type CoOwnerRow } from "./co-owner-section";
 import {
   abandonOrganizationApplication,
   submitOrganizationApplication,
@@ -27,29 +26,25 @@ const TONE: Record<ApplicationStatus, "neutral" | "info" | "warning" | "danger" 
 
 /**
  * The approval status of the account's one business: what the Admin decided, submit / resubmit, the business names,
- * abandoning an unapproved application, and the ownership claim. It is the first block of the verification page.
+ * and abandoning an unapproved application. It is the first block of the verification page.
  */
-export function ApplicationStatusSection({ row, coOwners }: { row: ApplicationRow | null; coOwners: CoOwnerRow[] }) {
+export function ApplicationStatusSection({ row }: { row: ApplicationRow | null }) {
   const { t } = useI18n();
-  if (!row && coOwners.length === 0) return null;
+  if (!row) return null;
 
   return (
     <div className="flex flex-col gap-sm" data-testid="application-status">
-      {row ? (
-        <section className="flex flex-col gap-sm" aria-labelledby="org-application">
-          <SectionTitle icon={<BuildingIcon size={16} />}>
-            <span id="org-application">{t("orgApplications.title")}</span>
-          </SectionTitle>
-          {row.status !== "approved" ? (
-            <p className="rounded-md border border-strong/70 bg-surface-2/40 p-md text-label text-fg-secondary" data-testid="not-a-workspace-note">
-              {t("orgApplications.notWorkspace")}
-            </p>
-          ) : null}
-          <ApplicationCard row={row} />
-        </section>
-      ) : null}
-      {/* Membership is not ownership: only an Admin can verify a co-owner. */}
-      <CoOwnerSection rows={coOwners} />
+      <section className="flex flex-col gap-sm" aria-labelledby="org-application">
+        <SectionTitle icon={<BuildingIcon size={16} />}>
+          <span id="org-application">{t("orgApplications.title")}</span>
+        </SectionTitle>
+        {row.status !== "approved" ? (
+          <p className="rounded-md border border-strong/70 bg-surface-2/40 p-md text-label text-fg-secondary" data-testid="not-a-workspace-note">
+            {t("orgApplications.notWorkspace")}
+          </p>
+        ) : null}
+        <ApplicationCard row={row} />
+      </section>
     </div>
   );
 }

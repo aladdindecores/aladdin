@@ -11598,6 +11598,10 @@ export type Database = {
           status: string
         }[]
       }
+      invitation_revoke: {
+        Args: { p_invitation_id: string }
+        Returns: undefined
+      }
       job_application_accept: {
         Args: { p_application_id: string }
         Returns: string
@@ -12666,18 +12670,6 @@ export type Database = {
         }[]
       }
       my_business_verification: { Args: { p_org_id: string }; Returns: Json }
-      my_co_owner_state: {
-        Args: never
-        Returns: {
-          can_request: boolean
-          name: string
-          organization_id: string
-          reason: string
-          relationship: string
-          request_id: string
-          request_status: string
-        }[]
-      }
       my_independent_publisher: {
         Args: never
         Returns: {
@@ -12936,14 +12928,6 @@ export type Database = {
       open_conversation: {
         Args: { p_subject_id: string; p_subject_type: string }
         Returns: string
-      }
-      org_co_owner_request: {
-        Args: { p_note?: string; p_org_id: string }
-        Returns: string
-      }
-      org_co_owner_revoke: {
-        Args: { p_org_id: string; p_reason: string; p_user_id: string }
-        Returns: undefined
       }
       org_join_request_approve: {
         Args: { p_branch_id?: string; p_request_id: string }

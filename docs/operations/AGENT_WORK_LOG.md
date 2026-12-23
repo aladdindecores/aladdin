@@ -9606,6 +9606,13 @@ Comparison header: large title, then a row with the search and each plan's butto
 - Change (`frontend/src/lib/cloudflare/landing-cache.ts`): a request whose only cookies are `aladdin_device` / `aladdin_device_seen`, and a response whose only Set-Cookie is one of them, still count as an anonymous page; the copy kept at the edge has Set-Cookie removed, so one visitor's id is never given to another. The visitor served from the edge gets the cookie on the next rendered page. Any other cookie still bypasses.
 - Not verified: `x-landing-cache: HIT` on a deployed Worker and the real first-byte gain. Check on the preview with two anonymous `curl -H "Accept: text/html"` requests, then after the Production deploy.
 
+## 2026-12-23 - Cancel invitation; verified co-owner and /business/applications removed
+
+- #516 (one account, phase 2) merged; `20261223090001` applied to Acceptance and `main` deployed to the Acceptance preview (workflow `cloudflare-frontend-preview`). Checked there with a showroom account: no business switcher, `/business/new` redirects home, showroom pages open, and an invitation accepted by an account that has its own business is refused.
+- Branch `feat/remove-coowner-invite-cancel` (owner request): pending invitations get "Cancel invitation" (`invitation_revoke`); the verified co-owner feature is removed (screen, action, its three RPCs; `org_co_owners` and history stay); the retired `/business/applications` page is deleted; the invitee's phone line no longer puts the Arabic full stop on the wrong side.
+- Migration `20261224090001` is not applied to any hosted database. Until it is, the new cancel button returns the generic retry error. Production is untouched.
+- Old `e2e/audit` and `e2e/regression` specs (not run by CI) still walk the removed screens.
+
 ## 2026-12-23 - Worker over the memory limit: five module route trees collapsed into one
 
 - Found (Cloudflare analytics, Production frontend): since the 2026-12-16 release median CPU per request is 600-800 ms (was 16-40 ms), memory P50 150-161 MB (was about 117 MB), about 4-6 full GCs per request (was 0.03) and median startup CPU about 700 ms (was 0): most requests start a fresh isolate. Pages went from 217 to 416 between those releases; each page adds a client reference manifest that OpenNext inlines into the Worker.
