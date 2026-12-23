@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/ui/cn";
 import { Card, Badge, StatePanel } from "@/components/ui/primitives";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Button, SubmitButton, Input, Select, LabeledField } from "@/components/ui/controls";
 import { UsersIcon, MailIcon, PhoneIcon, CopyIcon } from "@/components/ui/icons";
 import { whatsappShareUrl } from "@/lib/contact/whatsapp";
@@ -13,6 +14,7 @@ import {
   assignRoleAction,
   assignBranchAction,
   setMemberStatusAction,
+  revokeInvitationAction,
   type PeopleFormState,
 } from "@/server/actions/organization-forms";
 import { ROLE_PRESET_ORDER, capabilityGroups } from "@/lib/org/roles";
@@ -493,6 +495,19 @@ export function PeopleManager({
                     </code>
                   ) : null}
                   <Badge tone={statusTone(inv.status)}>{t(`org.inviteStatus.${inv.status}`)}</Badge>
+                  {inv.status === "pending" ? (
+                    <ConfirmDialog
+                      trigger={t("org.invites.cancel")}
+                      triggerVariant="ghost"
+                      triggerClassName="text-danger"
+                      title={t("org.invites.cancelTitle")}
+                      body={t("org.invites.cancelBody")}
+                      confirmLabel={t("org.invites.cancelConfirm")}
+                      formAction={revokeInvitationAction}
+                    >
+                      <input type="hidden" name="invitationId" value={inv.id} />
+                    </ConfirmDialog>
+                  ) : null}
                 </div>
               </Card>
             ))}

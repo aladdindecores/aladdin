@@ -1,3 +1,7 @@
+## Acceptance at 342: one business per account applied and `main` deployed to the preview (2026-12-23)
+
+- `20261223090001` applied to Acceptance with the owner's approval; #516 deployed to `aladdin-frontend-preview`. `20261224090001` (branch `feat/remove-coowner-invite-cancel`) is applied nowhere. Production stays at 341.
+
 ## One account phase 2 on `feat/one-account-phase2`, NOT applied to any hosted database (2026-12-22)
 
 - Migration `20261223090001_one_business_per_account` (database guard: one business per account) and the app without the switcher are on the branch only. Acceptance and Production stay at 341.

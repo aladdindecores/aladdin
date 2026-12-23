@@ -3,7 +3,6 @@ import "server-only";
 import { getServerSupabase } from "@/lib/supabase/server";
 import type { IdentityChangeView } from "@/features/organization/identity-change-panel";
 import type { BranchGovernanceRow } from "@/features/organization/branch-governance";
-import type { CoOwnerRow } from "@/features/organization/co-owner-section";
 
 /**
  * Presentation data for the identity / branch / co-owner governance surfaces. Every read is a
@@ -53,20 +52,5 @@ export async function loadManagedBranches(orgId: string): Promise<BranchGovernan
     reviewStatus: b.review_status === "none" ? null : asRequestStatus(b.review_status),
     reviewReason: b.review_reason,
     hasUnreviewedChanges: b.has_unreviewed_changes,
-  }));
-}
-
-export async function loadCoOwnerState(): Promise<CoOwnerRow[]> {
-  const supabase = await getServerSupabase();
-  const { data, error } = await supabase.rpc("my_co_owner_state");
-  if (error) return [];
-  return (data ?? []).map((r) => ({
-    organizationId: r.organization_id,
-    name: r.name,
-    relationship:
-      r.relationship === "primary_owner" || r.relationship === "verified_co_owner" ? r.relationship : "member",
-    requestStatus: asRequestStatus(r.request_status),
-    reason: r.reason,
-    canRequest: r.can_request,
   }));
 }

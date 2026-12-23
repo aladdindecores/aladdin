@@ -124,6 +124,21 @@ export async function inviteMemberAction(
   };
 }
 
+/** Cancel a pending invitation; its link stops working. Authority is checked by the RPC. */
+export async function revokeInvitationAction(
+  _prev: PeopleFormState,
+  fd: FormData,
+): Promise<PeopleFormState> {
+  const b2b = await moduleBase();
+  const invitationId = str(fd, "invitationId");
+  if (!invitationId) return { ok: false, code: "states.genericRetry" };
+  const supabase = await getServerSupabase();
+  const { error } = await supabase.rpc("invitation_revoke", { p_invitation_id: invitationId });
+  if (error) return { ok: false, code: mapPeopleError(error.message) };
+  revalidatePath(`${b2b}/organization`);
+  return { ok: true, code: "org.invites.cancelled" };
+}
+
 /** Assign a capability preset (role) to a member. */
 export async function assignRoleAction(
   _prev: PeopleFormState,

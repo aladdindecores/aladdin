@@ -12,7 +12,6 @@ vi.mock("@/server/actions/organization-governance", () => ({
   createBranchAction: vi.fn(),
   requestBranchVerificationAction: vi.fn(),
   setBranchActiveAction: vi.fn(),
-  requestCoOwnerVerificationAction: vi.fn(),
 }));
 vi.mock("@/server/actions/organization-i18n", () => ({
   updateOrganizationI18nAction: vi.fn(),
@@ -25,7 +24,6 @@ vi.mock("@/server/actions/organization-profile", () => ({
 
 import { IdentityChangePanel, type IdentityChangeView } from "./identity-change-panel";
 import { BranchGovernance, branchState, type BranchGovernanceRow } from "./branch-governance";
-import { CoOwnerSection, type CoOwnerRow } from "./co-owner-section";
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -158,36 +156,6 @@ describe("branch governance", () => {
     expect(branchState({ locationVerified: false, reviewStatus: null })).toBe("internal");
     expect(branchState({ locationVerified: true, reviewStatus: null })).toBe("verified");
     expect(branchState({ locationVerified: true, reviewStatus: "needs_changes" })).toBe("needs_changes");
-  });
-});
-
-describe("co-owner section", () => {
-  const row = (over: Partial<CoOwnerRow> = {}): CoOwnerRow => ({
-    organizationId: "o1",
-    name: "Alpha Showroom",
-    relationship: "member",
-    requestStatus: null,
-    reason: null,
-    canRequest: true,
-    ...over,
-  });
-
-  it("a plain member can only ask for verification - they are not shown as an owner", () => {
-    renderWithI18n(<CoOwnerSection rows={[row()]} />, "en");
-    expect(screen.getByTestId("co-owner-member")).toBeTruthy();
-    expect(screen.getByText(en.governance.coOwner.relationship.member)).toBeTruthy();
-    expect(screen.getByRole("button", { name: en.governance.coOwner.request })).toBeTruthy();
-  });
-
-  it("shows a verified co-owner without a request control", () => {
-    renderWithI18n(<CoOwnerSection rows={[row({ relationship: "verified_co_owner", canRequest: false })]} />, "en");
-    expect(screen.getByText(en.governance.coOwner.relationship.verified_co_owner)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: en.governance.coOwner.request })).toBeNull();
-  });
-
-  it("renders nothing when the person belongs to no approved organization", () => {
-    renderWithI18n(<CoOwnerSection rows={[]} />, "en");
-    expect(screen.queryByTestId("co-owner-section")).toBeNull();
   });
 });
 

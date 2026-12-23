@@ -12,6 +12,9 @@ import { AlertIcon } from "@/components/ui/icons";
 
 const initial: InviteState = { ok: false };
 
+/** Keeps a number or address left-to-right inside a sentence of either direction (Unicode isolate). */
+const isolateLtr = (value: string) => `\u2066${value}\u2069`;
+
 /**
  * Organization invitation entry. Renders a clear state for invalid / expired /
  * used / withdrawn invitations, and for a pending one shows the org + masked email
@@ -79,11 +82,9 @@ export function InvitePanel({
       <div className="flex flex-col gap-md">
         {view.contactMasked ? (
           <p className="text-body text-fg-secondary">
-            <span dir="ltr">
-              {view.channel === "phone"
-                ? t("invite.forPhone", { phone: view.contactMasked })
-                : t("invite.forEmail", { email: view.contactMasked })}
-            </span>
+            {view.channel === "phone"
+              ? t("invite.forPhone", { phone: isolateLtr(view.contactMasked) })
+              : t("invite.forEmail", { email: isolateLtr(view.contactMasked) })}
           </p>
         ) : null}
 
