@@ -9612,3 +9612,10 @@ Comparison header: large title, then a row with the search and each plan's butto
 - Branch `feat/remove-coowner-invite-cancel` (owner request): pending invitations get "Cancel invitation" (`invitation_revoke`); the verified co-owner feature is removed (screen, action, its three RPCs; `org_co_owners` and history stay); the retired `/business/applications` page is deleted; the invitee's phone line no longer puts the Arabic full stop on the wrong side.
 - Migration `20261224090001` is not applied to any hosted database. Until it is, the new cancel button returns the generic retry error. Production is untouched.
 - Old `e2e/audit` and `e2e/regression` specs (not run by CI) still walk the removed screens.
+
+## 2026-12-23 - Six temporary apply-proof workflows removed
+
+- Removed `engineer`, `site-media`, `pdf-ceiling`, `unified-product`, `marketplace-seller` and `one-account` `-apply-proof.yml` (each marked "Temporary ... Remove it after the release"; none is a required check). Four of them ran on every `202612*.sql` change.
+- Evidence (read-only query of the migration history): Production and Acceptance both hold every migration through `20261221100001`. The individual plans were not compared item by item.
+- Kept: the `*-scratch-proof.mjs` scripts and `forward-fix/*.sql` files (their header comments still name the removed workflows). `site-media-plan.test.mjs` no longer reads the deleted workflow.
+- Validation: `node --test scripts/hosted-db/*-plan.test.mjs scripts/r2-account-preflight.test.mjs` - 151 passed, 0 failed. `RUNTIME_STATE.md` not changed (no runtime state changed).
