@@ -20,3 +20,10 @@ export const MODULE_ROOTS: readonly string[] = ["/showroom", ...OWN_MODULE_PREFI
 
 /** `allModulePaths("/settings")` -> `/showroom/settings`, `/supplier/settings`, ... */
 export const allModulePaths = (path: string): string[] => MODULE_ROOTS.map((root) => `${root}${path}`);
+
+/** The organization type served at a module's first path segment (`supplier` -> `supplier`), or null for any other segment. */
+export function orgTypeOfModule(segment: string): keyof typeof OWN_MODULES | null {
+  return Object.hasOwn(OWN_MODULES, segment) && OWN_MODULES[segment as keyof typeof OWN_MODULES] === `/${segment}`
+    ? (segment as keyof typeof OWN_MODULES)
+    : null;
+}

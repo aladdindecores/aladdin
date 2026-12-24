@@ -119,6 +119,10 @@ jobs:
       - name: Bundle the Worker (dry run, no upload) and keep it under the 64 MiB limit
         working-directory: frontend
         run: pnpm exec wrangler deploy --env preview --dry-run --outdir "$RUNNER_TEMP/worker"
+      # One character beyond Latin-1 makes V8 store the whole script with two bytes per character.
+      - name: The Worker script must hold only Latin-1 characters
+        run: |
+          node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");const m=s.match(/[^\u0000-\u00ff]/);if(m){console.error("non-Latin1 in the Worker script near: "+JSON.stringify(s.slice(Math.max(0,m.index-120),m.index+40)));process.exit(1)}' "$RUNNER_TEMP/worker/worker.js"
       # next.config.ts swaps server/storage/image-processing/runtime.ts for runtime.workers.ts
       # (Cloudflare Images binding) when ALADDIN_BUILD_TARGET=workers, set by open-next.config.ts.
       - name: The Worker bundle must not contain sharp, and must use the Images engine

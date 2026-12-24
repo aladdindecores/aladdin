@@ -41,3 +41,11 @@ The forwarding handler `/b2b/[[...path]]` was deleted (owner decision). Nothing 
 ## Update 2026-12-15: organization types renamed (prepared, not applied)
 
 Migration `20261216090001_org_type_engineer_contractor.sql` renames `design_office` -> `engineer` and `contractor_company` -> `contractor`. The code, seeds, pgTAP tests and the `OWN_MODULES` map already use the new names, so this change must reach a database only together with that migration (plan: `docs/operations/ORG_TYPE_ENGINEER_CONTRACTOR_PLAN_20261215.md`). Nothing has been applied to Acceptance or Production.
+
+## Update 2026-12-23: one route tree for five modules
+
+The addresses and the ownership rules above are unchanged. The five identical trees (`supplier`, `manufacturer`, `importer`, `engineer`, `contractor`) are now one, `app/(workspace)/[module]/`; its layout admits only those five segments (`orgTypeOfModule`) and answers 404 for any other. `/showroom` keeps its own tree.
+
+Why: every page file is a route with its own client reference manifest, and OpenNext inlines all of them into the Worker. Six trees took the app from 217 to 416 pages and the Production Worker from about 117 MB to 150-160 MB of memory, above the 128 MB limit; median requests then paid a fresh start (about 700 ms CPU). **Do not add a re-export tree per account type again.**
+
+A module that needs its own page adds a static folder for it (`app/(workspace)/supplier/<page>/page.tsx`) with a `supplier/layout.tsx` that renders `ModuleLayout`; Next prefers the static page and keeps serving the rest from `[module]`.

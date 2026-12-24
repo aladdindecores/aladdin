@@ -15,6 +15,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { escapeDirectory } from "./escape-non-latin1.mjs";
 
 const middleware = fileURLToPath(new URL("../src/middleware.ts", import.meta.url));
 const NODE = 'export const runtime = "nodejs";';
@@ -44,5 +45,9 @@ if (status === 0) {
     "  Cache-Control: public, max-age=31536000, immutable",
     "",
   ].join("\n"));
+
+  // Keep the server code one byte per character in memory (see escape-non-latin1.mjs). The assets the
+  // browser downloads are left alone.
+  escapeDirectory(fileURLToPath(new URL("../.open-next", import.meta.url)), new Set(["assets"]));
 }
 process.exit(status);

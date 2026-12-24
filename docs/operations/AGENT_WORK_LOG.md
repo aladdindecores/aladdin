@@ -9613,6 +9613,22 @@ Comparison header: large title, then a row with the search and each plan's butto
 - Migration `20261224090001` is not applied to any hosted database. Until it is, the new cancel button returns the generic retry error. Production is untouched.
 - Old `e2e/audit` and `e2e/regression` specs (not run by CI) still walk the removed screens.
 
+## 2026-12-23 - Worker over the memory limit: five module route trees collapsed into one
+
+- Found (Cloudflare analytics, Production frontend): since the 2026-12-16 release median CPU per request is 600-800 ms (was 16-40 ms), memory P50 150-161 MB (was about 117 MB), about 4-6 full GCs per request (was 0.03) and median startup CPU about 700 ms (was 0): most requests start a fresh isolate. Pages went from 217 to 416 between those releases; each page adds a client reference manifest that OpenNext inlines into the Worker.
+- Change: `supplier`, `manufacturer`, `importer`, `engineer`, `contractor` are one tree, `app/(workspace)/[module]/` (same addresses, ADR-0045 update). `/showroom` unchanged.
+- Not verified: memory and CPU on a deployed Worker. Measure `memoryUsageBytes` and `cpuTime` on the preview version before merging. If memory stays near 128 MB, the next lever is de-duplicating the inlined manifests or splitting the Worker.
+- Also seen: `pnpm cf:build` does not work on Windows (spawn of `pnpm`, `VAR=x cmd` build command, symlinks, sharp), and a Windows-built Worker answers 500.
+- Result of the change: server bundle `handler.mjs` 46.5 MB -> 36.1 MB (inlined manifests 19.5 -> 11.5 MB), 438 -> 283 pages; lint, typecheck, 6467 tests green. `@next/next/no-html-link-for-pages` is off (a root dynamic segment makes it flag every link; it never matched static App Router pages).
+- Measured on the preview (2026-12-23, same 100 anonymous requests to `/zz-missing-a`, `/auth/sign-in`, `/auth/sign-up`, `/legal/terms`; main `907df250` vs this branch `3598135a`): median CPU 941 -> 29 ms, P90 1070 -> 201 ms, full GCs per request 4.85 -> 0.25, median startup CPU 871 -> 0 ms, memory P50 155 -> 142 MB. Still above 128 MB, so headroom is not restored; signed-in pages were not measured. Next lever if Production shows recycling again: de-duplicate the inlined manifests.
+
+## 2026-12-23 - Worker memory: non-Latin1 characters escaped after the build
+
+- Cause: the built Worker held 341 characters above U+00FF (all in regex literals), so V8 stored the whole script at two bytes per character.
+- Change: `scripts/build-cloudflare.mjs` rewrites them as `\uXXXX` escapes in `.open-next` (assets skipped); CI fails if the bundled Worker holds one again.
+- Measured on the preview (module-routes version `00fb6b82` vs this change `e0aac3b0`, warm-up then 209 anonymous requests each): memory P50 143 -> 111 MB, P99 144 -> 123 MB, median CPU 30 -> 23 ms, P90 138 -> 42 ms, full GCs per request 0.22 -> 0.
+- Not verified: signed-in pages, Arabic search on the preview, Production.
+
 ## 2026-12-23 - Six temporary apply-proof workflows removed
 
 - Removed `engineer`, `site-media`, `pdf-ceiling`, `unified-product`, `marketplace-seller` and `one-account` `-apply-proof.yml` (each marked "Temporary ... Remove it after the release"; none is a required check). Four of them ran on every `202612*.sql` change.
