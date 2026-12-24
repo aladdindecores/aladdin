@@ -9646,9 +9646,9 @@ Comparison header: large title, then a row with the search and each plan's butto
 
 ## 2026-12-24 - Each account type keeps its own address for products and offers
 
-- Branch `fix/own-module-product-screens`, stacked on `perf/collapse-module-routes` (#517). Not merged: waits for the owner.
+- Branch `fix/own-module-product-screens` (#526, targets `main` since #522 merged). Not merged: waits for the owner.
 - `/showroom/*` admits a Showroom only; other types are redirected to the same page of their module. Sidebar, search, home, RFQ page and server actions build links from the caller's module. "My offers" joined the four non-showroom product owners' sidebar; contractors get no product entry. Details: ADR-0045 update.
-- Not verified: a signed-in walk-through in a browser (no local Docker), and the Worker's memory on a deployed preview.
+- Checked on the branch preview with a manufacturer account: 64 addresses, no `/showroom` link left after fixing the points card and product search results. Not verified: the other account types in a browser, and the Worker's memory.
 
 ## 2026-12-24 - Check workflows merged into `ci.yml`
 
