@@ -32,7 +32,7 @@ export function MarketFooter({ locale, categories, logoHref = "/market" }: { loc
   if (isMarketplaceOrderingEnabled()) account.push([t.orders, "/market/orders"], [t.cart, "/market/cart"], [t.returns, "/market/returns"]);
   const columns: { title: string; links: [string, string][] }[] = [
     { title: t.shop, links: categories.slice(0, 4).map((c): [string, string] => [label(c.label, locale), c.href]) },
-    { title: t.help, links: [[t.support, "/auth/support"], [t.privacy, "/legal/privacy"], [t.terms, "/legal/terms"], [t.deletion, "/legal/data-deletion"]] },
+    { title: t.help, links: [[t.support, "/contact"], [t.privacy, "/legal/privacy"], [t.terms, "/legal/terms"], [t.deletion, "/legal/data-deletion"]] },
     { title: t.account, links: account },
     { title: t.business, links: [[t.showroom, "/auth/sign-up?type=showroom"], [t.supplier, "/auth/sign-up?type=supplier"]] },
   ];

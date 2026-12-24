@@ -1,3 +1,4 @@
+import { isRefundPolicyVisible } from "@/lib/env/public-flags";
 import type { Locale } from "@/lib/i18n/locales";
 import { brandCopy } from "./landing-brand-content";
 import { FOOTER_LINKS } from "./landing-brand-links";
@@ -11,6 +12,7 @@ export function LandingBrandLegalBar({ stacked = false, locale = "ar" }: { stack
       <span>{rights}</span>
       <div className={styles.legalLinks}>
         {legalLinks.map((label) => <a key={label} href={FOOTER_LINKS[label]}>{label}</a>)}
+        {isRefundPolicyVisible() ? <a href="/legal/refund">{locale === "en" ? "Refund policy" : "سياسة الاسترجاع"}</a> : null}
       </div>
     </div>
   );
