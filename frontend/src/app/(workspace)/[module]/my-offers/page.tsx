@@ -3,8 +3,9 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { LOCALE_COOKIE, resolveLocale } from "@/lib/i18n/config";
 import { createTranslator } from "@/lib/i18n/translate";
-import { requireShowroomContext } from "@/features/showroom-shell/context";
-import { SHOWROOM_GROUPS, SHOWROOM_ROOT, canNavigate } from "@/features/showroom-shell/navigation";
+import { requireProductOwnerContext } from "@/features/showroom-shell/context";
+import { moduleBase } from "@/lib/workspace/module-base";
+import { SHOWROOM_GROUPS, canNavigate } from "@/features/showroom-shell/navigation";
 import { ShowroomPageHero } from "@/features/showroom-shell/page-hero";
 import { MyOffersView } from "@/features/offers/my-offers-view";
 import { loadMyOffersBatch } from "@/features/offers/my-offers-data";
@@ -16,7 +17,8 @@ export const dynamic = "force-dynamic";
 
 /** إدارة العروض — the offers owned by the ACTIVE organization (drafts and archived included), through owner-only RLS. */
 export default async function ShowroomMyOffersPage({ searchParams }: { searchParams: Promise<{ saved?: string; published?: string }> }) {
-  const { supabase, org } = await requireShowroomContext();
+  const { supabase, org } = await requireProductOwnerContext();
+  const base = await moduleBase();
   const item = SHOWROOM_GROUPS.flatMap((g) => g.items).find((entry) => entry.id === "my-offers");
   if (!item || !canNavigate(item, org.capabilities)) notFound();
   const locale = resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value);
@@ -38,7 +40,7 @@ export default async function ShowroomMyOffersPage({ searchParams }: { searchPar
         action={
           canWrite ? (
             <Link
-              href={`${SHOWROOM_ROOT}/my-offers/new`}
+              href={`${base}/my-offers/new`}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm bg-accent-solid px-lg text-label font-semibold text-on-accent shadow-sm hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
               data-testid="create-offer"
             >

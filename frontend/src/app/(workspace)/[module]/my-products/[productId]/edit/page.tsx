@@ -5,8 +5,8 @@ import { notFound } from "next/navigation";
 import { formatCount } from "@/lib/ui/format";
 import { LOCALE_COOKIE, resolveLocale } from "@/lib/i18n/config";
 import { createTranslator, getMessages } from "@/lib/i18n/translate";
-import { requireShowroomContext } from "@/features/showroom-shell/context";
-import { SHOWROOM_ROOT } from "@/features/showroom-shell/navigation";
+import { requireProductOwnerContext } from "@/features/showroom-shell/context";
+import { moduleBase } from "@/lib/workspace/module-base";
 import { ShowroomPageHero, MY_PRODUCTS_HERO_ART } from "@/features/showroom-shell/page-hero";
 import { ProductForm } from "@/features/marketplace/seller/product-form";
 import { PackageIcon } from "@/components/ui/icons";
@@ -25,7 +25,7 @@ export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** /showroom/my-products/[productId]/edit - the one product form, filled from the organization's own unified product. */
+/** `<module>/my-products/[productId]/edit` - the one product form, filled from the organization's own unified product. */
 export default async function ShowroomEditProductPage({
   params,
   searchParams,
@@ -33,7 +33,8 @@ export default async function ShowroomEditProductPage({
   params: Promise<{ productId: string }>;
   searchParams: Promise<{ colorsFailed?: string; created?: string; imagesFailed?: string; unitsFailed?: string; audiencesFailed?: string }>;
 }) {
-  const { supabase, org } = await requireShowroomContext();
+  const { supabase, org } = await requireProductOwnerContext();
+  const base = await moduleBase();
   if (!org.capabilities.includes("catalog.write") && !org.capabilities.includes("org.manage")) notFound();
   const { productId } = await params;
   if (!UUID.test(productId)) notFound();
@@ -64,7 +65,7 @@ export default async function ShowroomEditProductPage({
         title={t("showroomProducts.editTitle")}
         subtitle={locale === "ar" ? product.nameAr : product.nameEn}
         back={
-          <ButtonLink href={`${SHOWROOM_ROOT}/my-products`} variant="outline" size="sm" className="w-fit">
+          <ButtonLink href={`${base}/my-products`} variant="outline" size="sm" className="w-fit">
             <span aria-hidden="true" className="rtl:rotate-180">←</span>
             {t("showroomProducts.backToList")}
           </ButtonLink>

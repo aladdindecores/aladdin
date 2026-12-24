@@ -49,3 +49,7 @@ The addresses and the ownership rules above are unchanged. The five identical tr
 Why: every page file is a route with its own client reference manifest, and OpenNext inlines all of them into the Worker. Six trees took the app from 217 to 416 pages and the Production Worker from about 117 MB to 150-160 MB of memory, above the 128 MB limit; median requests then paid a fresh start (about 700 ms CPU). **Do not add a re-export tree per account type again.**
 
 A module that needs its own page adds a static folder for it (`app/(workspace)/supplier/<page>/page.tsx`) with a `supplier/layout.tsx` that renders `ModuleLayout`; Next prefers the static page and keeps serving the rest from `[module]`.
+
+## Update 2026-12-24: `/showroom` belongs to the Showroom only
+
+Owner decision. Supplier, manufacturer, importer and engineering-office accounts no longer use `/showroom/...` for their products and offers: `my-products`, `my-offers` and the gallery PDF route live in `app/(workspace)/[module]/`, which also serves them for `/showroom` (moved, not copied, for the Worker memory limit). `requireShowroomContext` admits `showroom_dealer` only and sends any other account type to the same page of its own module (`moduleEquivalentOf`; the middleware passes the requested address as `x-aladdin-path`). A contractor owns no products and is offered no product or offer entry. The `/showroom/[page]` placeholder is gone; its old-link redirects are in `next.config.ts`, and the hidden `purchase-requests` placeholder now answers 404.

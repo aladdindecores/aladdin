@@ -1,5 +1,6 @@
 "use server";
 
+import { allModulePaths } from "@/lib/workspace/showroom-routes";
 import { revalidatePath } from "next/cache";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { mapCommerceError } from "@/server/actions/error-mapping";
@@ -46,9 +47,9 @@ export async function toggleSavedProductAction(
   revalidatePath(`${b2b}/catalog`);
   revalidatePath(`${b2b}/catalog/${productId}`);
   // The showroom suite shows the same save state (catalog, product detail, and the Home count).
-  revalidatePath(`${SHOWROOM_ROOT}/catalog`);
-  revalidatePath(`${SHOWROOM_ROOT}/catalog/${productId}`);
-  revalidatePath(`${SHOWROOM_ROOT}/saved`);
+  for (const path of allModulePaths(`/catalog`)) revalidatePath(path);
+  for (const path of allModulePaths(`/catalog/${productId}`)) revalidatePath(path);
+  for (const path of allModulePaths(`/saved`)) revalidatePath(path);
   revalidatePath(`${SHOWROOM_ROOT}/home`);
   revalidatePath(`${b2b}/catalog`);
   revalidatePath(`${b2b}/catalog/${productId}`);
@@ -68,9 +69,9 @@ export async function toggleSavedUnifiedProductAction(_prev: SaveState, fd: Form
     ? await supabase.rpc("unsave_marketplace_product", { p_organization_id: orgId, p_product_id: productId })
     : await supabase.rpc("save_marketplace_product", { p_organization_id: orgId, p_product_id: productId });
   if (error) return { ok: false, code: mapCommerceError(error) };
-  revalidatePath(`${SHOWROOM_ROOT}/catalog`);
-  revalidatePath(`${SHOWROOM_ROOT}/catalog/${productId}`);
-  revalidatePath(`${SHOWROOM_ROOT}/saved`);
+  for (const path of allModulePaths(`/catalog`)) revalidatePath(path);
+  for (const path of allModulePaths(`/catalog/${productId}`)) revalidatePath(path);
+  for (const path of allModulePaths(`/saved`)) revalidatePath(path);
   revalidatePath(`${SHOWROOM_ROOT}/home`);
   revalidatePath(`${b2b}/catalog`);
   revalidatePath(`${b2b}/catalog/${productId}`);

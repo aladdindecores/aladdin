@@ -10,7 +10,7 @@ const unpublish = vi.fn();
 const push = vi.fn();
 const refresh = vi.fn();
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: vi.fn(), refresh }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/showroom/my-products", useRouter: () => ({ push, replace: vi.fn(), refresh }) }));
 vi.mock("@/lib/supabase/client", () => ({ createBrowserSupabaseClient: () => ({}) }));
 vi.mock("@/server/actions/marketplace-seller", () => ({
   saveSellerProductAction: (...a: unknown[]) => save(...a),

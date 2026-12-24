@@ -1,5 +1,6 @@
 "use client";
 
+import { useNavBase } from "@/components/layout/workspace-nav";
 import { PdfIcon } from "./pdf-icon";
 import mediaCss from "./product-media.module.css";
 import { useMemo, useRef, useState, useTransition, type ReactNode } from "react";
@@ -65,8 +66,6 @@ import {
 import type { UnitMap } from "../units";
 
 const MARKETPLACE_LIST = "/showroom/marketplace/products";
-/** The unified form lives under "My products": the same product, entered once, shown to B2B first. */
-const UNIFIED_LIST = "/showroom/my-products";
 const PAYMENTS = "/showroom/marketplace/payments";
 const DELIVERY = "/showroom/marketplace/delivery";
 
@@ -163,10 +162,12 @@ export function ProductForm({
   video?: { current: ManagedVideo | null; gallery: ManagedVideo[]; position?: number | null } | null;
 }) {
   const { t, locale } = useI18n();
+  const base = useNavBase();
   const ar = locale === "ar";
   const router = useRouter();
   const editing = Boolean(product);
-  const LIST = unified ? UNIFIED_LIST : MARKETPLACE_LIST;
+  // The unified form lives under "My products" of the caller's own module: entered once, shown to B2B first.
+  const LIST = unified ? `${base}/my-products` : MARKETPLACE_LIST;
   const [audiences, setAudiences] = useState<readonly ProductAudienceCode[]>((storedAudiences ?? []) as readonly ProductAudienceCode[]);
   const [colors, setColors] = useState<ProductColor[]>([...(storedColors ?? [])]);
   const savedColors = useRef(JSON.stringify(storedColors ?? []));

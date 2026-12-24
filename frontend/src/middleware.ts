@@ -59,6 +59,8 @@ export async function middleware(request: NextRequest) {
   const existingDevice = request.cookies.get(DEVICE_COOKIE)?.value;
   const deviceId = isUuid(existingDevice) ? existingDevice : crypto.randomUUID();
   if (deviceId !== existingDevice) request.cookies.set(DEVICE_COOKIE, deviceId);
+  // The layouts cannot read the requested address; the /showroom guard needs it. Always overwritten, never trusted from the client.
+  request.headers.set("x-aladdin-path", `${request.nextUrl.pathname}${request.nextUrl.search}`);
   let response = NextResponse.next({ request });
   const env = readPublicEnv();
 

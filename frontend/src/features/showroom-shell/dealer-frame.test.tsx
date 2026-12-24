@@ -64,19 +64,10 @@ describe("ShowroomDealerFrame (the (workspace) group layout)", () => {
   });
 });
 
-describe("/showroom layout (guard + shell for the non-dealer types)", () => {
-  it("never nests a second shell for a dealer: the group layout already drew it", async () => {
+describe("/showroom layout (guard only)", () => {
+  it("draws no shell: the group layout already framed the dealer, and the guard admits nobody else", async () => {
     render(await ShowroomLayout({ children: <p>page</p> }));
     expect(screen.queryByTestId("showroom-frame")).not.toBeInTheDocument();
     expect(screen.getByText("page")).toBeInTheDocument();
   });
-
-  it.each(["supplier", "manufacturer", "importer", "engineer"])(
-    "still frames %s on /showroom, exactly as before",
-    async (orgType) => {
-      guard.org = { orgType };
-      render(await ShowroomLayout({ children: <p>page</p> }));
-      expect(screen.getAllByTestId("showroom-frame")).toHaveLength(1);
-    },
-  );
 });

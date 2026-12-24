@@ -62,6 +62,8 @@ export type NavKey =
   | "leads"
   | "followUps"
   | "products"
+  // The business's own offers, beside its products. A Showroom reaches them from its own sidebar.
+  | "myOffers"
   // Selling to consumers on the public Marketplace. Not a membership capability:
   // it appears only for an organization a platform admin approved as a seller.
   | "marketplaceApproval"
@@ -97,6 +99,14 @@ const COMMERCE = ["rfq.create", "rfq.respond", "quote.submit", "quote.decide", "
 
 /** Anyone who can browse or shortlist supplier products. */
 const BROWSE = ["catalog.read", "catalog.write", "catalog.publish", "rfq.create", "order.create"];
+
+/**
+ * A UI-only marker for an account type that owns no products (a contractor): it confers nothing and only hides the product
+ * and offer entries from the sidebar, the phone bar and the search.
+ */
+export const NO_OWN_PRODUCTS_MARKER = "workspace.no_own_products";
+export const withOwnProductsMarker = (capabilities: readonly string[], orgType: string | null | undefined): readonly string[] =>
+  orgType === "contractor" ? [...capabilities, NO_OWN_PRODUCTS_MARKER] : capabilities;
 
 /** null => always visible to any member with an active workspace. */
 /**
@@ -157,6 +167,7 @@ export const NAV_CAPS: Record<NavKey, string[] | null> = {
   leads: SALES,
   followUps: SALES,
   products: ["catalog.write", "catalog.publish"],
+  myOffers: ["catalog.write", "catalog.publish"],
   marketplaceApproval: [MARKETPLACE_REQUEST_ENTITLEMENT],
   marketplaceProducts: [MARKETPLACE_SELL_ENTITLEMENT],
   marketplaceAreas: [MARKETPLACE_SELL_ENTITLEMENT],
@@ -200,7 +211,7 @@ const BUYER_SECTIONS: { section: NavSection; keys: NavKey[] }[] = [
   { section: "overview", keys: ["home"] },
   { section: "buying", keys: ["purchaseRequests", "offers", "orders", "productOffers", "catalog", "saved"] },
   { section: "network", keys: ["technicians", "jobs"] },
-  { section: "selling", keys: ["customers", "leads", "followUps", "products"] },
+  { section: "selling", keys: ["customers", "leads", "followUps", "products", "myOffers"] },
   // B2C — only ever reachable with the admin-granted seller entitlement, and only
   // a showroom (buyer stance) can be approved, so the seller layout has no copy.
   { section: "marketplace", keys: ["marketplaceApproval", "marketplaceProducts", "marketplaceAreas", "marketplaceDelivery"] },
@@ -209,7 +220,7 @@ const BUYER_SECTIONS: { section: NavSection; keys: NavKey[] }[] = [
 
 const SELLER_SECTIONS: { section: NavSection; keys: NavKey[] }[] = [
   { section: "overview", keys: ["home"] },
-  { section: "supply", keys: ["purchaseRequests", "offers", "orders", "products"] },
+  { section: "supply", keys: ["purchaseRequests", "offers", "orders", "products", "myOffers"] },
   { section: "network", keys: ["technicians", "jobs"] },
   { section: "selling", keys: ["customers", "leads", "followUps"] },
   // Still present, deliberately last: a distributor buys raw materials too.
@@ -266,6 +277,7 @@ export function allowedNavKeys(
   return navSectionsFor(stance)
     .flatMap((s) => s.keys)
     .filter((key) => {
+      if ((key === "products" || key === "myOffers") && caps.has(NO_OWN_PRODUCTS_MARKER)) return false;
       const required = NAV_CAPS[key];
       if (required === null) return true;
       if (EXACT_CAPABILITY_NAV_KEYS.has(key)) return required.some((c) => caps.has(c));

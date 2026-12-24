@@ -9627,3 +9627,9 @@ Comparison header: large title, then a row with the search and each plan's butto
 - #520 (plan `prod-one-account-phase2`) merged; the owner ran preflight, apply and the promote. Details in `RUNTIME_STATE.md`.
 - Workflows `cloudflare-production` and `cloudflare-frontend-preview` pass `NEXT_PUBLIC_SUPPORT_CONTACT` (variable, else `info@aladdindecore.com`). Not deployed yet.
 - Open: remove the temporary `one-account-apply-proof` and `one-account-phase2-apply-proof` workflows; refund and contact pages are still a draft.
+
+## 2026-12-24 - Each account type keeps its own address for products and offers
+
+- Branch `fix/own-module-product-screens`, stacked on `perf/collapse-module-routes` (#517). Not merged: waits for the owner.
+- `/showroom/*` admits a Showroom only; other types are redirected to the same page of their module. Sidebar, search, home, RFQ page and server actions build links from the caller's module. "My offers" joined the four non-showroom product owners' sidebar; contractors get no product entry. Details: ADR-0045 update.
+- Not verified: a signed-in walk-through in a browser (no local Docker), and the Worker's memory on a deployed preview.

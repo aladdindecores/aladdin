@@ -361,14 +361,14 @@ export async function SupplyDashboard({
         value: products.total,
         Icon: PackageIcon,
         tone: "accent",
-        href: "/showroom/my-products",
+        href: `${b2b}/my-products`,
       },
       {
         label: m.supply.products.stat.published,
         value: products.published,
         Icon: PackageIcon,
         tone: "success",
-        href: "/showroom/my-products",
+        href: `${b2b}/my-products`,
       },
       {
         label: m.supply.products.stat.draft,
@@ -380,7 +380,7 @@ export async function SupplyDashboard({
            and repeating it three cells later makes the accent the default. */
         tone: products.draft > 0 ? "info" : "neutral",
         foot: m.supply.tile.draftsHint,
-        href: "/showroom/my-products",
+        href: `${b2b}/my-products`,
       },
     );
   }
@@ -731,7 +731,7 @@ export async function SupplyDashboard({
   const reelItems: ReelItem[] = reelProducts
     .filter((p) => p.image_ref)
     .slice(0, 6)
-    .map((p) => ({ id: p.id, title: p.name, imageRef: p.image_ref, href: `/showroom/my-products/${p.id}/edit` }));
+    .map((p) => ({ id: p.id, title: p.name, imageRef: p.image_ref, href: `${b2b}/my-products/${p.id}/edit` }));
 
   const activityRows: ActivityRow[] = notifications.slice(0, 5).map((n) => ({
     key: n.id,
@@ -789,7 +789,7 @@ export async function SupplyDashboard({
                 metric strip, which is the only region it actually governs —
                 see the row below this head. */}
             {managesCatalog ? (
-              <PrimaryAction href="/showroom/my-products/new">
+              <PrimaryAction href={`${b2b}/my-products/new`}>
                 <PlusIcon size={16} />
                 {m.commerce.products.new}
               </PrimaryAction>
@@ -1087,9 +1087,9 @@ export async function SupplyDashboard({
             <ReelsBoard
               title={m.supply.reels.title}
               viewAllLabel={m.supply.reels.viewAll}
-              viewAllHref="/showroom/my-products"
+              viewAllHref={`${b2b}/my-products`}
               addLabel={m.supply.reels.addNew}
-              addHref="/showroom/my-products/new"
+              addHref={`${b2b}/my-products/new`}
               items={reelItems}
               viewsLabel={m.supply.reels.views}
               likesLabel={m.supply.reels.likes}

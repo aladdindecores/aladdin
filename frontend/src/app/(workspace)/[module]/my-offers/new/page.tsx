@@ -3,8 +3,8 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { LOCALE_COOKIE, resolveLocale } from "@/lib/i18n/config";
 import { createTranslator } from "@/lib/i18n/translate";
-import { requireShowroomContext } from "@/features/showroom-shell/context";
-import { SHOWROOM_ROOT } from "@/features/showroom-shell/navigation";
+import { requireProductOwnerContext } from "@/features/showroom-shell/context";
+import { moduleBase } from "@/lib/workspace/module-base";
 import { ShowroomPageHero } from "@/features/showroom-shell/page-hero";
 import { OfferBuilder, type BuilderInitial } from "@/features/offers/offer-builder";
 import { utcToZonedFields } from "@/features/offers/offer-datetime";
@@ -16,7 +16,8 @@ export const dynamic = "force-dynamic";
 
 /** Create an offer for the ACTIVE organization. Creation starts here (إدارة العروض) and nowhere else. */
 export default async function ShowroomNewOfferPage() {
-  const { supabase, org } = await requireShowroomContext();
+  const { supabase, org } = await requireProductOwnerContext();
+  const base = await moduleBase();
   if (!org.capabilities.includes("catalog.write") && !org.capabilities.includes("org.manage")) notFound();
   const locale = resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value);
   const t = createTranslator(locale);
@@ -49,7 +50,7 @@ export default async function ShowroomNewOfferPage() {
       title={t("showroomOffers.builder.createTitle")}
       subtitle={t("showroomOffers.builder.subtitle")}
       back={
-        <Link href={`${SHOWROOM_ROOT}/my-offers`} className="inline-flex w-fit items-center gap-1 rounded-sm border border-strong px-2.5 py-1 text-label text-fg-secondary hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+        <Link href={`${base}/my-offers`} className="inline-flex w-fit items-center gap-1 rounded-sm border border-strong px-2.5 py-1 text-label text-fg-secondary hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
           <span aria-hidden="true" className="rtl:rotate-180">←</span>
           {t("showroomOffers.builder.back")}
         </Link>
@@ -66,7 +67,7 @@ export default async function ShowroomNewOfferPage() {
           icon={<PackageIcon size={22} />}
           title={t("showroomOffers.mine.noProductsTitle")}
           body={t("showroomOffers.mine.noProductsBody")}
-          action={<Link href={`${SHOWROOM_ROOT}/my-products`} className="text-label font-medium text-accent hover:underline">{t("showroomOffers.mine.goProducts")}</Link>}
+          action={<Link href={`${base}/my-products`} className="text-label font-medium text-accent hover:underline">{t("showroomOffers.mine.goProducts")}</Link>}
         />
         </>
       ) : (

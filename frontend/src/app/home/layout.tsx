@@ -4,7 +4,7 @@ import { PersonalMarketSidebar } from "@/features/personal/navigation";
 import { isEngineer } from "@/features/engineer/links";
 import { MobileNavProvider } from "@/features/showroom-shell/mobile-nav-context";
 import { ShowroomFrame } from "@/features/showroom-shell/frame";
-import { isShowroomBusinessType } from "@/features/showroom-shell/workspace-model";
+import { isShowroomDealerOrg } from "@/features/showroom-shell/workspace-model";
 import { loadRequestWorkspaceContext } from "@/server/queries/request-workspace";
 import { WorkspaceShell } from "@/components/layout/workspace-shell";
 import { loadMyIdentity } from "@/server/queries/profile-identity";
@@ -103,7 +103,7 @@ export default async function HomeLayout({ children }: { children: ReactNode }) 
   // stay inside its own frame (Showroom, or the business workspace for the other types), with its sidebar and top bar.
   if (!personal) {
     const workspace = await loadRequestWorkspaceContext();
-    if (workspace.active && isShowroomBusinessType(workspace.active.orgType)) return <ShowroomFrame>{children}</ShowroomFrame>;
+    if (workspace.active && isShowroomDealerOrg(workspace.active.orgType)) return <ShowroomFrame>{children}</ShowroomFrame>;
     if (workspace.active) {
       return (
         <I18nProvider locale={locale} dir={dir}>

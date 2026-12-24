@@ -1,5 +1,6 @@
 "use client";
 
+import { useNavBase } from "@/components/layout/workspace-nav";
 import Link from "next/link";
 import { useActionState, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/ui/cn";
@@ -11,7 +12,6 @@ import { SwatchRow } from "@/features/showroom-shell/products/color-swatches";
 import { productMetaLine } from "@/features/showroom-shell/products/labels";
 import { Money } from "@/components/ui/money";
 import { PriceInput } from "@/components/ui/price-input";
-import { SHOWROOM_ROOT } from "@/features/showroom-shell/navigation";
 import { saveOfferAction, type OfferFormState } from "@/server/actions/offers";
 import type { PickerProduct } from "@/server/queries/offers";
 import { CountedTextarea } from "@/components/ui/counted-textarea";
@@ -114,6 +114,7 @@ export function OfferBuilder({
   header?: ReactNode;
 }) {
   const { t, locale } = useI18n();
+  const base = useNavBase();
   const [state, dispatch] = useActionState(saveOfferAction, initialState);
   const fe = state.fieldErrors ?? {};
   const editing = initial.offerId !== null;
@@ -369,7 +370,7 @@ export function OfferBuilder({
 
         <div className="sticky bottom-0 z-raised -mx-1 flex flex-wrap items-center justify-between gap-sm border-t bg-canvas/95 px-1 py-sm backdrop-blur" data-testid="offer-actions">
           <div className="flex flex-wrap items-center gap-sm">
-            <Link href={`${SHOWROOM_ROOT}/my-offers`} className="inline-flex min-h-11 items-center justify-center rounded-sm border border-strong px-md text-label font-medium text-fg hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+            <Link href={`${base}/my-offers`} className="inline-flex min-h-11 items-center justify-center rounded-sm border border-strong px-md text-label font-medium text-fg hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
               {t("showroomOffers.builder.cancel")}
             </Link>
             {!dis ? (

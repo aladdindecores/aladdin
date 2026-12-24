@@ -1,5 +1,6 @@
 "use client";
 
+import { useNavBase } from "@/components/layout/workspace-nav";
 import { PdfIcon } from "./pdf-icon";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n/context";
@@ -39,6 +40,7 @@ export function ProductPdfSection({
   disabled?: boolean;
 }) {
   const { t, locale } = useI18n();
+  const base = useNavBase();
   const [saved, setSaved] = useState<ProductPdf | null>(null);
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -122,7 +124,7 @@ export function ProductPdfSection({
                 {locale === "ar" ? "تم الرفع بنجاح" : "Uploaded"}
               </span>
               {productId ? (
-                <a href={`/showroom/marketplace/pdf/${current.fileId}`} target="_blank" rel="noopener noreferrer" className="text-label text-accent underline">
+                <a href={`${base}/marketplace/pdf/${current.fileId}`} target="_blank" rel="noopener noreferrer" className="text-label text-accent underline">
                   {t("marketplaceSeller.pdf.open")}
                 </a>
               ) : null}
