@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithI18n } from "@/test/render";
+import { B2BSectionedSidebar } from "@/components/layout/b2b-sectioned-sidebar";
 import { MobileNav, Sidebar } from "@/components/layout/workspace-nav";
 import { NAV_HREFS } from "@/components/layout/global-search";
 import { QuickActions } from "@/features/home/quick-actions";
@@ -58,5 +59,21 @@ describe.each(TYPES)("a %s account is offered no /showroom link", (type, prefix)
 describe.each(["features/home/supply-dashboard.tsx", "app/(workspace)/_shared/rfqs/page.tsx", "features/home/quick-actions.tsx"])("%s", (file) => {
   it("builds its links from the caller's module", () => {
     expect(readFileSync(resolve(__dirname, "../..", file), "utf8")).not.toMatch(/["'`]\/showroom\//);
+  });
+});
+
+/* The shell's real sidebar, footer included: its points card defaulted to the Showroom's address. */
+describe.each(TYPES)("a %s account's module sidebar", (type, prefix) => {
+  it("has no /showroom link anywhere, footer included", () => {
+    nav.pathname = prefix;
+    renderWithI18n(<B2BSectionedSidebar initialMode="expanded" allowed={capabilitiesOf(type)} stance={commerceStance(type)} accountBase={prefix} />, "en");
+    expect(hrefs()).toContain(`${prefix}/points`);
+    expect(hrefs().filter((h) => h.startsWith("/showroom"))).toEqual([]);
+  });
+});
+
+describe("product search results", () => {
+  it("open in the caller's module", () => {
+    expect(readFileSync(resolve(__dirname, "../..", "server/actions/search.ts"), "utf8")).not.toMatch(/["'`]\/showroom\//);
   });
 });
