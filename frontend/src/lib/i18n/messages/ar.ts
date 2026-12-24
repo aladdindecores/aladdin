@@ -3126,8 +3126,8 @@ export const ar: Messages = {
     },
     example: {
       dates: "طلب سُلّم يوم {delivered}: تنتهي مدة حجزه يوم {holdEnds}، ويُحوّل للمعرض يوم {payoutOn}.",
-      commission: "من طلب ثمن منتجاته {products} نأخذ {commission}.",
-      changeMind: "إذا دفع الزبون {total} وغيّر رأيه، يسترد {refund}. المثال على توصيل {delivery} وشحن إرجاع {returnShipping}.",
+      commission: "من طلب ثمن منتجاته {products} نأخذ {commission}",
+      changeMind: "إذا دفع الزبون {total} وغيّر رأيه، يسترد {refund} - المثال على توصيل {delivery} وشحن إرجاع {returnShipping}",
       invalid: "يظهر المثال بعد تصحيح الأرقام.",
     },
     history: {

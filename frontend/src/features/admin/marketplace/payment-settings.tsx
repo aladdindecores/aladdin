@@ -39,7 +39,7 @@ type BearerKey = "change_mind_bearer" | "refused_bearer" | "defect_bearer" | "da
 
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
-    <Card className="flex flex-col gap-md">
+    <Card className="mb-lg flex break-inside-avoid flex-col gap-md">
       <div className="flex flex-col gap-0.5">
         <h2 className="text-title text-fg">{title}</h2>
         {note ? <p className="text-body text-fg-secondary">{note}</p> : null}
@@ -51,7 +51,7 @@ function Section({ title, note, children }: { title: string; note?: string; chil
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-sm border-t pt-md first-of-type:border-t-0 first-of-type:pt-0">
+    <div className="flex flex-col gap-sm border-t pt-md">
       <h3 className="text-body font-medium text-fg">{title}</h3>
       {children}
     </div>
@@ -170,7 +170,7 @@ export function PaymentSettingsForm({ settings, version, canManage, today }: { s
         if (changed && reason.trim().length >= 3 && !pending) save();
       }}
     >
-      <div className="grid items-start gap-lg lg:grid-cols-2">
+      <div className="gap-lg lg:columns-2">
         <Section title={t(`${M}.cards.commission`)} note={t(`${M}.notes.commission`)}>{number("commission_percent", "percent")}</Section>
         <Section title={t(`${M}.cards.payout`)}>
           {number("hold_days", "days")}

@@ -1,3 +1,8 @@
+## Production frontend `301bc23b`; central payment foundation on a branch only (2026-12-24)
+
+- Production frontend: version `301bc23b-f9e5-41ed-8971-cdd346cb7ebd` (commit `7f494417`), promoted by the owner on 2026-12-24. Previous version: `5c89eb3a`. The database history stays at 343.
+- `20261225090001_marketplace_payments_foundation` (branch `docs/central-payment-design`) is applied to no hosted database.
+
 ## Production at 343: one account phase 2 applied and the new frontend promoted (2026-12-24)
 
 - Acceptance: `20261224090001` applied on 2026-12-23 (history 343) and `main` deployed to the preview.

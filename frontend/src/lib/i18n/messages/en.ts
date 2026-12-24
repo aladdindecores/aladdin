@@ -3180,7 +3180,7 @@ export const en = {
       deposit_enabled: { true: "Available", false: "Off" },
       pickup_enabled: { true: "Available", false: "Off" },
       change_mind_deduct: { both: "Delivery and return shipping", return_only: "Return shipping only", none: "Nothing" },
-      bearer: { carrier: "Whoever delivered the order", seller: "The showroom", aladdin: "Aladdin" },
+      bearer: { carrier: "Whoever delivered it", seller: "The showroom", aladdin: "Aladdin" },
     },
     choiceHints: {
       self_delivery: { approved: "Each showroom asks and you approve" },
