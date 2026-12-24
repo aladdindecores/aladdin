@@ -1,4 +1,6 @@
+import { SUPPORT_EMAIL } from "@/features/contact/details";
 import type { Locale } from "@/lib/i18n/locales";
+import { refundAr, refundEn } from "./refund-content";
 
 /**
  * Published Terms of Service, Privacy Policy and Data Deletion Instructions
@@ -11,13 +13,18 @@ import type { Locale } from "@/lib/i18n/locales";
  */
 
 /** The inbox privacy and deletion requests go to. Must be a real, monitored mailbox. */
-export const PRIVACY_CONTACT_EMAIL = "info@aladdindecore.com";
+export const PRIVACY_CONTACT_EMAIL = SUPPORT_EMAIL;
 export const SITE_URL = "https://aladdindecore.com";
 
 
-export type LegalBlock = { kind: "p"; text: string } | { kind: "list"; items: string[] } | { kind: "steps"; items: string[] };
+export type LegalBlock =
+  | { kind: "p" | "key" | "h3"; text: string }
+  | { kind: "list" | "steps"; items: string[] }
+  /** Titled steps, and the stages of an order: [title, detail]. */
+  | { kind: "path" | "stages"; items: [string, string][] }
+  | { kind: "table"; head: [string, string]; rows: [string, string][] };
 export type LegalSection = { id: string; heading: string; blocks: LegalBlock[] };
-export type LegalDocument = { title: string; intro: string; updatedLabel: string; contentsLabel: string; sections: LegalSection[] };
+export type LegalDocument = { title: string; intro?: string; updatedLabel: string; contentsLabel: string; sections: LegalSection[] };
 
 const p = (text: string): LegalBlock => ({ kind: "p", text });
 const list = (...items: string[]): LegalBlock => ({ kind: "list", items });
@@ -721,6 +728,7 @@ const DOCUMENTS = {
   terms: { en: termsEn, ar: termsAr },
   privacy: { en: privacyEn, ar: privacyAr },
   dataDeletion: { en: deletionEn, ar: deletionAr },
+  refund: { en: refundEn, ar: refundAr },
 } as const;
 
 export type LegalDocumentKey = keyof typeof DOCUMENTS;
@@ -730,6 +738,7 @@ export const LEGAL_UPDATED_AT: Record<LegalDocumentKey, string> = {
   terms: "2026-11-10",
   privacy: "2026-12-07",
   dataDeletion: "2026-10-17",
+  refund: "2026-12-24",
 };
 
 export function legalDocument(key: LegalDocumentKey, locale: Locale): LegalDocument {

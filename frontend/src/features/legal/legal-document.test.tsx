@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { renderWithI18n } from "@/test/render";
 import { LegalDocumentView } from "./legal-document";
@@ -19,7 +19,7 @@ describe("published legal documents", () => {
     const doc = legalDocument("dataDeletion", locale);
     renderWithI18n(<LegalDocumentView documentKey="dataDeletion" />, locale);
     expect(screen.getByRole("heading", { level: 1, name: doc.title })).toBeInTheDocument();
-    expect(document.querySelectorAll("ol.list-decimal li").length).toBeGreaterThan(0);
+    expect(document.querySelectorAll("section ol li").length).toBeGreaterThan(0);
     expect(screen.getAllByText(new RegExp(PRIVACY_CONTACT_EMAIL)).length).toBeGreaterThan(0);
     expect(document.querySelector('a[href="/legal/privacy"]')).toBeInTheDocument();
   });
@@ -40,6 +40,40 @@ describe("published legal documents", () => {
     expect(text).toContain(locale === "en" ? "only if you accept" : "بعد موافقتك فقط");
     expect(text).not.toContain("third-party analytics cookies");
     expect(text).not.toContain("كوكيز تحليلات من جهات أخرى");
+  });
+
+  it.each(["en", "ar"] as const)("renders the %s Refund Policy: tables, stages, and phone and email links", (locale) => {
+    const doc = legalDocument("refund", locale);
+    renderWithI18n(<LegalDocumentView documentKey="refund" />, locale);
+    for (const section of doc.sections) expect(screen.getByRole("heading", { level: 2, name: section.heading })).toBeInTheDocument();
+    expect(screen.getAllByRole("table")).toHaveLength(2);
+    expect(document.querySelector('a[href="mailto:info@aladdindecore.com"]')).toBeInTheDocument();
+    expect(document.querySelector('section a[href="tel:+201037113314"]')).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain("**");
+  });
+
+  it("says the same thing in both languages: same sections and same blocks", () => {
+    const shape = (locale: "en" | "ar") => legalDocument("refund", locale).sections.map((s) => [s.id, s.blocks.map((b) => [b.kind, "items" in b ? b.items.length : 1])]);
+    expect(shape("en")).toEqual(shape("ar"));
+  });
+
+  it("indexes every section, without its number, and marks where the reader is", () => {
+    const doc = legalDocument("refund", "en");
+    renderWithI18n(<LegalDocumentView documentKey="refund" />, "en");
+    const links = within(screen.getByRole("navigation", { name: doc.contentsLabel })).getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(doc.sections.map((s) => `#${s.id}`));
+    expect(links[0]).toHaveTextContent(/^Aladdin's role$/);
+    expect(links.filter((a) => a.hasAttribute("aria-current"))).toHaveLength(1);
+  });
+
+  it("answers from the tape as the day moves", () => {
+    renderWithI18n(<LegalDocumentView documentKey="refund" />, "en");
+    const slider = screen.getByRole("slider", { name: "When did your order arrive?" });
+    expect(screen.getByText("Open, 9 days left")).toBeInTheDocument();
+    fireEvent.change(slider, { target: { value: "30" } });
+    expect(slider).toHaveAttribute("aria-valuetext", "Delivered 30 days ago");
+    expect(screen.getByText("Open, today is the last day")).toBeInTheDocument();
+    expect(screen.getAllByText("Ended")).toHaveLength(2);
   });
 
   it("uses the monitored info inbox", () => {

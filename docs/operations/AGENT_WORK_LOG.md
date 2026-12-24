@@ -9618,3 +9618,10 @@ Comparison header: large title, then a row with the search and each plan's butto
 - #520 (plan `prod-one-account-phase2`) merged; the owner ran preflight, apply and the promote. Details in `RUNTIME_STATE.md`.
 - Workflows `cloudflare-production` and `cloudflare-frontend-preview` pass `NEXT_PUBLIC_SUPPORT_CONTACT` (variable, else `info@aladdindecore.com`). Not deployed yet.
 - Open: remove the temporary `one-account-apply-proof` and `one-account-phase2-apply-proof` workflows; refund and contact pages are still a draft.
+
+## 2026-12-24 - Legal pages redesigned; contact page; refund policy (hidden on Production)
+
+- Branch `feat/legal-pages-redesign`. Owner-approved design (`docs/superpowers/specs/2026-12-24-legal-pages-design.md`): terms, privacy, data deletion and refund share one look inside the landing's header and footer (`BrandSurface`, also used by `/plans`), with an index that shows the current section. New `/contact`; the "Contact" links in the landing, plans, audience pages and Marketplace open it. `/auth/support` stays for account recovery.
+- `/legal/refund` (Arabic and English) answers 404 on Production: checkout still pays the seller, and the policy says buyers pay Aladdin. See `docs/frontend/legal-pages.md`.
+- Checked in a local browser, signed out: Arabic and English, light and dark, 320 to 1920 px, every index link. Not checked: a real phone, a signed-in visitor, Safari or Firefox.
+- Open: central collection at checkout, then the Terms change and a lawyer's review before the refund policy is published. The Arabic font misplaces the tanwin in "لًا" (still in the Terms).
