@@ -1,3 +1,10 @@
+## Production at 343: one account phase 2 applied and the new frontend promoted (2026-12-24)
+
+- Acceptance: `20261224090001` applied on 2026-12-23 (history 343) and `main` deployed to the preview.
+- Production (`kkpkgjrweysgvhvkhzun`): the owner applied `prod-one-account-phase2` (341 -> **343**, latest `20261224090001`). Read back: `public.invitation_revoke` exists, `public.my_co_owner_state` is gone.
+- Frontend: version `5c89eb3a-e6f3-49c4-a07d-488ac4b36543` (commit `8289d45b`, run 51551008292) promoted by the owner on 2026-12-24. Checked with anonymous requests only: the new `/auth/sign-in` build is served (6 of 6). **No signed-in check on Production.**
+- `/auth/support` showed "support contact not set": `NEXT_PUBLIC_SUPPORT_CONTACT` was never passed to the builds. Both Cloudflare workflows now pass it (default `info@aladdindecore.com`); it takes effect at the next frontend upload.
+
 ## Acceptance at 342: one business per account applied and `main` deployed to the preview (2026-12-23)
 
 - `20261223090001` applied to Acceptance with the owner's approval; #516 deployed to `aladdin-frontend-preview`. `20261224090001` (branch `feat/remove-coowner-invite-cancel`) is applied nowhere. Production stays at 341.

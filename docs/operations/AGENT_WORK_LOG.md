@@ -9628,3 +9628,9 @@ Comparison header: large title, then a row with the search and each plan's butto
 - Change: `scripts/build-cloudflare.mjs` rewrites them as `\uXXXX` escapes in `.open-next` (assets skipped); CI fails if the bundled Worker holds one again.
 - Measured on the preview (module-routes version `00fb6b82` vs this change `e0aac3b0`, warm-up then 209 anonymous requests each): memory P50 143 -> 111 MB, P99 144 -> 123 MB, median CPU 30 -> 23 ms, P90 138 -> 42 ms, full GCs per request 0.22 -> 0.
 - Not verified: signed-in pages, Arabic search on the preview, Production.
+
+## 2026-12-24 - One account phase 2 released; support contact on /auth/support
+
+- #520 (plan `prod-one-account-phase2`) merged; the owner ran preflight, apply and the promote. Details in `RUNTIME_STATE.md`.
+- Workflows `cloudflare-production` and `cloudflare-frontend-preview` pass `NEXT_PUBLIC_SUPPORT_CONTACT` (variable, else `info@aladdindecore.com`). Not deployed yet.
+- Open: remove the temporary `one-account-apply-proof` and `one-account-phase2-apply-proof` workflows; refund and contact pages are still a draft.
