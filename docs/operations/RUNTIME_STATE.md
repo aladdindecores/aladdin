@@ -1,7 +1,11 @@
-## Production frontend `301bc23b`; central payment foundation on a branch only (2026-12-24)
+## Central payment foundation on a branch only (2026-12-24)
 
-- Production frontend: version `301bc23b-f9e5-41ed-8971-cdd346cb7ebd` (commit `7f494417`), promoted by the owner on 2026-12-24. Previous version: `5c89eb3a`. The database history stays at 343.
+- Earlier Production frontend: version `301bc23b-f9e5-41ed-8971-cdd346cb7ebd` (commit `7f494417`), promoted by the owner on 2026-12-24 after `5c89eb3a`; the live version is now the one in the entry below. The database history stays at 343.
 - `20261225090001_marketplace_payments_foundation` (branch `docs/central-payment-design`) is applied to no hosted database.
+
+## 2026-12-24 - Production Workers Builds disconnected
+
+- The owner disconnected the Git connection of `aladdin-frontend-production` in the Cloudflare dashboard; read back through the API: no build trigger on that Worker, both preview triggers unchanged, live version `980618bc` at 100%. The guide `docs/guides/cloudflare-frontend.md` is updated. Production versions come only from the `Cloudflare production` workflow.
 
 ## Production at 343: one account phase 2 applied and the new frontend promoted (2026-12-24)
 

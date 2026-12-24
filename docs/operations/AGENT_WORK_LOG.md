@@ -6,6 +6,10 @@
 - Checks: pgTAP files 496 (41) and 497 (54) passed on an in-memory Postgres with stub tables, NOT the real schema; the real run is CI `supabase-rls`. Full Vitest: 4 tests timed out while the suite, lint and typecheck ran together, and all 4 files pass alone (53 of 53). Typecheck clean, ESLint 0 errors. Page viewed at 320, 768 and 1440 px, Arabic and English, light and dark, with sample data. Not checked: a signed-in save against a real database.
 - Unfinished, each with its own plan: 2 delivery prices, 3 checkout to Aladdin, 4 courier and delivery, 5 payouts, 6 returns and refunds, 7 launch with the Terms and refund policy. Before launch the owner decides the real commission and delivery prices, and gives Aladdin's InstaPay details and the lawyer's and accountant's answers.
 
+## 2026-12-24 - Production Workers Builds disconnected
+
+- The owner disconnected the Git connection of `aladdin-frontend-production` in the Cloudflare dashboard; read back through the API: no build trigger on that Worker, both preview triggers unchanged, live version `980618bc` at 100%. The guide `docs/guides/cloudflare-frontend.md` is updated. Production versions come only from the `Cloudflare production` workflow.
+
 ## 2026-12-24 - Landing: unreadable product card on dark devices; mark image attributes
 
 - Branch `fix/landing-mark-dimensions`. The owner reported a washed-out product card on `/`. Cause: `.dark` follows the device, the Landing stays light unless dark is chosen, and the card's `.embedded` dark rules had no such guard, so cream text sat on the cream page. The rules now use the same condition as `tokens.css` (`:where`, so their priority is unchanged).
