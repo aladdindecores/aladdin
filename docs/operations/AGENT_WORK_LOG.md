@@ -9618,3 +9618,10 @@ Comparison header: large title, then a row with the search and each plan's butto
 - #520 (plan `prod-one-account-phase2`) merged; the owner ran preflight, apply and the promote. Details in `RUNTIME_STATE.md`.
 - Workflows `cloudflare-production` and `cloudflare-frontend-preview` pass `NEXT_PUBLIC_SUPPORT_CONTACT` (variable, else `info@aladdindecore.com`). Not deployed yet.
 - Open: remove the temporary `one-account-apply-proof` and `one-account-phase2-apply-proof` workflows; refund and contact pages are still a draft.
+
+## 2026-12-24 - Check workflows merged into `ci.yml`
+
+- `supabase-rls`, `auth-captcha-e2e`, `showroom-rc2-e2e`, `whatsapp-otp-transport-ci`, `phone-signup-security` and `worker-bundle-analysis` are now jobs of `.github/workflows/ci.yml`; their files are removed. Job names are unchanged, so the required checks keep their names.
+- A `changes` job keeps the old path filters (pathspec globs); a change to `ci.yml` itself now counts for the CAPTCHA, Showroom and WhatsApp suites. Manual runs pick one `suite` (default `checks`, which also runs `supabase-rls`). `whatsapp` path runs are now limited to PRs into `main` and `integration/**`.
+- Not merged: deploy workflows, `hosted-acceptance-e2e`, the media and transcode preview workflows.
+- Validation: YAML parsed; the picker script simulated (no change, push, manual phone-signup, a Showroom spec change). No actionlint and no local Docker: the jobs are first exercised on the PR.
