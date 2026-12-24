@@ -2,6 +2,8 @@
 
 **Status:** Proposed · 2026-10-11 · direction **approved by the owner on 2026-10-11** (decision D-00); flips to **Accepted** when the Stage 1 architecture in [`../marketplace/MARKETPLACE.md`](../marketplace/MARKETPLACE.md) is approved. **Partially supersedes** the commerce anti-pattern statements in [`../product/PRODUCT_DIRECTION_GUIDE.md`](../product/PRODUCT_DIRECTION_GUIDE.md) **for the Marketplace domain only.** Refines [ADR-0001](ADR-0001-approved-architecture.md) and [ADR-0007](ADR-0007-identity-and-tenancy-model.md) (additive).
 
+> **Point 6 superseded 2026-12-24 by [ADR-0046](ADR-0046-central-marketplace-payments.md):** Aladdin collects, and its courier delivers by default. The code follows point 6 until stage 3 of that work.
+
 ## Purpose
 
 Record the product decision that Aladdin gains a **separate, direct-price, B2C-style e-commerce domain** (the *Marketplace*), without changing the consultation-first B2B/RFQ commerce spine.

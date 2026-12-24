@@ -19,7 +19,7 @@
 | **DL-05** besttrade | Rollout closed by default. First seller = a showroom **besttrade** whose account **does not exist yet** and will be created; other showrooms stay closed until enabled | §9 |
 | **DL-06 = D-00** ADR | An official ADR allows an e-commerce system independent of the existing B2B. **ADR-0028 drafted** (Proposed) | §2 |
 | **DL-07 = D-17** Buyers | **End Consumer, Supplier, Contractor, Engineer, Craftsman (Installer)** may buy. **Guest must register before opening the cart and completing purchase** | §9 buyer eligibility, §10 |
-| **DL-08 = D-18** Delivery & collection | The **showroom** is responsible for delivery and cash collection, directly or via a shipping company. **Aladdin only records and tracks** orders and collection in V1 | §8 |
+| **DL-08 = D-18** Delivery & collection | The **showroom** is responsible for delivery and cash collection, directly or via a shipping company. **Aladdin only records and tracks** orders and collection in V1. **Superseded 2026-12-24 by [ADR-0046](../decisions/ADR-0046-central-marketplace-payments.md)**; the code follows this row until its stage 3 | §8 |
 | **DL-09 = D-19** COD fraud | Protection against fake orders **without arbitrary numeric limits**; the showroom can **review and confirm** the order | §8 COD confirmation |
 | **DL-10 = D-20** Launch | **Feature flag, closed in Production** until products, prices, stock and checkout are ready | §10 |
 | **DL-11 = D-21** Seller activation | **DB-only controlled activation** for the first showroom, temporarily. **No change to the showroom account or its admin before Stage 6** | §9, §11 |
