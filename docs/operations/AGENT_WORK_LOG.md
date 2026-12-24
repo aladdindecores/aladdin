@@ -1,3 +1,9 @@
+## 2026-12-24 - Landing: unreadable product card on dark devices; mark image attributes
+
+- Branch `fix/landing-mark-dimensions`. The owner reported a washed-out product card on `/`. Cause: `.dark` follows the device, the Landing stays light unless dark is chosen, and the card's `.embedded` dark rules had no such guard, so cream text sat on the cream page. The rules now use the same condition as `tokens.css` (`:where`, so their priority is unchanged).
+- PageSpeed mobile "incorrect aspect ratio": the hidden theme copy of the mark declared 340x525 while the served file is 64x98. The attributes are now the displayed size.
+- Checks: Vitest marketplace, landing and styles 559 passed; typecheck; ESLint 0 errors. The rule change was tried on the live page with a dark device (card readable). Not checked: a build of this branch, chosen dark theme by eye, PageSpeed after deploy.
+
 ## 2026-12-16 - Wishlist lists layout and saved popup
 
 - Branch `feat/wishlist-guest-collections`. Owner requests with Noon references: "My Lists" layout (side list of collections, card menu to add to a collection or remove, fade on switching), a popup at the bottom when the heart saves a product (stacked, animated, "Change" files it into a collection), and bouncing dots while the list loads.

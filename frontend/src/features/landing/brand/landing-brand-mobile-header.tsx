@@ -36,8 +36,8 @@ export function LandingBrandMobileHeader({ showCart = false, signedIn = false, l
         <LandingBrandLanguage locale={locale} compact />
         {showCart ? <LandingBrandCart locale={locale} /> : null}
         <a href={onHome("#top", homeHref)} style={{ display: "flex", alignItems: "center", gap: "6px", flex: "none", marginInlineEnd: "auto", whiteSpace: "nowrap", color: "inherit", textDecoration: "none" }}>
-          <Image className={styles.markLight} src="/landing-brand/mark-navy.png" width={340} height={525} sizes="34px" priority alt="" style={{ height: "34px", width: "auto", flex: "none", display: "block" }} />
-          <Image className={styles.markDark} src="/landing-brand/mark-cream.png" width={340} height={525} sizes="34px" priority alt="" style={{ height: "34px", width: "auto", flex: "none", display: "block" }} />
+          <Image className={styles.markLight} src="/landing-brand/mark-navy.png" width={22} height={34} sizes="34px" priority alt="" style={{ height: "34px", width: "auto", flex: "none", display: "block" }} />
+          <Image className={styles.markDark} src="/landing-brand/mark-cream.png" width={22} height={34} sizes="34px" priority alt="" style={{ height: "34px", width: "auto", flex: "none", display: "block" }} />
           <span className={styles.mBrandText} style={{ fontWeight: 800, fontSize: "18px", color: "var(--lb-hero-fg)" }}>{copy.brand}</span>
         </a>
       </header>
