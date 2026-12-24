@@ -1,0 +1,43 @@
+/* /contact. Colours only from the landing variables set by the surface around the page, so dark mode follows. */
+.root { font-size: 17px; line-height: 1.95; padding-bottom: 24px; }
+.heroWrap { padding: 0 24px; }
+.hero { display: grid; grid-template-columns: 1.15fr 0.85fr; overflow: hidden; border: 1px solid var(--lb-hero-line); border-top: 0; border-radius: 0 0 30px 30px; background: var(--lb-hero); color: var(--lb-hero-fg); }
+.heroCopy { padding: clamp(28px, 4.4vw, 60px) clamp(20px, 5vw, 72px); }
+.root h1 { font-size: clamp(31px, 4.7vw, 60px); line-height: 1.3; font-weight: 800; text-wrap: balance; }
+.root .lead { max-width: 56ch; margin-top: 14px; font-size: clamp(16px, 1.35vw, 19px); color: var(--lb-ink-2); }
+.root .status { display: flex; align-items: center; gap: 10px; min-height: 2em; margin-top: 20px; font-weight: 700; }
+.status i { width: 11px; height: 11px; border-radius: 50%; background: var(--lb-control-border); }
+.status[data-open="true"] i { background: var(--lb-success); animation: beat 2.2s ease-out infinite; }
+@keyframes beat { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--lb-success) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 12px transparent; } }
+.photo { position: relative; min-height: 320px; }
+.photo img { object-fit: cover; }
+
+.body { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: clamp(36px, 6vw, 88px); align-items: start; max-width: 1120px; margin: 0 auto; padding: clamp(40px, 5vw, 76px) 24px 0; }
+.root h2 { font-size: clamp(23px, 2.3vw, 31px); line-height: 1.45; font-weight: 800; text-wrap: balance; }
+.topics { margin-top: 16px; border-top: 1px solid var(--lb-sand-line); }
+.topic { border-bottom: 1px solid var(--lb-sand-line); }
+.topic label { display: flex; align-items: center; gap: 14px; padding: 14px 0; cursor: pointer; }
+.topic input { flex: none; appearance: none; width: 22px; height: 22px; margin: 0; border: 2px solid var(--lb-control-border); border-radius: 50%; transition: border 0.2s; }
+.topic input:checked { border: 7px solid var(--lb-terra); }
+.hint { display: grid; grid-template-rows: 0fr; padding-inline-start: 36px; font-size: 15.5px; color: var(--lb-ink-2); transition: grid-template-rows 0.32s ease, padding 0.32s ease; }
+.hint[data-open="true"] { grid-template-rows: 1fr; padding-bottom: 14px; }
+.hint p { overflow: hidden; }
+.hint a { color: var(--lb-terra-text); text-decoration: underline; text-underline-offset: 4px; }
+.send { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; margin-top: 22px; padding: 0 28px; border-radius: 999px; background: var(--lb-strong-bg); color: var(--lb-strong-fg); font-weight: 700; transition: background 0.2s, color 0.2s; }
+.send:hover { background: var(--lb-terra); color: var(--lb-navy); }
+
+.ways li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding: 14px 0; border-bottom: 1px solid var(--lb-sand-line); line-height: 1.5; }
+.ways span, .company dt { font-size: 14px; color: var(--lb-ink-2); }
+.ways a { grid-column: 1; font-size: 19px; font-weight: 700; overflow-wrap: anywhere; }
+.ways a:hover { color: var(--lb-terra-text); }
+.copy { grid-row: 1 / 3; grid-column: 2; min-width: 84px; min-height: 44px; padding: 0 14px; border: 1px solid var(--lb-control-border); border-radius: 999px; background: transparent; color: inherit; font-weight: 700; }
+.copy span { font-size: 14px; color: inherit; }
+.copy[data-state="done"] { border-color: var(--lb-success); background: var(--lb-success); color: var(--lb-page); }
+.root .companyTitle { margin-top: 38px; }
+.company { margin: 0; line-height: 1.7; }
+.company div { margin-top: 12px; }
+.company dd { margin: 0; font-weight: 700; }
+
+@media (max-width: 860px) { .hero, .body { grid-template-columns: minmax(0, 1fr); } .photo { min-height: 210px; } }
+@media (max-width: 700px) { .heroWrap { padding: 0 12px; } .hero { border-radius: 0 0 28px 28px; } .send { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .status i { animation: none !important; } .hint, .topic input, .send { transition: none; } }

@@ -2405,8 +2405,6 @@ export const ar: Messages = {
     terms: { title: "شروط الخدمة" },
     privacy: { title: "سياسة الخصوصية" },
     dataDeletion: { title: "تعليمات حذف البيانات" },
-    seePrivacy: "اقرأ سياسة الخصوصية",
-    seeDataDeletion: "كيف تحذف بياناتك",
     backToHome: "العودة إلى علاء الدين",
   },
   analyticsConsent: {

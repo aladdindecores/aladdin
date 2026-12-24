@@ -68,7 +68,7 @@ export function PlansPage({ doc, locale, signedIn }: { doc: PlansDocument | null
         <p>{text(page.cta.body, locale)}</p>
         <div>
           <a className={styles.primary} href={joinHref}>{text(page.cta.primary, locale)}</a>
-          <a className={styles.outline} href="/auth/support">{text(page.cta.secondary, locale)}</a>
+          <a className={styles.outline} href="/contact">{text(page.cta.secondary, locale)}</a>
         </div>
       </section>
     </main>
