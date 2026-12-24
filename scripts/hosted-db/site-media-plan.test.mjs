@@ -153,11 +153,7 @@ test("scripts: the Acceptance scripts know site-media only, the Production scrip
   }
 });
 
-test("the proof: the workflow runs the script on a database at the Production state, and the script fails when the measured list differs from the pinned one", () => {
-  const wf = read("../../.github/workflows/site-media-apply-proof.yml");
-  assert.match(wf, /db reset --version 20261205090001 --no-seed/);
-  assert.match(wf, /node scripts\/hosted-db\/site-media-scratch-proof\.mjs/);
-  assert.doesNotMatch(wf, /secrets\.|SUPABASE_ACCESS_TOKEN|SUPABASE_DB_PASSWORD/);
+test("the proof: it starts from the Production state and fails when the measured list differs from the pinned one", () => {
   const proof = read("./site-media-scratch-proof.mjs");
   assert.match(proof, /const APPLIED = 272, LATEST = "20261205090001"/);
   assert.match(proof, /PLANS\["site-media"\]\.changed/);

@@ -11,7 +11,7 @@ describe("LandingBrandMobileHeader menu", () => {
     expect(hrefs("المتجر")).toBe("/market");
     expect(hrefs("الشركات والمعارض")).toBe("#m-roles");
     expect(hrefs("عن علاء الدين")).toBe("#m-why");
-    expect(hrefs("تواصل معنا")).toBe("#m-footer");
+    expect(hrefs("تواصل معنا")).toBe("/contact");
     expect(hrefs("الرئيسية")).toBe("#top");
   });
 });

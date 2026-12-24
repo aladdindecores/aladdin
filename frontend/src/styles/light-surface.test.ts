@@ -31,7 +31,7 @@ describe("fixed-light surfaces in dark mode", () => {
   // the landing is light unless the visitor chose dark, whatever the device says
   it("keeps the landing pages light on a dark device until dark is chosen", () => {
     expect(css).toContain('\nhtml.dark:not([data-theme-pref="dark"]):has([data-landing-surface]),\nhtml.dark:has([data-light-surface]) {\n');
-    for (const file of ["features/landing/brand/landing-brand.tsx", "app/plans/page.tsx"]) {
+    for (const file of ["features/landing/brand/landing-brand.tsx", "features/landing/brand/brand-surface.tsx"]) {
       expect(read(file)).toContain("data-landing-surface");
     }
   });

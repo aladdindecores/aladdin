@@ -9613,6 +9613,13 @@ Comparison header: large title, then a row with the search and each plan's butto
 - Migration `20261224090001` is not applied to any hosted database. Until it is, the new cancel button returns the generic retry error. Production is untouched.
 - Old `e2e/audit` and `e2e/regression` specs (not run by CI) still walk the removed screens.
 
+## 2026-12-23 - Six temporary apply-proof workflows removed
+
+- Removed `engineer`, `site-media`, `pdf-ceiling`, `unified-product`, `marketplace-seller` and `one-account` `-apply-proof.yml` (each marked "Temporary ... Remove it after the release"; none is a required check). Four of them ran on every `202612*.sql` change.
+- Evidence (read-only query of the migration history): Production and Acceptance both hold every migration through `20261221100001`. The individual plans were not compared item by item.
+- Kept: the `*-scratch-proof.mjs` scripts and `forward-fix/*.sql` files (their header comments still name the removed workflows). `site-media-plan.test.mjs` no longer reads the deleted workflow.
+- Validation: `node --test scripts/hosted-db/*-plan.test.mjs scripts/r2-account-preflight.test.mjs` - 151 passed, 0 failed. `RUNTIME_STATE.md` not changed (no runtime state changed).
+
 ## 2026-12-24 - One account phase 2 released; support contact on /auth/support
 
 - #520 (plan `prod-one-account-phase2`) merged; the owner ran preflight, apply and the promote. Details in `RUNTIME_STATE.md`.
@@ -9625,3 +9632,10 @@ Comparison header: large title, then a row with the search and each plan's butto
 - A `changes` job keeps the old path filters (pathspec globs); a change to `ci.yml` itself now counts for the CAPTCHA, Showroom and WhatsApp suites. Manual runs pick one `suite` (default `checks`, which also runs `supabase-rls`). `whatsapp` path runs are now limited to PRs into `main` and `integration/**`.
 - Not merged: deploy workflows, `hosted-acceptance-e2e`, the media and transcode preview workflows.
 - Validation: YAML parsed; the picker script simulated (no change, push, manual phone-signup, a Showroom spec change). No actionlint and no local Docker: the jobs are first exercised on the PR.
+
+## 2026-12-24 - Legal pages redesigned; contact page; refund policy (hidden on Production)
+
+- Branch `feat/legal-pages-redesign`. Owner-approved design (`docs/superpowers/specs/2026-12-24-legal-pages-design.md`): terms, privacy, data deletion and refund share one look inside the landing's header and footer (`BrandSurface`, also used by `/plans`), with an index that shows the current section. New `/contact`; the "Contact" links in the landing, plans, audience pages and Marketplace open it. `/auth/support` stays for account recovery.
+- `/legal/refund` (Arabic and English) answers 404 on Production: checkout still pays the seller, and the policy says buyers pay Aladdin. See `docs/frontend/legal-pages.md`.
+- Checked in a local browser, signed out: Arabic and English, light and dark, 320 to 1920 px, every index link. Not checked: a real phone, a signed-in visitor, Safari or Firefox.
+- Open: central collection at checkout, then the Terms change and a lawyer's review before the refund policy is published. The Arabic font misplaces the tanwin in "لًا" (still in the Terms).
