@@ -9655,3 +9655,10 @@ Comparison header: large title, then a row with the search and each plan's butto
 - `/legal/refund` (Arabic and English) answers 404 on Production: checkout still pays the seller, and the policy says buyers pay Aladdin. See `docs/frontend/legal-pages.md`.
 - Checked in a local browser, signed out: Arabic and English, light and dark, 320 to 1920 px, every index link. Not checked: a real phone, a signed-in visitor, Safari or Firefox.
 - Open: central collection at checkout, then the Terms change and a lawyer's review before the refund policy is published. The Arabic font misplaces the tanwin in "لًا" (still in the Terms).
+
+## 2026-12-24 - One `deploy-acceptance.yml`; last apply-proof workflow removed
+
+- `cloudflare-frontend-preview`, `cloudflare-backend-preview`, `cloudflare-media-preview`, `cloudflare-transcode-preview` and `hosted-acceptance-e2e` are now jobs of `deploy-acceptance.yml` (manual, `target`: frontend, backend, media, transcode, e2e). Job environments, secrets, guards and steps are unchanged. Older entries and runbooks that name the old files mean these targets.
+- The media and transcode builds that ran on pull requests are jobs of `ci.yml` (same path filters). `one-account-phase2-apply-proof.yml` removed.
+- Tests updated: the account-preflight check now runs per job that holds the Cloudflare token.
+- Validation: `scripts/*.test.mjs` 126 passed, plan tests 147 passed, `production-config.test.ts` 30 passed, doc links 0 broken. Not verified: a real deploy - the new workflow can be dispatched only once it is on `main`.

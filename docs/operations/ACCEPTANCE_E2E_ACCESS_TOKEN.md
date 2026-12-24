@@ -1,7 +1,7 @@
 # Hosted Acceptance E2E: Cloudflare Access service token
 
 The Acceptance preview Worker (`https://aladdin-frontend-preview.bstalent9.workers.dev`) is behind Cloudflare Access.
-`hosted-acceptance-e2e.yml` therefore needs a service token, or its first request is redirected to the Access login page and
+The `e2e` target of `deploy-acceptance.yml` therefore needs a service token, or its first request is redirected to the Access login page and
 nothing is tested (observed on run 42450831535, 2026-11-08).
 
 ## What the owner configures (values are never written in the repository or in chat)
@@ -42,7 +42,7 @@ Recommended Cloudflare setup (owner-run, in Zero Trust):
 
 ## Verify after configuring (needs separate approval to run)
 
-`gh workflow run hosted-acceptance-e2e.yml --ref main` once this change is on `main`. The first step must say
+`gh workflow run deploy-acceptance.yml --ref main -f target=e2e` once this change is on `main`. The first step must say
 "Preview answered through Cloudflare Access: backend ok, env staging."
 
 ## Log hygiene

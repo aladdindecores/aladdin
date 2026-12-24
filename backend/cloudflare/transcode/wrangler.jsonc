@@ -68,7 +68,7 @@
         "bindings": [{ "name": "TRANSCODE", "class_name": "TranscodeSlot" }]
       }
     },
-    // Acceptance preview ONLY, deployed by hand with .github/workflows/cloudflare-transcode-preview.yml. The public values
+    // Acceptance preview ONLY, deployed by hand with .github/workflows/deploy-acceptance.yml (target transcode). The public values
     // are here; the owner sets SUPABASE_SERVICE_ROLE_KEY, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY once with
     // `wrangler secret put --env preview`. Until then every start fails closed ("missing ...").
     "preview": {

@@ -342,6 +342,8 @@ jobs:
       whatsapp: ${{ steps.pick.outputs.whatsapp }}
       phone: ${{ steps.pick.outputs.phone }}
       bundle: ${{ steps.pick.outputs.bundle }}
+      media: ${{ steps.pick.outputs.media }}
+      transcode: ${{ steps.pick.outputs.transcode }}
     env:
       EVENT: ${{ github.event_name }}
       SUITE: ${{ inputs.suite }}
@@ -363,7 +365,7 @@ jobs:
             git diff --quiet "$BASE_SHA"...HEAD -- "$@" || rc=$?
             case "$rc" in 0) echo false ;; 1) echo true ;; *) echo "git diff failed ($rc)" >&2; return "$rc" ;; esac
           }
-          captcha=false showroom=false whatsapp=false phone=false bundle=false
+          captcha=false showroom=false whatsapp=false phone=false bundle=false media=false transcode=false
           if [ "$EVENT" = "workflow_dispatch" ]; then
             case "$SUITE" in
               auth-captcha) captcha=true ;;
@@ -375,6 +377,12 @@ jobs:
           elif [ "$EVENT" = "pull_request" ]; then
             whatsapp=$(touched \
               ':(glob)edge/whatsapp-otp-worker/**' \
+              ':(glob).github/workflows/ci.yml')
+            media=$(touched \
+              ':(glob)edge/media-worker/**' \
+              ':(glob).github/workflows/ci.yml')
+            transcode=$(touched \
+              ':(glob)backend/cloudflare/**' \
               ':(glob).github/workflows/ci.yml')
             if [ "$BASE_REF" = "main" ]; then
               captcha=$(touched \
@@ -416,6 +424,8 @@ jobs:
           out whatsapp "$whatsapp"
           out phone "$phone"
           out bundle "$bundle"
+          out media "$media"
+          out transcode "$transcode"
 
   # Aladdin — Supabase RLS / tenant-isolation security gate.
   #
@@ -1172,3 +1182,46 @@ jobs:
             ${{ runner.temp }}/startup.cpuprofile
             ${{ runner.temp }}/startup.txt
           if-no-files-found: warn
+
+  media-bundle:
+    needs: changes
+    if: needs.changes.outputs.media == 'true'
+    name: media-preview-bundle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: Install pnpm (pinned to packageManager)
+        run: |
+          npm install --global pnpm@9.0.0
+      - name: Refuse anything but the acceptance resources
+        working-directory: edge/media-worker
+        run: |
+          node -e '
+            const t = require("fs").readFileSync("wrangler.toml", "utf8");
+            const preview = t.slice(t.indexOf("[env.preview]"));
+            const fail = (m) => { console.error(m); process.exit(1); };
+            if (!preview.includes("bucket_name = \"aladdin-r2-acceptance-20261011-private\"")) fail("preview bucket is not the acceptance private bucket");
+            if (/kkpkgjrweysgvhvkhzun|aladdindecore\.com/.test(preview)) fail("preview must never point at the live project or domain");
+            if (!/^routes = \[\]$/m.test(preview)) fail("preview must not inherit the production custom domain");'
+      # wrangler comes from edge/backend-worker, where it is pinned.
+      - run: pnpm install --frozen-lockfile --filter @aladdin/backend-worker --filter @aladdin/media-worker
+      - name: Bundle (dry run)
+        working-directory: edge/media-worker
+        run: node ../backend-worker/node_modules/wrangler/bin/wrangler.js deploy --env preview --dry-run --outdir "$RUNNER_TEMP/worker"
+
+  transcode-image:
+    needs: changes
+    if: needs.changes.outputs.transcode == 'true'
+    name: transcode-image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the container image
+        run: docker build -f backend/cloudflare/transcode/Dockerfile -t aladdin-video-transcode backend
+      - name: The image has ffmpeg and the worker starts
+        run: |
+          docker run --rm aladdin-video-transcode ffmpeg -version | head -1
+          docker run --rm aladdin-video-transcode python -m app.workers.video_transcode --help
