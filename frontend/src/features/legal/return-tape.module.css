@@ -1,0 +1,58 @@
+/* The measuring tape on the refund policy. Written with logical properties, so it pulls from the right in Arabic and from the left in English. */
+.root { --tape: var(--lb-raised); margin-top: clamp(26px, 3.4vw, 44px); }
+:global(html[data-theme-pref="dark"]) .root { --tape: var(--lb-sand); }
+.root .ask { font-size: 19px; font-weight: 700; }
+.ask small, .day small { display: block; font-size: 15px; color: var(--lb-ink-2); }
+.tape { --outward: 100%; --hidden: inset(-30px 100% -30px -30px); position: relative; height: 74px; margin: 66px 22px 0; }
+[dir="rtl"] .tape { --outward: -100%; --hidden: inset(-30px -30px -30px 100%); }
+.strip { position: absolute; inset: 0; overflow: hidden; border-start-end-radius: 4px; border-end-end-radius: 4px; border-start-start-radius: 10px; border-end-start-radius: 10px; background: var(--tape); color: var(--lb-navy); box-shadow: var(--lb-shadow-sm); animation: pull 1.25s cubic-bezier(0.22, 0.8, 0.24, 1) both; }
+.zone { position: absolute; inset-block: 0; inset-inline-start: 0; background: color-mix(in srgb, var(--lb-terra) 16%, transparent); }
+.strip b { position: absolute; top: 0; width: 1.5px; height: 14px; margin-inline-start: -0.75px; background: currentColor; opacity: 0.55; }
+.strip b[data-five="true"] { height: 24px; opacity: 1; }
+.strip em { position: absolute; top: 27px; width: 40px; margin-inline-start: -20px; text-align: center; font-style: normal; font-size: 17px; font-weight: 700; line-height: 1.5; }
+.hook { position: absolute; inset-inline-end: -7px; top: -5px; width: 9px; height: 88px; border-radius: 3px; background: var(--lb-control-border); animation: hook 1.25s cubic-bezier(0.22, 0.8, 0.24, 1) both; }
+.flag { position: absolute; bottom: 100%; padding-bottom: 10px; padding-inline-start: 10px; border-inline-start: 2px solid var(--lb-terra); font-size: 14px; line-height: 1.45; white-space: nowrap; animation: pop 0.35s 0.65s ease-out both; }
+.flag strong { display: block; font-size: 19px; color: var(--lb-terra-text); }
+.flag[data-back] { padding-inline: 0 10px; border-inline-start: 0; border-inline-end: 2px solid var(--lb-terra); text-align: end; animation-delay: 1s; }
+
+/* The thumb is a line across the tape with a handle under it. */
+.tape { --thumb: radial-gradient(circle at 50% 88px, var(--lb-cream) 0 5px, var(--lb-terra) 5.5px 20px, transparent 21px), linear-gradient(var(--lb-terra), var(--lb-terra)) center 0 / 3px 88px no-repeat; }
+.tape input { position: absolute; inset-block-start: -10px; inset-inline-start: -22px; width: calc(100% + 44px); height: 112px; margin: 0; appearance: none; background: none; cursor: grab; touch-action: pan-y; }
+.tape input:active { cursor: grabbing; }
+.tape input::-webkit-slider-runnable-track { height: 112px; }
+.tape input::-moz-range-track { height: 112px; background: none; }
+.tape input::-webkit-slider-thumb { appearance: none; width: 44px; height: 112px; border: 0; background: var(--thumb); }
+.tape input::-moz-range-thumb { width: 44px; height: 112px; border: 0; border-radius: 0; background: var(--thumb); }
+
+.verdict { display: grid; grid-template-columns: minmax(190px, 0.8fr) repeat(3, 1fr); margin-top: 42px; padding-top: 18px; border-top: 1px solid var(--lb-hero-line); }
+.verdict > * + * { padding-inline-start: 20px; border-inline-start: 1px solid var(--lb-hero-line); }
+.root .day { padding-inline-end: 16px; font-size: clamp(19px, 1.6vw, 24px); font-weight: 800; line-height: 1.5; }
+.right { display: grid; grid-template-columns: 26px 1fr; align-content: start; gap: 0 10px; padding-inline-end: 12px; line-height: 1.6; color: var(--lb-success); }
+.right strong { font-size: 16px; color: var(--lb-hero-fg); }
+.right span { grid-column: 2; font-size: 15px; font-weight: 700; }
+.right[data-open="false"], .right[data-open="false"] strong { color: var(--lb-ink-2); }
+.right[data-open="false"] span { font-weight: 400; }
+.right[data-open="true"] path { stroke-dasharray: 20; animation: draw 0.35s ease-out; }
+
+@keyframes pull { from { clip-path: var(--hidden); } to { clip-path: inset(-30px); } }
+@keyframes hook { from { inset-inline-end: 100%; } }
+@keyframes pop { from { opacity: 0; } }
+@keyframes draw { from { stroke-dashoffset: 20; } }
+
+@media (max-width: 860px) {
+  .verdict { grid-template-columns: 1fr; gap: 16px; }
+  .verdict > * + * { padding-inline-start: 0; border-inline-start: 0; }
+}
+/* No room for the sentences on a phone: the marks keep their number, and the verdicts below say what each one is. */
+@media (max-width: 560px) {
+  .tape { margin-top: 48px; }
+  .flag { padding-inline-start: 7px; }
+  .flag > span { display: none; }
+  .flag strong { font-size: 15px; }
+  /* it would run into the 14-day mark: hang it on the other side of its line */
+  .flag[data-back] { padding-inline: 7px 0; border-inline-start: 2px solid var(--lb-terra); border-inline-end: 0; transform: translateX(var(--outward)); }
+  .strip em { font-size: 14px; }
+}
+@media (max-width: 350px) { .flag strong { font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { .root * { animation: none !important; } }
+@media print { .root { display: none; } }

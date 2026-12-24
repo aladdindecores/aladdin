@@ -2442,8 +2442,6 @@ export const en = {
     terms: { title: "Terms of Service" },
     privacy: { title: "Privacy Policy" },
     dataDeletion: { title: "Data Deletion Instructions" },
-    seePrivacy: "Read the Privacy Policy",
-    seeDataDeletion: "How to delete your data",
     backToHome: "Back to Aladdin",
   },
   analyticsConsent: {

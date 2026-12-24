@@ -34,14 +34,14 @@ The approved behaviour, per [ADR-0023](../decisions/ADR-0023-supabase-auth-verif
 | Hosted (Acceptance, Production) | ON since 2026-10-28 (Turnstile, the secret matching `NEXT_PUBLIC_TURNSTILE_SITE_KEY`), set by the owner in Dashboard → Authentication → Attack Protection | Every protected call is verified, including direct `/auth/v1` calls |
 | Hosted, if the switch is ever turned OFF (the rollback) | — | Tokens are only checked for presence. Do not describe the project as CAPTCHA-verified while it is off. |
 | Local (`supabase/config.toml`) | OFF by default | A local stack often cannot reach Cloudflare. To try it: add the `[auth.captcha]` block shown in `config.toml` with the always-pass test secret. |
-| CI, `auth-captcha-e2e.yml` | ON with Cloudflare's public test secrets (`scripts/ci/enable-gotrue-captcha.sh`) | Browser suites run through Supabase Auth's check; `frontend/e2e-gotrue-captcha/` calls `/auth/v1` directly |
+| CI, the `auth-captcha-e2e` job of `ci.yml` | ON with Cloudflare's public test secrets (`scripts/ci/enable-gotrue-captcha.sh`) | Browser suites run through Supabase Auth's check; `frontend/e2e-gotrue-captcha/` calls `/auth/v1` directly |
 
 ## Tests
 
 - `frontend/e2e-gotrue-captcha/direct-auth.spec.ts` (config `playwright.gotrue-captcha.config.ts`): for password sign in, sign up, email code, recovery and resend, called directly with the public key: no token → refused; a token Cloudflare accepts → gets past the check (1x secret, which accepts any token); every token refused with the 2x secret (rejected: what a real secret answers for a made-up or invalid token) and the 3x secret (already spent: the replay/expiry answer).
 - `frontend/src/server/auth/turnstile.test.ts`: Siteverify pass, missing, invalid, expired/replayed, hostname, action, test-key outside local, unavailable (non-2xx, timeout, network, malformed), exactly one call, replay refused.
 - `frontend/src/server/auth/installer-security.test.ts`: the password-change probe uses the database, never a password grant.
-- Browser suites in `auth-captcha-e2e.yml` (44 tests) with the real widget and Supabase Auth's check on.
+- Browser suites in the `auth-captcha-e2e` job of `ci.yml` (44 tests) with the real widget and Supabase Auth's check on.
 
 ## Known limits
 

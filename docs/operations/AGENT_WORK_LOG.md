@@ -9622,6 +9622,13 @@ Comparison header: large title, then a row with the search and each plan's butto
 - Result of the change: server bundle `handler.mjs` 46.5 MB -> 36.1 MB (inlined manifests 19.5 -> 11.5 MB), 438 -> 283 pages; lint, typecheck, 6467 tests green. `@next/next/no-html-link-for-pages` is off (a root dynamic segment makes it flag every link; it never matched static App Router pages).
 - Measured on the preview (2026-12-23, same 100 anonymous requests to `/zz-missing-a`, `/auth/sign-in`, `/auth/sign-up`, `/legal/terms`; main `907df250` vs this branch `3598135a`): median CPU 941 -> 29 ms, P90 1070 -> 201 ms, full GCs per request 4.85 -> 0.25, median startup CPU 871 -> 0 ms, memory P50 155 -> 142 MB. Still above 128 MB, so headroom is not restored; signed-in pages were not measured. Next lever if Production shows recycling again: de-duplicate the inlined manifests.
 
+## 2026-12-23 - Six temporary apply-proof workflows removed
+
+- Removed `engineer`, `site-media`, `pdf-ceiling`, `unified-product`, `marketplace-seller` and `one-account` `-apply-proof.yml` (each marked "Temporary ... Remove it after the release"; none is a required check). Four of them ran on every `202612*.sql` change.
+- Evidence (read-only query of the migration history): Production and Acceptance both hold every migration through `20261221100001`. The individual plans were not compared item by item.
+- Kept: the `*-scratch-proof.mjs` scripts and `forward-fix/*.sql` files (their header comments still name the removed workflows). `site-media-plan.test.mjs` no longer reads the deleted workflow.
+- Validation: `node --test scripts/hosted-db/*-plan.test.mjs scripts/r2-account-preflight.test.mjs` - 151 passed, 0 failed. `RUNTIME_STATE.md` not changed (no runtime state changed).
+
 ## 2026-12-24 - One account phase 2 released; support contact on /auth/support
 
 - #520 (plan `prod-one-account-phase2`) merged; the owner ran preflight, apply and the promote. Details in `RUNTIME_STATE.md`.
@@ -9633,3 +9640,17 @@ Comparison header: large title, then a row with the search and each plan's butto
 - Branch `fix/own-module-product-screens`, stacked on `perf/collapse-module-routes` (#517). Not merged: waits for the owner.
 - `/showroom/*` admits a Showroom only; other types are redirected to the same page of their module. Sidebar, search, home, RFQ page and server actions build links from the caller's module. "My offers" joined the four non-showroom product owners' sidebar; contractors get no product entry. Details: ADR-0045 update.
 - Not verified: a signed-in walk-through in a browser (no local Docker), and the Worker's memory on a deployed preview.
+
+## 2026-12-24 - Check workflows merged into `ci.yml`
+
+- `supabase-rls`, `auth-captcha-e2e`, `showroom-rc2-e2e`, `whatsapp-otp-transport-ci`, `phone-signup-security` and `worker-bundle-analysis` are now jobs of `.github/workflows/ci.yml`; their files are removed. Job names are unchanged, so the required checks keep their names.
+- A `changes` job keeps the old path filters (pathspec globs); a change to `ci.yml` itself now counts for the CAPTCHA, Showroom and WhatsApp suites. Manual runs pick one `suite` (default `checks`, which also runs `supabase-rls`). `whatsapp` path runs are now limited to PRs into `main` and `integration/**`.
+- Not merged: deploy workflows, `hosted-acceptance-e2e`, the media and transcode preview workflows.
+- Validation: YAML parsed; the picker script simulated (no change, push, manual phone-signup, a Showroom spec change). No actionlint and no local Docker: the jobs are first exercised on the PR.
+
+## 2026-12-24 - Legal pages redesigned; contact page; refund policy (hidden on Production)
+
+- Branch `feat/legal-pages-redesign`. Owner-approved design (`docs/superpowers/specs/2026-12-24-legal-pages-design.md`): terms, privacy, data deletion and refund share one look inside the landing's header and footer (`BrandSurface`, also used by `/plans`), with an index that shows the current section. New `/contact`; the "Contact" links in the landing, plans, audience pages and Marketplace open it. `/auth/support` stays for account recovery.
+- `/legal/refund` (Arabic and English) answers 404 on Production: checkout still pays the seller, and the policy says buyers pay Aladdin. See `docs/frontend/legal-pages.md`.
+- Checked in a local browser, signed out: Arabic and English, light and dark, 320 to 1920 px, every index link. Not checked: a real phone, a signed-in visitor, Safari or Firefox.
+- Open: central collection at checkout, then the Terms change and a lawyer's review before the refund policy is published. The Arabic font misplaces the tanwin in "لًا" (still in the Terms).

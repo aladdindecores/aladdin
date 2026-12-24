@@ -18,7 +18,7 @@ const link = { padding: "13px 4px", fontSize: "16px", color: "var(--lb-hero-fg)"
 const menu = { position: "absolute", top: "100%", insetInline: "-1px", maxHeight: "calc(100dvh - 76px)", overflowY: "auto", padding: "0 22px 20px", display: "flex", flexDirection: "column", background: "var(--lb-hero)", border: "1px solid var(--lb-hero-line)", borderTop: 0, borderRadius: "0 0 28px 28px" } as const;
 
 /** The nav anchors point at desktop sections; the mobile layout has its own ids. Anything else (a real route like `/market`) is kept. */
-const MOBILE_ANCHORS: Record<string, string> = { "#roles": "#m-roles", "#why": "#m-why", "#footer": "#m-footer" };
+const MOBILE_ANCHORS: Record<string, string> = { "#roles": "#m-roles", "#why": "#m-why" };
 
 /** Mobile header from the approved mockup: logo at the inline start, burger at the end, links and the account buttons in the opened menu (sign up and sign in are for a guest only). */
 export function LandingBrandMobileHeader({ showCart = false, signedIn = false, locale = "ar", theme = "system", homeHref = "" }: { showCart?: boolean; signedIn?: boolean; locale?: Locale; theme?: ThemePreference; homeHref?: string } = {}) {

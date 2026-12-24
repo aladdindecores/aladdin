@@ -95,7 +95,7 @@ export function MarketHeader({ locale, q, categories, activeType, dealsBar, deal
       watch?.disconnect();
     };
   }, [pinned]);
-  const helpLinks: [string, string][] = [[t.support, "/auth/support"], [t.privacy, "/legal/privacy"], [t.terms, "/legal/terms"]];
+  const helpLinks: [string, string][] = [[t.support, "/contact"], [t.privacy, "/legal/privacy"], [t.terms, "/legal/terms"]];
   return (
     <header ref={head} className={styles.header} data-pinned={pinned || undefined} data-condensed={(pinned && condensed) || undefined}>
       {dealsBar && (selected !== undefined || (now && isActive(dealsBar, now))) ? (

@@ -13,7 +13,7 @@ set -euo pipefail
 #
 #   confirm-on  (default) e-mail confirmations ON  (the shipped setting)
 #   confirm-off           e-mail confirmations OFF
-#   captcha               also turn on Supabase Auth CAPTCHA with Cloudflare's PUBLIC always-pass TEST secret (like auth-captcha-e2e.yml)
+#   captcha               also turn on Supabase Auth CAPTCHA with Cloudflare's PUBLIC always-pass TEST secret (like the auth-captcha-e2e job in ci.yml)
 
 cmd="${1:-}"; mode="${2:-confirm-on}"; flags=" ${*:3} "
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
