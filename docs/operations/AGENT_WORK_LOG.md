@@ -9612,3 +9612,9 @@ Comparison header: large title, then a row with the search and each plan's butto
 - Branch `feat/remove-coowner-invite-cancel` (owner request): pending invitations get "Cancel invitation" (`invitation_revoke`); the verified co-owner feature is removed (screen, action, its three RPCs; `org_co_owners` and history stay); the retired `/business/applications` page is deleted; the invitee's phone line no longer puts the Arabic full stop on the wrong side.
 - Migration `20261224090001` is not applied to any hosted database. Until it is, the new cancel button returns the generic retry error. Production is untouched.
 - Old `e2e/audit` and `e2e/regression` specs (not run by CI) still walk the removed screens.
+
+## 2026-12-24 - One account phase 2 released; support contact on /auth/support
+
+- #520 (plan `prod-one-account-phase2`) merged; the owner ran preflight, apply and the promote. Details in `RUNTIME_STATE.md`.
+- Workflows `cloudflare-production` and `cloudflare-frontend-preview` pass `NEXT_PUBLIC_SUPPORT_CONTACT` (variable, else `info@aladdindecore.com`). Not deployed yet.
+- Open: remove the temporary `one-account-apply-proof` and `one-account-phase2-apply-proof` workflows; refund and contact pages are still a draft.
