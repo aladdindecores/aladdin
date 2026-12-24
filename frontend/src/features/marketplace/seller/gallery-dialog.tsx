@@ -1,5 +1,6 @@
 "use client";
 
+import { useNavBase } from "@/components/layout/workspace-nav";
 import { VideoPlayer } from "@/features/video/video-player";
 import { PdfIcon } from "./pdf-icon";
 import { recalledVideoFrame } from "@/features/video/video-frame";
@@ -50,6 +51,7 @@ export function GalleryDialog({
   onPickVideo?: (videoId: string) => void | Promise<void>;
 }) {
   const { t, locale } = useI18n();
+  const base = useNavBase();
   const ar = locale === "ar";
   const tx = (a: string, e: string) => (ar ? a : e);
   const videosOn = kind === "image" && withVideos && onPickVideo !== undefined;
@@ -470,7 +472,7 @@ export function GalleryDialog({
                   const on = chosen.has(item.id);
                   const label = labelOf(item);
                   const locked = !on && chosen.size >= max;
-                  const open = kind === "pdf" ? `/showroom/marketplace/pdf/${item.id}` : item.url;
+                  const open = kind === "pdf" ? `${base}/marketplace/pdf/${item.id}` : item.url;
                   return (
                     <li key={item.id} className={cn(css.card, "flex flex-col overflow-hidden rounded-lg", on && css.cardOn)}>
                       <button

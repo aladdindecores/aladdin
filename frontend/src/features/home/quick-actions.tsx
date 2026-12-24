@@ -67,13 +67,13 @@ export function QuickActions({
     }
     if (has("catalog.write", "catalog.publish")) {
       actions.push({
-        href: "/showroom/my-products/new",
+        href: `${base}/my-products/new`,
         label: m.supply.action.addProduct,
         body: m.supply.action.addProductBody,
         Icon: PlusIcon,
       });
       actions.push({
-        href: "/showroom/my-products",
+        href: `${base}/my-products`,
         label: m.supply.action.products,
         body: m.supply.action.productsBody,
         Icon: PackageIcon,

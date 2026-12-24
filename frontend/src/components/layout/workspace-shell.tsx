@@ -15,7 +15,7 @@ import { SIDEBAR_MODE_COOKIE, resolveSidebarMode } from "@/lib/ui/sidebar-mode";
 import { commerceStance } from "@/lib/workspace/supply-side";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { loadMarketplaceSellerStatus } from "@/server/queries/marketplace-seller";
-import { MARKETPLACE_REQUEST_ENTITLEMENT, MARKETPLACE_SELL_ENTITLEMENT } from "@/lib/nav/modules";
+import { MARKETPLACE_REQUEST_ENTITLEMENT, MARKETPLACE_SELL_ENTITLEMENT, withOwnProductsMarker } from "@/lib/nav/modules";
 import { isMarketplacePreviewEnabled } from "@/lib/env";
 import { moduleBase } from "@/lib/workspace/module-base";
 
@@ -74,12 +74,14 @@ export async function WorkspaceShell({
     active.orgType === "showroom_dealer" &&
     active.capabilities.includes("org.manage") &&
     sellerStatus !== "approved";
-  const navCapabilities =
+  const navCapabilities = withOwnProductsMarker(
     sellerStatus === "approved"
       ? [...active.capabilities, MARKETPLACE_SELL_ENTITLEMENT]
       : canAskForApproval
         ? [...active.capabilities, MARKETPLACE_REQUEST_ENTITLEMENT]
-        : active.capabilities;
+        : active.capabilities,
+    active.orgType,
+  );
 
   return (
     <AppShell

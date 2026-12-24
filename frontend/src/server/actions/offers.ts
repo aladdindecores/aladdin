@@ -1,9 +1,10 @@
 "use server";
 
+import { allModulePaths } from "@/lib/workspace/showroom-routes";
+import { moduleBase } from "@/lib/workspace/module-base";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getServerSupabase } from "@/lib/supabase/server";
-import { SHOWROOM_ROOT } from "@/features/showroom-shell/navigation";
 import { mapOfferError, parseOfferForm } from "@/features/offers/offer-input";
 import { getOrgTimezone } from "@/server/queries/offers";
 
@@ -16,8 +17,6 @@ import { getOrgTimezone } from "@/server/queries/offers";
 export type OfferFormState = { ok: boolean; code?: string; fieldErrors?: Record<string, string> };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MY_OFFERS = `${SHOWROOM_ROOT}/my-offers`;
-const OFFERS_FEED = `${SHOWROOM_ROOT}/offers`;
 
 const str = (fd: FormData, key: string) => {
   const v = fd.get(key);
@@ -30,10 +29,7 @@ const int = (fd: FormData, key: string) => {
 };
 
 function revalidateOffers() {
-  revalidatePath(MY_OFFERS);
-  revalidatePath(OFFERS_FEED);
-  revalidatePath(`${SHOWROOM_ROOT}/my-products`);
-  revalidatePath(`${SHOWROOM_ROOT}/home`);
+  for (const path of [...allModulePaths("/my-offers"), ...allModulePaths("/offers"), ...allModulePaths("/my-products"), "/showroom/home"]) revalidatePath(path);
 }
 
 /** Only a known translation key may travel in a redirect, never arbitrary text. */
@@ -80,6 +76,7 @@ export async function saveOfferAction(_prev: OfferFormState, fd: FormData): Prom
   }
 
   revalidateOffers();
+  const myOffers = `${await moduleBase()}/my-offers`;
   if (intent === "publish") {
     const { error: publishError } = await supabase.rpc("own_offer_set_status", {
       p_offer_id: saved.id,
@@ -88,11 +85,11 @@ export async function saveOfferAction(_prev: OfferFormState, fd: FormData): Prom
     });
     if (publishError) {
       const key = mapOfferError(publishError).code;
-      redirect(`${MY_OFFERS}/${saved.id}/edit?saved=1${SAFE_ERROR_KEY.test(key) ? `&err=${encodeURIComponent(key)}` : ""}`);
+      redirect(`${myOffers}/${saved.id}/edit?saved=1${SAFE_ERROR_KEY.test(key) ? `&err=${encodeURIComponent(key)}` : ""}`);
     }
-    redirect(`${MY_OFFERS}?published=1`);
+    redirect(`${myOffers}?published=1`);
   }
-  redirect(`${MY_OFFERS}?saved=1`);
+  redirect(`${myOffers}?saved=1`);
 }
 
 const OFFER_STATUS_ACTIONS = ["publish", "pause", "resume", "archive", "restore"] as const;

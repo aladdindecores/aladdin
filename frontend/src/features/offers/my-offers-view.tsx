@@ -1,5 +1,6 @@
 "use client";
 
+import { useNavBase } from "@/components/layout/workspace-nav";
 import Link from "next/link";
 import { useActionState, useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import { cn } from "@/lib/ui/cn";
@@ -24,7 +25,6 @@ import {
   AlertIcon,
   FileTextIcon,
 } from "@/components/ui/icons";
-import { SHOWROOM_ROOT } from "@/features/showroom-shell/navigation";
 import { offerStatusAction, type OfferFormState } from "@/server/actions/offers";
 import { DEFAULT_MY_OFFERS_PARAMS, OFFER_PHASES, type MyOffersParams, type OfferPhase } from "./offer-model";
 import { formatOfferDate } from "./offer-datetime";
@@ -36,7 +36,6 @@ import { Pager } from "@/components/ui/pager";
 import { appendUniqueById, lessCount } from "@/lib/pagination/batches";
 import { loadMyOffersBatchAction } from "@/server/actions/offer-feed";
 
-const MY_OFFERS = `${SHOWROOM_ROOT}/my-offers`;
 type StatusAction = "publish" | "pause" | "resume" | "archive" | "restore";
 
 /** What a phase allows, in display order: the first is the card's primary action. The database re-checks every one. */
@@ -90,6 +89,7 @@ function StatusForm({ offer, action, primary, onDone }: { offer: OwnOffer; actio
 /** The "⋯" menu: the secondary actions of a card. Closes on Escape and on any outside press. */
 function OverflowMenu({ offer, items, canWrite, canPublish }: { offer: OwnOffer; items: Array<StatusAction | "edit">; canWrite: boolean; canPublish: boolean }) {
   const { t } = useI18n();
+  const myOffers = `${useNavBase()}/my-offers`;
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -124,7 +124,7 @@ function OverflowMenu({ offer, items, canWrite, canPublish }: { offer: OwnOffer;
         <div role="menu" className="absolute bottom-full start-0 z-popover mb-1 flex w-44 flex-col gap-1 rounded-md border border-strong bg-surface p-1 shadow-card">
           {allowed.map((a) =>
             a === "edit" ? (
-              <Link key={a} role="menuitem" href={`${MY_OFFERS}/${offer.id}/edit`} className="inline-flex h-10 items-center gap-1.5 rounded-sm px-2 text-label text-fg hover:bg-surface-2">
+              <Link key={a} role="menuitem" href={`${myOffers}/${offer.id}/edit`} className="inline-flex h-10 items-center gap-1.5 rounded-sm px-2 text-label text-fg hover:bg-surface-2">
                 <PencilIcon size={14} />
                 {t("showroomOffers.mine.edit")}
               </Link>
@@ -140,6 +140,7 @@ function OverflowMenu({ offer, items, canWrite, canPublish }: { offer: OwnOffer;
 
 function OfferCard({ offer, locale, canWrite, canPublish }: { offer: OwnOffer; locale: "ar" | "en"; canWrite: boolean; canPublish: boolean }) {
   const { t } = useI18n();
+  const myOffers = `${useNavBase()}/my-offers`;
   const plan = PHASE_ACTIONS[offer.phase];
   const editable = offer.phase === "draft" || offer.phase === "paused" || offer.phase === "scheduled";
   const primary = plan.primary;
@@ -169,7 +170,7 @@ function OfferCard({ offer, locale, canWrite, canPublish }: { offer: OwnOffer; l
         <OverflowMenu offer={offer} items={plan.secondary} canWrite={canWrite} canPublish={canPublish} />
         {primaryAllowed && primary !== "details" ? (
           primary === "edit" ? (
-            <Link href={`${MY_OFFERS}/${offer.id}/edit`} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-sm border border-strong px-2 text-label font-medium text-fg hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" data-testid="offer-action-edit">
+            <Link href={`${myOffers}/${offer.id}/edit`} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-sm border border-strong px-2 text-label font-medium text-fg hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" data-testid="offer-action-edit">
               <PencilIcon size={14} />
               {t("showroomOffers.mine.edit")}
             </Link>
@@ -178,7 +179,7 @@ function OfferCard({ offer, locale, canWrite, canPublish }: { offer: OwnOffer; l
           )
         ) : null}
         <Link
-          href={`${MY_OFFERS}/${offer.id}/edit`}
+          href={`${myOffers}/${offer.id}/edit`}
           className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-sm bg-accent-solid px-2 text-label font-semibold text-on-accent hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           data-testid="offer-action-details"
         >
@@ -211,6 +212,7 @@ export function MyOffersView({
   notice?: string | null;
 }) {
   const { t } = useI18n();
+  const myOffers = `${useNavBase()}/my-offers`;
   const [params, setParams] = useState<MyOffersParams>(DEFAULT_MY_OFFERS_PARAMS);
   const [items, setItems] = useState<OwnOffer[]>(initialOffers);
   const [total, setTotal] = useState(initialTotal);
@@ -387,7 +389,7 @@ export function MyOffersView({
             filtered ? (
               <Button type="button" variant="ghost" onClick={clear}>{t("showroomOffers.mine.clearFilters")}</Button>
             ) : canWrite ? (
-              <Link href={`${MY_OFFERS}/new`} className="text-label font-medium text-accent hover:underline">{t("showroomOffers.mine.create")}</Link>
+              <Link href={`${myOffers}/new`} className="text-label font-medium text-accent hover:underline">{t("showroomOffers.mine.create")}</Link>
             ) : undefined
           }
         />

@@ -20,7 +20,7 @@ vi.mock("@/server/actions/offer-feed", () => ({
   loadMyOffersBatchAction: (...args: unknown[]) => feed.mine(...args),
   setOfferSavedAction: (...args: [string, boolean, string | null]) => feed.save(args[0], args[1]),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/showroom/my-products", useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 
 import { OffersFeedView } from "./offers-feed-view";
 import { MyOffersView } from "./my-offers-view";

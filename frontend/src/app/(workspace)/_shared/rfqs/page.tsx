@@ -188,7 +188,7 @@ export default async function PurchaseRequestsPage({
                     {m.supply.quotations.title} →
                   </Link>
                   <Link
-                    href="/showroom/my-products"
+                    href={`${b2b}/my-products`}
                     className="text-label font-medium text-accent hover:underline"
                   >
                     {m.supply.products.title} →

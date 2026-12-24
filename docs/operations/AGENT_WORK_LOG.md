@@ -9628,6 +9628,8 @@ Comparison header: large title, then a row with the search and each plan's butto
 - Result of the change: server bundle `handler.mjs` 46.5 MB -> 36.1 MB (inlined manifests 19.5 -> 11.5 MB), 438 -> 283 pages; lint, typecheck, 6467 tests green. `@next/next/no-html-link-for-pages` is off (a root dynamic segment makes it flag every link; it never matched static App Router pages).
 - Measured on the preview (2026-12-23, same 100 anonymous requests to `/zz-missing-a`, `/auth/sign-in`, `/auth/sign-up`, `/legal/terms`; main `907df250` vs this branch `3598135a`): median CPU 941 -> 29 ms, P90 1070 -> 201 ms, full GCs per request 4.85 -> 0.25, median startup CPU 871 -> 0 ms, memory P50 155 -> 142 MB. Still above 128 MB, so headroom is not restored; signed-in pages were not measured. Next lever if Production shows recycling again: de-duplicate the inlined manifests.
 
+
+
 ## 2026-12-23 - Worker memory: non-Latin1 characters escaped after the build
 
 - Cause: the built Worker held 341 characters above U+00FF (all in regex literals), so V8 stored the whole script at two bytes per character.
@@ -9647,6 +9649,12 @@ Comparison header: large title, then a row with the search and each plan's butto
 - #520 (plan `prod-one-account-phase2`) merged; the owner ran preflight, apply and the promote. Details in `RUNTIME_STATE.md`.
 - Workflows `cloudflare-production` and `cloudflare-frontend-preview` pass `NEXT_PUBLIC_SUPPORT_CONTACT` (variable, else `info@aladdindecore.com`). Not deployed yet.
 - Open: remove the temporary `one-account-apply-proof` and `one-account-phase2-apply-proof` workflows; refund and contact pages are still a draft.
+
+## 2026-12-24 - Each account type keeps its own address for products and offers
+
+- Branch `fix/own-module-product-screens` (#526, targets `main` since #522 merged). Not merged: waits for the owner.
+- `/showroom/*` admits a Showroom only; other types are redirected to the same page of their module. Sidebar, search, home, RFQ page and server actions build links from the caller's module. "My offers" joined the four non-showroom product owners' sidebar; contractors get no product entry. Details: ADR-0045 update.
+- Checked on the branch preview with a manufacturer account: 64 addresses, no `/showroom` link left after fixing the points card and product search results. Not verified: the other account types in a browser, and the Worker's memory.
 
 ## 2026-12-24 - Check workflows merged into `ci.yml`
 

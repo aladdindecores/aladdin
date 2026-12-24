@@ -55,6 +55,17 @@ const nextConfig: NextConfig = {
       // Showroom V2 was reviewed under /preview/showroom-suite-v2; it now lives at /showroom (links stay valid).
       { source: "/preview/showroom-suite-v2", destination: "/showroom", permanent: true },
       { source: "/preview/showroom-suite-v2/:path*", destination: "/showroom/:path*", permanent: true },
+      // Earlier Showroom sidebar ids used as addresses: each module lives at its finished route (the `/showroom/[page]`
+      // placeholder that forwarded them would now catch `/showroom/my-products`).
+      ...Object.entries({
+        "pricing-requests-sent": "rfqs", "quotes-received": "quotations", "purchase-orders": "orders",
+        "customer-rfqs": "rfqs?view=received", "customer-quotes": "quotations?view=sent", craftsmen: "technicians", "sales-team": "organization",
+        "marketplace-approval": "marketplace", "marketplace-products": "marketplace/products", "marketplace-gallery": "marketplace/gallery",
+        "marketplace-orders": "marketplace/orders", "marketplace-returns": "marketplace/returns", "marketplace-areas": "marketplace/areas",
+        "marketplace-delivery": "marketplace/delivery", "marketplace-payments": "marketplace/payments",
+        "network-showrooms": "network/showrooms", "network-manufacturers": "network/manufacturers", "network-importers": "network/importers",
+        "network-suppliers": "network/suppliers", "network-contractors": "network/contractors", "network-engineers": "network/engineers",
+      }).map(([from, to]) => ({ source: `/showroom/${from}`, destination: `/showroom/${to}`, permanent: false })),
       // The Admin dashboard was reviewed under /admin/preview; it now owns the Admin routes.
       { source: "/admin/preview", destination: "/admin", permanent: true },
       { source: "/admin/preview/:path*", destination: "/admin/:path*", permanent: true },

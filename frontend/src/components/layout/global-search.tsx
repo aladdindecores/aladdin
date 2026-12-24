@@ -86,6 +86,7 @@ const NAV_ICONS: Record<NavKey, ComponentType<{ size?: number }>> = {
   leads: TargetIcon,
   followUps: CalendarCheckIcon,
   products: PackageIcon,
+  myOffers: TagIcon,
   marketplaceApproval: StorefrontIcon,
   marketplaceProducts: StorefrontIcon,
   marketplaceAreas: MapPinIcon,
@@ -105,7 +106,7 @@ const SELLER_NAV_ICONS: Partial<Record<NavKey, ComponentType<{ size?: number }>>
   offers: FileTextIcon,
 };
 
-const NAV_HREFS: Record<NavKey, string> = {
+export const NAV_HREFS: Record<NavKey, string> = {
   home: "{module}",
   points: "{module}/points",
   purchaseRequests: "{module}/rfqs",
@@ -119,7 +120,8 @@ const NAV_HREFS: Record<NavKey, string> = {
   customers: "{module}/customers",
   leads: "{module}/leads",
   followUps: "{module}/follow-ups",
-  products: "/showroom/my-products",
+  products: "{module}/my-products",
+  myOffers: "{module}/my-offers",
   marketplaceApproval: "/showroom/marketplace",
   marketplaceProducts: "/showroom/marketplace/products",
   marketplaceAreas: "/showroom/marketplace/areas",

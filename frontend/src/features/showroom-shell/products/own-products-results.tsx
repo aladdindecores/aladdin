@@ -1,5 +1,6 @@
 "use client";
 
+import { useNavBase } from "@/components/layout/workspace-nav";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { useI18n } from "@/lib/i18n/context";
@@ -11,7 +12,6 @@ import { type PagedLoad } from "@/lib/pagination/batches";
 import { usePagedList } from "@/lib/pagination/use-paged-list";
 import { loadMyProductsBatchAction } from "@/server/actions/own-products-feed";
 import { ProductMedia } from "@/features/commerce/product-media";
-import { SHOWROOM_ROOT } from "@/features/showroom-shell/navigation";
 import { ViewToggle } from "@/features/showroom-shell/view-toggle";
 import { ActiveSwitch, ArchiveAction, RestoreAction, cardActionClass } from "./lifecycle-controls";
 import { SwatchRow } from "./color-swatches";
@@ -45,7 +45,11 @@ export type OwnProductCard = {
   offerState?: "active" | "included";
 };
 
-const editHref = (id: string) => `${SHOWROOM_ROOT}/my-products/${id}/edit`;
+/** The product's edit page on the module the caller is in. */
+function useEditHref() {
+  const base = useNavBase();
+  return (id: string) => `${base}/my-products/${id}/edit`;
+}
 
 /**
  * The management view of the organization's own products: the same Grid / List
@@ -174,6 +178,7 @@ function OfferChip({ state }: { state?: "active" | "included" }) {
 
 function CardActions({ product, status, canWrite }: { product: OwnProductCard; status: OwnProductStatus; canWrite: boolean }) {
   const { t } = useI18n();
+  const editHref = useEditHref();
   const edit = editHref(product.id);
   if (status === "archived") {
     return canWrite ? <div className="flex flex-wrap items-start gap-1.5"><RestoreAction productId={product.id} version={product.version} /></div> : null;
@@ -193,6 +198,7 @@ function CardActions({ product, status, canWrite }: { product: OwnProductCard; s
 
 function GridCard({ product, canWrite, canPublish }: { product: OwnProductCard; canWrite: boolean; canPublish: boolean }) {
   const { t } = useI18n();
+  const editHref = useEditHref();
   const status = ownProductStatus({ status: product.status, archived_at: product.archivedAt });
   return (
     <div className={cn("flex h-full flex-col gap-2 rounded-md border bg-surface p-2 shadow-card tablet:p-sm", status === "archived" && "opacity-80")} data-testid="my-products-card" data-status={status}>
@@ -221,6 +227,7 @@ function GridCard({ product, canWrite, canPublish }: { product: OwnProductCard; 
 
 function ListRow({ product, canWrite, canPublish }: { product: OwnProductCard; canWrite: boolean; canPublish: boolean }) {
   const { t } = useI18n();
+  const editHref = useEditHref();
   const status = ownProductStatus({ status: product.status, archived_at: product.archivedAt });
   return (
     <div className={cn("flex flex-wrap items-center gap-x-md gap-y-2 rounded-md border bg-surface p-2 tablet:flex-nowrap tablet:p-sm", status === "archived" && "opacity-80")} data-testid="my-products-row" data-status={status}>

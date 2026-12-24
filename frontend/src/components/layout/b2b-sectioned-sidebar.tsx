@@ -51,6 +51,7 @@ export function B2BSectionedSidebar({ initialMode, allowed, stance = "buyer", ac
   return (
     <SectionedSidebar
       initialMode={initialMode}
+      pointsHref={`${accountBase}/points`}
       groups={[]}
       sections={sections}
       home={homeItem ? { href: homeItem.href, label: t(homeItem.key) } : undefined}

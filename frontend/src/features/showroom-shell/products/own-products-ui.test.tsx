@@ -31,7 +31,7 @@ vi.mock("@/server/actions/own-products", () => ({
 }));
 const feed = vi.hoisted(() => ({ load: vi.fn() }));
 vi.mock("@/server/actions/own-products-feed", () => ({ loadMyProductsBatchAction: feed.load }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: actions.refresh, push: actions.push }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/showroom/my-products", useRouter: () => ({ refresh: actions.refresh, push: actions.push }) }));
 vi.mock("@/lib/storage/browser-upload", () => ({ uploadWithGrant: async (grant: unknown, file: File) => {
   const result = await actions.upload(grant, file);
   if (result.error) throw Error("controlled upload failure");

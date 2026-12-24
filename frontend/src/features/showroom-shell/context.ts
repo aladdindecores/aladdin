@@ -1,23 +1,38 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { getRegistrationState, hasAppAccess } from "@/server/queries/registration";
 import { loadRequestWorkspaceContext } from "@/server/queries/request-workspace";
 import { businessHomeFor } from "@/lib/workspace/model";
-import { isShowroomBusinessType } from "./workspace-model";
+import { moduleEquivalentOf } from "@/lib/workspace/showroom-routes";
+import { isShowroomBusinessType, isShowroomDealerOrg } from "./workspace-model";
 
-// Both layout and leaf pages call this; cached only within the server request.
-export const requireShowroomContext = cache(async () => {
+// Both layout and leaf pages call these; cached only within the server request.
+const loadBusinessContext = cache(async () => {
   const state = await getRegistrationState();
   if (state === "unverified") redirect("/auth/sign-in?next=%2Fshowroom%2Fhome");
   if (!hasAppAccess(state)) redirect("/onboarding");
   const supabase = await getServerSupabase();
   // Shared with the layouts above this one, so a request reads the work context once, not once per layout.
   const workspace = await loadRequestWorkspaceContext();
-  if (!workspace.active || !isShowroomBusinessType(workspace.active.orgType)) redirect(businessHomeFor(workspace.active?.orgType));
   return { supabase, workspace, org: workspace.active };
 });
+
+/** `/showroom/*` is the Showroom's own module: any other account type goes to the same page of its module. */
+export async function requireShowroomContext() {
+  const { supabase, workspace, org } = await loadBusinessContext();
+  if (!org || !isShowroomDealerOrg(org.orgType)) redirect(moduleEquivalentOf((await headers()).get("x-aladdin-path"), org?.orgType));
+  return { supabase, workspace, org };
+}
+
+/** My products and My offers: the screens every business that owns products shares, each on its own module address. */
+export async function requireProductOwnerContext() {
+  const { supabase, workspace, org } = await loadBusinessContext();
+  if (!org || !isShowroomBusinessType(org.orgType)) redirect(businessHomeFor(org?.orgType));
+  return { supabase, workspace, org };
+}
 
 /** Commercial screens (browse, saved, product details) exist only for an APPROVED organization; a pending owner is sent home. */
 export async function requireApprovedShowroomContext() {

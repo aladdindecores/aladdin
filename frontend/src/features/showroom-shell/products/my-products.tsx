@@ -1,3 +1,4 @@
+import { moduleBase } from "@/lib/workspace/module-base";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { createTranslator } from "@/lib/i18n/translate";
@@ -7,7 +8,6 @@ import { loadProductTypeSchemas } from "@/server/queries/marketplace-seller-cata
 import { PAGE_BATCH } from "@/lib/pagination/batches";
 import { StatePanel } from "@/components/ui/primitives";
 import { BadgeCheckIcon, InboxIcon, PackageIcon, PencilIcon } from "@/components/ui/icons";
-import { SHOWROOM_ROOT } from "@/features/showroom-shell/navigation";
 import { ShowroomPageHero, MY_PRODUCTS_HERO_ART } from "@/features/showroom-shell/page-hero";
 import { parseMyProductsParams, type MyProductsStatusFilter } from "./my-products-params";
 import { OwnProductsResults } from "./own-products-results";
@@ -19,7 +19,6 @@ import type { requireShowroomContext } from "../context";
 
 type Ctx = Awaited<ReturnType<typeof requireShowroomContext>>;
 
-const BASE_PATH = `${SHOWROOM_ROOT}/my-products`;
 
 /**
  * منتجاتي — the products OWNED by the active organization (drafts and archived
@@ -37,6 +36,7 @@ export async function ShowroomMyProducts({
   locale: Locale;
   searchParams: { q?: string; category?: string; status?: string; sort?: string };
 }) {
+  const basePath = `${await moduleBase()}/my-products`;
   const { supabase, org } = ctx;
   const t = createTranslator(locale);
   const canWrite = org.capabilities.includes("catalog.write") || org.capabilities.includes("org.manage");
@@ -64,7 +64,7 @@ export async function ShowroomMyProducts({
     if (status) next.set("status", status);
     if (params.sort !== "updated") next.set("sort", params.sort);
     const qs = next.toString();
-    return qs ? `${BASE_PATH}?${qs}` : BASE_PATH;
+    return qs ? `${basePath}?${qs}` : basePath;
   };
 
   // Latin digits on purpose: in the Arabic display face "٥" reads as a zero (and "٠" as a dot), which made a count of five look like "0 products". The reference uses Latin figures too.
@@ -88,7 +88,7 @@ export async function ShowroomMyProducts({
 
       <ProductStatCards stats={stats} />
 
-      <MyProductsToolbar basePath={BASE_PATH} q={params.q ?? ""} category={params.category ?? ""} sort={params.sort} canCreate={canWrite} />
+      <MyProductsToolbar basePath={basePath} q={params.q ?? ""} category={params.category ?? ""} sort={params.sort} canCreate={canWrite} />
       <CategoryChips chips={chips} selected={params.category ?? ""} hrefFor={(value) => href({ category: value })} label={t("showroomProducts.category")} />
 
       {cards.length === 0 ? (
@@ -98,9 +98,9 @@ export async function ShowroomMyProducts({
           body={filtered ? t("showroomProducts.noResultsBody") : t("showroomProducts.emptyBody")}
           action={
             filtered ? (
-              <Link href={BASE_PATH} className="text-label font-medium text-accent hover:underline">{t("showroomProducts.clearFilters")}</Link>
+              <Link href={basePath} className="text-label font-medium text-accent hover:underline">{t("showroomProducts.clearFilters")}</Link>
             ) : canWrite ? (
-              <Link href={`${BASE_PATH}/new`} className="text-label font-medium text-accent hover:underline">{t("showroomProducts.create")}</Link>
+              <Link href={`${basePath}/new`} className="text-label font-medium text-accent hover:underline">{t("showroomProducts.create")}</Link>
             ) : undefined
           }
         />

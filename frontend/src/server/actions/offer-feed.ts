@@ -11,7 +11,7 @@ import {
   sanitizeMyOffersParams,
 } from "@/features/offers/offer-model";
 import { listOffersPage, signOfferImages } from "@/server/queries/offers";
-import { requireShowroomContext } from "@/features/showroom-shell/context";
+import { requireProductOwnerContext } from "@/features/showroom-shell/context";
 import { loadMyOffersBatch, type MyOffersBatch } from "@/features/offers/my-offers-data";
 import { PAGE_BATCH } from "@/lib/pagination/batches";
 
@@ -71,7 +71,7 @@ export type MyOffersBatchResult = ({ ok: true } & MyOffersBatch) | { ok: false }
 export async function loadMyOffersBatchAction(raw: Partial<Record<keyof MyOffersParams, unknown>>, offset: number): Promise<MyOffersBatchResult> {
   if (!Number.isInteger(offset) || offset < 0 || offset > MAX_OFFSET) return { ok: false };
   try {
-    const { supabase, org } = await requireShowroomContext();
+    const { supabase, org } = await requireProductOwnerContext();
     return { ok: true, ...(await loadMyOffersBatch(supabase, org.organizationId, sanitizeMyOffersParams(raw), offset, PAGE_BATCH)) };
   } catch {
     return { ok: false };

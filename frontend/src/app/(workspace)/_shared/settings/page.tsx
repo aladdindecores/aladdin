@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { getPageContext } from "@/server/queries/page-context";
 import { getMessages } from "@/lib/i18n/translate";
 import { THEME_COOKIE } from "@/lib/theme/config";
-import { allowedNavKeys } from "@/lib/nav/modules";
+import { allowedNavKeys, withOwnProductsMarker } from "@/lib/nav/modules";
 import { PageHeader } from "@/components/ui/workspace-layout";
 import { Card, SectionTitle, Field, Badge } from "@/components/ui/primitives";
 import { LanguageSwitch, ThemeSwitch } from "@/components/layout/switchers";
@@ -79,7 +79,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const canManagePeople = org.capabilities.includes("org.members.manage");
   const canManageOrg = org.capabilities.includes("org.manage");
   const canManageBranches = canManageOrg || org.capabilities.includes("branch.manage");
-  const reachable = allowedNavKeys(org.capabilities).filter((k) => k !== "home" && k !== "settings");
+  const reachable = allowedNavKeys(withOwnProductsMarker(org.capabilities, org.orgType)).filter((k) => k !== "home" && k !== "settings");
   // The Verified badge is business verification, not approval of the application.
   const verified = record?.business_verified_at != null;
   const pending = record?.status === "pending_verification";

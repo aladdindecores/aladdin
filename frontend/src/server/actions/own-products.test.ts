@@ -91,7 +91,7 @@ describe("price, colors and description reach the database through the one RPC p
 
 describe("createOwnProductAction", () => {
   it("sends the validated, normalized product to the create RPC and lands on its edit page", async () => {
-    await expect(createOwnProductAction({ ok: false }, fd(good))).rejects.toThrow(`NEXT_REDIRECT:/showroom/my-products/${PRODUCT}/edit?created=1`);
+    await expect(createOwnProductAction({ ok: false }, fd(good))).rejects.toThrow(`NEXT_REDIRECT:/b2b/my-products/${PRODUCT}/edit?created=1`);
     expect(state.rpc).toHaveBeenCalledWith("own_product_create", {
       p_org_id: ORG,
       p_name: "Matt Emulsion 18L",

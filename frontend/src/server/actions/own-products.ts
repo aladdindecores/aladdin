@@ -1,5 +1,6 @@
 "use server";
 
+import { moduleBase } from "@/lib/workspace/module-base";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getServerSupabase } from "@/lib/supabase/server";
@@ -35,7 +36,6 @@ export type OwnProductFormState = {
 type ProductUnit = Database["public"]["Enums"]["product_unit"];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MY_PRODUCTS = `${SHOWROOM_ROOT}/my-products`;
 
 const str = (fd: FormData, key: string) => {
   const v = fd.get(key);
@@ -49,13 +49,11 @@ const int = (fd: FormData, key: string) => {
 
 /** Every place a product's data is shown must show the change on the next request. */
 function revalidateProduct(productId?: string) {
-  revalidatePath(MY_PRODUCTS);
-  revalidatePath(`${SHOWROOM_ROOT}/catalog`);
+  for (const path of allModulePaths("/my-products")) revalidatePath(path);
   revalidatePath(`${SHOWROOM_ROOT}/home`);
   for (const path of allModulePaths("/catalog")) revalidatePath(path);
   if (productId) {
-    revalidatePath(`${MY_PRODUCTS}/${productId}/edit`);
-    revalidatePath(`${SHOWROOM_ROOT}/catalog/${productId}`);
+    for (const path of allModulePaths(`/my-products/${productId}/edit`)) revalidatePath(path);
     for (const path of allModulePaths(`/catalog/${productId}`)) revalidatePath(path);
   }
 }
@@ -104,7 +102,7 @@ async function createOwnProductCore(fd: FormData): Promise<CreateResult> {
 export async function createOwnProductAction(_prev: OwnProductFormState, fd: FormData): Promise<OwnProductFormState> {
   const result = await createOwnProductCore(fd);
   if (!result.ok) return result;
-  redirect(`${MY_PRODUCTS}/${result.productId}/edit?created=1`);
+  redirect(`${await moduleBase()}/my-products/${result.productId}/edit?created=1`);
 }
 
 /**
@@ -154,7 +152,7 @@ export async function updateOwnProductAction(_prev: OwnProductFormState, fd: For
     return mapped.field ? { ok: false, fieldErrors: { [mapped.field]: mapped.code } } : { ok: false, code: mapped.code };
   }
   revalidateProduct(productId);
-  redirect(`${MY_PRODUCTS}/${productId}/edit?saved=1`);
+  redirect(`${await moduleBase()}/my-products/${productId}/edit?saved=1`);
 }
 
 /** Activate / deactivate / archive / restore — one action, the database picks the rule. */
