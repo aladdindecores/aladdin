@@ -77,6 +77,8 @@ select is(pg_temp.post('deposit', 3, pg_temp.line('platform_cash', 2940), pg_tem
           (select id from public.marketplace_ledger_transactions where idempotency_key = 'deposit:3'), 'the same event twice returns the first transaction');
 select is((select count(*)::int from public.marketplace_ledger_entries e join public.marketplace_ledger_transactions t on t.id = e.transaction_id
             where t.idempotency_key = 'deposit:3'), 2, 'and adds no line');
+select is(pg_temp.post('deposit', 3, pg_temp.line('platform_cash', 2940.00), pg_temp.line('buyer_held', -2940.00)),
+          (select id from public.marketplace_ledger_transactions where idempotency_key = 'deposit:3'), '2940.00 is the same amount as 2940');
 select throws_ok($$ select pg_temp.post('deposit', 3, pg_temp.line('platform_cash', 2941), pg_temp.line('buyer_held', -2941)) $$, '22023', 'mp:ledger_key_conflict', 'the same key with another amount is refused');
 select throws_ok($$ select pg_temp.post('extra', 3, pg_temp.line('platform_cash', 100.01), pg_temp.line('buyer_held', -100)) $$, '22023', 'mp:ledger_unbalanced', 'lines that do not sum to zero are refused');
 

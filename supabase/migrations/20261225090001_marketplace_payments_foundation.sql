@@ -259,7 +259,7 @@ create or replace function app.marketplace_ledger_post(p_kind text, p_order_id u
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare
   c_uuid constant text := '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
-  v_hash text := md5(jsonb_build_array(p_kind, p_order_id, p_entries)::text);
+  v_hash text;
   v_id   uuid;
   v_old  public.marketplace_ledger_transactions%rowtype;
   v_line jsonb;
@@ -289,6 +289,12 @@ begin
   if v_sum <> 0 then
     raise exception 'mp:ledger_unbalanced' using errcode = '22023';
   end if;
+
+  -- amounts are hashed without trailing zeros: 2940 and 2940.00 are the same request
+  select md5(jsonb_build_array(p_kind, p_order_id,
+           jsonb_agg(e.v || jsonb_build_object('amount', trim_scale((e.v ->> 'amount')::numeric)) order by e.n))::text)
+    into v_hash
+    from jsonb_array_elements(p_entries) with ordinality e(v, n);
 
   -- a second call with the same key waits for the first, then finds its row
   insert into public.marketplace_ledger_transactions (kind, order_id, idempotency_key, request_hash, actor_user_id, note)
