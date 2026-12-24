@@ -1,3 +1,7 @@
+## 2026-12-24 - Production Workers Builds disconnected
+
+- The owner disconnected the Git connection of `aladdin-frontend-production` in the Cloudflare dashboard; read back through the API: no build trigger on that Worker, both preview triggers unchanged, live version `980618bc` at 100%. The guide `docs/guides/cloudflare-frontend.md` is updated. Production versions come only from the `Cloudflare production` workflow.
+
 ## Production at 343: one account phase 2 applied and the new frontend promoted (2026-12-24)
 
 - Acceptance: `20261224090001` applied on 2026-12-23 (history 343) and `main` deployed to the preview.
