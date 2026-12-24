@@ -92,6 +92,8 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
+      # Public address shown on /auth/support for account recovery; inlined at build time.
+      NEXT_PUBLIC_SUPPORT_CONTACT: ${{ vars.NEXT_PUBLIC_SUPPORT_CONTACT || 'info@aladdindecore.com' }}
       NEXT_PUBLIC_GTM_ID: ${{ vars.NEXT_PUBLIC_GTM_ID }}
       # Public Marketplace and ordering (cart, checkout, orders, returns) are ON from the first day (owner decision 2026-11-28).
       # Client components read the ordering flag, so both are set at BUILD time; frontend/wrangler.jsonc carries the same values for the server.
