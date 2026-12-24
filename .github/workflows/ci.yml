@@ -5,7 +5,7 @@
 # with npm (bundled with Node) for pnpm and pipx (preinstalled on runners)
 # for the uv tool — so there are no third-party actions to vet.
 #
-# Stable status-check job names for branch protection: `frontend`, `backend`, `docs`,
+# Stable status-check job names for branch protection: `frontend`, `backend`, `docs`, `supabase-rls`,
 # and `migration-policy` (PRs only; add it to the ruleset's required checks once merged).
 # No runtime `apt-get` (see docs/operations/CI_DEPENDENCY_PINNING.md): the Ubuntu mirror (azure.archive.ubuntu.com) failed DNS
 # resolution on hosted runners and failed the frontend and backup-kit jobs across reruns. Runner: ubuntu-24.04 (pinned, not
@@ -13,7 +13,9 @@
 # age: built from the pinned module version, verified by the Go checksum database.
 # Hardening follow-ups (documented in docs/technical/TECHNICAL_DEBT.md):
 #   - pin actions to full commit SHAs;
-#   - add Docker image build + Supabase RLS/isolation jobs once reliable in CI.
+#   - add a Docker image build job once reliable in CI.
+#
+# Every check lives in this one file. Deploys stay in their own workflows.
 
 name: CI
 
@@ -23,12 +25,24 @@ on:
     branches: [main, "integration/**"]
   push:
     branches: [main]
-  # Manual runs on stacked release branches (their PRs do not target main yet).
+  # Manual runs: stacked release branches (their PRs do not target main yet) and the on-demand suites.
   workflow_dispatch:
+    inputs:
+      suite:
+        description: What to run
+        type: choice
+        default: checks
+        options:
+          - checks
+          - auth-captcha
+          - showroom-rc2
+          - whatsapp-otp
+          - phone-signup
+          - worker-bundle
 
 # Cancel superseded runs on the same ref.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ inputs.suite }}
   cancel-in-progress: true
 
 # Least privilege: read-only, no secrets used.
@@ -37,6 +51,7 @@ permissions:
 
 jobs:
   frontend:
+    if: github.event_name != 'workflow_dispatch' || inputs.suite == 'checks'
     name: frontend
     runs-on: ubuntu-24.04
     # Official Playwright image, pinned by digest: it carries the exact Chromium build and the system libraries for Playwright 1.62.1
@@ -84,6 +99,7 @@ jobs:
   # The same app built for Cloudflare Workers (OpenNext, ADR-0021). Builds and bundles only:
   # no Cloudflare account, no deploy. Catches anything that breaks the Workers runtime build.
   frontend-cloudflare:
+    if: github.event_name != 'workflow_dispatch' || inputs.suite == 'checks'
     name: frontend-cloudflare
     runs-on: ubuntu-24.04
     env:
@@ -117,6 +133,7 @@ jobs:
           fi
 
   backend:
+    if: github.event_name != 'workflow_dispatch' || inputs.suite == 'checks'
     name: backend
     runs-on: ubuntu-24.04
     # Real Redis for the cache-isolation, rate-limit and job-lock tests (ADR-0019).
@@ -164,6 +181,7 @@ jobs:
       - run: uv run --group video-worker pytest
 
   docs:
+    if: github.event_name != 'workflow_dispatch' || inputs.suite == 'checks'
     name: docs
     runs-on: ubuntu-24.04
     steps:
@@ -198,6 +216,7 @@ jobs:
   # pinned actionlint (Go module, built by the official setup-go action; shellcheck is preinstalled on the
   # runner), and the run-planning and target checks are tested offline. Touches no hosted resource.
   backup-kit:
+    if: github.event_name != 'workflow_dispatch' || inputs.suite == 'checks'
     name: backup-kit
     runs-on: ubuntu-24.04
     steps:
@@ -307,3 +326,845 @@ jobs:
           node scripts/migration-policy.mjs \
             --changes "$RUNNER_TEMP/migration-changes.txt" \
             --base-files "$RUNNER_TEMP/migration-base-files.txt"
+
+  # Which of the heavier suites this run needs. Pull requests: by the files the PR changed. Manual runs: by the chosen `suite`.
+  # The required checks never depend on this job, so its failure cannot turn one of them into "skipped".
+  changes:
+    name: changes
+    runs-on: ubuntu-24.04
+    outputs:
+      captcha: ${{ steps.pick.outputs.captcha }}
+      showroom: ${{ steps.pick.outputs.showroom }}
+      whatsapp: ${{ steps.pick.outputs.whatsapp }}
+      phone: ${{ steps.pick.outputs.phone }}
+      bundle: ${{ steps.pick.outputs.bundle }}
+    env:
+      EVENT: ${{ github.event_name }}
+      SUITE: ${{ inputs.suite }}
+      BASE_REF: ${{ github.base_ref }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pick the suites
+        id: pick
+        run: |
+          set -euo pipefail
+          out() { echo "$1=$2" | tee -a "$GITHUB_OUTPUT"; }
+          # true when the PR changed any of the given paths
+          touched() {
+            local rc=0
+            git diff --quiet "$BASE_SHA"...HEAD -- "$@" || rc=$?
+            case "$rc" in 0) echo false ;; 1) echo true ;; *) echo "git diff failed ($rc)" >&2; return "$rc" ;; esac
+          }
+          captcha=false showroom=false whatsapp=false phone=false bundle=false
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            case "$SUITE" in
+              auth-captcha) captcha=true ;;
+              showroom-rc2) showroom=true ;;
+              whatsapp-otp) whatsapp=true ;;
+              phone-signup) phone=true ;;
+              worker-bundle) bundle=true ;;
+            esac
+          elif [ "$EVENT" = "pull_request" ]; then
+            whatsapp=$(touched \
+              ':(glob)edge/whatsapp-otp-worker/**' \
+              ':(glob).github/workflows/ci.yml')
+            if [ "$BASE_REF" = "main" ]; then
+              captcha=$(touched \
+              ':(glob)frontend/src/server/auth/**' \
+              ':(glob)frontend/src/server/actions/auth*.ts' \
+              ':(glob)frontend/src/features/auth/**' \
+              ':(glob)frontend/src/features/auth/password-preview/**' \
+              ':(glob)frontend/src/features/auth/entry/**' \
+              ':(glob)frontend/src/features/installer/phone-auth/**' \
+              ':(glob)frontend/src/lib/env/**' \
+              ':(glob)frontend/src/middleware.ts' \
+              ':(glob)frontend/e2e/auth-password-preview.spec.ts' \
+              ':(glob)frontend/e2e/one-field-auth.spec.ts' \
+              ':(glob)frontend/next.config.ts' \
+              ':(glob)frontend/src/app/(workspace)/showroom/**' \
+              ':(glob)frontend/e2e/profile-completion.spec.ts' \
+              ':(glob)frontend/e2e/recovery-replay.spec.ts' \
+              ':(glob)frontend/e2e/helpers/**' \
+              ':(glob)frontend/e2e/global-setup.ts' \
+              ':(glob)frontend/playwright.config.ts' \
+              ':(glob)frontend/playwright.gotrue-captcha.config.ts' \
+              ':(glob)frontend/e2e-gotrue-captcha/**' \
+              ':(glob)scripts/ci/enable-gotrue-captcha.sh' \
+              ':(glob)supabase/config.toml' \
+              ':(glob).github/workflows/ci.yml')
+              showroom=$(touched \
+              ':(glob)frontend/e2e/showroom-mvp.spec.ts' \
+              ':(glob)frontend/e2e/account-workspace-model.spec.ts' \
+              ':(glob)frontend/e2e/sales.spec.ts' \
+              ':(glob)frontend/e2e/orders-projects.spec.ts' \
+              ':(glob)frontend/e2e/profile-completion.spec.ts' \
+              ':(glob)frontend/src/app/business/new/**' \
+              ':(glob)frontend/src/features/showroom-shell/**' \
+              ':(glob).github/workflows/ci.yml')
+            fi
+          fi
+          out captcha "$captcha"
+          out showroom "$showroom"
+          out whatsapp "$whatsapp"
+          out phone "$phone"
+          out bundle "$bundle"
+
+  # Aladdin — Supabase RLS / tenant-isolation security gate.
+  #
+  # Starts the local Supabase stack, applies every migration from a clean database,
+  # runs the seed, lints the public/app schemas, and executes the full pgTAP suite
+  # (tenant isolation, membership lifecycle, branch isolation, public-discovery
+  # projection safety, platform-admin boundary, audit immutability, privilege
+  # hardening). Any migration, lint, or test failure fails the PR.
+  #
+  # Stable status-check name for branch protection: `supabase-rls`.
+  #
+  # Runner assumptions:
+  #   - ubuntu-latest ships Docker; `supabase start` runs the stack in containers.
+  #   - The Supabase CLI is the repo-pinned devDependency (package.json: supabase
+  #     2.110.0), invoked via `pnpm exec supabase` — no third-party action to vet.
+  #   - No cloud credentials and no live Supabase project are used; everything is
+  #     local to the runner. The stack is always stopped in cleanup.
+  #   - Expected duration ~5-9 min (most of it the one-time Docker image pulls).
+  supabase-rls:
+    if: (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.suite == 'checks')
+    name: supabase-rls
+    runs-on: ubuntu-latest
+    # The destructive concurrency scripts never auto-select a database (supabase/tests/lib/db_target.sh): they need an
+    # explicit target. This runner is a throwaway VM with exactly one stack (the CLI default project id `aladdin`), so it
+    # names that container and explicitly opts in to the shared-stack name. Never set these on a developer machine.
+    env:
+      DB_CONTAINER: supabase_db_aladdin
+      ALLOW_SHARED_STACK: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+
+      - name: Install pnpm (pinned to packageManager)
+        run: |
+          npm install --global pnpm@9.0.0
+
+      # Installs the repo-pinned Supabase CLI (devDependency) into the workspace.
+      - run: pnpm install --frozen-lockfile
+
+      - name: Self-test the destructive-test target guard (no Docker, no writes)
+        run: bash supabase/tests/lib/db_target_selftest.sh
+
+      - name: Verify exact RC2 upgrade and atomic function permissions
+        run: |
+          node scripts/prepare-media-integration-replay.mjs upgrade
+          pnpm exec supabase start --workdir logs/rc2-media-upgrade
+          node scripts/migration-permission-gate.mjs supabase_db_aladdin_r2_rc2_upgrade postgres upgrade
+          PERMISSION_TEST_CONTAINER=supabase_db_aladdin_r2_rc2_upgrade node --test scripts/migration-permission-gate.test.mjs
+          node --test scripts/media-storage.test.mjs
+          pnpm exec supabase stop --workdir logs/rc2-media-upgrade --no-backup
+
+      - name: Start local Supabase stack
+        run: pnpm exec supabase start
+
+      - name: Apply all migrations from a clean database (+ seed)
+        run: pnpm exec supabase db reset
+
+      - name: Lint public/app schemas
+        run: pnpm exec supabase db lint --schema public,app
+
+      - name: Verify fresh effective function permissions
+        run: node scripts/migration-permission-gate.mjs supabase_db_aladdin postgres check
+
+      - name: Run pgTAP tenant-isolation / RLS tests
+        run: pnpm exec supabase test db
+
+      - name: Held R2-only Storage write closure closes every application bucket, and its rollback restores the exact policies
+        run: |
+          run_sql() { docker exec -i supabase_db_aladdin psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q; }
+          { echo "begin;"; cat supabase/activation/r2-only-storage-write-closure.sql supabase/activation/verify-closure.sql; echo "rollback;"; } | run_sql
+          {
+            echo "begin;"
+            echo "create temp table before_closure as select policyname, cmd, roles::text r, qual, with_check from pg_policies where schemaname='storage' and tablename='objects';"
+            cat supabase/activation/r2-only-storage-write-closure.sql supabase/activation/r2-only-storage-write-closure-rollback.sql
+            echo "do \$\$ begin if exists (select policyname, cmd, roles::text, qual, with_check from pg_policies where schemaname='storage' and tablename='objects' except select * from before_closure) or exists (select * from before_closure except select policyname, cmd, roles::text, qual, with_check from pg_policies where schemaname='storage' and tablename='objects') then raise exception 'rollback did not restore the exact policies'; end if; end \$\$;"
+            echo "rollback;"
+          } | run_sql
+
+      - name: Verify authoritative business-phone metadata matches the application
+        run: node scripts/test-business-phone-parity.mjs --container supabase_db_aladdin --database postgres
+
+      - name: Prove last-owner safety with concurrent transactions
+        run: bash supabase/tests/last_owner_concurrency_test.sh
+
+      - name: Prove concurrent approval is serialized and immutable
+        run: bash supabase/tests/account_approval_concurrency_test.sh
+
+      - name: Prove lead transitions are optimistic-locked (no lost update)
+        run: bash supabase/tests/lead_transition_concurrency_test.sh
+
+      - name: Prove the installer phone-change journal (and its coexistence with secondary phones) under simultaneous requests
+        run: bash supabase/tests/installer_phone_change_concurrency_test.sh
+
+      - name: Prove pending-registration username leases and claims serialize per name
+        run: bash supabase/tests/registration_username_lease_concurrency_test.sh
+
+      - name: Prove Admin Staff invitations serialize (one acceptance, one invitation, revoke-vs-accept)
+        run: bash supabase/tests/admin_staff_invitation_concurrency_test.sh
+
+      # admin_suspension stays manual on purpose: its own guard refuses the shared stack name this runner uses.
+      - name: Prove customer, follow-up, governance, lead ownership, application, quotation and publisher races
+        run: |
+          for name in customer_update follow_up_update governance lead_ownership organization_application quotation publisher; do
+            echo "::group::${name}"
+            bash "supabase/tests/${name}_concurrency_test.sh"
+            echo "::endgroup::"
+          done
+
+      - name: Prove Marketplace stock, checkout, timer and return races
+        run: |
+          for name in stock seller_stock checkout timers returns; do
+            echo "::group::marketplace_${name}"
+            bash "supabase/tests/marketplace_${name}_concurrency_test.sh"
+            echo "::endgroup::"
+          done
+
+      - name: Prove repeatability (second clean reset + tests)
+        run: |
+          pnpm exec supabase db reset
+          node scripts/migration-permission-gate.mjs supabase_db_aladdin postgres check
+          pnpm exec supabase test db
+
+      # Always stop the stack, even if an earlier step failed.
+      - name: Stop local Supabase stack
+        if: always()
+        run: |
+          pnpm exec supabase stop --workdir logs/rc2-media-upgrade --no-backup || true
+          pnpm exec supabase stop --no-backup || true
+
+  # Aladdin - CAPTCHA-dependent desktop E2E on a GitHub runner.
+  #
+  # Why this exists: the cloud sandbox cannot reach challenges.cloudflare.com, so the real Turnstile widget never
+  # mints a token there and the Create Account / Forgot Password / installer sign-up specs fail before they submit
+  # (docs/operations/e2e-shared-failures-triage-2026-10-22.md, "Turnstile token empty"). A GitHub runner can reach
+  # Cloudflare, so the same specs run here unchanged against the Node build (`next build` + `next start`, owned by
+  # frontend/playwright.config.ts) and a local Supabase stack on this ephemeral runner.
+  #
+  # Keys: Cloudflare's PUBLIC, documented Turnstile test keys (always-pass site key + always-pass secret), see
+  # https://developers.cloudflare.com/turnstile/troubleshooting/testing/ . They are not secrets; no repository or
+  # environment secret is read. The app accepts a test-key result ONLY when NEXT_PUBLIC_APP_ENV=local
+  # (frontend/src/server/auth/turnstile.ts, `result_with_testing_key`); nothing in app code is relaxed for this job.
+  #
+  # The E2E Turnstile stubs (E2E_STUB_TURNSTILE / E2E_TURNSTILE_STUB) are forced OFF so the real widget script and
+  # the real Siteverify call run.
+  #
+  # Supabase Auth CAPTCHA protection is ON for these runs (ADR-0023): scripts/ci/enable-gotrue-captcha.sh adds
+  # [auth.captcha] with a Cloudflare TEST secret to this runner's checkout before the stack starts, so every sign up,
+  # resend, password sign in, email code and recovery the browser suites make is verified by Supabase Auth itself. The
+  # `gotrue-direct` steps and job call /auth/v1 directly with the public key only (no app) and prove that a missing,
+  # rejected (2x: what a real secret answers for a made-up token) or already-spent (3x) token is refused there too. The
+  # always-pass 1x secret accepts ANY token, so a made-up token is only proven refused through the 2x job.
+  #
+  # Not run here (known, non-CAPTCHA, tracked in the triage doc): the Sign In "renders no Turnstile widget" check
+  # (owner decision pending) and the profile-completion "seeded account" block (Showroom RC2 product review).
+  captcha-e2e:
+    needs: changes
+    if: needs.changes.outputs.captcha == 'true'
+    name: auth-captcha-e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      PLAYWRIGHT_HTML_OPEN: never
+      NEXT_PUBLIC_APP_ENV: local
+      # Cloudflare's published always-pass TEST keys (public by design).
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+      # Only consulted for a non-test result. A test-key Siteverify answer is accepted before the hostname check,
+      # and only because NEXT_PUBLIC_APP_ENV=local. Pinned to the local origin so the request host is never trusted.
+      TURNSTILE_ALLOWED_HOSTNAMES: 127.0.0.1,localhost
+      # Real widget + real Siteverify: both E2E stubs off.
+      E2E_STUB_TURNSTILE: "0"
+      E2E_TURNSTILE_STUB: "0"
+      E2E_DB_CONTAINER: supabase_db_aladdin
+      MAILPIT_URL: http://127.0.0.1:54324
+      ARTIFACTS: ${{ github.workspace }}/.artifacts/auth-captcha
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: Install pinned dependencies
+        run: |
+          npm install --global pnpm@9.0.0
+          pnpm install --frozen-lockfile
+          pnpm --filter frontend exec playwright install --with-deps chromium
+          mkdir -p "$ARTIFACTS"
+      - name: Preflight - Cloudflare Siteverify answers the test keys from this runner
+        # Records Cloudflare's actual answer for the dummy token (hostname, action, metadata) as evidence.
+        run: |
+          curl -sS --max-time 15 -X POST https://challenges.cloudflare.com/turnstile/v0/siteverify \
+            --data-urlencode "secret=$TURNSTILE_SECRET_KEY" \
+            --data-urlencode "response=XXXX.DUMMY.TOKEN.XXXX" > "$ARTIFACTS/siteverify-test-key.json"
+          cat "$ARTIFACTS/siteverify-test-key.json"; echo
+          jq -e '.success == true' "$ARTIFACTS/siteverify-test-key.json" > /dev/null
+          # Evidence for the direct-call spec: what the same test secret answers for a token Cloudflare never minted.
+          curl -sS --max-time 15 -X POST https://challenges.cloudflare.com/turnstile/v0/siteverify \
+            --data-urlencode "secret=$TURNSTILE_SECRET_KEY" \
+            --data-urlencode "response=forged-token-not-from-cloudflare" > "$ARTIFACTS/siteverify-test-key-forged.json"
+          cat "$ARTIFACTS/siteverify-test-key-forged.json"; echo
+      - name: Turn on Supabase Auth CAPTCHA protection (always-pass test secret)
+        run: bash scripts/ci/enable-gotrue-captcha.sh "$TURNSTILE_SECRET_KEY"
+      - name: Start local Supabase and replay migrations + seeds
+        run: |
+          set -o pipefail
+          pnpm exec supabase start --exclude studio,postgres-meta,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/stack.log" 2>&1
+          pnpm exec supabase db reset >> "$RUNNER_TEMP/stack.log" 2>&1
+          pnpm exec supabase status -o json > "$RUNNER_TEMP/status.json"
+      - name: Point the app at the runner-local stack
+        run: |
+          status=$(jq 'if type == "array" then .[0] else . end' "$RUNNER_TEMP/status.json")
+          api_url=$(jq -r '.API_URL // empty' <<<"$status")
+          anon=$(jq -r '.ANON_KEY // empty' <<<"$status")
+          service=$(jq -r '.SERVICE_ROLE_KEY // empty' <<<"$status")
+          test "$api_url" = "http://127.0.0.1:54321" || { echo "Unexpected local API URL"; exit 1; }
+          test -n "$anon" && test -n "$service" || { echo "Local stack keys missing from supabase status"; exit 1; }
+          grant=$(openssl rand -hex 32)
+          for value in "$anon" "$service" "$grant"; do echo "::add-mask::$value"; done
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$api_url"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$anon"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$service"
+            echo "AUTH_PASSWORD_PREVIEW_GRANT_SECRET=$grant"
+          } >> "$GITHUB_ENV"
+      - name: CAPTCHA-dependent desktop suites (real widget, real Siteverify)
+        working-directory: frontend
+        run: |
+          set -o pipefail
+          pnpm exec playwright test --project=chromium-desktop --reporter=list,html \
+            e2e/auth-password-preview.spec.ts \
+            e2e/profile-completion.spec.ts \
+            e2e/one-field-auth.spec.ts \
+            e2e/recovery-replay.spec.ts \
+            --grep-invert "renders no Turnstile widget|Complete your profile — seeded account" \
+            2>&1 | tee "$ARTIFACTS/playwright.log"
+      - name: Direct Supabase Auth calls - missing token refused, accepted token gets through
+        if: always()
+        working-directory: frontend
+        env:
+          E2E_GOTRUE_CAPTCHA: pass
+        run: |
+          set -o pipefail
+          pnpm exec playwright test --config playwright.gotrue-captcha.config.ts 2>&1 | tee "$ARTIFACTS/gotrue-direct-pass.log"
+      - name: Show what the page rendered for each failure
+        # First attempts only; the ARIA snapshot names the on-screen error the assertion missed.
+        if: failure()
+        working-directory: frontend
+        run: |
+          find test-results -path '*-chromium-desktop/error-context.md' | sort | while read -r f; do
+            echo "::group::$f"; head -c 8000 "$f"; echo; echo "::endgroup::"
+          done
+      - name: Collect redacted stack log
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/stack.log" ]; then
+            sed -E -e 's/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/[redacted-jwt]/g' \
+                   -e 's/sb_(secret|publishable)_[A-Za-z0-9_-]+/[redacted-local-key]/g' \
+                   -e 's#postgres(ql)?://[^[:space:]]+#[redacted-local-db-url]#g' \
+                   "$RUNNER_TEMP/stack.log" > "$ARTIFACTS/stack.log"
+          fi
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auth-captcha-e2e-${{ github.sha }}
+          path: |
+            .artifacts/auth-captcha/
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Stop the runner-local stack
+        if: always()
+        run: timeout 90s pnpm exec supabase stop --no-backup || true
+
+  gotrue-direct:
+    needs: changes
+    if: needs.changes.outputs.captcha == 'true'
+    # Supabase Auth with a Cloudflare test secret that rejects every token (2x) or reports it already spent (3x, the
+    # replay / expiry answer). No app build: the spec calls /auth/v1 directly with the public key.
+    name: gotrue-direct (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: fail
+            secret: 2x0000000000000000000000000000000AA
+          - mode: spent
+            secret: 3x0000000000000000000000000000000AA
+    env:
+      E2E_GOTRUE_CAPTCHA: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: Install pinned dependencies
+        run: |
+          npm install --global pnpm@9.0.0
+          pnpm install --frozen-lockfile
+          mkdir -p .artifacts/auth-captcha
+      - name: Turn on Supabase Auth CAPTCHA protection (${{ matrix.mode }} test secret)
+        run: bash scripts/ci/enable-gotrue-captcha.sh "${{ matrix.secret }}"
+      - name: Start a local Supabase stack
+        run: |
+          set -o pipefail
+          pnpm exec supabase start --exclude studio,postgres-meta,edge-runtime,logflare,vector,supavisor,realtime,storage-api,imgproxy > "$RUNNER_TEMP/stack.log" 2>&1
+          pnpm exec supabase status -o json > "$RUNNER_TEMP/status.json"
+          status=$(jq 'if type == "array" then .[0] else . end' "$RUNNER_TEMP/status.json")
+          anon=$(jq -r '.ANON_KEY // empty' <<<"$status")
+          test -n "$anon" || { echo "Local anon key missing from supabase status"; exit 1; }
+          echo "::add-mask::$anon"
+          { echo "NEXT_PUBLIC_SUPABASE_URL=$(jq -r '.API_URL' <<<"$status")"; echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$anon"; } >> "$GITHUB_ENV"
+      - name: Direct Supabase Auth calls are refused
+        working-directory: frontend
+        run: pnpm exec playwright test --config playwright.gotrue-captcha.config.ts
+      - name: Stop the stack
+        if: always()
+        run: timeout 90s pnpm exec supabase stop --no-backup || true
+
+  # Aladdin - the desktop suites that cover the Showroom RC2 shell, on a GitHub runner with a runner-local Supabase stack.
+  #
+  # The sandbox cannot pull the Supabase images, and these suites were left out of every CI job, so their RC2 drift
+  # (docs/operations/e2e-shared-failures-triage-2026-10-22.md, "Showroom RC2 surface drift") went unverified. This job runs
+  # them against `next build` + `next start` and a local stack: no hosted project, no repository secret, Turnstile stubbed.
+  # The text log and Playwright's per-failure error context (ARIA snapshot) are kept; no traces or videos.
+  showroom-rc2-e2e:
+    needs: changes
+    if: needs.changes.outputs.showroom == 'true'
+    name: showroom-rc2-e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_APP_ENV: local
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+      TURNSTILE_ALLOWED_HOSTNAMES: 127.0.0.1,localhost
+      E2E_STUB_TURNSTILE: "1"
+      E2E_DB_CONTAINER: supabase_db_aladdin
+      MAILPIT_URL: http://127.0.0.1:54324
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: Install pinned dependencies
+        run: |
+          npm install --global pnpm@9.0.0
+          pnpm install --frozen-lockfile
+          pnpm --filter frontend exec playwright install --with-deps chromium
+      - name: Start local Supabase and replay migrations + seeds
+        run: |
+          set -o pipefail
+          pnpm exec supabase start --exclude studio,postgres-meta,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/stack.log" 2>&1
+          pnpm exec supabase db reset >> "$RUNNER_TEMP/stack.log" 2>&1
+          pnpm exec supabase status -o json > "$RUNNER_TEMP/status.json"
+      - name: Point the app at the runner-local stack
+        run: |
+          status=$(jq 'if type == "array" then .[0] else . end' "$RUNNER_TEMP/status.json")
+          api_url=$(jq -r '.API_URL // empty' <<<"$status")
+          anon=$(jq -r '.ANON_KEY // empty' <<<"$status")
+          service=$(jq -r '.SERVICE_ROLE_KEY // empty' <<<"$status")
+          test "$api_url" = "http://127.0.0.1:54321" || { echo "Unexpected local API URL"; exit 1; }
+          test -n "$anon" && test -n "$service" || { echo "Local stack keys missing from supabase status"; exit 1; }
+          grant=$(openssl rand -hex 32)
+          for value in "$anon" "$service" "$grant"; do echo "::add-mask::$value"; done
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$api_url"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$anon"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$service"
+            echo "AUTH_PASSWORD_PREVIEW_GRANT_SECRET=$grant"
+          } >> "$GITHUB_ENV"
+      - name: Showroom RC2 desktop suites
+        working-directory: frontend
+        run: |
+          set -o pipefail
+          mkdir -p ../.artifacts/showroom-rc2
+          # account-workspace-model revokes Karim's seeded membership, so it runs after every suite that signs him in.
+          status=0
+          pnpm exec playwright test --project=chromium-desktop --retries=0 --reporter=list --output=test-results/shared \
+            e2e/showroom-mvp.spec.ts \
+            e2e/sales.spec.ts \
+            e2e/orders-projects.spec.ts \
+            e2e/profile-completion.spec.ts \
+            2>&1 | tee ../.artifacts/showroom-rc2/playwright.log || status=1
+          pnpm exec playwright test --project=chromium-desktop --retries=0 --reporter=list --output=test-results/workspace-model \
+            e2e/account-workspace-model.spec.ts \
+            2>&1 | tee -a ../.artifacts/showroom-rc2/playwright.log || status=1
+          exit $status
+      - name: Print the error contexts (ARIA snapshot of each failure)
+        if: failure()
+        working-directory: frontend
+        run: |
+          find test-results -name error-context.md 2>/dev/null | sort | while read -r f; do
+            echo "::group::$f"; head -c 12000 "$f"; echo; echo "::endgroup::"
+          done
+      - name: Keep the text log and error contexts (no traces or videos)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: showroom-rc2-e2e-${{ github.sha }}
+          path: |
+            .artifacts/showroom-rc2/
+            frontend/test-results/**/error-context.md
+          retention-days: 14
+          if-no-files-found: warn
+
+  transport:
+    needs: changes
+    if: needs.changes.outputs.whatsapp == 'true'
+    name: otp-transport
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: edge/whatsapp-otp-worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: Install pinned TypeScript (no lockfile mutation)
+        run: npm install --no-save --package-lock=false typescript@5.8.3 wrangler@4 miniflare@4.20260730.0
+      - name: Refuse non-acceptance settings or enabled OTP delivery
+        run: node scripts/check-preview-config.mjs
+      - name: Refuse a Production Worker config that is not isolated, open-mode without an allowlist and delivery-OFF
+        run: node scripts/check-production-config.mjs
+      - name: Bundle Worker (dry run only; no deployment)
+        run: |
+          npx wrangler deploy --dry-run --outdir /tmp/otp-worker-bundle
+          npx wrangler deploy --dry-run --config wrangler.production.jsonc --outdir /tmp/otp-worker-bundle-production
+      - name: Typecheck isolated Worker
+        run: npm run typecheck
+      - name: Test signed handlers against local Cloudflare D1 SQL engine (no live network)
+        run: npm run test:integration
+      - name: Test fail-closed, signature and replay behavior
+        run: npm run test:unit
+
+  # Aladdin - phone sign-up (R2) on GitHub runners: the outbox-driven phone E2E, the R1 security matrix and the interim-hook probe.
+  #
+  # Why separate jobs: the other E2E jobs run a production build, and the local delivery outbox is refused under NODE_ENV=production on
+  # purpose, so the mobile-number sign-up specs skip themselves there. These jobs run them on `next dev` (bound to 127.0.0.1) against a runner-local
+  # Supabase stack with phone verification switched on ONLY in that stack. Nothing is sent: delivery is the local outbox. No hosted project, no
+  # repository secret; Cloudflare's PUBLIC Turnstile test keys with the E2E stub (like the showroom-rc2-e2e job).
+  #
+  # Manual only: run this workflow on the branch with suite = phone-signup.
+  phone-e2e:
+    needs: changes
+    if: needs.changes.outputs.phone == 'true'
+    name: phone-e2e (outbox, guard enforce)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      PLAYWRIGHT_HTML_OPEN: never
+      NEXT_PUBLIC_APP_ENV: local
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+      TURNSTILE_ALLOWED_HOSTNAMES: 127.0.0.1,localhost
+      E2E_STUB_TURNSTILE: "1"
+      E2E_TURNSTILE_STUB: "1"
+      E2E_DB_CONTAINER: supabase_db_aladdin
+      MAILPIT_URL: http://127.0.0.1:54324
+      PHONE_VERIFICATION_ENABLED: "true"
+      PHONE_SIGNUP_VERIFICATION_ENABLED: "true"
+      PHONE_OTP_DELIVERY: outbox
+      E2E_NEXT_MODE: dev
+      E2E_ALIAS_GUARD: enforce
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: Install pinned dependencies
+        run: |
+          npm install --global pnpm@9.0.0
+          pnpm install --frozen-lockfile
+          pnpm --filter frontend exec playwright install --with-deps chromium
+      - name: Start local Supabase and replay migrations + seeds
+        run: |
+          set -o pipefail
+          pnpm exec supabase start --exclude studio,postgres-meta,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/stack.log" 2>&1
+          pnpm exec supabase db reset >> "$RUNNER_TEMP/stack.log" 2>&1
+          pnpm exec supabase status -o json > "$RUNNER_TEMP/status.json"
+      - name: Point the app at the runner-local stack and generate throwaway secrets
+        run: |
+          status=$(jq 'if type == "array" then .[0] else . end' "$RUNNER_TEMP/status.json")
+          api_url=$(jq -r '.API_URL // empty' <<<"$status")
+          anon=$(jq -r '.ANON_KEY // empty' <<<"$status")
+          service=$(jq -r '.SERVICE_ROLE_KEY // empty' <<<"$status")
+          test "$api_url" = "http://127.0.0.1:54321" || { echo "Unexpected local API URL"; exit 1; }
+          test -n "$anon" && test -n "$service" || { echo "Local stack keys missing from supabase status"; exit 1; }
+          grant=$(openssl rand -hex 32)
+          cookie=$(openssl rand -hex 32)
+          keyring=$(node -e "process.stdout.write(JSON.stringify({current:'ci',keys:{ci:require('crypto').randomBytes(32).toString('base64')}}))")
+          for value in "$anon" "$service" "$grant" "$cookie" "$keyring"; do echo "::add-mask::$value"; done
+          {
+            echo "SUPABASE_URL=$api_url"
+            echo "NEXT_PUBLIC_SUPABASE_URL=$api_url"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$anon"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$service"
+            echo "AUTH_PASSWORD_PREVIEW_GRANT_SECRET=$grant"
+            echo "PHONE_SIGNUP_COOKIE_SECRET=$cookie"
+            echo "PHONE_OTP_HMAC_KEYS=$keyring"
+            echo "PHONE_OTP_OUTBOX_DIR=${{ github.workspace }}/frontend/.local/phone-otp-outbox"
+          } >> "$GITHUB_ENV"
+      - name: Phone sign-up specs (desktop and mobile)
+        working-directory: frontend
+        run: |
+          set -o pipefail
+          mkdir -p ../.artifacts/phone-e2e
+          pnpm exec playwright test --retries=0 --reporter=list --project=chromium-desktop --project=chromium-mobile \
+            e2e/one-field-auth.spec.ts e2e/installer-profile-completion.spec.ts 2>&1 | tee ../.artifacts/phone-e2e/playwright.log
+      - name: Print the error contexts (ARIA snapshot of each failure)
+        if: failure()
+        working-directory: frontend
+        run: |
+          find test-results -name error-context.md 2>/dev/null | sort | while read -r f; do
+            echo "::group::$f"; head -c 8000 "$f"; echo; echo "::endgroup::"
+          done
+      - name: Keep the text log (no traces, no outbox files)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phone-e2e-${{ github.sha }}
+          path: |
+            .artifacts/phone-e2e/
+            frontend/test-results/**/error-context.md
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Stop the stack
+        if: always()
+        run: timeout 90s pnpm exec supabase stop --no-backup || true
+
+  worker-e2e:
+    needs: changes
+    if: needs.changes.outputs.phone == 'true'
+    name: worker-e2e (app -> signed request -> real Worker handler + real SQL D1 -> fake Meta)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      PLAYWRIGHT_HTML_OPEN: never
+      NEXT_PUBLIC_APP_ENV: local
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+      TURNSTILE_ALLOWED_HOSTNAMES: 127.0.0.1,localhost
+      E2E_STUB_TURNSTILE: "1"
+      E2E_TURNSTILE_STUB: "1"
+      E2E_DB_CONTAINER: supabase_db_aladdin
+      MAILPIT_URL: http://127.0.0.1:54324
+      PHONE_VERIFICATION_ENABLED: "true"
+      PHONE_SIGNUP_VERIFICATION_ENABLED: "true"
+      PHONE_OTP_DELIVERY: worker
+      PHONE_OTP_WORKER_URL: http://127.0.0.1:8788/v1/otp/send
+      E2E_WORKER_RIG_URL: http://127.0.0.1:8788
+      E2E_NEXT_MODE: dev
+      E2E_ALIAS_GUARD: enforce
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: Install pinned dependencies
+        run: |
+          npm install --global pnpm@9.0.0
+          pnpm install --frozen-lockfile
+          pnpm --filter frontend exec playwright install --with-deps chromium
+          cd edge/whatsapp-otp-worker && npm install --no-save --package-lock=false typescript@5.8.3 wrangler@4 miniflare@4.20260730.0
+      - name: Start local Supabase and replay migrations + seeds
+        run: |
+          set -o pipefail
+          pnpm exec supabase start --exclude studio,postgres-meta,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/stack.log" 2>&1
+          pnpm exec supabase db reset >> "$RUNNER_TEMP/stack.log" 2>&1
+          pnpm exec supabase status -o json > "$RUNNER_TEMP/status.json"
+      - name: Point the app at the stack, generate throwaway secrets, start the Worker rig
+        run: |
+          status=$(jq 'if type == "array" then .[0] else . end' "$RUNNER_TEMP/status.json")
+          api_url=$(jq -r '.API_URL // empty' <<<"$status")
+          anon=$(jq -r '.ANON_KEY // empty' <<<"$status")
+          service=$(jq -r '.SERVICE_ROLE_KEY // empty' <<<"$status")
+          test "$api_url" = "http://127.0.0.1:54321" || { echo "Unexpected local API URL"; exit 1; }
+          grant=$(openssl rand -hex 32); cookie=$(openssl rand -hex 32)
+          keyring=$(node -e "process.stdout.write(JSON.stringify({current:'ci',keys:{ci:require('crypto').randomBytes(32).toString('base64')}}))")
+          worker_secret=$(node -e "process.stdout.write('whsec_' + require('crypto').randomBytes(32).toString('base64'))")
+          for value in "$anon" "$service" "$grant" "$cookie" "$keyring" "$worker_secret"; do echo "::add-mask::$value"; done
+          {
+            echo "SUPABASE_URL=$api_url"
+            echo "NEXT_PUBLIC_SUPABASE_URL=$api_url"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$anon"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$service"
+            echo "AUTH_PASSWORD_PREVIEW_GRANT_SECRET=$grant"
+            echo "PHONE_SIGNUP_COOKIE_SECRET=$cookie"
+            echo "PHONE_OTP_HMAC_KEYS=$keyring"
+            echo "PHONE_OTP_WORKER_SECRET=$worker_secret"
+          } >> "$GITHUB_ENV"
+          (cd edge/whatsapp-otp-worker && RIG_SIGNING_SECRET="$worker_secret" nohup node scripts/local-rig.mjs > "$RUNNER_TEMP/rig.log" 2>&1 &)
+          for i in $(seq 1 30); do grep -q "rig ready" "$RUNNER_TEMP/rig.log" && break; sleep 1; done
+          grep "rig ready" "$RUNNER_TEMP/rig.log"
+      - name: Phone sign-up specs through the Worker (desktop and mobile)
+        working-directory: frontend
+        run: |
+          set -o pipefail
+          mkdir -p ../.artifacts/worker-e2e
+          pnpm exec playwright test --retries=0 --reporter=list --project=chromium-desktop --project=chromium-mobile e2e/one-field-auth.spec.ts 2>&1 | tee ../.artifacts/worker-e2e/playwright.log
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: worker-e2e-${{ github.sha }}
+          path: .artifacts/worker-e2e/
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Stop the stack
+        if: always()
+        run: timeout 90s pnpm exec supabase stop --no-backup || true
+
+  r1-security-matrix:
+    needs: changes
+    if: needs.changes.outputs.phone == 'true'
+    name: r1-security-matrix (CI toolchain, both confirmation modes x 3 postures)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: Install pinned dependencies
+        run: |
+          npm install --global pnpm@9.0.0
+          pnpm install --frozen-lockfile
+      - name: R1 matrix on the combined tree
+        env:
+          R1_TOOLCHAIN: ci110
+          SEC_EVIDENCE_DIR: ${{ github.workspace }}/.artifacts/r1-matrix
+        run: bash supabase/tests/sec/run_r1.sh
+      - name: Keep the summary and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r1-matrix-${{ github.sha }}
+          path: |
+            .artifacts/r1-matrix/
+            .sec-logs/
+          retention-days: 14
+          if-no-files-found: warn
+
+  hook-probe:
+    needs: changes
+    if: needs.changes.outputs.phone == 'true'
+    name: hook-probe (before_user_created, CI toolchain, confirmations on/off)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: Install pinned dependencies
+        run: |
+          npm install --global pnpm@9.0.0
+          pnpm install --frozen-lockfile
+      - name: Probe the proposed hook (nothing is deployed anywhere)
+        env:
+          R2_TOOLCHAINS: ci110
+        run: bash supabase/tests/r2/run_hook_probe.sh
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hook-probe-${{ github.sha }}
+          path: docs/security/hook-probe/
+          retention-days: 14
+          if-no-files-found: warn
+
+  # Worker bundle analysis (manual, read-only).
+  #
+  # Answers "what makes the Worker bundle ~30 MiB and slow to start?" with real numbers instead of guesses:
+  #   - the bundle size and its gzip size, as wrangler would upload it (dry run: nothing is deployed);
+  #   - bytes per npm package / app area / route entry (frontend/scripts/analyze-worker-bundle.mjs);
+  #   - the startup CPU profile from `wrangler check startup` (what runs when a cold isolate boots).
+  # Results go to the job summary and to a downloadable artifact. No secrets, no deploy, no Cloudflare login.
+  analyze:
+    name: worker-bundle-analysis
+    needs: changes
+    if: needs.changes.outputs.bundle == 'true'
+    runs-on: ubuntu-24.04
+    env:
+      NEXT_PUBLIC_APP_ENV: production
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: Install pnpm (pinned to packageManager)
+        run: |
+          npm install --global pnpm@9.0.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter frontend cf:build
+      - name: Bundle the Worker (dry run, no upload)
+        working-directory: frontend
+        run: pnpm exec wrangler deploy --env production --dry-run --outdir "$RUNNER_TEMP/worker" --metafile "$RUNNER_TEMP/worker/meta.json"
+      - name: Size, gzip size and breakdown
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/worker"
+          {
+            echo "## Worker size"
+            echo
+            echo "| File | Raw | Gzip |"
+            echo "|---|--:|--:|"
+            for f in "$out/worker.js" .open-next/server-functions/default/frontend/handler.mjs; do
+              [ -f "$f" ] && echo "| \`$(basename "$f")\` | $(stat -c %s "$f" | numfmt --to=iec) | $(gzip -9 -c "$f" | wc -c | numfmt --to=iec) |"
+            done
+            echo
+            # The handler holds almost all of the code; analyse it (banners) and wrangler's view of the whole bundle.
+            node scripts/analyze-worker-bundle.mjs .open-next/server-functions/default/frontend/handler.mjs --metafile "$out/meta.json"
+          } | tee "$RUNNER_TEMP/analysis.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Startup CPU profile (what a cold isolate runs before the first request)
+        working-directory: frontend
+        continue-on-error: true
+        run: |
+          pnpm exec wrangler check startup --env production --outfile "$RUNNER_TEMP/startup.cpuprofile" | tee "$RUNNER_TEMP/startup.txt"
+          { echo; echo "## Startup profile"; echo; echo '```'; cat "$RUNNER_TEMP/startup.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: worker-bundle-analysis
+          path: |
+            ${{ runner.temp }}/analysis.md
+            ${{ runner.temp }}/worker/meta.json
+            ${{ runner.temp }}/startup.cpuprofile
+            ${{ runner.temp }}/startup.txt
+          if-no-files-found: warn

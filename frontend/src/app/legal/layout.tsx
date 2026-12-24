@@ -1,15 +1,14 @@
 import type { ReactNode } from "react";
-import { cookies } from "next/headers";
-import { LOCALE_COOKIE, resolveLocale, directionFor } from "@/lib/i18n/config";
+import { BrandSurface, loadBrandVisitor } from "@/features/landing/brand/brand-surface";
+import { directionFor } from "@/lib/i18n/config";
 import { I18nProvider } from "@/lib/i18n/provider";
 
-/** Public legal-content routes (Terms, Privacy) — locale-aware, no auth required. */
+/** Public legal-content routes (Terms, Privacy, Data deletion, Refunds): locale-aware, no auth required, in the landing's header and footer. */
 export default async function LegalLayout({ children }: { children: ReactNode }) {
-  const store = await cookies();
-  const locale = resolveLocale(store.get(LOCALE_COOKIE)?.value);
+  const visitor = await loadBrandVisitor();
   return (
-    <I18nProvider locale={locale} dir={directionFor(locale)}>
-      {children}
+    <I18nProvider locale={visitor.locale} dir={directionFor(visitor.locale)}>
+      <BrandSurface visitor={visitor}>{children}</BrandSurface>
     </I18nProvider>
   );
 }

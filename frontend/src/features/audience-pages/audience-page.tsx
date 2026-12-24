@@ -143,7 +143,7 @@ export function AudiencePage({ slug, signedIn = false, content = AUDIENCE_PAGES[
       </main>
 
       <footer className={styles.foot}>
-        <a href="/legal/privacy">سياسة الخصوصية</a><a href="/legal/terms">شروط الاستخدام</a><a href="/auth/support">تواصل معنا</a>
+        <a href="/legal/privacy">سياسة الخصوصية</a><a href="/legal/terms">شروط الاستخدام</a><a href="/contact">تواصل معنا</a>
         <span>© 2026 منصة علاء الدين. جميع الحقوق محفوظة</span>
       </footer>
     </div>
