@@ -1,3 +1,7 @@
+## 2026-12-24 - Production Workers Builds disconnected
+
+- The owner disconnected the Git connection of `aladdin-frontend-production` in the Cloudflare dashboard; read back through the API: no build trigger on that Worker, both preview triggers unchanged, live version `980618bc` at 100%. The guide `docs/guides/cloudflare-frontend.md` is updated. Production versions come only from the `Cloudflare production` workflow.
+
 ## 2026-12-24 - Landing: unreadable product card on dark devices; mark image attributes
 
 - Branch `fix/landing-mark-dimensions`. The owner reported a washed-out product card on `/`. Cause: `.dark` follows the device, the Landing stays light unless dark is chosen, and the card's `.embedded` dark rules had no such guard, so cream text sat on the cream page. The rules now use the same condition as `tokens.css` (`:where`, so their priority is unchanged).
