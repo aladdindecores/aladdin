@@ -1,3 +1,8 @@
+## 2026-12-24 - Security headers: CSP and Trusted Types in Report-Only
+
+- Branch `feat/security-headers-report-only`. PageSpeed best-practice notes. A per-request nonce CSP with `require-trusted-types-for` is sent as `Content-Security-Policy-Report-Only`; violations reach Workers Logs through `/api/csp-report`. Nothing is blocked.
+- Not done: enforcement, and HSTS `includeSubDomains`/`preload` (owner approval needed). Steps: `docs/security/CSP_REPORT_ONLY.md`.
+
 ## 2026-12-24 - Production Workers Builds disconnected
 
 - The owner disconnected the Git connection of `aladdin-frontend-production` in the Cloudflare dashboard; read back through the API: no build trigger on that Worker, both preview triggers unchanged, live version `980618bc` at 100%. The guide `docs/guides/cloudflare-frontend.md` is updated. Production versions come only from the `Cloudflare production` workflow.

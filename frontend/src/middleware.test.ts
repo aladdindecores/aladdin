@@ -356,3 +356,22 @@ describe("middleware — known devices", () => {
     expect(rpc).not.toHaveBeenCalledWith("touch_known_device", expect.anything());
   });
 });
+
+describe("Content-Security-Policy (Report-Only)", () => {
+  const HEADER = "content-security-policy-report-only";
+
+  it("sends a report-only policy with a fresh nonce and never an enforced one", async () => {
+    const first = await at("/");
+    const second = await at("/");
+    expect(first.headers.get(HEADER)).toContain("'strict-dynamic'");
+    expect(first.headers.get(HEADER)).not.toBe(second.headers.get(HEADER));
+    expect(first.headers.has("content-security-policy")).toBe(false);
+  });
+
+  it("hands the same nonce to the app, so its inline scripts can carry it", async () => {
+    const response = await at("/");
+    const nonce = /'nonce-([^']+)'/.exec(response.headers.get(HEADER)!)![1];
+    expect(response.headers.get("x-middleware-request-x-nonce")).toBe(nonce);
+    expect(response.headers.get(`x-middleware-request-${HEADER}`)).toBe(response.headers.get(HEADER));
+  });
+});

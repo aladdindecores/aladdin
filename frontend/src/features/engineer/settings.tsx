@@ -29,9 +29,11 @@ type Props = ComponentProps<typeof PersonalSettings> & {
   /** The account has a password of its own (false for a Google/Facebook-only account). */
   hasPassword: boolean;
   linkProvider: string | null;
+  /** The request's CSP nonce, for the inline tab preselect script. */
+  nonce?: string;
 };
 
-export function EngineerSettings({ identity, signInEmail, signInMethod, locale, linkedProviders, linkedDetails, oauth, linkNotice, linkProvider, sessions, devices, hasPassword }: Props) {
+export function EngineerSettings({ identity, signInEmail, signInMethod, locale, linkedProviders, linkedDetails, oauth, linkNotice, linkProvider, sessions, devices, hasPassword, nonce }: Props) {
   const ar = locale === "ar";
   const sections = [
     { id: "account", title: ar ? "إعدادات الحساب" : "Account settings", description: ar ? "إدارة بياناتك الشخصية وحالة حسابك على المنصة." : "Manage your personal details and account on Aladdin." },
@@ -109,6 +111,6 @@ export function EngineerSettings({ identity, signInEmail, signInMethod, locale, 
       label={ar ? "أقسام الإعدادات" : "Settings sections"}
       heading={<header className="engineer-settings-heading"><h1>{ar ? "الإعدادات" : "Settings"}</h1><p>{ar ? "إدارة بياناتك الشخصية وحسابك." : "Manage your personal details and your account."}</p></header>}
     />
-    <script dangerouslySetInnerHTML={{ __html: SETTINGS_PRESELECT_SCRIPT }} />
+    <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: SETTINGS_PRESELECT_SCRIPT }} />
   </div>;
 }
