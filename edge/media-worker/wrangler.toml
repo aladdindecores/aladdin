@@ -41,7 +41,7 @@ id = "3a85d1f27da34b91a32bfe7688b3786b"
 enabled = true
 
 # Acceptance preview ONLY (Supabase nxossqhdfltcqdwvbewi, the acceptance private bucket), on workers.dev next to
-# aladdin-frontend-preview. Deployed by hand with .github/workflows/cloudflare-media-preview.yml. The Hyperdrive config
+# aladdin-frontend-preview. Deployed by hand with .github/workflows/deploy-acceptance.yml (target media). The Hyperdrive config
 # `aladdin-media-edge-preview` already exists (caching disabled, role media_edge_worker). The Cache API is a no-op on
 # workers.dev, so every request reads R2 after the database check.
 [env.preview]

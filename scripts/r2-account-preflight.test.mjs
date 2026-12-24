@@ -32,17 +32,22 @@ test("the command exits 1 when the variable is missing or different and 0 only o
   assert.equal(run({ CLOUDFLARE_ACCOUNT_ID: PINNED }).status, 0);
 });
 
-const WORKFLOWS = ["cloudflare-frontend-preview.yml", "cloudflare-backend-preview.yml", "cloudflare-production.yml"];
+const WORKFLOWS = ["deploy-acceptance.yml", "cloudflare-production.yml"];
 for (const name of WORKFLOWS) {
-  test(`${name} runs the preflight with the real variable before any Cloudflare step`, () => {
-    const text = readFileSync(fileURLToPath(new URL(`../.github/workflows/${name}`, import.meta.url)), "utf8");
-    const steps = text.split(/\n(?=      - )/).slice(1);
-    const index = steps.findIndex((step) => step.includes("node scripts/r2-account-preflight.mjs"));
-    assert.ok(index >= 0, "preflight step is missing");
-    assert.match(steps[index], /CLOUDFLARE_ACCOUNT_ID:\s*\$\{\{\s*vars\.CLOUDFLARE_ACCOUNT_ID\s*\}\}/);
-    assert.doesNotMatch(steps[index], /\n\s+if:/, "the preflight must not be conditional");
-    const firstCloudflare = steps.findIndex((step) => /CLOUDFLARE_API_TOKEN|wrangler/.test(step));
-    assert.ok(firstCloudflare > index, "a Cloudflare step runs before the preflight");
-    assert.ok(steps.findIndex((step) => /pnpm (install|build)|--dry-run/.test(step)) > index, "a build or dry run runs before the preflight");
+  test(`${name}: every job holding the Cloudflare token runs the preflight with the real variable first`, () => {
+    const text = readFileSync(fileURLToPath(new URL(`../.github/workflows/${name}`, import.meta.url)), "utf8").replaceAll("\r\n", "\n");
+    const jobs = text.split("\njobs:\n")[1].split(/\n(?=  [A-Za-z0-9_-]+:\n)/).filter((job) => job.includes("secrets.CLOUDFLARE_API_TOKEN"));
+    assert.ok(jobs.length > 0, "no job with the Cloudflare token");
+    for (const job of jobs) {
+      const steps = job.split(/\n(?=      - )/).slice(1);
+      const index = steps.findIndex((step) => step.includes("node scripts/r2-account-preflight.mjs"));
+      assert.ok(index >= 0, "preflight step is missing");
+      assert.match(steps[index], /CLOUDFLARE_ACCOUNT_ID:\s*\$\{\{\s*vars\.CLOUDFLARE_ACCOUNT_ID\s*\}\}/);
+      assert.doesNotMatch(steps[index], /\n\s+if:/, "the preflight must not be conditional");
+      const firstCloudflare = steps.findIndex((step) => /CLOUDFLARE_API_TOKEN|wrangler/.test(step));
+      assert.ok(firstCloudflare > index, "a Cloudflare step runs before the preflight");
+      const firstBuild = steps.findIndex((step) => /pnpm (install|build)|--dry-run/.test(step));
+      assert.ok(firstBuild === -1 || firstBuild > index, "a build or dry run runs before the preflight");
+    }
   });
 }

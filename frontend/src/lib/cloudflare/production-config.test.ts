@@ -63,7 +63,7 @@ describe("Cloudflare production config (committed Wrangler files)", () => {
       expect(env[name].vars.NEXT_PUBLIC_MARKETPLACE_ORDERING).toBe("true");
     }
     const workflow = (name: string) => readFileSync(join(FRONTEND, "..", ".github", "workflows", name), "utf8");
-    expect(workflow("cloudflare-frontend-preview.yml")).toContain('      NEXT_PUBLIC_MARKETPLACE_ORDERING: "true"');
+    expect(workflow("deploy-acceptance.yml")).toContain('      NEXT_PUBLIC_MARKETPLACE_ORDERING: "true"');
     expect(workflow("cloudflare-production.yml")).toContain('      NEXT_PUBLIC_MARKETPLACE_PREVIEW: "true"');
     expect(workflow("cloudflare-production.yml")).toContain('      NEXT_PUBLIC_MARKETPLACE_ORDERING: "true"');
   });
@@ -73,7 +73,7 @@ describe("Cloudflare production config (committed Wrangler files)", () => {
     expect(env.preview.vars.NEXT_PUBLIC_MARKETPLACE_DEMO).toBe("true");
     expect(env.production.vars.NEXT_PUBLIC_MARKETPLACE_DEMO).toBeUndefined();
     const workflow = (name: string) => readFileSync(join(FRONTEND, "..", ".github", "workflows", name), "utf8");
-    expect(workflow("cloudflare-frontend-preview.yml")).toContain('      NEXT_PUBLIC_MARKETPLACE_DEMO: "true"');
+    expect(workflow("deploy-acceptance.yml")).toContain('      NEXT_PUBLIC_MARKETPLACE_DEMO: "true"');
     expect(workflow("cloudflare-production.yml")).not.toContain("NEXT_PUBLIC_MARKETPLACE_DEMO");
   });
 
