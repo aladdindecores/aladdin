@@ -9700,3 +9700,10 @@ Comparison header: large title, then a row with the search and each plan's butto
 - The media and transcode builds that ran on pull requests are jobs of `ci.yml` (same path filters). `one-account-phase2-apply-proof.yml` removed.
 - Tests updated: the account-preflight check now runs per job that holds the Cloudflare token.
 - Validation: `scripts/*.test.mjs` 126 passed, plan tests 147 passed, `production-config.test.ts` 30 passed, doc links 0 broken. Not verified: a real deploy - the new workflow can be dispatched only once it is on `main`.
+
+## 2026-12-26 - Category pages on the real catalog, the same in every environment
+
+- Branch `feat/market-category-pages`. Owner request: Production looks like the preview. `/market/<type>` now renders one `CategoryPage` (banner, finish and colour tiles, newest products, the server-filtered list, other products) from the published catalog; the header's category list and hover panels (`/api/market/category-menu`) come from it too. The demo category page and `demo-catalog.ts` are removed.
+- Left out: discount badges, flash rail and discounted-only filter (the catalog has no price before discount).
+- Still different: the `/market` home shows invented campaigns where `NEXT_PUBLIC_MARKETPLACE_DEMO` is on; Production shows what an admin published in the page builder. The flag is unchanged.
+- Checked: home unit tests 11 passed; `src/app`, `src/features`, `src/lib` subsets passed before the last tile change; local server on Acceptance data (with the flag on) for a type with products, filtered, page 2, search and an empty type; Arabic top and tiles seen in a browser. Not checked: English, dark, mobile, hover panel in a browser, a run with the flag off.

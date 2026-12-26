@@ -14,9 +14,8 @@ import { ClosedState } from "@/features/marketplace/live/closed-state";
 import { placeFromParams } from "@/features/marketplace/live/delivery-model";
 import { BuilderHeader, BuilderHome } from "@/features/marketplace/home/builder-preview";
 import { MarketplaceHome } from "@/features/marketplace/home/marketplace-home";
-import { DemoCategoryPage } from "@/features/marketplace/home/demo-category-page";
-import { demoMenus } from "@/features/marketplace/home/demo-catalog";
-import { demoCategories } from "@/features/marketplace/home/demo-content";
+import { CategoryPage } from "@/features/marketplace/home/category-page";
+import { marketplaceImageSrc } from "@/lib/storage/marketplace-images";
 import { MarketHeader } from "@/features/marketplace/home/market-header";
 import { MarketFooter } from "@/features/marketplace/home/market-footer";
 import { bukra, hurme } from "@/features/landing/brand/landing-brand-fonts";
@@ -94,7 +93,14 @@ export async function renderMarketplace({ searchParams }: { searchParams: Promis
   const builder = wantsBuilder && Boolean(site.mayPreview);
   const showHome = isHome && page?.open !== false && (demo || anyPublished || site.source !== "shipped" || builder);
   const home = showHome ? await loadMarketplaceHomeData(facets, (page?.items ?? []).slice(0, 8), demo, site) : null;
-  const images = await marketplacePublicImageUrls(await getServerSupabase(), [...(page?.items ?? []), ...(home?.cards ?? [])].flatMap((item) => [item.image_id, ...(item.image_ids ?? [])]));
+  // A product type has its own page around the catalog list. A search is only the list.
+  const typePage = !home && Boolean(params.type) && !params.q && page?.open !== false;
+  const [newestOfType, newestOfAll] = typePage
+    ? await Promise.all([loadPublicCatalogPage({ type: params.type, sort: "newest", page: 1 }), loadPublicCatalogPage({ sort: "newest", page: 1 })])
+    : [null, null];
+  const typeItems = newestOfType?.items ?? [];
+  const otherItems = (newestOfAll?.items ?? []).filter((item) => item.product_type_key !== params.type).slice(0, 8);
+  const images = await marketplacePublicImageUrls(await getServerSupabase(), [...(page?.items ?? []), ...(home?.cards ?? []), ...typeItems, ...otherItems].flatMap((item) => [item.image_id, ...(item.image_ids ?? [])]));
   if (page?.open === false) {
     return (
       <I18nProvider locale={locale} dir={dir}>
@@ -104,11 +110,10 @@ export async function renderMarketplace({ searchParams }: { searchParams: Promis
       </I18nProvider>
     );
   }
-  // The local demo has its own category list and its own category pages.
-  const demoCategory = demo && params.type && !params.q ? demoCategories.find((c) => c.key === params.type) : undefined;
-  const categories = demo ? demoCategories : (home?.categories ?? headerCategories(facets));
+  const categories = home?.categories ?? headerCategories(facets);
+  const typeCategory = typePage ? categories.find((c) => c.key === params.type) : undefined;
   // Search, filters, sorting and later pages: the results list, with the inner pages' surfaces and actions.
-  const results = !demoCategory && !home;
+  const results = !typeCategory && !home;
   const dealsBar = site.content.dealsBar;
   const Header = builder ? BuilderHeader : MarketHeader;
   const Home = builder ? BuilderHome : MarketplaceHome;
@@ -116,13 +121,15 @@ export async function renderMarketplace({ searchParams }: { searchParams: Promis
     <I18nProvider locale={locale} dir={dir}>
       <MarketplaceShell
         className={`${frame.ds} ${results ? frame.inner : ""} ${hurme.variable} ${bukra.variable}`}
-        header={<Header logoHref={logoHref} locale={locale} q={params.q} categories={categories} activeType={params.type} dealsBar={dealsBar} dealsBarStyle={site.content.dealsBarStyle} menus={demo ? demoMenus : undefined} drawer={Boolean(demoCategory)} />}
+        header={<Header logoHref={logoHref} locale={locale} q={params.q} categories={categories} activeType={params.type} dealsBar={dealsBar} dealsBarStyle={site.content.dealsBarStyle} menus drawer={Boolean(typeCategory)} />}
         footer={<MarketFooter locale={locale} categories={categories} logoHref={logoHref} />}
       >
         <MarketplaceImagesProvider images={images}>
           <div id="catalog">
-            {demoCategory ? (
-              <DemoCategoryPage key={`${demoCategory.key}-${sp.finish}-${sp.offers}`} locale={locale} category={demoCategory} finish={sp.finish ?? ""} offersOnly={sp.offers === "1"} />
+            {typeCategory ? (
+              <CategoryPage locale={locale} category={typeCategory} categories={categories} facets={facets} items={typeItems} others={otherItems} imageSrc={(id) => marketplaceImageSrc(images, id, "card")}>
+                <LiveCatalog bare locale={locale} dir={dir} params={params} page={page} facets={facets} />
+              </CategoryPage>
             ) : home ? (
               <Home locale={locale} content={home.content} categories={home.categories} recentSample={home.recentSample} newest={home.newest} rows={home.rows} flashItems={home.flashItems} showrooms={home.showrooms} demo={home.demo} />
             ) : (

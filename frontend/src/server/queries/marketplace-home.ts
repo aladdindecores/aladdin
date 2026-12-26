@@ -1,5 +1,6 @@
 import "server-only";
-import { demoCategories, demoFlashCards, demoHomeContent, demoRecentCards } from "@/features/marketplace/home/demo-content";
+import { demoFlashCards, demoHomeContent, demoRecentCards } from "@/features/marketplace/home/demo-content";
+import { byOwnerOrder } from "@/features/marketplace/home/category-order";
 import { toHomeCard, type HomeCategory, type HomeRow, type MarketplaceHomeData as HomeView } from "@/features/marketplace/home/home-types";
 import { DEFAULT_MARKETPLACE_HOME, type MarketplaceHomeContent } from "@/features/marketplace/home/marketplace-sections";
 import type { Facets, PublicCard } from "@/features/marketplace/live/public-contract";
@@ -36,21 +37,19 @@ export async function loadMarketplaceHomeContent(demo = false, draft = false): P
 
 /** The catalog's product types, as the header bar, the category tiles and the footer list them. */
 export function headerCategories(facets: Facets): HomeCategory[] {
-  return facets.categories.flatMap((c) =>
-    c.types.map((ty) => ({
-      key: ty.key,
-      label: { ar: ty.name_ar || ty.name_en, en: ty.name_en || ty.name_ar },
-      href: `/market/${ty.key}`,
-      image: typeCover(ty.key),
-    })),
-  );
+  return byOwnerOrder(facets.categories.flatMap((c) => c.types)).map((ty) => ({
+    key: ty.key,
+    label: { ar: ty.name_ar || ty.name_en, en: ty.name_en || ty.name_ar },
+    href: `/market/${ty.key}`,
+    image: typeCover(ty.key),
+  }));
 }
 
 export type MarketplaceHomeData = HomeView & { cards: PublicCard[] };
 
 /**
  * Everything on the home that comes from the real catalog; every read degrades to an empty section. `demo` (local design
- * review only, see `isMarketplaceDemoEnabled`) swaps in sample campaigns, categories and cards.
+ * review only, see `isMarketplaceDemoEnabled`) swaps in sample campaigns and cards.
  */
 export async function loadMarketplaceHomeData(facets: Facets, newest: PublicCard[], demo = false, site?: SiteHomeContent): Promise<MarketplaceHomeData> {
   const { content, source } = site ?? (await loadMarketplaceHomeContent(demo));
@@ -72,7 +71,7 @@ export async function loadMarketplaceHomeData(facets: Facets, newest: PublicCard
   for (const card of cards) if (card.seller_official && card.seller_slug && !seen.has(card.seller_slug)) seen.set(card.seller_slug, card.seller_name);
   return {
     content,
-    categories: demo ? demoCategories : headerCategories(facets),
+    categories: headerCategories(facets),
     recentSample: demo ? demoRecentCards : [],
     demo,
     newest,
