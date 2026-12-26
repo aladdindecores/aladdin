@@ -13,8 +13,8 @@
  *
  * Deliberately not here: `Referrer-Policy` (the browser default,
  * `strict-origin-when-cross-origin`, is already right, and media routes send a
- * stricter `no-referrer` of their own) and a Content-Security-Policy (needs a
- * nonce strategy for Next's inline scripts; tracked in the 2026-10-22 audit).
+ * stricter `no-referrer` of their own) and a Content-Security-Policy (it needs a per-request nonce, so the
+X for Next's inline scripts; tracked in the 2026-10-22 audit).
  */
 export const SECURITY_HEADERS: readonly { key: string; value: string }[] = [
   { key: "X-Frame-Options", value: "SAMEORIGIN" },

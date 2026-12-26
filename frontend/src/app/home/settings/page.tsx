@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { moduleBase } from "@/lib/workspace/module-base";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { getRegistrationState, hasAppAccess } from "@/server/queries/registration";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/server/auth/session";
@@ -103,6 +103,7 @@ export default async function PersonalSettingsPage({
     const linked = identities?.data?.identities ?? [];
     return (
       <EngineerSettings
+        nonce={(await headers()).get("x-nonce") ?? undefined}
         {...common}
         linkedProviders={linked.map((i) => i.provider)}
         linkedDetails={Object.fromEntries(
