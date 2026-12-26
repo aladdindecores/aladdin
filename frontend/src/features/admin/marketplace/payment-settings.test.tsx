@@ -144,7 +144,7 @@ describe("PaymentSettingsHistory", () => {
   ];
 
   it("names each change, its reason and who made it", () => {
-    render(<PaymentSettingsHistory items={items} locale="ar" />);
+    render(<I18nProvider locale="ar" dir="rtl"><PaymentSettingsHistory items={items} locale="ar" /></I18nProvider>);
     // Intl puts an invisible direction mark (U+061C) after the Arabic percent sign
     expect(screen.getByText((text) => text.replace(/\u061c/g, "") === "العمولة: من ٥٪ إلى ٧٫٥٪")).toBeTruthy();
     expect(screen.getByText("العربون: من متاح إلى مغلق")).toBeTruthy();

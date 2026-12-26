@@ -6,6 +6,8 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidate }));
 vi.mock("@/lib/supabase/server", () => ({ getServerSupabase: async () => ({ rpc: mocks.rpc }) }));
 
+import { ar } from "@/lib/i18n/messages/ar";
+import { en } from "@/lib/i18n/messages/en";
 import { requirementFor } from "@/lib/permissions/admin";
 import { reviewSelfDeliveryAction, reviewZonePriceAction, saveDeliveryPricesAction } from "./marketplace-delivery-prices";
 
@@ -78,4 +80,18 @@ describe("reviewZonePriceAction", () => {
 it("opens both pages with marketplace_delivery.view", () => {
   expect(requirementFor("/admin/marketplace/delivery")).toBe("marketplace_delivery.view");
   expect(requirementFor("/admin/marketplace/delivery/showrooms")).toBe("marketplace_delivery.view");
+});
+
+it("has a sentence in both languages for every answer it can return", () => {
+  const codes = [
+    "saved",
+    ...["forbidden", "stale", "staleReview", "reason", "note", "unchanged", "invalid", "own", "unavailable"].map((name) => `errors.${name}`),
+    ...["approved", "refused", "price", "asked"].map((name) => `showrooms.done.${name}`),
+  ];
+  for (const messages of [ar, en]) {
+    for (const code of codes) {
+      const text = code.split(".").reduce<unknown>((node, key) => (node as Record<string, unknown> | undefined)?.[key], messages.marketplaceDelivery);
+      expect(text, code).toEqual(expect.stringMatching(/\S/));
+    }
+  }
 });
