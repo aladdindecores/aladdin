@@ -73,6 +73,10 @@ export const ADMIN_PERMISSIONS = [
   // Marketplace payment settings (ADR-0046): view = Administrator and higher; manage = Super Admin only (by default).
   "marketplace_payments.view",
   "marketplace_payments.manage",
+  // Marketplace delivery prices (ADR-0046): view and review (showroom requests and prices) = Administrator and higher; manage = Super Admin only (by default).
+  "marketplace_delivery.view",
+  "marketplace_delivery.review",
+  "marketplace_delivery.manage",
 ] as const;
 
 export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
@@ -147,6 +151,7 @@ export const ADMIN_ROUTE_RULES: Readonly<Record<string, AdminRequirement>> = {
   "/admin/marketplace/payment-complaints": "marketplace_payment_complaints.review",
   "/admin/marketplace/returns": "marketplace_returns.review",
   "/admin/marketplace/payments": "marketplace_payments.view",
+  "/admin/marketplace/delivery": "marketplace_delivery.view",
   "/admin/points": "points.read",
   "/admin/analytics": "analytics.read",
   "/admin/audit": "audit.read",

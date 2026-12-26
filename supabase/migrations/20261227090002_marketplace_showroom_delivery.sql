@@ -364,6 +364,7 @@ begin
                           'percent', case when f.ref > 0 then round((coalesce(p.pending_egp, p.live_egp) - f.ref) * 100 / f.ref, 1) end,
                           'status', case when p.pending_egp is not null then 'waiting'
                                          when app.marketplace_price_grade(p.live_egp, f.ref, (v_doc ->> 'allow_percent')::integer, (v_doc ->> 'approve_percent')::integer) = 'fine' then 'fine'
+                                         when p.live_egp <= p.approved_egp then 'accepted'
                                          else 'high' end,
                           'change_requested', p.change_requested, 'request_note', p.request_note, 'revision', p.revision, 'updated_at', p.updated_at)
                         order by p.zone, array_position(array['light', 'medium', 'heavy'], p.size), p.speed desc)

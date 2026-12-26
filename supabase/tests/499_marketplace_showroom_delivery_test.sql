@@ -164,6 +164,8 @@ select is((select p - 'updated_at' - 'revision' from jsonb_array_elements(public
 select lives_ok($$ select pg_temp.review(pg_temp.rev('z1.light.normal'), 'approve') $$, 'approving after all');
 select is(pg_temp.price('z1.light.normal'), 'live 130 pending - asked f', 'the price works now');
 select throws_ok($$ select pg_temp.review(pg_temp.rev('z1.light.normal'), 'approve') $$, '23514', 'mp:stale_review', 'nothing left to approve');
+select is((select p ->> 'status' from jsonb_array_elements(public.admin_marketplace_showroom_delivery() -> 'showrooms') x, jsonb_array_elements(x -> 'prices') p
+            where x ->> 'organization_id' = current_setting('t.a') and p ->> 'size' = 'light'), 'accepted', 'and is not listed as an open question again');
 select pg_temp.back();
 select is(pg_temp.notes('marketplace.delivery.price_change_asked') || ':' || pg_temp.notes('marketplace.delivery.price_approved'), '1:1', 'the showroom is told about both');
 select pg_temp.owner();
