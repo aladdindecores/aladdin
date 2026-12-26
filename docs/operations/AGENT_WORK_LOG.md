@@ -2,7 +2,7 @@
 
 - **Asked:** keep a single `Deploy Production` workflow (as in the owner's reference repository) and make the preview match the local app.
 - **Done:** production and video deploys merged into `Deploy Production`; Acceptance jobs moved into `CI`, with the preview frontend deployed on every push to `main`; tests and docs repointed.
-- **Validation:** `node --test scripts/r2-account-preflight.test.mjs` 7/7; `vitest run src/lib/cloudflare/production-config.test.ts` 30/30; YAML parse of both workflows. `actionlint` was not run (not installed, Docker not running).
+- **Validation:** `node --test scripts/r2-account-preflight.test.mjs` 7/7; `vitest run src/lib/cloudflare/production-config.test.ts` 30/30; `node --test scripts/*.test.mjs` 126 pass, 2 skipped; `vitest run src/lib/cloudflare/` 78/78; `actionlint` on both workflows clean; `python scripts/check_doc_links.py` passes. ADR-0046 added.
 - **Unfinished:** not merged; the first push to `main` after merge is the first real run of the automatic preview deploy.
 
 ## 2026-12-24 - Security headers: CSP and Trusted Types in Report-Only

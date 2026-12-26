@@ -1,5 +1,7 @@
 # P1 Acceptance runbook (M1, with the pending media migration)
 
+> **Update 2026-12-26 ([ADR-0046](../../decisions/ADR-0046-preview-deploys-from-main.md)):** once `ci/one-deploy-production` is merged, a push to `main` also deploys the **Acceptance preview** frontend after the checks pass, so the statements below about `ci.yml` deploying nothing no longer hold for the preview. Production is unchanged: manual `Deploy Production` only.
+
 Status: **prepared 2026-11-11, nothing in it has been executed against a hosted project.** Every hosted write step below needs
 its own explicit owner GO. Counts and hashes only; never record personal data. Authority: master plan v1.5 (sections 3.10, 3.11).
 Target project: Acceptance `nxossqhdfltcqdwvbewi` ONLY. Production `kkpkgjrweysgvhvkhzun` is out of scope (a separate request).
