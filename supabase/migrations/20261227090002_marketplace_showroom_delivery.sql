@@ -101,7 +101,8 @@ revoke all on public.marketplace_seller_delivery_modes, public.marketplace_selle
 create or replace function app.marketplace_self_delivery_allowed(p_org uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select case (select c.settings ->> 'self_delivery' from app.marketplace_payment_settings_current() c)
-           when 'all' then coalesce(m.request, 'none') <> 'refused'
+           -- a request after a refusal still waits for an admin
+           when 'all' then coalesce(m.request in ('none', 'approved') or (m.request = 'asked' and m.reviewed_at is null), true)
            when 'approved' then coalesce(m.request, 'none') = 'approved'
            else false end
     from (select p_org as id) o left join public.marketplace_seller_delivery_modes m on m.seller_organization_id = o.id;

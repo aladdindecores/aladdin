@@ -201,6 +201,8 @@ select pg_temp.self_setting('all');
 select is(app.marketplace_self_delivery_allowed(current_setting('t.a')::uuid), false, '"all" does not include a refused showroom');
 select is(app.marketplace_self_delivery_allowed(current_setting('t.b')::uuid), true, 'and needs no request from the others');
 select pg_temp.owner();
+select is(public.marketplace_seller_self_delivery_request(current_setting('t.a')::uuid) - 'zones' @> '{"request": "asked", "allowed": false, "effective": "aladdin"}', true,
+  'asking again does not undo the refusal: an admin decides');
 select pg_temp.back();
 update public.marketplace_seller_delivery_modes set request = 'approved' where seller_organization_id = current_setting('t.a')::uuid;
 select is(app.marketplace_delivery_mode(current_setting('t.a')::uuid), 'self', 'approved again');
