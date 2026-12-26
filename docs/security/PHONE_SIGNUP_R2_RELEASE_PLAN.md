@@ -1,6 +1,6 @@
 # R2 release plan: phased, backward-compatible, expand/contract
 
-> **Update 2026-12-26 ([ADR-0046](../decisions/ADR-0046-preview-deploys-from-main.md)):** once `ci/one-deploy-production` is merged, a push to `main` also deploys the **Acceptance preview** frontend after the checks pass, so the statements below about `ci.yml` deploying nothing no longer hold for the preview. Production is unchanged: manual `Deploy Production` only.
+> **Update 2026-12-26 ([ADR-0047](../decisions/ADR-0047-preview-deploys-from-main.md)):** once `ci/one-deploy-production` is merged, a push to `main` also deploys the **Acceptance preview** frontend after the checks pass, so the statements below about `ci.yml` deploying nothing no longer hold for the preview. Production is unchanged: manual `Deploy Production` only.
 
 **Status:** plan for review. Nothing in it is approved or executed. No hosted change, no real message, no merge.
 **Owner decisions this plan implements (2026-10-31):** neutral sign-up message kept (+ "Already have an account? Sign in"); **no unplanned period without phone registration**; no new grant-less creation path to avoid downtime; hook = prepare and test only; leaked-password and redirect changes = prepare only; merge only after the final combined candidate passes every mandatory check.

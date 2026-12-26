@@ -2,8 +2,16 @@
 
 - **Asked:** keep a single `Deploy Production` workflow (as in the owner's reference repository) and make the preview match the local app.
 - **Done:** production and video deploys merged into `Deploy Production`; Acceptance jobs moved into `CI`, with the preview frontend deployed on every push to `main`; tests and docs repointed.
-- **Validation:** `node --test scripts/r2-account-preflight.test.mjs` 7/7; `vitest run src/lib/cloudflare/production-config.test.ts` 30/30; `node --test scripts/*.test.mjs` 126 pass, 2 skipped; `vitest run src/lib/cloudflare/` 78/78; `actionlint` on both workflows clean; `python scripts/check_doc_links.py` passes. ADR-0046 added.
+- **Validation:** `node --test scripts/r2-account-preflight.test.mjs` 7/7; `vitest run src/lib/cloudflare/production-config.test.ts` 30/30; `node --test scripts/*.test.mjs` 126 pass, 2 skipped; `vitest run src/lib/cloudflare/` 78/78; `actionlint` on both workflows clean; `python scripts/check_doc_links.py` passes. ADR-0047 added.
 - **Unfinished:** not merged; the first push to `main` after merge is the first real run of the automatic preview deploy.
+
+## 2026-12-24 - Central payment, stage 1: settings and ledger
+
+- Branch `docs/central-payment-design`. Owner-approved design (ADR-0046): buyers pay Aladdin. This stage adds only the foundation; checkout, orders and seller pages are unchanged, and the page says so.
+- Migration `20261225090001_marketplace_payments_foundation`: permissions `marketplace_payments.view` / `.manage`, versioned settings (19 rules, each save needs a reason), and an append-only double-entry ledger (`docs/database/marketplace-ledger.md`). Applied to no hosted database.
+- Admin page `/admin/marketplace/payments`: the settings form with a live example, and the change history.
+- Checks: pgTAP files 496 (41) and 497 (54) passed on an in-memory Postgres with stub tables, NOT the real schema; the real-schema run then passed in CI `supabase-rls` on PR #531 (252 files, 11,309 tests, twice). Full Vitest: 4 tests timed out while the suite, lint and typecheck ran together, and all 4 files pass alone (53 of 53). Typecheck clean, ESLint 0 errors. Page viewed at 320, 768 and 1440 px, Arabic and English, light and dark, with sample data. Not checked: a signed-in save against a real database.
+- Unfinished, each with its own plan: 2 delivery prices, 3 checkout to Aladdin, 4 courier and delivery, 5 payouts, 6 returns and refunds, 7 launch with the Terms and refund policy. Before launch the owner decides the real commission and delivery prices, and gives Aladdin's InstaPay details and the lawyer's and accountant's answers.
 
 ## 2026-12-24 - Security headers: CSP and Trusted Types in Report-Only
 

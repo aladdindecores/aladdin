@@ -1,4 +1,4 @@
-# ADR-0046 — The Acceptance preview deploys from `main`; one Production deploy workflow
+# ADR-0047 — The Acceptance preview deploys from `main`; one Production deploy workflow
 
 **Status:** Accepted · 2026-12-26 · owner request
 

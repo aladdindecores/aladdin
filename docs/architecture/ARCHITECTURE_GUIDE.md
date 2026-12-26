@@ -222,6 +222,9 @@ Every architecture change must, in the same session:
 
 ## Architecture Change History
 
+### 2026-12-24 — Marketplace payment settings and ledger (ADR-0046)
+- Money rules live in `marketplace_payment_settings_versions` (immutable numbered versions); money movements live in `marketplace_ledger_transactions` / `_entries` (append-only, every transaction sums to zero). Both are reached only through `SECURITY DEFINER` functions. Nothing in checkout or orders uses them yet. Detail: [ADR-0046](../decisions/ADR-0046-central-marketplace-payments.md), [ledger](../database/marketplace-ledger.md).
+
 ### 2026-10-19 — ADR-0018 Revision 2: full media architecture, purge instead of migration, session revocation
 Proposed, not deployed (stacked on PR #89). Backend becomes the home of media jobs; historical Supabase portfolio photos and avatars are deleted, not copied; the Worker gains a content-addressed edge byte cache and the `media.aladdindecore.com` route; PostgREST refuses ended sessions on the next request; Vercel functions move to `cdg1` next to the database. See [Media Storage & Delivery](#media-storage--delivery).
 
