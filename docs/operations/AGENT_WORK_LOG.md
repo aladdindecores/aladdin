@@ -1,3 +1,11 @@
+## 2026-12-24 - Central payment, stage 1: settings and ledger
+
+- Branch `docs/central-payment-design`. Owner-approved design (ADR-0046): buyers pay Aladdin. This stage adds only the foundation; checkout, orders and seller pages are unchanged, and the page says so.
+- Migration `20261225090001_marketplace_payments_foundation`: permissions `marketplace_payments.view` / `.manage`, versioned settings (19 rules, each save needs a reason), and an append-only double-entry ledger (`docs/database/marketplace-ledger.md`). Applied to no hosted database.
+- Admin page `/admin/marketplace/payments`: the settings form with a live example, and the change history.
+- Checks: pgTAP files 496 (41) and 497 (54) passed on an in-memory Postgres with stub tables, NOT the real schema; the real-schema run then passed in CI `supabase-rls` on PR #531 (252 files, 11,309 tests, twice). Full Vitest: 4 tests timed out while the suite, lint and typecheck ran together, and all 4 files pass alone (53 of 53). Typecheck clean, ESLint 0 errors. Page viewed at 320, 768 and 1440 px, Arabic and English, light and dark, with sample data. Not checked: a signed-in save against a real database.
+- Unfinished, each with its own plan: 2 delivery prices, 3 checkout to Aladdin, 4 courier and delivery, 5 payouts, 6 returns and refunds, 7 launch with the Terms and refund policy. Before launch the owner decides the real commission and delivery prices, and gives Aladdin's InstaPay details and the lawyer's and accountant's answers.
+
 ## 2026-12-24 - Security headers: CSP and Trusted Types in Report-Only
 
 - Branch `feat/security-headers-report-only`. PageSpeed best-practice notes. A per-request nonce CSP with `require-trusted-types-for` is sent as `Content-Security-Policy-Report-Only`; violations reach Workers Logs through `/api/csp-report`. Nothing is blocked.

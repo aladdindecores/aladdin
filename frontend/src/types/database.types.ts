@@ -2882,6 +2882,99 @@ export type Database = {
           },
         ]
       }
+      marketplace_ledger_entries: {
+        Row: {
+          account: string
+          amount_egp: number
+          courier_user_id: string | null
+          id: number
+          seller_organization_id: string | null
+          transaction_id: string
+        }
+        Insert: {
+          account: string
+          amount_egp: number
+          courier_user_id?: string | null
+          id?: number
+          seller_organization_id?: string | null
+          transaction_id: string
+        }
+        Update: {
+          account?: string
+          amount_egp?: number
+          courier_user_id?: string | null
+          id?: number
+          seller_organization_id?: string | null
+          transaction_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_ledger_entries_seller_organization_id_fkey"
+            columns: ["seller_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_ledger_entries_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_ledger_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketplace_ledger_transactions: {
+        Row: {
+          actor_user_id: string | null
+          created_at: string
+          id: string
+          idempotency_key: string
+          kind: string
+          note: string | null
+          order_id: string | null
+          request_hash: string
+          reverses_id: string | null
+        }
+        Insert: {
+          actor_user_id?: string | null
+          created_at?: string
+          id?: string
+          idempotency_key: string
+          kind: string
+          note?: string | null
+          order_id?: string | null
+          request_hash: string
+          reverses_id?: string | null
+        }
+        Update: {
+          actor_user_id?: string | null
+          created_at?: string
+          id?: string
+          idempotency_key?: string
+          kind?: string
+          note?: string | null
+          order_id?: string | null
+          request_hash?: string
+          reverses_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_ledger_transactions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_ledger_transactions_reverses_id_fkey"
+            columns: ["reverses_id"]
+            isOneToOne: true
+            referencedRelation: "marketplace_ledger_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       marketplace_order_events: {
         Row: {
           action: string
@@ -3195,6 +3288,30 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      marketplace_payment_settings_versions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          reason: string
+          settings: Json
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          reason: string
+          settings: Json
+          version: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          reason?: string
+          settings?: Json
+          version?: number
+        }
+        Relationships: []
       }
       marketplace_platform_events: {
         Row: {
@@ -10287,6 +10404,11 @@ export type Database = {
         Returns: Json
       }
       admin_marketplace_media_settings: { Args: never; Returns: Json }
+      admin_marketplace_payment_settings: { Args: never; Returns: Json }
+      admin_marketplace_payment_settings_save: {
+        Args: { p_expected_version: number; p_reason: string; p_settings: Json }
+        Returns: number
+      }
       admin_marketplace_pending_videos: {
         Args: { p_limit?: number }
         Returns: {

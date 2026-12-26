@@ -390,6 +390,11 @@ During every account review, Landing Page review, Registration review, and featu
 ## Change History
 Newest first. Every product-direction change gets an entry: date, what changed, why, and who approved it.
 
+### 2026-12-24 — Buyers pay Aladdin for marketplace orders
+- **What:** Aladdin collects marketplace payments (InstaPay or cash, cards later), delivers with its own courier by default, keeps a commission and pays showrooms after the return period. A showroom delivers its own orders only with admin approval. Rules and rates are admin settings that affect new orders only.
+- **Why:** Refunds and commissions are only possible when Aladdin holds the money.
+- **Status:** Approved by the owner. Stage 1 of 7 (settings and ledger) in progress; the showroom still collects until stage 3. See [ADR-0046](../decisions/ADR-0046-central-marketplace-payments.md).
+
 ### 2026-12-19 — One login is one account
 - **What:** One login holds exactly one account of one type: Admin, Personal, Showroom, Supplier, Manufacturer, Importer, Contractor, Engineer, Craftsman or Sales Team. No Personal/Business workspace pair, no context switcher, no *Add business* on an existing account. Someone with a second business registers a second account with another mobile number or email. Each account type has its own URLs (for example `/showroom/addresses`), and a business has one address list: its branch addresses.
 - **Teams:** Admin, Showroom, Supplier, Manufacturer, Importer, Contractor and Engineer accounts have members with roles (RBAC); Craftsman and Personal do not. The owner's account *is* the business. Sales Team is not a registrable account: members join only by the account holder's invitation. A member (employee) keeps a Personal or Craftsman account and works in **one** business at a time, reached from a dashboard link, with no switcher. Commission marketing for several showrooms is a later, separate project and is not a membership. Design: `docs/superpowers/specs/2026-12-19-one-login-one-account-design.md`.
