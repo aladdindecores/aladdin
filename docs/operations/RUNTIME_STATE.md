@@ -3,7 +3,14 @@
 - Owner request. `cloudflare-production.yml` is now `Deploy Production` and also holds the video stages (`media-*`, `transcode-*`). The `Deploy Acceptance` and `Cloudflare video production` workflows are removed; the Acceptance deploy and E2E jobs moved into `ci.yml`.
 - After merge, a push to `main` deploys `aladdin-frontend-preview` once the checks pass. Backend, media and transcode previews stay manual. Nothing was deployed or dispatched in this change.
 
-## Central payment foundation on a branch only (2026-12-24)
+## Central payment: stage 1 on Acceptance, stage 2 on a local branch (2026-12-26)
+
+- Stage 1: #531 merged as `9b56146d`. `20261225090001` is applied to Acceptance (history 343 -> 344), **not** to Production. Preview version `6c0b2771`. Payment settings versions 2 and 3 on Acceptance are test rows; version 3 has the starting values again.
+- Stage 2: `20261227090001`, `20261227090002` and `20261227090003` (branch `docs/central-payment-stage-2`) are applied to no hosted database. The branch is not pushed.
+- Order for stage 2: apply the three migrations to Acceptance **before** merging, because a merge deploys the preview (ADR-0047) and the showroom delivery pages call the new functions. The same order applies to a Production promotion.
+- `central_payment_enabled` is off by default and must stay off for real buyers until stage 3.
+
+## Central payment foundation on a branch only (2026-12-24, superseded by the entry above)
 
 - Earlier Production frontend: version `301bc23b-f9e5-41ed-8971-cdd346cb7ebd` (commit `7f494417`), promoted by the owner on 2026-12-24 after `5c89eb3a`; the live version is now the one in the entry below. The database history stays at 343.
 - `20261225090001_marketplace_payments_foundation` (branch `docs/central-payment-design`) is applied to no hosted database.

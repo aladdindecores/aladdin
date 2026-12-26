@@ -1,3 +1,14 @@
+## 2026-12-26 - Central payment, stage 2: delivery prices
+
+- Branch `docs/central-payment-stage-2`, local only. Plan and rules: `docs/superpowers/plans/2026-12-26-central-payment-stage-2.md`, ADR-0046. Everything is behind `central_payment_enabled`, which is off.
+- Database: the versioned price list and permissions `marketplace_delivery.view` / `.review` / `.manage`; the showroom's choice of who delivers and its prices per zone, with admin review; one delivery answer for the catalogue, product page, cart and checkout.
+- Screens: `/admin/marketplace/delivery` (prices) and its showrooms page; `/showroom/marketplace/delivery`; quantity-aware cart; checkout with fast delivery and the name of whose offer made delivery free.
+- Found in the final self-review and fixed test-first: with self-delivery open to all, a showroom the admin had refused could get the permission back by asking again.
+- Checks: pgTAP 498 (83), 499 (78) and 500 (71) pass on a local in-memory Postgres built from every migration; the runnable part of the old suite was unchanged with the switch off (run before the last fix). About 40 test files cannot run there. **Not proven until CI `supabase-rls` runs them on a real Supabase database.** Permission contracts were read from the same local build and differ from the stage 1 contract only by 28 added functions.
+- Frontend: typecheck clean; ESLint 0 errors on the changed files; full Vitest passes except one landing theme test that timed out while three parts ran together and passes alone. Admin and showroom pages viewed at 320, 768 and 1440 px in both languages and themes; for the cart and checkout only the changed parts were viewed, on a temporary page with example data.
+- Not checked: a real signed-in round trip, and an order with the switch on in a browser.
+- Unfinished: push, PR and CI; apply to Acceptance before merge; the owner's trial with the switch on, then off again; real delivery prices and sizes (the seeded ones are examples); stages 3 to 7.
+
 ## 2026-12-26 - One deploy workflow and automatic preview (branch `ci/one-deploy-production`)
 
 - **Asked:** keep a single `Deploy Production` workflow (as in the owner's reference repository) and make the preview match the local app.
