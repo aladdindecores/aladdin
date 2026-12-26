@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { parseSellerError, type SellerActionError } from "@/features/marketplace/seller/errors";
+import type { DeliveryPlan, ZonePriceChange } from "@/features/marketplace/seller/delivery-plan-model";
 import { removeImageLifecycle, type RemovalResult } from "@/features/marketplace/seller/image-removal";
 import { isMarketplaceImageKey } from "@/lib/storage/marketplace-images";
 import type { UploadGrant } from "@/lib/storage/provider-types";
@@ -666,6 +667,38 @@ export async function saveSellerDeliveryTermsAction(
   revalidatePath(AREAS_PATH);
   revalidatePath(DELIVERY_PATH);
   return { ok: true, missing: ((data as { missing?: string[] }).missing ?? []) as string[] };
+}
+
+/* ---------- who delivers, and the showroom's own zone prices (central payment, stage 2) ---------- */
+
+type PlanResult = SellerResult<{ plan: DeliveryPlan }>;
+
+function planResult(data: unknown, error: { message?: string } | null): PlanResult {
+  if (error || !data) return { ok: false, ...fail(error) };
+  revalidatePath(DELIVERY_PATH);
+  revalidatePath(AREAS_PATH);
+  return { ok: true, plan: data as DeliveryPlan };
+}
+
+/** Asks Aladdin to let the showroom deliver its own orders. */
+export async function requestSelfDeliveryAction(organizationId: string): Promise<PlanResult> {
+  const supabase = await getServerSupabase();
+  const { data, error } = await supabase.rpc("marketplace_seller_self_delivery_request", { p_organization_id: organizationId });
+  return planResult(data, error);
+}
+
+/** Chooses who delivers new orders: Aladdin's courier or the showroom itself. */
+export async function saveDeliveryModeAction(organizationId: string, mode: "aladdin" | "self"): Promise<PlanResult> {
+  const supabase = await getServerSupabase();
+  const { data, error } = await supabase.rpc("marketplace_seller_delivery_mode_save", { p_organization_id: organizationId, p_mode: mode });
+  return planResult(data, error);
+}
+
+/** Saves the changed prices only (null removes one). The database decides which of them wait for approval. */
+export async function saveZonePricesAction(organizationId: string, prices: ZonePriceChange[]): Promise<PlanResult> {
+  const supabase = await getServerSupabase();
+  const { data, error } = await supabase.rpc("marketplace_seller_zone_prices_save", { p_organization_id: organizationId, p_prices: prices as unknown as Json });
+  return planResult(data, error);
 }
 
 export type FreeShippingProduct = { id: string; name_ar: string; name_en: string; status: string; free_shipping: boolean };
