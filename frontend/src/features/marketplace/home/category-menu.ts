@@ -16,7 +16,7 @@ export function finishOptions(type: string, facets: Facets) {
       key: `${attribute}-${o.key}`,
       label: both(o),
       swatch: o.swatch_hex,
-      href: `/market/${type}?f.${attribute}=${o.key}`,
+      href: `/market/${type}?f.${attribute}=${o.key}#cat-products`,
     })),
   );
 }

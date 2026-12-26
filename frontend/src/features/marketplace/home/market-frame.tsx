@@ -1,6 +1,5 @@
 import "server-only";
 import { bukra, hurme } from "@/features/landing/brand/landing-brand-fonts";
-import { isMarketplaceDemoEnabled } from "@/lib/env";
 import { headerCategories, loadMarketplaceHomeContent } from "@/server/queries/marketplace-home";
 import { loadPublicFacets } from "@/server/queries/marketplace-public";
 import type { Locale } from "../marketplace-types";
@@ -14,8 +13,7 @@ import styles from "./market-frame.module.css";
  * other inner page gets the storefront surfaces and actions.
  */
 export async function loadMarketFrame(locale: Locale, { activeType = "", contained = false, logoHref }: { activeType?: string; contained?: boolean; logoHref?: string } = {}) {
-  const demo = isMarketplaceDemoEnabled();
-  const [facets, { content }] = await Promise.all([loadPublicFacets(null), loadMarketplaceHomeContent(demo)]);
+  const [facets, { content }] = await Promise.all([loadPublicFacets(null), loadMarketplaceHomeContent()]);
   const categories = headerCategories(facets);
   return {
     className: `${styles.ds} ${contained ? styles.contained : styles.inner} ${hurme.variable} ${bukra.variable}`,

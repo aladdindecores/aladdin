@@ -14,6 +14,7 @@ import { ClosedState } from "@/features/marketplace/live/closed-state";
 import { placeFromParams } from "@/features/marketplace/live/delivery-model";
 import { BuilderHeader, BuilderHome } from "@/features/marketplace/home/builder-preview";
 import { MarketplaceHome } from "@/features/marketplace/home/marketplace-home";
+import { DEFAULT_MARKETPLACE_HOME } from "@/features/marketplace/home/marketplace-sections";
 import { CategoryPage } from "@/features/marketplace/home/category-page";
 import { marketplaceImageSrc } from "@/lib/storage/marketplace-images";
 import { MarketHeader } from "@/features/marketplace/home/market-header";
@@ -95,8 +96,10 @@ export async function renderMarketplace({ searchParams }: { searchParams: Promis
   const home = showHome ? await loadMarketplaceHomeData(facets, (page?.items ?? []).slice(0, 8), demo, site) : null;
   // A product type has its own page around the catalog list. A search is only the list.
   const typePage = !home && Boolean(params.type) && !params.q && page?.open !== false;
+  // the unfiltered first page is already the newest list of the type
+  const unfiltered = !params.category && !params.freeShipping && params.maxDays === null && params.place === null && params.priceMin === null && params.priceMax === null && params.page === 1 && params.sort === "newest" && Object.keys(params.attrs).length === 0 && params.brands.length === 0;
   const [newestOfType, newestOfAll] = typePage
-    ? await Promise.all([loadPublicCatalogPage({ type: params.type, sort: "newest", page: 1 }), loadPublicCatalogPage({ sort: "newest", page: 1 })])
+    ? await Promise.all([unfiltered ? page : loadPublicCatalogPage({ type: params.type, sort: "newest", page: 1 }), loadPublicCatalogPage({ sort: "newest", page: 1 })])
     : [null, null];
   const typeItems = newestOfType?.items ?? [];
   const otherItems = (newestOfAll?.items ?? []).filter((item) => item.product_type_key !== params.type).slice(0, 8);
@@ -114,21 +117,23 @@ export async function renderMarketplace({ searchParams }: { searchParams: Promis
   const typeCategory = typePage ? categories.find((c) => c.key === params.type) : undefined;
   // Search, filters, sorting and later pages: the results list, with the inner pages' surfaces and actions.
   const results = !typeCategory && !home;
-  const dealsBar = site.content.dealsBar;
+  // The sample campaign (and its deals strip) belongs to the home only: every other page is the same in every environment.
+  const shownContent = !home && demo && site.source === "shipped" ? DEFAULT_MARKETPLACE_HOME : site.content;
+  const dealsBar = shownContent.dealsBar;
   const Header = builder ? BuilderHeader : MarketHeader;
   const Home = builder ? BuilderHome : MarketplaceHome;
   return (
     <I18nProvider locale={locale} dir={dir}>
       <MarketplaceShell
         className={`${frame.ds} ${results ? frame.inner : ""} ${hurme.variable} ${bukra.variable}`}
-        header={<Header logoHref={logoHref} locale={locale} q={params.q} categories={categories} activeType={params.type} dealsBar={dealsBar} dealsBarStyle={site.content.dealsBarStyle} menus drawer={Boolean(typeCategory)} />}
+        header={<Header logoHref={logoHref} locale={locale} q={params.q} categories={categories} activeType={params.type} dealsBar={dealsBar} dealsBarStyle={shownContent.dealsBarStyle} menus drawer={Boolean(typeCategory)} />}
         footer={<MarketFooter locale={locale} categories={categories} logoHref={logoHref} />}
       >
         <MarketplaceImagesProvider images={images}>
           <div id="catalog">
             {typeCategory ? (
               <CategoryPage locale={locale} category={typeCategory} categories={categories} facets={facets} items={typeItems} others={otherItems} imageSrc={(id) => marketplaceImageSrc(images, id, "card")}>
-                <LiveCatalog bare locale={locale} dir={dir} params={params} page={page} facets={facets} />
+                <LiveCatalog bare heading={false} locale={locale} dir={dir} params={params} page={page} facets={facets} />
               </CategoryPage>
             ) : home ? (
               <Home locale={locale} content={home.content} categories={home.categories} recentSample={home.recentSample} newest={home.newest} rows={home.rows} flashItems={home.flashItems} showrooms={home.showrooms} demo={home.demo} />

@@ -15,7 +15,7 @@ describe("category hover panel", () => {
     const card = { slug: "oak", name_ar: "أرو", name_en: "Oak", product_type_key: "wallpaper" } as PublicCard;
     const columns = categoryMenu("wallpaper", facets([{ key: "finish", name_ar: "", name_en: "", options: [option("matte")] }]), [card]);
     expect(columns).toHaveLength(3);
-    expect(columns[1]!.links[0]!.href).toBe("/market/wallpaper?f.finish=matte");
+    expect(columns[1]!.links[0]!.href).toBe("/market/wallpaper?f.finish=matte#cat-products");
   });
 
   it("offers only the category page when the type has nothing published", () => {
