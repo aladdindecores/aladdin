@@ -2,10 +2,9 @@
 
 import { AngleIcon, CaretLeftIcon, CaretRightIcon, DoorIcon, GridFourIcon, ImageIcon, LockKeyIcon, PackageIcon, PaintRollerIcon, RowsIcon, RulerIcon, ScrollIcon, StackIcon, WallIcon } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useRef, type ComponentType } from "react";
+import { useRef, useState, type ComponentType } from "react";
 import type { Locale } from "../marketplace-types";
-import type { MenuColumn } from "./demo-catalog";
-import { label, type HomeCategory } from "./home-types";
+import { label, type HomeCategory, type MenuColumn } from "./home-types";
 import { CorniceIcon, CurtainIcon, MarbleSwatchIcon, SkirtingIcon, WoodSwatchIcon } from "./market-icons";
 import styles from "./market-frame.module.css";
 
@@ -35,9 +34,24 @@ export const TYPE_ICONS: Record<string, ComponentType<{ size?: number; "aria-hid
 };
 
 /** The one category strip of the site (Marketplace header and Landing page): every product type between two arrows. */
-export function CategoryBar({ locale, categories, activeType = "", menus }: { locale: Locale; categories: HomeCategory[]; activeType?: string; /** hover panel per category key */ menus?: Record<string, MenuColumn[]> }) {
+export function CategoryBar({ locale, categories, activeType = "", menus }: { locale: Locale; categories: HomeCategory[]; activeType?: string; /** a hover panel per category, read when the category is first pointed at or focused */ menus?: boolean }) {
   const t = copy[locale];
   const bar = useRef<HTMLElement>(null);
+  const [panels, setPanels] = useState<Record<string, MenuColumn[]>>({});
+  const asked = useRef(new Set<string>());
+  const open = async (key: string) => {
+    if (!menus || asked.current.has(key)) return;
+    asked.current.add(key);
+    try {
+      const res = await fetch(`/api/market/category-menu?type=${encodeURIComponent(key)}`);
+      if (!res.ok) throw new Error(String(res.status));
+      const { columns } = (await res.json()) as { columns: MenuColumn[] };
+      setPanels((was) => ({ ...was, [key]: columns }));
+    } catch {
+      // the link still works without its panel; the next hover asks again
+      asked.current.delete(key);
+    }
+  };
   // `forward` follows the reading direction, so the same call works right to left.
   const slide = (forward: boolean) => bar.current?.scrollBy({ left: (forward ? 1 : -1) * (locale === "ar" ? -1 : 1) * bar.current.clientWidth * 0.7, behavior: "smooth" });
   return (
@@ -49,18 +63,18 @@ export function CategoryBar({ locale, categories, activeType = "", menus }: { lo
           const on = activeType === c.key;
           return (
             // Escape, or choosing a link, drops focus so the panel (opened by hover or focus) closes.
-            <div key={c.key} className={styles.navItem} onKeyDown={(e) => { if (e.key === "Escape") (document.activeElement as HTMLElement | null)?.blur(); }} onClick={() => (document.activeElement as HTMLElement | null)?.blur()}>
+            <div key={c.key} className={styles.navItem} onPointerEnter={() => void open(c.key)} onFocus={() => void open(c.key)} onKeyDown={(e) => { if (e.key === "Escape") (document.activeElement as HTMLElement | null)?.blur(); }} onClick={() => (document.activeElement as HTMLElement | null)?.blur()}>
               <Link href={c.href} className={styles.category} aria-current={on ? "page" : undefined}>
                 <TypeIcon size={24} aria-hidden="true" />
                 {label(c.label, locale)}
               </Link>
-              {menus?.[c.key] ? (
+              {panels[c.key] ? (
                 <div className={styles.mega}>
                   <div className={styles.megaColumns}>
-                    {menus[c.key]!.map((column) => (
+                    {panels[c.key]!.map((column) => (
                       <section key={column.title.en}>
                         <p>{label(column.title, locale)}</p>
-                        <ul>{column.links.map((link) => <li key={link.label.en}><Link href={link.href}>{label(link.label, locale)}</Link></li>)}</ul>
+                        <ul>{column.links.map((link) => <li key={link.href}><Link href={link.href}>{label(link.label, locale)}</Link></li>)}</ul>
                       </section>
                     ))}
                   </div>

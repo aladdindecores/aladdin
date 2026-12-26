@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useRef, useState } from "react";
 import { categoryOrder, landingMarketplaceContent, previewProducts, type CategoryFilter } from "../marketplace/landing-marketplace-content";
 import { CategoryIcon } from "../marketplace/landing-marketplace-icons";
-import { isMarketplaceDemoEnabled, isMarketplaceOrderingEnabled } from "@/lib/env/public-flags";
+import { isMarketplaceOrderingEnabled } from "@/lib/env/public-flags";
 import { CategoryBar } from "../../marketplace/home/category-bar";
 import type { HomeCategory } from "../../marketplace/home/home-types";
 import { Rail } from "../../marketplace/home/rail";
@@ -20,7 +20,7 @@ const MAX_CARDS = 6;
 
 /** Where a sample card leads: the store's filters for that product type (the keys are the database ones). */
 const storeHref = (key: CategoryFilter) =>
-  key === "all" ? "/market#catalog" : `/market/${key}#${isMarketplaceDemoEnabled() ? "cat-products" : "catalog"}`;
+  key === "all" ? "/market#catalog" : `/market/${key}#catalog`;
 
 /** Category chips + a horizontally scrolling row of at most six preview products; real products replace both while the Marketplace is open. */
 export function LandingBrandMarket({ live = [], categories = [], locale = "ar" }: { live?: PublicCard[]; categories?: HomeCategory[]; locale?: Locale } = {}) {

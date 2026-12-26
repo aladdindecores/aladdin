@@ -2,8 +2,7 @@
  * SAMPLE content for design review of the Marketplace home. Nothing here is a real offer, product or price. It is
  * read only when `isMarketplaceDemoEnabled()` is true: local development or the isolated preview, never Production.
  */
-import { typeCover } from "../live/type-covers";
-import type { HomeCard, HomeCategory } from "./home-types";
+import type { HomeCard } from "./home-types";
 import type { Localized, MarketplaceHomeContent } from "./marketplace-sections";
 
 const IMG = "/assets/pages/marketplace";
@@ -65,27 +64,6 @@ export function demoHomeContent(now: Date): MarketplaceHomeContent {
     newsletter: { title: l("Get the latest offers", "اعرف أحدث العروض"), body: l("Be the first to know about new products and special deals.", "كن أول من يعرف المنتجات الجديدة والعروض.") },
   };
 }
-
-const category = (key: string, en: string, ar: string): HomeCategory => ({ key, label: l(en, ar), href: `/market/${key}`, image: typeCover(key) });
-
-/** The product types the owner sells, in the owner's order and Arabic names. Keys are the database product-type keys. */
-export const demoCategories: HomeCategory[] = [
-  category("wallpaper", "Wallpaper", "ورق حائط"),
-  category("wood_alternative", "Wood alternative", "بديل خشب"),
-  category("marble_alternative", "Marble alternative", "بديل رخام"),
-  category("sheeboard", "Sheeboard", "شيبورد"),
-  category("cornice", "Cornices", "كرانيش"),
-  category("corner_trim", "Corner trims", "زوايا"),
-  category("wall_panel", "Wall panels", "بانوهات"),
-  category("skirting", "Skirting", "وزر"),
-  category("interior_door", "Interior doors", "أبواب داخلية"),
-  category("armored_door", "Armored doors", "أبواب مصفحة"),
-  category("vinyl_flooring", "Vinyl flooring", "أرضيات فينيل"),
-  category("spc_flooring", "SPC flooring", "أرضيات SPC"),
-  category("curtain", "Curtains", "ستائر"),
-  category("poster", "Posters", "بوسترات"),
-  category("paint", "Paints", "دهانات"),
-];
 
 /** A category page of the demo, opened at its filters and product list. */
 export const demoFilterHref = (type: string) => `/market/${type}#cat-products`;
