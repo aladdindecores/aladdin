@@ -1,3 +1,10 @@
+## 2026-12-26 - One deploy workflow and automatic preview (branch `ci/one-deploy-production`)
+
+- **Asked:** keep a single `Deploy Production` workflow (as in the owner's reference repository) and make the preview match the local app.
+- **Done:** production and video deploys merged into `Deploy Production`; Acceptance jobs moved into `CI`, with the preview frontend deployed on every push to `main`; tests and docs repointed.
+- **Validation:** `node --test scripts/r2-account-preflight.test.mjs` 7/7; `vitest run src/lib/cloudflare/production-config.test.ts` 30/30; YAML parse of both workflows. `actionlint` was not run (not installed, Docker not running).
+- **Unfinished:** not merged; the first push to `main` after merge is the first real run of the automatic preview deploy.
+
 ## 2026-12-24 - Security headers: CSP and Trusted Types in Report-Only
 
 - Branch `feat/security-headers-report-only`. PageSpeed best-practice notes. A per-request nonce CSP with `require-trusted-types-for` is sent as `Content-Security-Policy-Report-Only`; violations reach Workers Logs through `/api/csp-report`. Nothing is blocked.

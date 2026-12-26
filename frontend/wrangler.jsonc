@@ -75,7 +75,7 @@
     },
     // Production: deployed only after the owner approves the cutover. Routes
     // (aladdindecore.com) are added at cutover, not before. Deployed by the manual
-    // `Cloudflare production` workflow, backend first: the BACKEND service must exist.
+    // `Deploy Production` workflow, backend first: the BACKEND service must exist.
     "production": {
       "name": "aladdin-frontend-production",
       "workers_dev": false,

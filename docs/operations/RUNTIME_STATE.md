@@ -1,3 +1,8 @@
+## 2026-12-26 - One deploy workflow; the preview follows `main` (branch `ci/one-deploy-production`, not merged)
+
+- Owner request. `cloudflare-production.yml` is now `Deploy Production` and also holds the video stages (`media-*`, `transcode-*`). The `Deploy Acceptance` and `Cloudflare video production` workflows are removed; the Acceptance deploy and E2E jobs moved into `ci.yml`.
+- After merge, a push to `main` deploys `aladdin-frontend-preview` once the checks pass. Backend, media and transcode previews stay manual. Nothing was deployed or dispatched in this change.
+
 ## 2026-12-24 - Production Workers Builds disconnected
 
 - The owner disconnected the Git connection of `aladdin-frontend-production` in the Cloudflare dashboard; read back through the API: no build trigger on that Worker, both preview triggers unchanged, live version `980618bc` at 100%. The guide `docs/guides/cloudflare-frontend.md` is updated. Production versions come only from the `Cloudflare production` workflow.

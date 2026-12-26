@@ -20,13 +20,17 @@ How the Next.js frontend is built and run on Cloudflare Workers ([ADR-0021](../d
 |---|---|---|---|
 | (top level) | `aladdin-frontend` | `wrangler dev` only | local Supabase stack |
 | `preview` | `aladdin-frontend-preview` | `aladdin-frontend-preview.<account>.workers.dev` | **aladdin-r2-acceptance only** (`nxossqhdfltcqdwvbewi`), acceptance R2 buckets |
-| `production` | `aladdin-frontend-production` | none until cutover | live project, after owner approval only. Binds `BACKEND` → `aladdin-backend-production` (deploy the backend first). Released only by the manual `Cloudflare production` workflow (`.github/workflows/cloudflare-production.yml`; Workers Builds is not connected to this Worker), whose values are checked by `frontend/scripts/check-cloudflare-production.mjs`. |
+| `production` | `aladdin-frontend-production` | none until cutover | live project, after owner approval only. Binds `BACKEND` → `aladdin-backend-production` (deploy the backend first). Released only by the manual `Deploy Production` workflow (`.github/workflows/cloudflare-production.yml`; Workers Builds is not connected to this Worker), whose values are checked by `frontend/scripts/check-cloudflare-production.mjs`. |
+
+## When the preview updates
+
+A push to `main` runs `CI`; once its checks pass, the `cloudflare-frontend-preview` job deploys `aladdin-frontend-preview`, so the preview address serves what is on `main`. Local edits that are not merged do not appear there. The same job can be run by hand from any branch the `cloudflare-preview` environment allows (`CI` > Run workflow > `deploy-preview-frontend`). The preview backend, media and transcode Workers and the hosted E2E are deployed or run only by hand (their own `CI` suites). Migrations are never applied by a deploy: apply a new migration to Acceptance before merging code that needs it.
 
 ## Workers Builds (Cloudflare's Git connection)
 
 Connected for the preview Worker only. It uses this repository, root `/`, build command `pnpm --filter frontend cf:build`, and **uploads a version only** (`wrangler versions upload`), so it moves no live traffic.
 
-`aladdin-frontend-production` had the same connection from 2026-12-05 until the owner disconnected it on 2026-12-24: the versions it uploaded sat beside the real release versions and could be promoted by mistake. Production versions now come only from the manual `Cloudflare production` workflow. Do not reconnect it: a reconnect resets the settings to the defaults, whose deploy command (`npx wrangler deploy`) publishes live.
+`aladdin-frontend-production` had the same connection from 2026-12-05 until the owner disconnected it on 2026-12-24: the versions it uploaded sat beside the real release versions and could be promoted by mistake. Production versions now come only from the manual `Deploy Production` workflow. Do not reconnect it: a reconnect resets the settings to the defaults, whose deploy command (`npx wrangler deploy`) publishes live.
 
 | Worker | Builds on | Upload command (after `pnpm --filter frontend exec`) |
 |---|---|---|

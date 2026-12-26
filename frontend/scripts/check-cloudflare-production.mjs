@@ -2,7 +2,7 @@
 /**
  * Guards for the Cloudflare `production` environments (frontend and backend Workers).
  *
- * Run by the manual `Cloudflare production` workflow before anything is built or
+ * Run by the manual `Deploy Production` workflow before anything is built or
  * uploaded, and by the frontend tests on every change. It checks two things:
  *   1. the committed Wrangler config: production Workers have no public address yet,
  *      the frontend reaches the backend through the BACKEND binding, Turnstile is

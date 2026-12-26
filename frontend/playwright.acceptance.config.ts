@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { readAccessCredentials } from "./e2e-acceptance/access.mjs";
 
 /**
- * Hosted, READ-ONLY E2E against the Cloudflare Acceptance preview (run by .github/workflows/deploy-acceptance.yml, target e2e).
+ * Hosted, READ-ONLY E2E against the Cloudflare Acceptance preview (run by .github/workflows/ci.yml, suite acceptance-e2e).
  * Separate from the local suites (`playwright.config.ts` and friends): those reset fixtures with docker psql, read OTPs
  * from Mailpit and use seeded demo identities, none of which exists on hosted Acceptance.
  *
