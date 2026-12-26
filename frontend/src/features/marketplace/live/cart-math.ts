@@ -4,6 +4,7 @@ import {
   type CartQuote,
   type CartQuoteLine,
   type CartSeller,
+  type FreeOffer,
   type StoredCartLine,
 } from "./public-contract";
 
@@ -36,7 +37,12 @@ export type DeliveryState =
   /** at least one showroom has no pickup point */
   | "pickup_unavailable";
 
-export type SellerDelivery = { seller: CartSeller; feeEgp: number | null };
+export type SellerDelivery = {
+  seller: CartSeller;
+  feeEgp: number | null;
+  /** whose offer made it free; null when the buyer pays or the area simply costs nothing */
+  freeOffer: FreeOffer | null;
+};
 
 export type CartTotals = {
   lines: PricedLine[];
@@ -100,6 +106,11 @@ function sellerFee(seller: CartSeller, own: PricedLine[]): number | null {
   return free ? 0 : d.fee_egp;
 }
 
+/** Whether delivery in this quote was priced for the exact quantities asked, so another quantity needs a new quote. */
+export function deliveryDependsOnQty(quote: CartQuote): boolean {
+  return quote.sellers.some(({ delivery: d }) => d.status === "not_available" || (d.status === "available" && d.delivered_by !== undefined));
+}
+
 /** Price the cart: products, per-showroom delivery, grand total (products + delivery). */
 export function priceCart(quote: CartQuote, stored: readonly StoredCartLine[], method: ReceivingMethod): CartTotals {
   const wanted = new Map(stored.map((l) => [`${l.slug}\u0000${l.sku}`, l.qty]));
@@ -121,10 +132,11 @@ export function priceCart(quote: CartQuote, stored: readonly StoredCartLine[], m
   // only showrooms that still have something to ship take part in delivery / pickup
   const active = new Set(lines.filter((l) => !l.outOfStock).map((l) => l.seller));
   const sellers = quote.sellers.filter((s) => active.has(s.index));
-  const perSeller: SellerDelivery[] = sellers.map((seller) => ({
-    seller,
-    feeEgp: sellerFee(seller, lines.filter((l) => l.seller === seller.index && !l.outOfStock)),
-  }));
+  const perSeller: SellerDelivery[] = sellers.map((seller) => {
+    const feeEgp = sellerFee(seller, lines.filter((l) => l.seller === seller.index && !l.outOfStock));
+    const offer = seller.delivery.status === "available" ? seller.delivery.free_offer : null;
+    return { seller, feeEgp, freeOffer: feeEgp === 0 ? offer ?? null : null };
+  });
 
   const productsEgp = cents(lines.reduce((n, l) => n + l.lineTotalEgp, 0));
   let state: DeliveryState = "ok";

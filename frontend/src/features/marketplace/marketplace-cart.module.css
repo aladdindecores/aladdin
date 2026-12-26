@@ -94,7 +94,7 @@
 .totals { display: grid; gap: 10px; margin: 0; padding-block-end: 14px; border-block-end: 1px solid var(--quartz-line); }
 .totals > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 1.0625rem; }
 .totals dt { color: var(--stone); }
-.totals dd { margin: 0; font-weight: 700; color: var(--lumen-deep); }
+.totals dd { margin: 0; text-align: end; font-weight: 700; color: var(--lumen-deep); }
 .grand { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block-start: 14px; padding: 14px; border-radius: 12px; background: color-mix(in srgb, var(--sand) 35%, var(--plaster)); }
 .grand strong { font-size: 1.1875rem; }
 .grand small { display: block; margin-block-start: 2px; color: var(--stone); font-size: .875rem; }
@@ -177,7 +177,10 @@
 .sellerFees { display: grid; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; font-size: .9375rem; }
 .sellerFees li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .sellerFees li span { display: inline-flex; align-items: center; gap: 6px; color: var(--stone); }
+.sellerFees li svg { flex: none; }
 .sellerFees li strong { color: var(--lumen-deep); }
+/* whose offer made delivery free, under the name it belongs to */
+.offer { display: block; color: var(--stone); font-size: .875rem; font-weight: 500; }
 .soon { margin-inline-start: 4px; padding: 2px 10px; border-radius: 999px; background: color-mix(in srgb, var(--stone) 18%, transparent); font-size: .875rem; font-weight: 700; }
 .linkButton { padding: 0; border: 0; background: none; color: var(--lumen-ink); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 

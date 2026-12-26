@@ -146,3 +146,49 @@ describe("checkout for a business account", () => {
     await waitFor(() => expect(startBusiness).toHaveBeenCalledWith(business.orgId, "+201099999999"));
   });
 });
+
+describe("checkout delivery while customers pay Aladdin", () => {
+  const central = (patch: Partial<CheckoutPrepared["quote"]["delivery"]>, fee = 200) => {
+    const p = prepared({ status: "available", free: false, fee }, []);
+    p.quote.delivery = { ...p.quote.delivery, delivered_by: "aladdin", free_offer: null, next_day: { arrival: "2026-12-30", fee_egp: 100 }, ...patch };
+    return p;
+  };
+
+  it("calls the faster choice fast delivery with its date and extra, never next day", async () => {
+    await show(central({}));
+    const fast = screen.getByRole("radio", { name: /Fast delivery/ });
+    expect(fast.closest("label")).toHaveTextContent(/30 Dec 2026.*EGP 100/);
+    expect(screen.queryByText(/Next day/)).toBeNull();
+    expect(summary("Delivery")).toHaveTextContent("EGP 200");
+  });
+
+  it("says it in Arabic", async () => {
+    await show(central({}), "ar");
+    expect(screen.getByRole("radio", { name: /توصيل سريع/ })).toBeInTheDocument();
+    expect(screen.queryByText(/اليوم التالي/)).toBeNull();
+  });
+
+  it("keeps the old wording for an answer without the new key", async () => {
+    await show(central({ delivered_by: undefined }));
+    expect(screen.getByRole("radio", { name: /Next day/ })).toBeInTheDocument();
+  });
+
+  it("names whose offer made delivery free", async () => {
+    await show(central({ free: true, free_offer: "showroom" }, 0));
+    expect(summary("Delivery")).toHaveTextContent("FreeOffer from the showroom");
+  });
+
+  it("with an offer and fast delivery shows the extra alone", async () => {
+    await show(central({ free: false, free_offer: "aladdin" }, 100));
+    fireEvent.click(screen.getByRole("radio", { name: /Fast delivery/ }));
+    await waitFor(() => expect(prepare).toHaveBeenLastCalledWith(expect.objectContaining({ speed: "next_day" })));
+    await waitFor(() => expect(summary("Delivery")).toHaveTextContent("EGP 100Offer from Aladdin: you pay the fast extra only"));
+  });
+
+  it("goes back to normal delivery when the new address has no fast one", async () => {
+    await show(central({}));
+    prepare.mockResolvedValue({ ok: true, prepared: central({ next_day: null }) });
+    fireEvent.click(screen.getByRole("radio", { name: /Fast delivery/ }));
+    await waitFor(() => expect(prepare).toHaveBeenLastCalledWith(expect.objectContaining({ speed: "standard" })));
+  });
+});

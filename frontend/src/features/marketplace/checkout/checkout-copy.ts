@@ -1,4 +1,5 @@
 import type { Locale } from "@/features/marketplace/marketplace-types";
+import type { FreeOffer } from "@/features/marketplace/live/public-contract";
 import { buyerError } from "@/features/marketplace/orders/buyer-copy";
 
 /** Checkout v2 wording (Marketplace PR 12), Arabic first. Receipts, addresses and phones are never echoed into a message. */
@@ -11,6 +12,9 @@ type Copy = {
   speed: string;
   standard: string;
   nextDay: (arrival: string, fee: string) => string;
+  fast: (arrival: string, extra: string) => string;
+  freeOffer: Record<FreeOffer, string>;
+  fastExtraOnly: (offer: string) => string;
   address: string;
   chooseAddress: string;
   addAddress: string;
@@ -80,6 +84,9 @@ export const checkoutCopy: Record<Locale, Copy> = {
     speed: "سرعة التوصيل",
     standard: "عادي",
     nextDay: (arrival, fee) => `اليوم التالي — يصل ${arrival} (${fee})`,
+    fast: (arrival, extra) => `توصيل سريع، يصلك ${arrival}، بزيادة ${extra}`,
+    freeOffer: { showroom: "عرض من المعرض", aladdin: "عرض من علاء الدين" },
+    fastExtraOnly: (offer) => `${offer}: تدفع زيادة السريع فقط`,
     address: "عنوان التوصيل",
     chooseAddress: "اختر عنوانًا محفوظًا",
     addAddress: "إضافة عنوان",
@@ -157,6 +164,9 @@ export const checkoutCopy: Record<Locale, Copy> = {
     speed: "Delivery speed",
     standard: "Standard",
     nextDay: (arrival, fee) => `Next day — arrives ${arrival} (${fee})`,
+    fast: (arrival, extra) => `Fast delivery, arrives ${arrival}, ${extra} extra`,
+    freeOffer: { showroom: "Offer from the showroom", aladdin: "Offer from Aladdin" },
+    fastExtraOnly: (offer) => `${offer}: you pay the fast extra only`,
     address: "Delivery address",
     chooseAddress: "Choose a saved address",
     addAddress: "Add an address",

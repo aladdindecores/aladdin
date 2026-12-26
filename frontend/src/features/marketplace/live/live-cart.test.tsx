@@ -76,6 +76,102 @@ describe("live cart store", () => {
   });
 });
 
+describe("live cart page while customers pay Aladdin", () => {
+  type Refs = { slug: string; sku: string; qty?: number }[];
+  const available = (fee: number, patch: Partial<Extract<CartSeller["delivery"], { status: "available" }>> = {}): CartSeller["delivery"] =>
+    ({ status: "available", fee_egp: fee, free_min_egp: null, delivered_by: "aladdin", free_offer: null, ...patch });
+  const seller = (index: number, name: string, delivery: CartSeller["delivery"]): CartSeller => ({ index, name, pickup_available: false, delivery });
+  const quote = (deliver: (refs: Refs) => CartSeller["delivery"]) => async (refs: Refs, gov: string | null): Promise<CartQuote> =>
+    ({ lines: [ok("A", 1, 10, 90)], sellers: [seller(1, "Decore Store", gov ? deliver(refs) : { status: "needs_area" })] });
+  const feeRow = () => screen.getAllByText("Delivery fee").map((x) => x.closest("p")).find(Boolean)!;
+  const more = () => fireEvent.click(screen.getByRole("button", { name: "Increase quantity" }));
+
+  it("sends the quantity, and asks for a new price when it changes", async () => {
+    store([{ slug: "p-a", sku: "A", qty: 39 }]);
+    quoteAction.mockImplementation(quote((refs) => available(refs[0]!.qty! >= 40 ? 600 : 200)));
+    render(wrap(<LiveCartPage suggestions={[]} />));
+    await screen.findByText("Product A");
+    choose("mp-gov", "cairo");
+    await waitFor(() => expect(feeRow()).toHaveTextContent("EGP 200"));
+    expect(quoteAction).toHaveBeenLastCalledWith([{ slug: "p-a", sku: "A", qty: 39 }], "cairo", null);
+    more();
+    await waitFor(() => expect(feeRow()).toHaveTextContent("EGP 600"));
+    expect(quoteAction).toHaveBeenLastCalledWith([{ slug: "p-a", sku: "A", qty: 40 }], "cairo", null);
+  });
+
+  it("asks again when a smaller quantity could be delivered", async () => {
+    store([{ slug: "p-a", sku: "A", qty: 40 }]);
+    quoteAction.mockImplementation(quote((refs) => (refs[0]!.qty! >= 40 ? { status: "not_available" } : available(200))));
+    render(wrap(<LiveCartPage suggestions={[]} />));
+    await screen.findByText("Product A");
+    choose("mp-gov", "cairo");
+    await screen.findByText(/Decore Store.*deliver|deliver.*Decore Store/i);
+    fireEvent.click(screen.getByRole("button", { name: "Decrease quantity" }));
+    await waitFor(() => expect(feeRow()).toHaveTextContent("EGP 200"));
+  });
+
+  it("never lets a slower, older answer replace a newer one, and waits for the new price before checkout", async () => {
+    store([{ slug: "p-a", sku: "A", qty: 38 }]);
+    let release: ((q: CartQuote) => void) | null = null;
+    const answerFor = quote((refs) => available(refs[0]!.qty! >= 40 ? 600 : 200));
+    quoteAction.mockImplementation(async (refs: Refs, gov) => (refs[0]!.qty === 39 ? new Promise<CartQuote>((done) => { release = done; }) : answerFor(refs, gov)));
+    render(wrap(<LiveCartPage suggestions={[]} />));
+    await screen.findByText("Product A");
+    choose("mp-gov", "cairo");
+    await waitFor(() => expect(feeRow()).toHaveTextContent("EGP 200"));
+    more();
+    await waitFor(() => expect(release).not.toBeNull());
+    expect(screen.getByRole("button", { name: /checkout/i })).toBeDisabled();
+    more();
+    await waitFor(() => expect(feeRow()).toHaveTextContent("EGP 600"));
+    await act(async () => { release!(await answerFor([{ slug: "p-a", sku: "A", qty: 39 }], "cairo")); });
+    expect(feeRow()).toHaveTextContent("EGP 600");
+    expect(screen.getByRole("button", { name: /checkout/i })).toBeEnabled();
+  });
+
+  it("asks once per place, not per quantity, while showrooms price delivery themselves", async () => {
+    store([{ slug: "p-a", sku: "A", qty: 1 }]);
+    quoteAction.mockImplementation(answer([ok("A", 1, 10, 90)], [showroom(1, "Decore Store", { cairo: 80 })]));
+    render(wrap(<LiveCartPage suggestions={[]} />));
+    await screen.findByText("Product A");
+    choose("mp-gov", "cairo");
+    await waitFor(() => expect(feeRow()).toHaveTextContent("EGP 80"));
+    const calls = quoteAction.mock.calls.length;
+    more();
+    await act(async () => { await new Promise((r) => setTimeout(r, 500)); });
+    expect(quoteAction.mock.calls).toHaveLength(calls);
+  });
+
+  it("shows each showroom its own fee and whose offer made it free", async () => {
+    store([{ slug: "p-a", sku: "A", qty: 1 }, { slug: "p-b", sku: "B", qty: 1 }, { slug: "p-c", sku: "C", qty: 1 }]);
+    quoteAction.mockImplementation(async (_refs, gov) => ({
+      lines: [ok("A", 1, 5000, 9), ok("B", 2, 100, 9), ok("C", 3, 4000, 9)],
+      sellers: [
+        seller(1, "One", gov ? available(200, { free_min_egp: 5000, free_offer: "showroom" }) : { status: "needs_area" }),
+        seller(2, "Two", gov ? available(60, { free_min_egp: 3000 }) : { status: "needs_area" }),
+        seller(3, "Three", gov ? available(600, { free_min_egp: 3000, free_offer: "aladdin" }) : { status: "needs_area" }),
+      ],
+    }));
+    render(wrap(<LiveCartPage suggestions={[]} />));
+    await screen.findByText("Product A");
+    choose("mp-gov", "cairo");
+    const list = (await screen.findByText("Delivery fee by showroom")).closest("div")!;
+    await waitFor(() => expect(within(list).getAllByRole("listitem").map((x) => x.textContent)).toEqual([
+      expect.stringMatching(/^One.*Offer from the showroom.*Free$/), expect.stringMatching(/^Two.*EGP 60$/), expect.stringMatching(/^Three.*Offer from Aladdin.*Free$/),
+    ]));
+    expect(feeRow()).toHaveTextContent("EGP 60");
+  });
+
+  it("names the offer for a single showroom too, in Arabic", async () => {
+    store([{ slug: "p-a", sku: "A", qty: 9 }]);
+    quoteAction.mockImplementation(quote(() => available(200, { free_min_egp: 50, free_offer: "aladdin" })));
+    render(wrap(<LiveCartPage suggestions={[]} />, "ar"));
+    await screen.findByText("منتج A");
+    choose("mp-gov", "cairo");
+    expect(await screen.findByText("عرض من علاء الدين")).toBeInTheDocument();
+  });
+});
+
 describe("live cart page", () => {
   const suggestions: PublicCard[] = [];
 
@@ -202,7 +298,7 @@ describe("live cart page", () => {
     expect(within(summary).getByText("EGP 1,570")).toBeInTheDocument();
     expect(within(summary).getByText("EGP 1,650")).toBeInTheDocument();
     expect(within(summary).queryByText(/VAT|ضريبة/)).not.toBeInTheDocument();
-    expect(quoteAction).toHaveBeenLastCalledWith([{ slug: "p-a", sku: "A" }], "cairo", null);
+    expect(quoteAction).toHaveBeenLastCalledWith([{ slug: "p-a", sku: "A", qty: expect.any(Number) }], "cairo", null);
     choose("mp-area", "maadi");
     await waitFor(() => expect(within(summary).getAllByText("EGP 60").length).toBeGreaterThan(0));
     expect(within(summary).getByText("EGP 1,630")).toBeInTheDocument();
