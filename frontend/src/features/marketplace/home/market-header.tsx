@@ -13,7 +13,6 @@ import { useLiveCart } from "../live/live-cart-store";
 import { useCartViewer } from "../live/viewer-context";
 import { useWishlist } from "../live/wishlist-store";
 import type { Locale } from "../marketplace-types";
-import type { MenuColumn } from "./demo-catalog";
 import { label, type HomeCategory } from "./home-types";
 import { CategoryBar, TYPE_ICONS } from "./category-bar";
 import { BlockFrame } from "./block-frame";
@@ -57,7 +56,7 @@ function Menu({ icon: Glyph, title, links }: { icon: Icon; title: string; links:
 }
 
 /** The Marketplace storefront header: deals strip (only while published), logo, search, account, help, cart, categories. */
-export function MarketHeader({ locale, q, categories, activeType, dealsBar, dealsBarStyle, dealsBarId = "deals-bar", selected, menus, drawer = false, logoHref = "/market" }: { locale: Locale; q: string; categories: HomeCategory[]; activeType: string; dealsBar: DealsBar | null; dealsBarStyle?: BlockStyle; /** builder preview only */ dealsBarId?: string; selected?: string | null; /** hover panel per category key */ menus?: Record<string, MenuColumn[]>; /** category pages: the categories fold into a menu button beside the logo */ drawer?: boolean; /** the market home itself points the logo at the landing page */ logoHref?: string }) {
+export function MarketHeader({ locale, q, categories, activeType, dealsBar, dealsBarStyle, dealsBarId = "deals-bar", selected, menus, drawer = false, logoHref = "/market" }: { locale: Locale; q: string; categories: HomeCategory[]; activeType: string; dealsBar: DealsBar | null; dealsBarStyle?: BlockStyle; /** builder preview only */ dealsBarId?: string; selected?: string | null; /** a hover panel per category */ menus?: boolean; /** category pages: the categories fold into a menu button beside the logo */ drawer?: boolean; /** the market home itself points the logo at the landing page */ logoHref?: string }) {
   const t = copy[locale];
   const now = useNow();
   const cart = useLiveCart();

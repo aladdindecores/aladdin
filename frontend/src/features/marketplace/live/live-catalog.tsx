@@ -104,7 +104,7 @@ function BrandList({ brands, selected, onToggle, label, searchLabel, count }: { 
  * invents products, offers, ratings or delivery promises.
  */
 /** `bare`: the page frame already has the search box and the category bar, so the hero and the pill bar are left out. */
-export function LiveCatalog({ locale, dir, params, page, facets, bare = false }: { locale: Locale; dir: "rtl" | "ltr"; params: CatalogParams; page: PublicPage | null; facets: Facets; bare?: boolean }) {
+export function LiveCatalog({ locale, dir, params, page, facets, bare = false, heading = true }: { locale: Locale; dir: "rtl" | "ltr"; params: CatalogParams; page: PublicPage | null; facets: Facets; bare?: boolean; /** false: the page around the list has its own title */ heading?: boolean }) {
   const t = liveCopy[locale];
   const d = deliveryCopy[locale];
   const router = useRouter();
@@ -199,7 +199,7 @@ export function LiveCatalog({ locale, dir, params, page, facets, bare = false }:
 
   return (
     <div className={styles.browser} dir={dir}>
-      {bare ? <h1 className={store.srOnly}>{t.title}</h1> : (
+      {bare ? heading ? <h1 className={store.srOnly}>{t.title}</h1> : null : (
       <>
       <section className={store.hero} dir={dir} aria-labelledby="mp-hero-title">
         <div className={store.heroText}>

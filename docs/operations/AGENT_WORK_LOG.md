@@ -9,6 +9,13 @@
 - Not checked: a real signed-in round trip, and an order with the switch on in a browser.
 - Unfinished: push, PR and CI; apply to Acceptance before merge; the owner's trial with the switch on, then off again; real delivery prices and sizes (the seeded ones are examples); stages 3 to 7.
 
+## 2026-12-26 - Refund policy shown on Production (branch `feat/publish-refund-policy`)
+
+- **Asked:** publish `/legal/refund` with its current text; the owner knows that paying Aladdin is not live yet.
+- **Done:** the Production switch `isRefundPolicyVisible()` and its test are removed, so the page and its links (footer, "Other pages") show everywhere. The policy text is unchanged.
+- **Unfinished:** not merged or deployed. The Terms still say Aladdin does not process payments between users, which contradicts the policy. Production already runs `main` `de3b1c9f` (version `0f093022-6c4e-4ba7-86f8-d148758d5b6a`, run 51959954832, 2026-12-26), so this change releases alone if nothing else merges first. Migration `20261225090001` is not in the Production history (read back the same day), so `/admin/marketplace/payments` there has no data functions.
+- **Checks:** Vitest on legal, landing, contact, env and `page.test.tsx` 148 of 148; typecheck clean; ESLint 0 errors on the touched folders. Full suite and a browser check not run.
+
 ## 2026-12-26 - One deploy workflow and automatic preview (branch `ci/one-deploy-production`)
 
 - **Asked:** keep a single `Deploy Production` workflow (as in the owner's reference repository) and make the preview match the local app.
@@ -9711,3 +9718,11 @@ Comparison header: large title, then a row with the search and each plan's butto
 - The media and transcode builds that ran on pull requests are jobs of `ci.yml` (same path filters). `one-account-phase2-apply-proof.yml` removed.
 - Tests updated: the account-preflight check now runs per job that holds the Cloudflare token.
 - Validation: `scripts/*.test.mjs` 126 passed, plan tests 147 passed, `production-config.test.ts` 30 passed, doc links 0 broken. Not verified: a real deploy - the new workflow can be dispatched only once it is on `main`.
+
+## 2026-12-26 - Category pages on the real catalog, the same in every environment
+
+- Branch `feat/market-category-pages`. Owner request: Production looks like the preview. `/market/<type>` now renders one `CategoryPage` (banner, finish and colour tiles, newest products, the server-filtered list, other products) from the published catalog; the header's category list and hover panels (`/api/market/category-menu`) come from it too. The demo category page and `demo-catalog.ts` are removed.
+- Left out: discount badges, flash rail and discounted-only filter (the catalog has no price before discount).
+- Still different: the `/market` home shows invented campaigns where `NEXT_PUBLIC_MARKETPLACE_DEMO` is on; Production shows what an admin published in the page builder. The flag is unchanged.
+- The sample deals strip now shows on the sample home only.
+- Checked: full frontend suite 6607 passed, 4 failed under load in 3 untouched files (36 of 36 passed alone). Local server on Acceptance data with the flag off: Edge headless, desktop Arabic, phone English, empty type, hover panel, no sideways scroll on the category page. Not checked: Safari, a real phone, a signed-in visitor. `/market` scrolls 4 px sideways on a phone (rail arrows, not changed here).

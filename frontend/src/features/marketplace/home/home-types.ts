@@ -18,6 +18,9 @@ export type HomeCard = {
 
 export type HomeCategory = { key: string; label: Localized; href: string; image: string | null };
 
+/** One column of a category's hover panel. */
+export type MenuColumn = { title: Localized; links: { label: Localized; href: string }[] };
+
 export type HomeRow = { category: { key: string; name_ar: string; name_en: string }; items: PublicCard[] };
 
 export type MarketplaceHomeData = {

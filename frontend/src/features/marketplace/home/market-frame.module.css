@@ -142,6 +142,8 @@ div.ds.ds h1:not([data-plain]), div.ds.ds h2:not([data-plain]) { font-family: va
   .footerPanel nav { padding-inline-start: 0; border: 0; }
   .footerPanel a { min-height: 44px; }
 }
+/* A category page adds the menu button beside the logo: a phone keeps the mark and drops the wordmark. */
+@media (max-width: 480px) { .drawer + .logo span { display: none; } }
 @media (max-width: 480px) { .dealsBar { flex-wrap: wrap; justify-content: center; gap: var(--space-2); min-height: 60px; padding-block: 8px; font-size: 14px; } .dealsBar::after { display: none; } .dealsBar strong, .dealsBar > span:not(.dealsArrow) { font-size: 14px; } .dealsBar > svg { width: 20px; height: 20px; padding: 6px; } .dealsArrow { display: none; } .dealsBar i { display: none; } .logo span { font-size: 20px; } .logo img { height: 40px; } .search button { min-width: 76px; } }
 
 /* Product page: header, content and footer share one centred 1520px column. */
