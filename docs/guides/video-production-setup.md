@@ -32,7 +32,7 @@ Bucket `aladdin-media-private`, Settings. Keep every rule already there and add 
 ## 4. Deploy the two Workers
 
 In GitHub, Environments, `cloudflare-production`, add `CLOUDFLARE_MEDIA_PRODUCTION_ENABLED=true` and
-`CLOUDFLARE_TRANSCODE_PRODUCTION_ENABLED=true`. Run **Cloudflare video production** from `main`: first `check` for each target,
+`CLOUDFLARE_TRANSCODE_PRODUCTION_ENABLED=true`. Run **Deploy Production** from `main` (stage `media-check`, `media-deploy`, `transcode-check` or `transcode-deploy`): first `check` for each target,
 then `deploy`. The media deploy creates the `media.aladdindecore.com` address on the zone.
 
 ## 5. Transcode secrets

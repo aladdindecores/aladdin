@@ -32,7 +32,7 @@ test("the command exits 1 when the variable is missing or different and 0 only o
   assert.equal(run({ CLOUDFLARE_ACCOUNT_ID: PINNED }).status, 0);
 });
 
-const WORKFLOWS = ["deploy-acceptance.yml", "cloudflare-production.yml"];
+const WORKFLOWS = ["ci.yml", "cloudflare-production.yml"];
 for (const name of WORKFLOWS) {
   test(`${name}: every job holding the Cloudflare token runs the preflight with the real variable first`, () => {
     const text = readFileSync(fileURLToPath(new URL(`../.github/workflows/${name}`, import.meta.url)), "utf8").replaceAll("\r\n", "\n");

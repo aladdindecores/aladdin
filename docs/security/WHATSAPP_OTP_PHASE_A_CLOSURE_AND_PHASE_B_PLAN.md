@@ -434,7 +434,7 @@ Phase C — one real message to the allow-listed handset — remains a separate 
 - [Second missing migration](../../supabase/migrations/20261030090002_phone_signup_authority.sql)
 - [Local rehearsal script](../../supabase/tests/r2/acceptance_order_rehearsal.sh)
 - [App environment schema](../../frontend/src/lib/env/phone-verification.ts)
-- [Preview deployment workflow](../../.github/workflows/deploy-acceptance.yml) (target `frontend`)
+- [Preview deployment workflow](../../.github/workflows/ci.yml) (suite `deploy-preview-frontend`)
 
 ## Phase B — actual results (CLOSED)
 

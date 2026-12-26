@@ -2,6 +2,8 @@
 
 **Status:** Accepted · 2026-10-28 · owner decision ("Remove Vercel fully now", 2026-10-28 07:47Z)
 
+**Amended by:** [ADR-0047](ADR-0047-preview-deploys-from-main.md) (decision 2, deploys).
+
 **Supersedes:** [ADR-0009](ADR-0009-vercel-services-deployment.md) (Vercel Services hosts both services). **Completes:** [ADR-0021](ADR-0021-cloudflare-workers-frontend.md) (frontend on Workers) and [ADR-0022](ADR-0022-fastapi-cloudflare-containers.md) (FastAPI on Cloudflare Containers). [ADR-0001](ADR-0001-approved-architecture.md) is unchanged.
 
 ## Context

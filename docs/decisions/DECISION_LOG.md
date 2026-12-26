@@ -45,6 +45,7 @@ A one-screen index of every Architecture Decision Record — understand the deci
 | [0044](ADR-0044-product-pdf-ceiling.md) | Product PDF ceiling raised from 25 MiB to 60 MiB | Accepted, implemented (applied to no hosted database) | 2026-12-13 | **Supersedes [0035](ADR-0035-showroom-product-pdf.md) in part** (the ceiling). Large files are not copied in Worker memory. |
 | [0045](ADR-0045-account-modules-replace-b2b.md) | Four account modules (`/showroom`, `/supplier`, `/manufacturer`, `/importer`) replace the shared `/b2b` module | Accepted; stages 1-2 (Showroom) implemented | 2026-12-15 | Refines the route layout; no earlier ADR superseded |
 | [0046](ADR-0046-central-marketplace-payments.md) | Buyers pay Aladdin for marketplace orders; versioned payment settings and an append-only ledger | Accepted; stage 1 of 7 in progress | 2026-12-24 | **Supersedes** DL-08 and point 6 of [0028](ADR-0028-public-b2c-marketplace.md) |
+| [0047](ADR-0047-preview-deploys-from-main.md) | The Acceptance preview deploys from `main`; one Production deploy workflow | Accepted, implemented on `ci/one-deploy-production` | 2026-12-26 | Amends ADR-0024 decision 2 |
 
 ## Related decision material (not ADRs)
 - [`agent-instruction-migration.md`](agent-instruction-migration.md) — source→destination map for the agent-instruction consolidation (supports ADR-0003).

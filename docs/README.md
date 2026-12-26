@@ -79,6 +79,7 @@ The five files above are **persistent project memory and part of the core archit
 - [`decisions/ADR-0008-b2b-sales-domain-model.md`](decisions/ADR-0008-b2b-sales-domain-model.md)
 - [`decisions/ADR-0009-vercel-services-deployment.md`](decisions/ADR-0009-vercel-services-deployment.md) — Vercel Services for the web app **and** FastAPI (superseded by ADR-0024)
 - [`decisions/ADR-0024-vercel-retired.md`](decisions/ADR-0024-vercel-retired.md) — Vercel retired; Cloudflare Workers and Containers host both services
+- [`decisions/ADR-0047-preview-deploys-from-main.md`](decisions/ADR-0047-preview-deploys-from-main.md) — the preview deploys from `main`; one Production deploy workflow
 - [`decisions/DECISION_LOG.md`](decisions/DECISION_LOG.md) — **one-screen index of all ADRs**
 - [`decisions/agent-instruction-migration.md`](decisions/agent-instruction-migration.md) — source→destination map
 

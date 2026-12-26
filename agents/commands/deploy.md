@@ -28,7 +28,7 @@ cd frontend && pnpm cf:build   # OpenNext build of the Cloudflare Worker
 Aladdin runs on Cloudflare (ADR-0021, ADR-0022, ADR-0024; Vercel is retired).
 
 - **Preview** (Acceptance data): the `Cloudflare frontend preview` and `Cloudflare backend preview` workflows.
-- **Production**: the manual `Cloudflare production` workflow from `main` (stage `check`, then `backend`, then
+- **Production**: the manual `Deploy Production` workflow from `main` (stage `check`, then `backend`, then
   `frontend`), behind the `cloudflare-production` environment's owner approval. See
   `docs/guides/cloudflare-frontend.md`.
 - A variable added in the Cloudflare dashboard only uploads a new version: it goes live after **Promote version**.

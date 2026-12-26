@@ -1,3 +1,10 @@
+## 2026-12-26 - One deploy workflow and automatic preview (branch `ci/one-deploy-production`)
+
+- **Asked:** keep a single `Deploy Production` workflow (as in the owner's reference repository) and make the preview match the local app.
+- **Done:** production and video deploys merged into `Deploy Production`; Acceptance jobs moved into `CI`, with the preview frontend deployed on every push to `main`; tests and docs repointed.
+- **Validation:** `node --test scripts/r2-account-preflight.test.mjs` 7/7; `vitest run src/lib/cloudflare/production-config.test.ts` 30/30; `node --test scripts/*.test.mjs` 126 pass, 2 skipped; `vitest run src/lib/cloudflare/` 78/78; `actionlint` on both workflows clean; `python scripts/check_doc_links.py` passes. ADR-0047 added.
+- **Unfinished:** not merged; the first push to `main` after merge is the first real run of the automatic preview deploy.
+
 ## 2026-12-24 - Central payment, stage 1: settings and ledger
 
 - Branch `docs/central-payment-design`. Owner-approved design (ADR-0046): buyers pay Aladdin. This stage adds only the foundation; checkout, orders and seller pages are unchanged, and the page says so.

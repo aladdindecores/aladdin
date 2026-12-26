@@ -39,7 +39,7 @@ Targets ([ADR-0021](../decisions/ADR-0021-cloudflare-workers-frontend.md), [ADR-
 **Gate:** a PR cannot merge unless all CI jobs are green. Branch protection on `main` requires review + green CI ([`09_pull_request_and_review.md`](09_pull_request_and_review.md)).
 
 ### CD (later, per release)
-- Preview Workers (Acceptance data) deploy from GitHub Actions; **Production** deploys through the manual `Cloudflare production` workflow from `main`, behind the owner's approval.
+- Preview Workers (Acceptance data) deploy from the `CI` workflow (the frontend on every push to `main`, the rest by suite); **Production** deploys through the manual `Deploy Production` workflow from `main`, behind the owner's approval.
 - Tagged release (`vX.Y.Z`) → promote to **Production** after Staging verification ([`release-strategy.md`](../development/release-strategy.md)).
 - Migrations run through the migration workflow in each environment; backward-compatible (expand→backfill→contract).
 

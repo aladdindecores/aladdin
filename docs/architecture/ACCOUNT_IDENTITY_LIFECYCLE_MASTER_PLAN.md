@@ -1,5 +1,7 @@
 # Aladdin — Account, Identity & Lifecycle Master Plan
 
+> **Update 2026-12-26 ([ADR-0047](../decisions/ADR-0047-preview-deploys-from-main.md)):** once `ci/one-deploy-production` is merged, a push to `main` also deploys the **Acceptance preview** frontend after the checks pass, so the statements below about `ci.yml` deploying nothing no longer hold for the preview. Production is unchanged: manual `Deploy Production` only.
+
 **Document ID:** ALD-ARCH-ACCOUNT-LIFECYCLE-001  
 **Version:** 1.7 (tested media forward-fix with a data-safety guard; every Acceptance plan recovers by a pinned forward-fix, no backup required for M1 or media; corrected the claim that function-only migrations cannot change behaviour; merge-trigger review; supersedes 1.0 to 1.6 in place, all retained in the change log)  
 **Date:** 2026-11-10  

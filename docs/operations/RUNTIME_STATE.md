@@ -1,3 +1,8 @@
+## 2026-12-26 - One deploy workflow; the preview follows `main` (branch `ci/one-deploy-production`, not merged)
+
+- Owner request. `cloudflare-production.yml` is now `Deploy Production` and also holds the video stages (`media-*`, `transcode-*`). The `Deploy Acceptance` and `Cloudflare video production` workflows are removed; the Acceptance deploy and E2E jobs moved into `ci.yml`.
+- After merge, a push to `main` deploys `aladdin-frontend-preview` once the checks pass. Backend, media and transcode previews stay manual. Nothing was deployed or dispatched in this change.
+
 ## Central payment foundation on a branch only (2026-12-24)
 
 - Earlier Production frontend: version `301bc23b-f9e5-41ed-8971-cdd346cb7ebd` (commit `7f494417`), promoted by the owner on 2026-12-24 after `5c89eb3a`; the live version is now the one in the entry below. The database history stays at 343.
