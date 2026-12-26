@@ -1,7 +1,7 @@
 import { ImpersonationBannerGate } from "@/features/admin-view-as/impersonation-banner-gate";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { JetBrains_Mono } from "next/font/google";
 import { LOCALE_COOKIE, resolveLocale, directionFor } from "@/lib/i18n/config";
 import { THEME_COOKIE, THEME_BOOTSTRAP, resolveThemePreference } from "@/lib/theme/config";
@@ -46,6 +46,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // rendered onto <html> for the pre-paint script below to act on.
   const themePref = resolveThemePreference(store.get(THEME_COOKIE)?.value);
 
+  // Set by the middleware for this request; browsers hide the attribute, hence suppressHydrationWarning below.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+
   const gtmScript = gtmBootstrap(readGtmContainerId(), GA_MEASUREMENT_ID);
 
   const fontVariables = [
@@ -66,15 +69,17 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <head>
         {/* Blocking by design: it must decide `.dark` before the first frame, or
             every dark-mode user sees a white flash on every navigation. */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
         {locale === "ar" ? (
           <script
+            nonce={nonce}
+            suppressHydrationWarning
             dangerouslySetInnerHTML={{
               __html: arabicFontWarmup([bukra.style.fontFamily]),
             }}
           />
         ) : null}
-        {gtmScript ? <script dangerouslySetInnerHTML={{ __html: gtmScript }} /> : null}
+        {gtmScript ? <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: gtmScript }} /> : null}
       </head>
       <body className="min-h-dvh bg-canvas text-fg" suppressHydrationWarning>
         <ThemeSync />

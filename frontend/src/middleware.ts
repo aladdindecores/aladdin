@@ -1,6 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { readPublicEnv } from "@/lib/env";
+import { readMediaEdgeOrigin } from "@/lib/env/media-origin";
+import { CSP_HEADER, buildContentSecurityPolicy } from "@/lib/security/csp";
 import {
   identityFromClaims,
   isAuthRequiredPath,
@@ -29,6 +31,23 @@ import { VIEW_AS_CLOSED_PATH, VIEW_AS_LANDING_COOKIE, viewAsDecision, viewAsRedi
  * with no session, and bounces a signed-in caller away from the sign-in page.
  */
 export async function middleware(request: NextRequest) {
+  const env = readPublicEnv();
+  const nonce = crypto.randomUUID().replaceAll("-", "");
+  const policy = buildContentSecurityPolicy({
+    nonce,
+    supabaseUrl: env.NEXT_PUBLIC_SUPABASE_URL,
+    mediaOrigin: readMediaEdgeOrigin(),
+    dev: env.NEXT_PUBLIC_APP_ENV === "local",
+  });
+  // Set on the REQUEST too: that is where Next (and our layout) reads the nonce from.
+  request.headers.set("x-nonce", nonce);
+  request.headers.set(CSP_HEADER, policy);
+  const response = await gate(request);
+  response.headers.set(CSP_HEADER, policy);
+  return response;
+}
+
+async function gate(request: NextRequest): Promise<NextResponse> {
   // Sign-in / sign-up server actions never need a large body; refuse one before any work.
   const authEntryRoute = /^\/auth\/sign-(in|up)$/.test(request.nextUrl.pathname);
   const contentLength = request.headers.get("content-length");
@@ -45,7 +64,7 @@ export async function middleware(request: NextRequest) {
     if (decision === "redirect" && /^\/(onboarding|auth)(\/|$)/.test(request.nextUrl.pathname)) {      return NextResponse.redirect(new URL(`${VIEW_AS_CLOSED_PATH}?r=incomplete`, readViewAsOrigin() ?? request.nextUrl.origin));
     }
     if (decision === "redirect") return NextResponse.redirect(new URL(viewAsRedirectTarget(request.cookies.get(VIEW_AS_LANDING_COOKIE)?.value), readViewAsOrigin() ?? request.nextUrl.origin));
-    if (decision === "control") return NextResponse.next();
+    if (decision === "control") return NextResponse.next({ request });
     // The viewed account's token stays on the server (ADR-0039 addendum): the browser holds only the sealed, HttpOnly
     // `view_as_session` cookie. Open it here and give the app a Supabase session cookie on THIS request only; never on a response.
     await translateViewSessionCookie(request);
@@ -53,7 +72,7 @@ export async function middleware(request: NextRequest) {
     // authorizes each read itself, and a live-view lookup per picture would add a round trip to every image.
     if (isMediaPath(request.nextUrl.pathname)) return withViewHeaders(NextResponse.next({ request }));
   } else if (isMediaPath(request.nextUrl.pathname)) {
-    return NextResponse.next();
+    return NextResponse.next({ request });
   }
   // A random id per browser for the "known devices" list; created once, kept ~13 months.
   const existingDevice = request.cookies.get(DEVICE_COOKIE)?.value;
