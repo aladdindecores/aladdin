@@ -74,7 +74,7 @@ export default async function AdminSettingsPage() {
             </>
           ) : (
             <div className="flex">
-              <ButtonLink variant="outline" size="sm" href="/preview/auth-password/migrate">
+              <ButtonLink variant="outline" size="sm" href="/auth/add-password">
                 {st.setPassword}
               </ButtonLink>
             </div>

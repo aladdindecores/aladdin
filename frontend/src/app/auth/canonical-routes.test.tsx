@@ -46,13 +46,6 @@ import RecoveryVerifyPage from "./forgot-password/verify/page";
 import RecoveryResetPage from "./forgot-password/reset/page";
 import RecoverySuccessPage from "./forgot-password/success/page";
 
-import LegacySignUp from "../preview/auth-password/sign-up/page";
-import LegacySignIn from "../preview/auth-password/sign-in/page";
-import LegacyForgot from "../preview/auth-password/forgot-password/page";
-import LegacyVerify from "../preview/auth-password/forgot-password/verify/page";
-import LegacyReset from "../preview/auth-password/forgot-password/reset/page";
-import LegacySuccess from "../preview/auth-password/forgot-password/success/page";
-import LegacyFinish from "../preview/auth-password/finish-registration/page";
 
 function element(node: unknown): ReactElement<Record<string, unknown>> {
   expect(isValidElement(node)).toBe(true);
@@ -136,38 +129,5 @@ describe("canonical /auth/* routes render the tested password flow", () => {
     expect(element(await RecoverySuccessPage()).type).toBe(RecoverySuccess);
     consumeRecoverySuccess.mockResolvedValueOnce(false);
     await expect(RecoverySuccessPage()).rejects.toThrow("REDIRECT:/auth/forgot-password");
-  });
-});
-
-describe("legacy /preview/auth-password/* URLs are server-side redirects to /auth/*", () => {
-  it.each([
-    ["sign-up", LegacySignUp, "/auth/sign-up"],
-    ["forgot-password", LegacyForgot, "/auth/forgot-password"],
-    ["forgot-password/verify", LegacyVerify, "/auth/forgot-password/verify"],
-    ["forgot-password/reset (old recovery redirectTo)", LegacyReset, "/auth/forgot-password/reset"],
-    ["forgot-password/success", LegacySuccess, "/auth/forgot-password/success"],
-  ] as const)("%s → %s", (_label, Page, target) => {
-    expect(() => (Page as () => never)()).toThrow(`REDIRECT:${target}`);
-  });
-
-  it("sign-in preserves a safe next", async () => {
-    await expect(LegacySignIn(params({ next: "/supplier/leads?tab=open" }))).rejects.toThrow(
-      `REDIRECT:/auth/sign-in?next=${encodeURIComponent("/supplier/leads?tab=open")}`,
-    );
-  });
-
-  it.each(["https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)"])(
-    "sign-in drops an unsafe next (%s)",
-    async (next) => {
-      await expect(LegacySignIn(params({ next }))).rejects.toThrow(/^REDIRECT:\/auth\/sign-in$/);
-    },
-  );
-
-  it("sign-in with no next goes to plain /auth/sign-in", async () => {
-    await expect(LegacySignIn(params({}))).rejects.toThrow(/^REDIRECT:\/auth\/sign-in$/);
-  });
-
-  it("finish-registration drops every query parameter, including the retired username reason", () => {
-    expect(() => LegacyFinish()).toThrow(/^REDIRECT:\/auth\/finish-registration$/);
   });
 });

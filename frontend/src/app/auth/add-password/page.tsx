@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  * Supabase project, same cookie). Unauthenticated visitors have nothing to
  * migrate and are sent to the canonical sign-in.
  */
-export default async function AuthPasswordPreviewMigratePage() {
+export default async function AddPasswordPage() {
   const eligibility = await migrationEligibility();
   if (!eligibility) redirect("/auth/sign-in");
   if (eligibility.hasPassword) return <AlreadyHasPassword />;
