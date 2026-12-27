@@ -1,33 +1,30 @@
 /**
- * SAMPLE content for design review of the Marketplace home. Nothing here is a real offer, product or price. It is
- * read only when `isMarketplaceDemoEnabled()` is true: local development or the isolated preview, never Production.
+ * What the Admin page builder starts a new section from. Visitors see a section only after Admin edits and publishes it.
  */
-import type { HomeCard } from "./home-types";
 import type { Localized, MarketplaceHomeContent } from "./marketplace-sections";
 
-const IMG = "/assets/pages/marketplace";
-const HOME = `${IMG}/home`;
+const HOME = "/assets/pages/marketplace/home";
 const OFFERS = "/market#offers";
 
 const l = (en: string, ar: string): Localized => ({ en, ar });
 
-export function demoHomeContent(now: Date): MarketplaceHomeContent {
+export function homeTemplates(now: Date): MarketplaceHomeContent {
   const flashEnds = new Date(now.getTime() + (12 * 3600 + 36 * 60 + 25) * 1000);
   const lastChance = new Date(now.getTime() + 48 * 3_600_000);
   const when = (locale: string) =>
     new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "short", timeZone: "Africa/Cairo" }).format(lastChance);
   return {
-    dealsBar: { text: l("Aladdin Deals | Catch the offers now!", "عروض علاء الدين | الحق العروض دلوقتي!"), href: OFFERS },
+    dealsBar: { text: l("Deals strip text", "نص شريط العروض"), href: OFFERS },
     campaignHero: {
       eyebrow: l(`${when("en-GB")} at 12:00 PM`, `${when("ar-EG-u-nu-latn")} الساعة 12:00 م`),
-      title: l("Last Chance", "الفرصة الأخيرة"),
+      title: l("Campaign title", "عنوان الحملة"),
       body: l("", ""),
       cta: l("Shop the deals", "تسوق العروض"),
       href: OFFERS,
       image: { src: `${HOME}/hero-lounge.webp`, alt: l("An armchair and a side table with greenery against wood slats and marble", "كرسي وترابيزة عليها زرع أمام شرائح خشب ورخام") },
       offers: [
-        { id: "brands", icon: "stock", title: l("Extra 25% off", "خصم إضافي 25%"), body: l("on selected brands", "على ماركات مختارة"), href: OFFERS },
-        { id: "decor", icon: "home", title: l("Extra 15% off", "خصم إضافي 15%"), body: l("on home & decoration, up to 120 EGP", "على الديكور، بحد أقصى 120 ج.م"), href: OFFERS },
+        { id: "brands", icon: "stock", title: l("Offer title", "عنوان العرض"), body: l("Offer details", "تفاصيل العرض"), href: OFFERS },
+        { id: "decor", icon: "home", title: l("Second offer", "عرض تاني"), body: l("Offer details", "تفاصيل العرض"), href: OFFERS },
       ],
     },
     shortcuts: [
@@ -41,7 +38,7 @@ export function demoHomeContent(now: Date): MarketplaceHomeContent {
     ],
     percentBanner: {
       lead: l("Up to", "حتى"),
-      percent: 30,
+      percent: 0,
       off: l("OFF", "خصم"),
       body: l("on selected wood alternatives", "على بدائل خشب مختارة"),
       cta: l("Shop now", "تسوق الآن"),
@@ -51,7 +48,7 @@ export function demoHomeContent(now: Date): MarketplaceHomeContent {
     flash: {
       title: l("Flash Deals", "عروض خاطفة"),
       body: l("Limited time offers on selected products", "عروض لفترة محدودة على منتجات مختارة"),
-      categoryKey: "demo",
+      categoryKey: "wall_coverings_panels",
       endsAt: flashEnds.toISOString(),
     },
     collectionBanner: {
@@ -64,30 +61,3 @@ export function demoHomeContent(now: Date): MarketplaceHomeContent {
     newsletter: { title: l("Get the latest offers", "اعرف أحدث العروض"), body: l("Be the first to know about new products and special deals.", "كن أول من يعرف المنتجات الجديدة والعروض.") },
   };
 }
-
-/** A category page of the demo, opened at its filters and product list. */
-export const demoFilterHref = (type: string) => `/market/${type}#cat-products`;
-
-const card = (type: string, key: string, en: string, ar: string, image: string, priceEgp: number, unit: "m" | "roll", oldPriceEgp?: number): HomeCard => ({
-  key,
-  href: demoFilterHref(type),
-  title: l(en, ar),
-  src: `${HOME}/${image}.webp`,
-  priceEgp,
-  unit: unit === "m" ? l("m²", "م²") : l("roll", "رول"),
-  ...(oldPriceEgp ? { oldPriceEgp, discountPct: Math.round((1 - priceEgp / oldPriceEgp) * 100) } : {}),
-});
-
-export const demoRecentCards: HomeCard[] = [
-  card("wall_panel", "recent-panel", "Wall panel, warm oak", "بانوه، أرو دافئ", "panel-oak", 1250, "m"),
-  card("marble_alternative", "recent-marble", "Marble alternative, Carrara", "بديل رخام، كرارا", "marble-carrara", 490, "m"),
-  card("wallpaper", "recent-paper", "Wallpaper, linen beige", "ورق حائط، بيج", "wallpaper-botanical", 720, "roll"),
-  card("wood_alternative", "recent-wood", "Wood alternative, natural walnut", "بديل خشب، جوز طبيعي", "wood-diagonal", 1180, "m"),
-];
-
-export const demoFlashCards: HomeCard[] = [
-  card("wall_panel", "flash-panel", "Wall panel, mocha", "بانوه، موكا", "panel-mocha", 1320, "m", 1650),
-  card("marble_alternative", "flash-marble", "Marble alternative, Calacatta", "بديل رخام، كالاكاتا", "marble-calacatta", 1207, "m", 1420),
-  card("wallpaper", "flash-paper", "Wallpaper, botanical beige", "ورق حائط نباتي، بيج", "wallpaper-botanical", 784, "roll", 980),
-  card("wood_alternative", "flash-wood", "Wood alternative, natural oak", "بديل خشب، أرو طبيعي", "swatch-oak", 527, "m", 620),
-];

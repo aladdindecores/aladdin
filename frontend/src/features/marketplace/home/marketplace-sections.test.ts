@@ -16,12 +16,12 @@ describe("marketplace home schedule", () => {
     expect(remaining("2030-01-11T13:02:03Z", now)).toEqual({ done: false, days: 1, hours: 1, minutes: 2, seconds: 3 });
     expect(remaining("2030-01-09T00:00:00Z", now).done).toBe(true);
   });
-  it("ships with no fixed campaign: every campaign surface is absent until content is published", () => {
-    expect(DEFAULT_MARKETPLACE_HOME.dealsBar).toBeNull();
-    expect(DEFAULT_MARKETPLACE_HOME.campaignHero).toBeNull();
-    expect(DEFAULT_MARKETPLACE_HOME.flash).toBeNull();
-    expect(DEFAULT_MARKETPLACE_HOME.collectionBanner).toBeNull();
-    expect(DEFAULT_MARKETPLACE_HOME.percentBanner).toBeNull();
-    expect(DEFAULT_MARKETPLACE_HOME.newsletter).toBeNull();
+  it("ships the layout without inventing an offer, a discount or a date", () => {
+    const c = DEFAULT_MARKETPLACE_HOME;
+    expect([c.dealsBar, c.flash, c.newsletter]).toEqual([null, null, null]);
+    expect(c.percentBanner?.percent).toBe(0);
+    expect(c.campaignHero?.offers).toBeUndefined();
+    for (const surface of [c.campaignHero, c.percentBanner, c.collectionBanner]) expect([surface?.startsAt, surface?.endsAt]).toEqual([undefined, undefined]);
   });
+
 });
