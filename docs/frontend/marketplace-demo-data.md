@@ -1,7 +1,7 @@
 # Marketplace sample (dummy) data
 
-What on `/market` is sample content when `NEXT_PUBLIC_MARKETPLACE_DEMO=true`. It is honoured by local development and
-the isolated preview, never by Production (`isMarketplaceDemoEnabled()` in `frontend/src/lib/env`).
+What on `/market` is sample content when `NEXT_PUBLIC_MARKETPLACE_DEMO=true`. Since 2026-12-27 the preview does not set it (owner decision), so it only shows in local development that
+sets it. The code honours it in local development and on a `staging` build, never on Production (`isMarketplaceDemoEnabled()` in `frontend/src/lib/env`).
 
 ## Sample
 
