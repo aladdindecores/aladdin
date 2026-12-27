@@ -77,7 +77,7 @@ export const shortcutsSchema = z.object({ type: z.literal("shortcuts"), items: z
 export const flashSchema = z.object({ type: z.literal("flash_window"), title: localized, body: localized.optional(), categoryKey: z.string().regex(/^[a-z0-9_]{1,64}$/), startsAt: iso.optional(), endsAt: iso }).refine(refineWindow, windowMessage);
 export const collectionBannerSchema = z.object({ type: z.literal("collection_banner"), title: localized, body: localized, cta: localized, href, image: z.object({ src: imageSrc, alt: localized }), ...schedule }).refine(refineWindow, windowMessage);
 
-export const percentBannerSchema = z.object({ type: z.literal("percent_banner"), lead: localized, percent: z.number().int().min(1).max(99), off: localized, body: localized, cta: localized, href, images: z.array(imageSrc).max(6), ...schedule }).refine(refineWindow, windowMessage);
+export const percentBannerSchema = z.object({ type: z.literal("percent_banner"), lead: localized, /** 0 = the banner states no discount */ percent: z.number().int().min(0).max(99), off: localized, body: localized, cta: localized, href, images: z.array(imageSrc).max(6), ...schedule }).refine(refineWindow, windowMessage);
 export const newsletterSchema = z.object({ type: z.literal("newsletter"), title: localized, body: localized });
 
 export const SECTION_SCHEMAS = {

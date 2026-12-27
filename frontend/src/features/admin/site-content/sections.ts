@@ -1,7 +1,7 @@
 /** The page builder's operations on a Marketplace home draft. Pure, so they are tested without a browser. */
 import type { BlockStyle } from "@/features/marketplace/home/block-style";
 import { CATALOG_BLOCKS, type CatalogBlockId } from "@/features/marketplace/home/blocks";
-import { demoHomeContent } from "@/features/marketplace/home/demo-content";
+import { homeTemplates } from "@/features/marketplace/home/home-templates";
 import { fromMarketplaceHome, orderOf } from "@/lib/site-content/marketplace-home";
 import type { PageContent, Section, SectionType } from "@/lib/site-content/schema";
 
@@ -101,7 +101,7 @@ export function removeBlock(content: PageContent, id: string): PageContent {
   return { ...content, sections: content.sections.filter((s) => s.id !== id), ...(content.order ? { order: content.order.filter((x) => x !== id) } : {}) };
 }
 
-const samples = (now: Date) => fromMarketplaceHome(demoHomeContent(now)).sections;
+const samples = (now: Date) => fromMarketplaceHome(homeTemplates(now)).sections;
 
 /** The section types that can be added now: every missing one, and another of a repeatable one. */
 export function addableTypes(content: PageContent, now: Date): SectionType[] {

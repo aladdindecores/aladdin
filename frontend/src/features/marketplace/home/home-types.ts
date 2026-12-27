@@ -11,9 +11,7 @@ export type HomeCard = {
   src?: string;
   imageId?: string | null;
   priceEgp: number | null;
-  oldPriceEgp?: number;
   unit?: Localized;
-  discountPct?: number;
 };
 
 export type HomeCategory = { key: string; label: Localized; href: string; image: string | null };
@@ -26,14 +24,10 @@ export type HomeRow = { category: { key: string; name_ar: string; name_en: strin
 export type MarketplaceHomeData = {
   content: MarketplaceHomeContent;
   categories: HomeCategory[];
-  /** shown in "Recently viewed" while this browser has no history; empty outside the local demo */
-  recentSample: HomeCard[];
   newest: PublicCard[];
   rows: HomeRow[];
   flashItems: HomeCard[];
   showrooms: { slug: string; name: string }[];
-  /** local design demo only: shows the controls that have no backend yet (wishlist hearts) */
-  demo?: boolean;
 };
 
 export const label = (o: Localized, locale: Locale) => o[locale] || o.ar;

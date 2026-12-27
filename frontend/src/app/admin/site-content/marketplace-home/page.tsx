@@ -3,7 +3,6 @@ import { StatePanel } from "@/components/ui/primitives";
 import { AdminHeader } from "@/features/admin/parts";
 import { SiteContentEditor, type SitePageState } from "@/features/admin/site-content/editor";
 import { SiteContentNav } from "@/features/admin/site-content/site-content-nav";
-import { isMarketplaceDemoEnabled } from "@/lib/env";
 import { LOCALE_COOKIE, resolveLocale } from "@/lib/i18n/config";
 import { createTranslator } from "@/lib/i18n/translate";
 import { can } from "@/lib/permissions/admin";
@@ -51,7 +50,7 @@ export default async function SiteContentPage() {
     );
   }
   const raw = data as unknown as Raw;
-  const [live, facets] = await Promise.all([loadMarketplaceHomeContent(isMarketplaceDemoEnabled()), loadPublicFacets(null)]);
+  const [live, facets] = await Promise.all([loadMarketplaceHomeContent(), loadPublicFacets(null)]);
   // the published document itself, so that a new draft keeps its order and design settings
   const published = raw.published ? content(raw.published.content) : null;
   const state: SitePageState = {

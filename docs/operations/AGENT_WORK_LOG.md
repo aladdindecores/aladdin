@@ -9724,3 +9724,11 @@ Comparison header: large title, then a row with the search and each plan's butto
 ## 2026-12-27 - Demo content off on the preview
 
 - Branch `chore/preview-demo-off`. Owner request: the preview shows what Production shows. `NEXT_PUBLIC_MARKETPLACE_DEMO` is removed from `wrangler.jsonc` (preview) and the preview build in `ci.yml`. The dashboard build variable of the preview Worker still needs removing by the owner (branch builds).
+
+## 2026-12-27 — One Marketplace design, real data (local branch `feat/one-marketplace-design`)
+
+- Owner: no demo flag anywhere; the original design on real data; screenshots before any merge.
+- Removed `NEXT_PUBLIC_MARKETPLACE_DEMO` and the sample content; the built-in home layout states no offer or date; the 15
+  product types are always listed; the category page has the original side filters and grid.
+- Where each part of the page comes from: `docs/frontend/marketplace-home-content.md`.
+- Unfinished: owner review, then push, PR, merge, Deploy Production.
