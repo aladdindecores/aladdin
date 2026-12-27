@@ -3,7 +3,7 @@
 # Manual only, from `main` only, no inputs: one run is one release and it GOES LIVE. It deploys the backend first (`aladdin-backend-production`,
 # FastAPI in a Container), then builds and uploads the frontend as a new version, verifies that version's media flags, and promotes it to 100% of
 # traffic. Any failure before the promote step leaves the previous frontend serving. It refuses unless the WhatsApp OTP Worker exists (the
-# OTP_WORKER service binding). It does NOT apply database migrations: apply them before releasing code that needs them. The public hostnames
+# OTP_WORKER service binding). It does NOT apply database migrations (database-migrations.yml does) and refuses while one is pending. The public hostnames
 # (Custom Domains aladdindecore.com and www) are managed in the Cloudflare dashboard, not here; it never touches DNS.
 #
 # MEDIA MODE: always `match-live`, FAIL-CLOSED. It reads the ACTIVE Production Worker version(s) from the Cloudflare API and carries exactly their
@@ -101,6 +101,12 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: node frontend/scripts/check-cloudflare-production.mjs --verify-media-mode "$MEDIA_MODE" | tee -a "$GITHUB_STEP_SUMMARY"
       - run: pnpm install --frozen-lockfile
+      - name: Production database must have every migration (a warning only until PRODUCTION_DB_URL is added)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.PRODUCTION_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then echo "::warning::PRODUCTION_DB_URL is not set: pending database migrations were NOT checked"; exit 0; fi
+          node scripts/apply-migrations.mjs check production
 
       # Backend: FastAPI image + Worker, no public address.
       - name: Backend tests

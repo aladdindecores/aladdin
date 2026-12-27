@@ -1,3 +1,7 @@
+## 2026-12-27 - Database Migrations workflow (branch `ci/database-migrations`, ADR-0048)
+
+- Preview applies on merge; Production on the owner's approval; `Deploy Production` checks for pending migrations. Untested against a real database: the owner has not added the secrets.
+
 ## 2026-12-27 - Deploy Production is one button (branch `ci/simplify-deploy`)
 
 - `Deploy Production` has no inputs: a run releases backend then frontend and goes live, with `match-live` media flags. The video stages moved to `Deploy Video Workers`. The `check` and `backend` stages are gone; pull requests already build both in `ci.yml`.
