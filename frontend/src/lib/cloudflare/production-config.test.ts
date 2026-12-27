@@ -70,10 +70,10 @@ describe("Cloudflare production config (committed Wrangler files)", () => {
 
   it("turns the Marketplace sample content on for the preview only, never for Production", () => {
     const { env } = frontendConfig() as unknown as { env: Record<"preview" | "production", { vars: Record<string, string> }> };
-    expect(env.preview.vars.NEXT_PUBLIC_MARKETPLACE_DEMO).toBe("true");
+    expect(env.preview.vars.NEXT_PUBLIC_MARKETPLACE_DEMO).toBeUndefined();
     expect(env.production.vars.NEXT_PUBLIC_MARKETPLACE_DEMO).toBeUndefined();
     const workflow = (name: string) => readFileSync(join(FRONTEND, "..", ".github", "workflows", name), "utf8");
-    expect(workflow("ci.yml")).toContain('      NEXT_PUBLIC_MARKETPLACE_DEMO: "true"');
+    expect(workflow("ci.yml")).not.toContain("NEXT_PUBLIC_MARKETPLACE_DEMO");
     expect(workflow("cloudflare-production.yml")).not.toContain("NEXT_PUBLIC_MARKETPLACE_DEMO");
   });
 

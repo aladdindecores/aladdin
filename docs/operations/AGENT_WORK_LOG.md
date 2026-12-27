@@ -9715,3 +9715,7 @@ Comparison header: large title, then a row with the search and each plan's butto
 - Still different: the `/market` home shows invented campaigns where `NEXT_PUBLIC_MARKETPLACE_DEMO` is on; Production shows what an admin published in the page builder. The flag is unchanged.
 - The sample deals strip now shows on the sample home only.
 - Checked: full frontend suite 6607 passed, 4 failed under load in 3 untouched files (36 of 36 passed alone). Local server on Acceptance data with the flag off: Edge headless, desktop Arabic, phone English, empty type, hover panel, no sideways scroll on the category page. Not checked: Safari, a real phone, a signed-in visitor. `/market` scrolls 4 px sideways on a phone (rail arrows, not changed here).
+
+## 2026-12-27 - Demo content off on the preview
+
+- Branch `chore/preview-demo-off`. Owner request: the preview shows what Production shows. `NEXT_PUBLIC_MARKETPLACE_DEMO` is removed from `wrangler.jsonc` (preview) and the preview build in `ci.yml`. The dashboard build variable of the preview Worker still needs removing by the owner (branch builds).
