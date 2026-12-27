@@ -165,13 +165,13 @@ export function checkLiveValues(values) {
 }
 
 /**
- * The committed config turns R2-only writes on, so a stage that deploys at once (`frontend`) would activate them
- * on live Production. It is refused until the owner sets R2_CUTOVER_APPROVED=true. `check`, `backend` and
- * `frontend-upload` (a version with 0% of traffic) are unaffected; promoting is a separate manual step.
+ * The committed config turns R2-only writes on, and `frontend-upload` promotes its version to 100% of traffic, so it
+ * would activate them on live Production. It is refused until the owner sets R2_CUTOVER_APPROVED=true. `check` and
+ * `backend` are unaffected.
  */
 export function checkCutoverStage(stage, approved) {
-  if (stage === "frontend" && approved !== "true") {
-    return ["stage=frontend goes live immediately with R2-only writes on: it needs the GitHub variable R2_CUTOVER_APPROVED=true (owner's final cutover approval). Use stage=frontend-upload"];
+  if (stage === "frontend-upload" && approved !== "true") {
+    return ["stage=frontend-upload goes live with R2-only writes on: it needs the GitHub variable R2_CUTOVER_APPROVED=true (owner's final cutover approval)"];
   }
   return [];
 }
