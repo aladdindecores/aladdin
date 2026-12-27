@@ -9732,3 +9732,10 @@ Comparison header: large title, then a row with the search and each plan's butto
   product types are always listed; the category page has the original side filters and grid.
 - Where each part of the page comes from: `docs/frontend/marketplace-home-content.md`.
 - Unfinished: owner review, then push, PR, merge, Deploy Production.
+
+## 2026-12-27 — `frontend-upload` releases and promotes (branch `ci/frontend-upload-promotes`)
+
+- Owner: the production release is `frontend-upload`, which promotes by itself; the `frontend` stage is removed; the backend
+  always deploys first in the same run.
+- A failure before the promote step leaves the previous frontend serving. No 0% testing step remains. Migrations are not applied.
+- The version message stays `upload-only <sha>` because `scripts/hosted-db/verify-frontend-upload.mjs` checks it.

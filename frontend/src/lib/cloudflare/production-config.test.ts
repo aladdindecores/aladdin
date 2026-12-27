@@ -98,11 +98,11 @@ describe("Cloudflare production config (committed Wrangler files)", () => {
     expect(checkFrontend(config).some((p) => p.includes("MEDIA_LEGACY_STORAGE_WRITES"))).toBe(true);
   });
 
-  it("refuses an immediate deploy until the owner's cutover approval is recorded", () => {
-    expect(checkCutoverStage("frontend", undefined)).toHaveLength(1);
-    expect(checkCutoverStage("frontend", "false")).toHaveLength(1);
-    expect(checkCutoverStage("frontend", "true")).toEqual([]);
-    for (const stage of ["check", "backend", "frontend-upload", undefined]) expect(checkCutoverStage(stage, undefined)).toEqual([]);
+  it("refuses the stage that goes live until the owner's cutover approval is recorded", () => {
+    expect(checkCutoverStage("frontend-upload", undefined)).toHaveLength(1);
+    expect(checkCutoverStage("frontend-upload", "false")).toHaveLength(1);
+    expect(checkCutoverStage("frontend-upload", "true")).toEqual([]);
+    for (const stage of ["check", "backend", undefined]) expect(checkCutoverStage(stage, undefined)).toEqual([]);
   });
 
   it("refuses a public address or an acceptance resource", () => {
@@ -383,17 +383,17 @@ describe("Production release media modes (match-live is fail-closed and never re
 
   it("the CLI: match-live prints the live flags as wrangler arguments and fails closed when the live Worker cannot be read", async () => {
     reset();
-    const ok = await guard(["--media-var-args", "match-live"], env({ STAGE: "frontend-upload" }));
+    const ok = await guard(["--media-var-args", "match-live"], env({ STAGE: "frontend-upload", R2_CUTOVER_APPROVED: "true" }));
     expect(ok.status).toBe(0);
     expect(ok.stdout.trim().split("\n")).toEqual(["--var", "R2_STORAGE_ENABLED:true", "--var", "R2_PRODUCTION_WRITES_APPROVED:true", "--var", "MEDIA_LEGACY_STORAGE_WRITES:false"]);
     standIn.state.status = 503;
-    const down = await guard(["--media-var-args", "match-live"], env({ STAGE: "frontend-upload" }));
+    const down = await guard(["--media-var-args", "match-live"], env({ STAGE: "frontend-upload", R2_CUTOVER_APPROVED: "true" }));
     expect(down.status).toBe(1);
     expect(down.stdout).toBe("");
     expect(down.stderr).toMatch(/cannot read the live Worker/);
     reset();
     standIn.state.versions["11111111-1111-4111-8111-111111111111"] = { ...LIVE_FLAGS, MEDIA_LEGACY_STORAGE_WRITES: "true" };
-    const legacyLive = await guard(["--media-var-args", "match-live"], env({ STAGE: "frontend-upload" }));
+    const legacyLive = await guard(["--media-var-args", "match-live"], env({ STAGE: "frontend-upload", R2_CUTOVER_APPROVED: "true" }));
     expect(legacyLive.status).toBe(1);
     expect(legacyLive.stderr).toMatch(/never reopens Supabase Storage writes/);
   });
@@ -406,8 +406,8 @@ describe("Production release media modes (match-live is fail-closed and never re
     expect(text).toContain('--verify-media-mode "$MEDIA_MODE"');
     expect(text).toContain('--verify-version "$version_id"');
     const blocks = text.split("- name:").filter((block) => /working-directory: frontend\b/.test(block) && /wrangler (deploy|versions upload)/.test(block));
-    // frontend dry run, upload and deploy
-    expect(blocks.length).toBe(3);
+    // frontend dry run and upload
+    expect(blocks.length).toBe(2);
     for (const block of blocks) {
       expect(block).toContain("source ../frontend/scripts/production-media-vars.sh");
       expect(block).toContain('"${MEDIA_VARS[@]}"');
@@ -417,6 +417,16 @@ describe("Production release media modes (match-live is fail-closed and never re
     expect(releaseFlags).toContain("CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}");
     // The API base override is for tests only: the workflow must never set it.
     expect(text).not.toContain("CLOUDFLARE_API_BASE");
+  });
+
+  it("releases the backend first, and promotes only the version it verified", () => {
+    const text = workflow();
+    expect(text).not.toMatch(/options: \[[^\]]*frontend,/);
+    const order = ["Deploy aladdin-backend-production", "Upload aladdin-frontend-production", "Verify the uploaded version", "Promote the verified version", "Smoke check the live site"].map((name) => text.indexOf(`- name: ${name}`));
+    expect(order.every((at) => at > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(text).toContain("if: (inputs.stage == 'backend' || inputs.stage == 'frontend-upload') && env.UPLOAD == 'true'");
+    expect(text).toContain('wrangler versions deploy "$VERSION_ID@100%" --env production --yes');
   });
 
   it("the sourced helper yields 6 args for match-live, 0 for r2-only, and stops (no args) when the live Worker cannot be read or the mode is unknown", async () => {
@@ -444,19 +454,19 @@ describe("Production release media modes (match-live is fail-closed and never re
     reset();
   });
 
-  it("the cutover approval reaches every guard invocation: it is job-level env, and an approved stage=frontend passes in both modes", async () => {
+  it("the cutover approval reaches every guard invocation: it is job-level env, and an approved release stage passes in both modes", async () => {
     reset();
     const text = workflow();
     const jobEnv = text.slice(text.indexOf("    env:\n      STAGE:"), text.indexOf("    steps:"));
     expect(jobEnv).toContain("R2_CUTOVER_APPROVED: ${{ vars.R2_CUTOVER_APPROVED }}");
     expect(text.match(/R2_CUTOVER_APPROVED: \$\{\{/g)?.length).toBe(1);
     for (const mode of MEDIA_MODES) {
-      expect((await guard(["--verify-media-mode", mode], env({ STAGE: "frontend", R2_CUTOVER_APPROVED: "true" }))).status).toBe(0);
-      expect((await guard(["--verify-media-mode", mode], env({ STAGE: "frontend", R2_CUTOVER_APPROVED: "" }))).status).toBe(1);
-      expect((await guard(["--verify-media-mode", mode], env({ STAGE: "frontend-upload", R2_CUTOVER_APPROVED: "" }))).status).toBe(0);
+      expect((await guard(["--verify-media-mode", mode], env({ STAGE: "frontend-upload", R2_CUTOVER_APPROVED: "true" }))).status).toBe(0);
+      expect((await guard(["--verify-media-mode", mode], env({ STAGE: "frontend-upload", R2_CUTOVER_APPROVED: "" }))).status).toBe(1);
+      expect((await guard(["--verify-media-mode", mode], env({ STAGE: "backend", R2_CUTOVER_APPROVED: "" }))).status).toBe(0);
     }
     const helper = (approved: string) =>
-      spawnSync("bash", ["-e", "-c", `cd "${join(FRONTEND, "scripts")}" && export MEDIA_MODE=r2-only STAGE=frontend R2_CUTOVER_APPROVED=${approved} && source ./production-media-vars.sh && echo "n=\${#MEDIA_VARS[@]}"`], { encoding: "utf8" });
+      spawnSync("bash", ["-e", "-c", `cd "${join(FRONTEND, "scripts")}" && export MEDIA_MODE=r2-only STAGE=frontend-upload R2_CUTOVER_APPROVED=${approved} && source ./production-media-vars.sh && echo "n=\${#MEDIA_VARS[@]}"`], { encoding: "utf8" });
     expect(helper("true").stdout.trim()).toBe("n=0");
   });
 });
