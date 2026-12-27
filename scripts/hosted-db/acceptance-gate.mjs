@@ -1767,7 +1767,31 @@ PLANS["prod-one-account"] = { target: "production", fixes: [], recovery: "snapsh
 
 
 
+// prod-marketplace-payments: PRODUCTION, 343 -> 344: the payments foundation (20261225090001, ADR-0046 stage 1). Additive: two permissions and their role rows, one settings table
+// with its start row, the two ledger tables and their functions. No existing row or object changes, so, like prod-org-type, no fresh snapshot is required; recovery is the pinned
+// forward-fix. "changed" was MEASURED on a throwaway local database with stub dependencies (docs/operations/MARKETPLACE_PAYMENTS_PRODUCTION_PLAN_20261227.md).
+export const MARKETPLACE_PAYMENTS_PENDING = ["20261225090001"];
+export const MARKETPLACE_PAYMENTS_CHANGED = [
+  "app.marketplace_ledger_courier_cash",
+  "app.marketplace_ledger_post",
+  "app.marketplace_ledger_reverse",
+  "app.marketplace_ledger_seller_balance",
+  "app.marketplace_payment_settings_check",
+  "app.marketplace_payment_settings_current",
+  "public.admin_marketplace_payment_settings",
+  "public.admin_marketplace_payment_settings_save",
+  "public.ix_mp_ledger_*",
+  "public.uq_mp_ledger_*",
+  "public.marketplace_ledger_entries*",
+  "public.marketplace_ledger_transactions*",
+  "public.marketplace_payment_settings_versions*",
+];
+PLANS["prod-marketplace-payments"] = { target: "production", fixes: ["marketplace-payments"], recovery: "forward-fix", applied: 343, latest: "20261224090001", pending: MARKETPLACE_PAYMENTS_PENDING,
+  preContract: "20261224090001", postContract: "20261225090001", changed: MARKETPLACE_PAYMENTS_CHANGED };
+
 export const FORWARD_FIX = {
+  // prod-marketplace-payments: drops the payments foundation (RPCs, functions, settings and ledger tables). Refuses after a later migration, a saved settings version or a ledger row.
+  "marketplace-payments": { file: "forward-fix/marketplace-payments-remove.sql", sha256: "65e73dfc929f5e957491a89f89070c1fdbdda27bd2d0c818765523e7dc663e1b" },
   // prod-one-account-phase2: the one-business guard (20261223090001) and the cancel-invitation / co-owner removal (20261224090001).
   "one-account-phase2": { file: "forward-fix/one-account-phase2-restore-previous.sql", sha256: "ce540bc71ccf0b46a24a746c8543dda6ac5c7f37102f9608c5b429b98d57c237" },
   // account-approval: drops the four admin RPCs, admin_subject_review_state, the two views and two helpers, and puts the previous bodies back (directory, guard, verification submit, user verification state, the two organization screens). The enum value stays. Refuses (RAISE, nothing changed) after a later migration or once a verification was revoked. Run it BEFORE seller-description.

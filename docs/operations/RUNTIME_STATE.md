@@ -6,7 +6,7 @@
 ## Central payment foundation on a branch only (2026-12-24)
 
 - Earlier Production frontend: version `301bc23b-f9e5-41ed-8971-cdd346cb7ebd` (commit `7f494417`), promoted by the owner on 2026-12-24 after `5c89eb3a`; the live version is now the one in the entry below. The database history stays at 343.
-- `20261225090001_marketplace_payments_foundation` (branch `docs/central-payment-design`) is applied to no hosted database.
+- `20261225090001_marketplace_payments_foundation` (branch `docs/central-payment-design`) is applied to Acceptance, not to Production (343, latest `20261224090001`, read 2026-12-27). The Production plan is `prod-marketplace-payments` (`MARKETPLACE_PAYMENTS_PRODUCTION_PLAN_20261227.md`), for the owner to run.
 
 ## 2026-12-24 - Production Workers Builds disconnected
 
