@@ -29,7 +29,7 @@ export async function saveSiteDraftAction(key: string, content: unknown, draftVe
   const page = sitePageByKey(key);
   if (!page) return UNKNOWN;
   const parsed = pageContentSchema.safeParse(content);
-  if (!parsed.success) return { ok: false, code: "siteContent.errors.invalid" };
+  if (!parsed.success) return { ok: false, code: "siteContent.errors.invalid", issues: parsed.error.issues.map((issue) => ({ sectionId: issue.path.join("."), message: issue.message })) };
   const issues = validatePage(page.kind, parsed.data.sections);
   if (issues.length > 0) return { ok: false, code: "siteContent.errors.invalid", issues };
   const supabase = await getServerSupabase();

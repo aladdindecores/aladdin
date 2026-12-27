@@ -1,5 +1,6 @@
 import "server-only";
 import { byOwnerOrder, LISTED_TYPES } from "@/features/marketplace/home/category-order";
+import { withOverrides, type CategoryOverrides } from "@/features/marketplace/home/market-chrome";
 import { toHomeCard, type HomeCategory, type HomeRow, type MarketplaceHomeData as HomeView } from "@/features/marketplace/home/home-types";
 import { DEFAULT_MARKETPLACE_HOME, type MarketplaceHomeContent } from "@/features/marketplace/home/marketplace-sections";
 import type { Facets, PublicCard } from "@/features/marketplace/live/public-contract";
@@ -34,15 +35,15 @@ export async function loadMarketplaceHomeContent(draft = false): Promise<SiteHom
 }
 
 /** The catalog's product types, as the header bar, the category tiles and the footer list them. */
-export function headerCategories(facets: Facets): HomeCategory[] {
+export function headerCategories(facets: Facets, overrides?: CategoryOverrides): HomeCategory[] {
   const published = facets.categories.flatMap((c) => c.types);
   const listed = new Set(LISTED_TYPES.map((t) => t.key));
-  return byOwnerOrder([...LISTED_TYPES.map((t) => published.find((p) => p.key === t.key) ?? t), ...published.filter((p) => !listed.has(p.key))]).map((ty) => ({
+  return withOverrides(byOwnerOrder([...LISTED_TYPES.map((t) => published.find((p) => p.key === t.key) ?? t), ...published.filter((p) => !listed.has(p.key))]).map((ty) => ({
     key: ty.key,
     label: { ar: ty.name_ar || ty.name_en, en: ty.name_en || ty.name_ar },
     href: `/market/${ty.key}`,
     image: typeCover(ty.key),
-  }));
+  })), overrides);
 }
 
 export type MarketplaceHomeData = HomeView & { cards: PublicCard[] };
@@ -68,7 +69,7 @@ export async function loadMarketplaceHomeData(facets: Facets, newest: PublicCard
   for (const card of cards) if (card.seller_official && card.seller_slug && !seen.has(card.seller_slug)) seen.set(card.seller_slug, card.seller_name);
   return {
     content,
-    categories: headerCategories(facets),
+    categories: headerCategories(facets, content.categories),
     newest,
     rows,
     flashItems: flashCards.map(toHomeCard),

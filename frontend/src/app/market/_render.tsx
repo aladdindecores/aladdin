@@ -112,7 +112,7 @@ export async function renderMarketplace({ searchParams }: { searchParams: Promis
       </I18nProvider>
     );
   }
-  const categories = home?.categories ?? headerCategories(facets);
+  const categories = home?.categories ?? headerCategories(facets, site.content.categories);
   const typeCategory = typePage ? categories.find((c) => c.key === params.type) : undefined;
   // Search, filters, sorting and later pages: the results list, with the inner pages' surfaces and actions.
   const results = !typeCategory && !home;
@@ -124,7 +124,7 @@ export async function renderMarketplace({ searchParams }: { searchParams: Promis
       <MarketplaceShell
         className={`${frame.ds} ${results ? frame.inner : ""} ${hurme.variable} ${bukra.variable}`}
         header={<Header logoHref={logoHref} locale={locale} q={params.q} categories={categories} activeType={params.type} dealsBar={dealsBar} dealsBarStyle={site.content.dealsBarStyle} menus drawer={Boolean(typeCategory)} />}
-        footer={<MarketFooter locale={locale} categories={categories} logoHref={logoHref} />}
+        footer={<MarketFooter locale={locale} categories={categories} logoHref={logoHref} content={site.content.footer} />}
       >
         <MarketplaceImagesProvider images={images}>
           <div id="catalog">

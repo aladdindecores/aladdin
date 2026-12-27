@@ -12,7 +12,7 @@ vi.mock("@/lib/env", () => ({ isMarketplacePreviewEnabled: () => state.open, isM
 // client components read the flags from this zod-free module (it keeps zod out of the Landing bundle)
 vi.mock("@/lib/env/public-flags", () => ({ isMarketplacePreviewEnabled: () => state.open, isMarketplaceOrderingEnabled: () => state.ordering }));
 vi.mock("@/server/queries/marketplace-public", () => ({ loadPublicCatalogPage: async () => ({ items: state.items }), loadPublicFacets: async () => ({ categories: [] }) }));
-vi.mock("@/server/queries/marketplace-home", () => ({ headerCategories: () => [] }));
+vi.mock("@/server/queries/marketplace-home", () => ({ headerCategories: () => [], loadMarketplaceHomeContent: async () => ({ content: {} }) }));
 // the Marketplace's cart and viewer providers read the session and the database; the page only needs their children
 vi.mock("@/app/market/layout", () => ({ default: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }), usePathname: () => "/" }));

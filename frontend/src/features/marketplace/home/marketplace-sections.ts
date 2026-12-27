@@ -27,6 +27,8 @@ export type FlashWindow = { title: Localized; body?: Localized; categoryKey: str
 export type CollectionBanner = Schedule & { title: Localized; body: Localized; cta: Localized; href: string; image: { src: string; alt: Localized } };
 
 export type MarketplaceHomeContent = {
+  categories?: import("./market-chrome").CategoryOverrides;
+  footer?: import("./market-chrome").MarketFooterContent;
   /** Set only by a page that was arranged or styled in Admin; without it the built-in order applies (`blocksOf`). */
   blocks?: import("./blocks").HomeBlock[];
   /** design of the deals bar, which lives in the header rather than among the blocks */
