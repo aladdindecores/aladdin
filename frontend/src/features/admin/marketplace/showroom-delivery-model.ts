@@ -22,6 +22,7 @@ export type Showroom = {
   review_note: string | null;
   phone: string | null;
   email: string | null;
+  email_confirmed: boolean;
   prices: ShowroomPrice[];
 };
 

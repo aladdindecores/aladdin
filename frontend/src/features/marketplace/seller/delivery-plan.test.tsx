@@ -186,6 +186,41 @@ describe("a showroom that delivers itself", () => {
     expect(hint(cell("Cairo and Giza", "Light"))).toBe("150% above usual");
   });
 
+  it("asks before a price falls to less than half, and saves only after yes", async () => {
+    savePrices.mockResolvedValue({ ok: true, plan: plan(SELF, { "z1.light.normal": { live_egp: 20 } }) });
+    view(plan(SELF, { "z1.light.normal": { live_egp: 200 } }));
+    fireEvent.change(cell("Cairo and Giza", "Light"), { target: { value: "20" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save prices" }));
+    const question = screen.getByRole("group", { name: "Are these prices right?" });
+    expect(question.textContent!.replace(/\u00a0/g, " ")).toMatch(/Cairo and Giza, Light: from .*200.* to .*20/);
+    expect(savePrices).not.toHaveBeenCalled();
+    fireEvent.click(within(question).getByRole("button", { name: "Go back" }));
+    expect(screen.queryByRole("group", { name: "Are these prices right?" })).toBeNull();
+    expect(cell("Cairo and Giza", "Light")).toHaveValue("20");
+    fireEvent.click(screen.getByRole("button", { name: "Save prices" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, save" }));
+    expect(await screen.findByText("Prices saved.")).toBeInTheDocument();
+    expect(savePrices).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes the question when a price is edited again", () => {
+    view(plan(SELF, { "z1.light.normal": { live_egp: 200 } }));
+    fireEvent.change(cell("Cairo and Giza", "Light"), { target: { value: "20" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save prices" }));
+    fireEvent.change(cell("Cairo and Giza", "Light"), { target: { value: "180" } });
+    expect(screen.queryByRole("button", { name: "Yes, save" })).toBeNull();
+  });
+
+  it("does not ask about exactly half, a removed price or a first price", async () => {
+    savePrices.mockResolvedValue({ ok: true, plan: plan(SELF) });
+    view(plan(SELF, { "z1.light.normal": { live_egp: 200 }, "z1.heavy.normal": { live_egp: 600 } }));
+    fireEvent.change(cell("Cairo and Giza", "Light"), { target: { value: "100" } });
+    fireEvent.change(cell("Cairo and Giza", "Heavy"), { target: { value: "" } });
+    fireEvent.change(cell("Cairo and Giza", "Medium"), { target: { value: "10" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save prices" }));
+    await waitFor(() => expect(savePrices).toHaveBeenCalledTimes(1));
+  });
+
   it("refuses a value that is not a price, on its own field", () => {
     view(plan(SELF, CELLS));
     fireEvent.change(cell("Cairo and Giza", "Medium"), { target: { value: "20001" } });

@@ -185,6 +185,7 @@ export function ShowroomDelivery({ showrooms, canReview }: { showrooms: Showroom
                           <WithNote trigger={t(`${S}.ask`)} title={t(`${S}.askTitle`, { name: s.name })} body={`${name}. ${t(`${S}.askBody`)}`} run={(note) => reviewZonePriceAction(target, "ask_change", note)} />
                         ) : null}
                         {s.phone ? <ButtonLink href={`tel:${s.phone}`} variant="outline" size="sm">{t(`${S}.call`)}</ButtonLink> : s.email ? <ButtonLink href={`mailto:${s.email}`} variant="outline" size="sm">{t(`${S}.email`)}</ButtonLink> : null}
+                        {!s.phone && s.email && !s.email_confirmed ? <p className="text-label text-fg-secondary">{t(`${S}.emailUnconfirmed`)}</p> : null}
                       </div>
                     </li>
                   );

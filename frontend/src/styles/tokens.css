@@ -582,6 +582,8 @@
 }
 
 .dark {
+  /* the controls the browser draws itself: calendar icon, number arrows, scrollbars */
+  color-scheme: dark;
   /* ---- Semantics · DARK theme ----
    * Four grounds, not two. `canvas` is the page, `surface` is anything raised
    * onto it (header, sidebar, card, menu, table shell), `surface-2` is the state

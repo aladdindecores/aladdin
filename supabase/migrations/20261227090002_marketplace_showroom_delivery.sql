@@ -337,6 +337,21 @@ begin
 end;
 $$;
 
+-- Proved = the confirmed sign-in e-mail, or the contact e-mail confirmed by its link, of someone who manages the organization.
+create or replace function app.organization_email_is_confirmed(p_org uuid, p_email text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1
+      from public.memberships m
+      join public.membership_capabilities c on c.membership_id = m.id and c.capability_key = 'org.manage'
+      join public.users u on u.id = m.user_id and u.status not in ('suspended', 'deactivated')
+     where m.organization_id = p_org and m.status = 'active'
+       and (exists (select 1 from auth.users a
+                     where a.id = m.user_id and a.email_confirmed_at is not null and lower(btrim(a.email)) = lower(btrim(p_email)))
+            or exists (select 1 from app.contact_emails e
+                        where e.user_id = m.user_id and e.status = 'verified' and e.email = lower(btrim(p_email)))));
+$$;
+
 create or replace function public.admin_marketplace_showroom_delivery()
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -358,7 +373,8 @@ begin
       select jsonb_agg(jsonb_build_object(
                'organization_id', o.id, 'name', o.name, 'mode', coalesce(m.mode, 'aladdin'), 'effective', app.marketplace_delivery_mode(o.id),
                'request', coalesce(m.request, 'none'), 'requested_at', m.requested_at, 'reviewed_at', m.reviewed_at, 'review_note', m.review_note,
-               'phone', case when app.organization_phone_is_confirmed(o.id, o.contact_phone) then o.contact_phone end, 'email', o.contact_email,
+               'phone', case when app.organization_phone_is_confirmed(o.id, o.contact_phone) then o.contact_phone end,
+               'email', o.contact_email, 'email_confirmed', app.organization_email_is_confirmed(o.id, o.contact_email),
                'prices', coalesce((
                  select jsonb_agg(jsonb_build_object(
                           'zone', p.zone, 'size', p.size, 'speed', p.speed, 'live_egp', p.live_egp, 'pending_egp', p.pending_egp, 'reference_egp', f.ref,
@@ -444,7 +460,7 @@ begin
 end;
 $$;
 
-revoke all on function app.marketplace_self_delivery_allowed(uuid), app.marketplace_delivery_mode(uuid),
+revoke all on function app.organization_email_is_confirmed(uuid, text), app.marketplace_self_delivery_allowed(uuid), app.marketplace_delivery_mode(uuid),
   app.marketplace_price_grade(numeric, numeric, integer, integer), app.marketplace_delivery_reached_zones(uuid),
   app.marketplace_delivery_price_name(text, text, text, boolean), app.marketplace_delivery_notify(uuid, text, jsonb, jsonb, jsonb),
   app.marketplace_assert_delivery_reviewer(uuid),

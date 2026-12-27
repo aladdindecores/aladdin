@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "@/lib/i18n/provider";
 
@@ -20,7 +20,7 @@ const cell = (patch: Partial<ShowroomPrice> = {}): ShowroomPrice => ({
   zone: "z1", size: "light", speed: "normal", live_egp: 60, pending_egp: null, reference_egp: 60, percent: 0, status: "fine", change_requested: false, request_note: null, revision: 1, ...patch,
 });
 const shop = (patch: Partial<Showroom>): Showroom => ({
-  organization_id: "a", name: "Noor", effective: "self", request: "approved", review_note: null, phone: null, email: null, prices: [], ...patch,
+  organization_id: "a", name: "Noor", effective: "self", request: "approved", review_note: null, phone: null, email: null, email_confirmed: false, prices: [], ...patch,
 });
 const ROWS: Showroom[] = [
   shop({ organization_id: "a", name: "Noor", phone: "+201000000001", prices: [cell({ live_egp: 65, pending_egp: 130, percent: 116.7, status: "waiting", revision: 3 }), cell({ size: "heavy", live_egp: 760, reference_egp: 600, percent: 26.7, status: "high" })] }),
@@ -103,6 +103,15 @@ describe("ShowroomDelivery", () => {
     expect(within(prices()[0]!).getByRole("link", { name: "Call the showroom" }).getAttribute("href")).toBe("tel:+201000000001");
     expect(within(prices()[4]!).getByRole("link", { name: "Email the showroom" }).getAttribute("href")).toBe("mailto:delta@example.test");
     expect(within(prices()[2]!).queryByRole("link")).toBeNull();
+  });
+
+  it("says when the e-mail was never confirmed, and only then", () => {
+    view();
+    expect(within(prices()[4]!).getByText("E-mail not confirmed")).toBeTruthy();
+    expect(screen.getAllByText("E-mail not confirmed")).toHaveLength(1);
+    cleanup();
+    view(true, [{ ...ROWS[1]!, email_confirmed: true }]);
+    expect(screen.queryByText("E-mail not confirmed")).toBeNull();
   });
 
   it("decides nothing without the review permission", () => {

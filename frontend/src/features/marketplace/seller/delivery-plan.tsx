@@ -11,6 +11,7 @@ import { SIZES, type Speed } from "@/lib/marketplace/delivery-prices";
 import { formatMoney, formatPercent } from "@/lib/ui/format";
 import { requestSelfDeliveryAction, saveDeliveryModeAction, saveZonePricesAction } from "@/server/actions/marketplace-seller";
 import {
+  bigDrops,
   cellKey,
   hasWorkingPrice,
   planPrice,
@@ -107,10 +108,13 @@ export function ZonePrices({ organizationId, plan, onPlan }: Props) {
   const [typed, setTyped] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<Message | null>(null);
   const [pending, start] = useTransition();
+  const [asking, setAsking] = useState(false);
   const { changes, errors } = readPrices(plan, typed);
+  const drops = bigDrops(plan, changes);
   const zones = reachedZones(plan);
 
   const save = () => {
+    setAsking(false);
     setMessage(null);
     start(async () => {
       const r = await saveZonePricesAction(organizationId, changes);
@@ -165,6 +169,7 @@ export function ZonePrices({ organizationId, plan, onPlan }: Props) {
                         aria-describedby={`${field}-hint`}
                         onChange={(e) => {
                           setMessage(null);
+                          setAsking(false);
                           setTyped((all) => ({ ...all, [key]: e.target.value }));
                         }}
                       />
@@ -210,9 +215,30 @@ export function ZonePrices({ organizationId, plan, onPlan }: Props) {
           {grid("fast")}
         </section>
       ) : null}
-      {zones.length > 0 ? (
+      {asking ? (
+        <div role="group" aria-labelledby={`${id}-drop`} className={CARD}>
+          <h2 id={`${id}-drop`} className="text-title text-fg">{t(`${P}.dropTitle`)}</h2>
+          <p className="mt-1 text-body text-fg-secondary">{t(`${P}.dropNote`)}</p>
+          <ul className="mt-sm flex flex-col gap-1 text-body text-fg">
+            {drops.map((d) => (
+              <li key={cellKey(d.zone, d.size, d.speed)}>
+                {t(`${P}.dropLine`, {
+                  name: [t(`marketplaceDelivery.zones.${d.zone}`), t(`marketplaceDelivery.sizes.${d.size}`), ...(d.speed === "fast" ? [t("marketplaceDelivery.speeds.fast")] : [])].join(locale === "ar" ? "، " : ", "),
+                  from: formatMoney(d.from, locale),
+                  to: formatMoney(d.price_egp, locale),
+                })}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-md flex flex-wrap gap-sm">
+            <Button variant="accent" onClick={save}>{t(`${P}.dropYes`)}</Button>
+            <Button variant="outline" autoFocus onClick={() => setAsking(false)}>{t(`${P}.dropNo`)}</Button>
+          </div>
+        </div>
+      ) : null}
+      {zones.length > 0 && !asking ? (
         <div className="flex flex-wrap items-center gap-sm">
-          <Button variant="accent" onClick={save} disabled={pending || changes.length === 0 || Object.keys(errors).length > 0} aria-busy={pending}>
+          <Button variant="accent" onClick={() => (drops.length > 0 ? setAsking(true) : save())} disabled={pending || changes.length === 0 || Object.keys(errors).length > 0} aria-busy={pending}>
             {pending ? t("marketplaceSeller.delivery.saving") : t(`${P}.savePrices`)}
           </Button>
           <Note message={message} />

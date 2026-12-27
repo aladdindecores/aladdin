@@ -1,6 +1,6 @@
 {
   "version": "20261227090002",
-  "source": "Exact function permission contract after 20261227090002_marketplace_showroom_delivery.sql: identical to 20261227090001 plus 14 functions (app.* closed to every API role; the public RPCs for authenticated only). The added entries were read with scripts/function-permissions.sql from a local PGlite build of every migration; the supabase-rls gate compares the whole contract with a real database.",
+  "source": "Exact function permission contract after 20261227090002_marketplace_showroom_delivery.sql: identical to 20261227090001 plus 15 functions (app.* closed to every API role; the public RPCs for authenticated only). The added entries were read with scripts/function-permissions.sql from a local PGlite build of every migration; the supabase-rls gate compares the whole contract with a real database.",
   "publicRPCs": [
     "public.invitation_lookup(text)",
     "public.marketplace_public_browse(text,text,text,text,integer,integer,numeric,numeric,jsonb,boolean,integer,text,text,text,text[])",
@@ -15958,6 +15958,39 @@
         "supabase_auth_admin": false,
         "supabase_storage_admin": false
       }
+    },
+    {
+      "config": [
+        "search_path=\"\""
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "authenticated": false,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "grants": [
+        {
+          "grantable": false,
+          "role": "postgres"
+        }
+      ],
+      "kind": "f",
+      "owner": "postgres",
+      "schemaUsage": {
+        "anon": true,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "app.organization_email_is_confirmed(uuid,text)"
     },
     {
       "kind": "f",

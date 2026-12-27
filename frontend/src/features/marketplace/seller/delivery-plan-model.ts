@@ -84,6 +84,16 @@ export function readPrices(plan: DeliveryPlan, typed: Record<string, string>): {
   return { changes, errors };
 }
 
+export type PriceDrop = ZonePriceChange & { from: number; price_egp: number };
+/** Changes that fall to less than half of the price that works now: probably a missing digit, so the page asks first. */
+export function bigDrops(plan: DeliveryPlan, changes: ZonePriceChange[]): PriceDrop[] {
+  return changes.flatMap((c) => {
+    const price = planPrice(plan.zones.find((z) => z.zone === c.zone)!, c.size, c.speed);
+    const from = Number(price.live_egp ?? price.pending_egp ?? 0);
+    return c.price_egp !== null && c.price_egp * 2 < from ? [{ ...c, price_egp: c.price_egp, from }] : [];
+  });
+}
+
 export type PriceHint = { kind: "change" | "waiting" | "willWait" | "above" | "usual"; tone: "danger" | "warning" | "muted"; /** Above the usual price. */ percent?: number };
 
 /** The one line under a price. `text` is undefined while the stored price is shown. */

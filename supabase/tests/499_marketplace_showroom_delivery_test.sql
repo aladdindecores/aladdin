@@ -70,7 +70,8 @@ select ok(not exists (select 1 from unnest(array['anon', 'authenticated', 'servi
    where has_table_privilege(r.role, t.name, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE')), 'no client role touches the tables');
 select ok(not exists (select 1 from unnest(array['anon', 'authenticated', 'service_role']) r(role) cross join pg_proc p
    where p.pronamespace = 'app'::regnamespace and p.proname in ('marketplace_self_delivery_allowed', 'marketplace_delivery_mode', 'marketplace_price_grade',
-     'marketplace_delivery_reached_zones', 'marketplace_delivery_price_name', 'marketplace_delivery_notify', 'marketplace_assert_delivery_reviewer')
+     'marketplace_delivery_reached_zones', 'marketplace_delivery_price_name', 'marketplace_delivery_notify', 'marketplace_assert_delivery_reviewer',
+     'organization_email_is_confirmed')
      and has_function_privilege(r.role, p.oid, 'EXECUTE')), 'the helpers are closed');
 select ok(not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace
      and p.proname in ('marketplace_seller_delivery_plan_get', 'marketplace_seller_self_delivery_request', 'marketplace_seller_delivery_mode_save',
@@ -211,6 +212,27 @@ select is(app.marketplace_delivery_mode(current_setting('t.a')::uuid), 'aladdin'
 select pg_temp.owner();
 select throws_ok($$ select public.marketplace_seller_self_delivery_request(current_setting('t.a')::uuid) $$, '23514', 'mp:self_delivery_not_allowed', 'and nobody can ask');
 select pg_temp.back();
+
+-- The admin sees whether the business e-mail was proved: it is the confirmed sign-in or contact e-mail of someone who manages the showroom.
+create function pg_temp.mail(p_email text) returns text language plpgsql security definer as $$
+begin
+  update public.organizations set contact_email = p_email where id = current_setting('t.a')::uuid;
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', '55555555-5555-4555-8555-555555555555', 'role', 'authenticated')::text, true);
+  return (select x ->> 'email_confirmed' from jsonb_array_elements(public.admin_marketplace_showroom_delivery() -> 'showrooms') x
+           where x ->> 'organization_id' = current_setting('t.a'));
+end;
+$$;
+select set_config('t.mail', (select email from auth.users where id = '70000001-0000-4000-8000-000000000001'), true);
+select is(pg_temp.mail(upper(current_setting('t.mail'))), 'true', 'the owner''s confirmed sign-in e-mail is confirmed, whatever its case');
+select is(pg_temp.mail('sales@business.example.test'), 'false', 'an e-mail nobody proved is not');
+select is(pg_temp.mail((select email from auth.users where id = '70000002-0000-4000-8000-000000000002')), 'false', 'nor one of a member who does not manage the showroom');
+select is(pg_temp.mail(null), 'false', 'nor a missing one');
+insert into app.contact_emails (user_id, email, status, verified_at, verified_via)
+values ('70000001-0000-4000-8000-000000000001', 'sales@business.example.test', 'verified', now(), 'email_link');
+select is(pg_temp.mail('sales@business.example.test'), 'true', 'the owner''s contact e-mail counts once its link was confirmed');
+update auth.users set email_confirmed_at = null where id = '70000001-0000-4000-8000-000000000001';
+select is(pg_temp.mail(current_setting('t.mail')), 'false', 'a sign-in e-mail that was never confirmed does not count');
+update auth.users set email_confirmed_at = now() where id = '70000001-0000-4000-8000-000000000001';
 
 -- G. AUTHZ
 select pg_temp.self_setting('all');
