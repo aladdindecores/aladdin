@@ -83,7 +83,7 @@ beforeEach(() => {
   action.load.mockReset();
 });
 
-describe("installer dashboard — SECTION ORDER is the approved preview's, top to bottom", () => {
+describe("installer dashboard — SECTION ORDER is the approved one, top to bottom", () => {
   /** The JSX tags of a component, in the order they appear. */
   const order = (text: string, tags: readonly string[]) =>
     tags
@@ -92,23 +92,17 @@ describe("installer dashboard — SECTION ORDER is the approved preview's, top t
       .sort((a, b) => a.at - b.at)
       .map((entry) => entry.tag);
 
-  it("production lists the same modules in the same order as /preview/installer-dashboard", () => {
-    const preview = order(read("features/installer/dashboard-preview/installer-dashboard-preview.tsx"), [
-      "ProfileCompletionBanner", "InstallerWelcome", "JobOpportunitiesSection", "RewardsCard", "LearningSection", "BrandEcosystemSection", "NeedsAttentionSection",
-    ]);
+  it("lists the approved modules in the approved order", () => {
     const production = order(read("features/home/installer-home.tsx"), [
       "ProfileCompletionBanner", "InstallerWelcome", "InstallerHomeOpportunities", "RewardsCard", "LearningSection", "BrandEcosystemSection", "NeedsAttentionSection",
     ]).map((tag) => (tag === "InstallerHomeOpportunities" ? "JobOpportunitiesSection" : tag));
-    expect(preview).toEqual(["ProfileCompletionBanner", "InstallerWelcome", "JobOpportunitiesSection", "RewardsCard", "LearningSection", "BrandEcosystemSection", "NeedsAttentionSection"]);
-    expect(production).toEqual(preview);
+    expect(production).toEqual(["ProfileCompletionBanner", "InstallerWelcome", "JobOpportunitiesSection", "RewardsCard", "LearningSection", "BrandEcosystemSection", "NeedsAttentionSection"]);
   });
 
-  it("and the lower module row has the preview's own column proportions", () => {
+  it("and the lower module row keeps the approved column proportions", () => {
     const grid = /className="(grid min-h-0 items-stretch gap-4[^"]*)"/;
-    const preview = read("features/installer/dashboard-preview/installer-dashboard-preview.tsx").match(grid)?.[1];
     const production = read("features/home/installer-home.tsx").match(grid)?.[1];
-    expect(preview).toContain("desktop:grid-cols-[minmax(0,0.95fr)_minmax(0,0.95fr)_minmax(0,1.55fr)_minmax(0,0.95fr)]");
-    expect(production).toBe(preview);
+    expect(production).toContain("desktop:grid-cols-[minmax(0,0.95fr)_minmax(0,0.95fr)_minmax(0,1.55fr)_minmax(0,0.95fr)]");
   });
 
   it("renders the sections in that order: banner, welcome, opportunities, then points & rewards first in the lower row", () => {

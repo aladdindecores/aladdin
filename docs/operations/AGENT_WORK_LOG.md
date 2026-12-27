@@ -9716,6 +9716,11 @@ Comparison header: large title, then a row with the search and each plan's butto
 - The sample deals strip now shows on the sample home only.
 - Checked: full frontend suite 6607 passed, 4 failed under load in 3 untouched files (36 of 36 passed alone). Local server on Acceptance data with the flag off: Edge headless, desktop Arabic, phone English, empty type, hover panel, no sideways scroll on the category page. Not checked: Safari, a real phone, a signed-in visitor. `/market` scrolls 4 px sideways on a phone (rail arrows, not changed here).
 
+## 2026-12-26 - `/preview/*` routes removed
+
+- Branch `chore/remove-preview-routes`. Owner request: no `/preview/*` pages on Production, deleted with no redirects (they answered 200 there with mock data). Components only they used, and their tests, are deleted. `/preview/auth-password/migrate` was live (Settings sends passwordless accounts there) and moved to `/auth/add-password`; the unlinked preview change-password page is gone, `/home/settings/password` is the one. `public/preview/` images stay: real pages use them.
+- Check before release: any hosted Auth redirect URL or email template that still names `/preview/auth-password/*`.
+
 ## 2026-12-27 - Demo content off on the preview
 
 - Branch `chore/preview-demo-off`. Owner request: the preview shows what Production shows. `NEXT_PUBLIC_MARKETPLACE_DEMO` is removed from `wrangler.jsonc` (preview) and the preview build in `ci.yml`. The dashboard build variable of the preview Worker still needs removing by the owner (branch builds).

@@ -16,7 +16,7 @@ export default async function SettingsPasswordPage({ searchParams }: { searchPar
   const { ar } = await loadContactPageFrame();
   const eligibility = await migrationEligibility();
   if (!eligibility) redirect("/auth/sign-in");
-  if (!eligibility.hasPassword) redirect("/preview/auth-password/migrate");
+  if (!eligibility.hasPassword) redirect("/auth/add-password");
   return (
     <ContactPageShell
       ar={ar}

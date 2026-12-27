@@ -673,7 +673,7 @@ test.describe("Existing-passwordless-user migration — real E2E against a genui
     // passwordless user visits /migrate", not a fresh OTP login — the
     // migrate route recognizes whatever session already exists, same
     // Supabase project/cookie as the canonical flow).
-    await page.goto("/preview/auth-password/migrate");
+    await page.goto("/auth/add-password");
     await expect(page.getByText(/set a password for your account|عيّن كلمة مرور لحسابك/i)).toBeVisible();
 
     const seen = await messageIdsFor(request, email);
@@ -687,7 +687,7 @@ test.describe("Existing-passwordless-user migration — real E2E against a genui
     // Accepts EITHER the transient client-side "password set" success
     // message OR the durable "already has a password" state — found
     // empirically: Next.js's own automatic Server Action revalidation
-    // re-renders the parent Server Component (`/migrate/page.tsx`) right
+    // re-renders the parent Server Component (`add-password/page.tsx`) right
     // after `completeMigration` resolves, and since `migrationEligibility()`
     // now correctly reports `hasPassword:true`, that re-render can swap the
     // whole subtree from `<MigrationForm>` (holding the transient client-side
@@ -704,10 +704,10 @@ test.describe("Existing-passwordless-user migration — real E2E against a genui
 
     // Sign out of the passwordless session, then sign in with the NEW
     // Email + Password credential — no more OTP needed for this account.
-    // `/preview/auth-password/migrate`'s own layout has no sign-out control
+    // `/auth/add-password`'s own layout has no sign-out control
     // (unlike `/onboarding`'s production chrome the earlier golden-path test
     // uses) — `previewSignOut()` exists as a server action but isn't wired to
-    // any button anywhere in the preview UI. Clearing cookies is the
+    // any button anywhere in that UI. Clearing cookies is the
     // pragmatic equivalent here; the REAL sign-out mechanism is already
     // covered by the other tests in this file that do click a real button.
     await context.clearCookies();
@@ -726,14 +726,14 @@ test.describe("Existing-passwordless-user migration — real E2E against a genui
 
     // First attempt: request the code, then ABANDON — navigate away without
     // ever submitting it (dropped connection / closed tab, simulated).
-    await page.goto("/preview/auth-password/migrate");
+    await page.goto("/auth/add-password");
     await page.getByRole("button", { name: /send verification code|إرسال رمز التحقق/i }).click();
     await expect(page.getByLabel(/one-time code|الرمز لمرة واحدة/i)).toBeVisible();
     const firstCodeRequestedAt = Date.now();
     await page.goto("/auth/sign-in"); // abandon mid-flow
 
     // The account is untouched — still eligible, no partial/corrupted state.
-    await page.goto("/preview/auth-password/migrate");
+    await page.goto("/auth/add-password");
     await expect(page.getByText(/set a password for your account|عيّن كلمة مرور لحسابك/i)).toBeVisible();
 
     // Second attempt: request a FRESH code and complete it normally. A real
@@ -773,26 +773,7 @@ test.describe("Existing-passwordless-user migration — real E2E against a genui
   });
 });
 
-test.describe("Legacy /preview/auth-password/* URLs redirect to the canonical /auth/* routes", () => {
-  test("sign-up, forgot-password and sign-in (with a safe next) land on /auth/*; an unsafe next is dropped", async ({ page }) => {
-    await page.goto("/preview/auth-password/sign-up");
-    await expect(page).toHaveURL(/\/auth\/sign-up$/);
-    await expect(page.getByLabel(/^full name$|^الاسم الكامل$/i)).toBeVisible();
-
-    await page.goto("/preview/auth-password/forgot-password");
-    await expect(page).toHaveURL(/\/auth\/forgot-password$/);
-
-    await page.goto("/preview/auth-password/forgot-password/reset");
-    // No recovery session → the canonical reset route sends it to Screen 1.
-    await expect(page).toHaveURL(/\/auth\/forgot-password$/);
-
-    await page.goto(`/preview/auth-password/sign-in?next=${encodeURIComponent("/supplier/leads")}`);
-    await expect(page).toHaveURL(/\/auth\/sign-in\?next=%2Fsupplier%2Fleads$/);
-
-    await page.goto(`/preview/auth-password/sign-in?next=${encodeURIComponent("https://evil.example")}`);
-    await expect(page).toHaveURL(/\/auth\/sign-in$/);
-  });
-
+test.describe("Canonical /auth/* screens", () => {
   test("the canonical auth screens carry no preview / security-review wording", async ({ page, context }) => {
     for (const locale of ["en", "ar"] as const) {
       await context.addCookies([{ name: "NEXT_LOCALE", value: locale, url: "http://127.0.0.1:3100" }]);
