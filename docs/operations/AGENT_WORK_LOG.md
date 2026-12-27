@@ -1,3 +1,8 @@
+## 2026-12-27 - Production plan for the payments foundation migration
+
+- Added plan `prod-marketplace-payments` (343 -> 344), its forward-fix, test and plan document. Nothing applied to any database; the owner runs the apply.
+- Unfinished: owner runs `production-preflight.sh` then `production-apply.sh`; then verify read-only and update RUNTIME_STATE.
+
 ## 2026-12-26 - Refund policy shown on Production (branch `feat/publish-refund-policy`)
 
 - **Asked:** publish `/legal/refund` with its current text; the owner knows that paying Aladdin is not live yet.
@@ -9739,8 +9744,3 @@ Comparison header: large title, then a row with the search and each plan's butto
   always deploys first in the same run.
 - A failure before the promote step leaves the previous frontend serving. No 0% testing step remains. Migrations are not applied.
 - The version message stays `upload-only <sha>` because `scripts/hosted-db/verify-frontend-upload.mjs` checks it.
-
-## 2026-12-27 - Production plan for the payments foundation migration
-
-- Added plan `prod-marketplace-payments` (343 -> 344), its forward-fix, test and plan document. Nothing applied to any database; the owner runs the apply.
-- Unfinished: owner runs `production-preflight.sh` then `production-apply.sh`; then verify read-only and update RUNTIME_STATE.
