@@ -1,3 +1,8 @@
+## 2026-12-27 - Admin edits category names, pictures and the Marketplace footer (branch `feat/admin-categories-footer`)
+
+- The Marketplace home page content now holds optional `categories` (name and picture per product type) and `footer`. No database change. Edited under the page builder in Admin.
+- Not checked in a browser. Not merged: the owner has not yet run `prod-marketplace-payments`, which needs `origin/main` to stay put.
+
 ## 2026-12-27 - Production plan for the payments foundation migration
 
 - Added plan `prod-marketplace-payments` (343 -> 344), its forward-fix, test and plan document. Nothing applied to any database; the owner runs the apply.

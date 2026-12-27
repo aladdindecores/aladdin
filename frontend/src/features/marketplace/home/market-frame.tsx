@@ -14,10 +14,10 @@ import styles from "./market-frame.module.css";
  */
 export async function loadMarketFrame(locale: Locale, { activeType = "", contained = false, logoHref }: { activeType?: string; contained?: boolean; logoHref?: string } = {}) {
   const [facets, { content }] = await Promise.all([loadPublicFacets(null), loadMarketplaceHomeContent()]);
-  const categories = headerCategories(facets);
+  const categories = headerCategories(facets, content.categories);
   return {
     className: `${styles.ds} ${contained ? styles.contained : styles.inner} ${hurme.variable} ${bukra.variable}`,
     header: <MarketHeader logoHref={logoHref} locale={locale} q="" categories={categories} activeType={activeType} dealsBar={content.dealsBar} dealsBarStyle={content.dealsBarStyle} menus />,
-    footer: <MarketFooter locale={locale} categories={categories} logoHref={logoHref} />,
+    footer: <MarketFooter locale={locale} categories={categories} logoHref={logoHref} content={content.footer} />,
   };
 }

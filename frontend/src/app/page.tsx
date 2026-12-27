@@ -10,7 +10,7 @@ import { isMarketplacePreviewEnabled } from "@/lib/env";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { getSessionIdentity } from "@/server/auth/session";
 import { marketplacePublicImageUrls } from "@/server/media/marketplace-public-images";
-import { headerCategories } from "@/server/queries/marketplace-home";
+import { headerCategories, loadMarketplaceHomeContent } from "@/server/queries/marketplace-home";
 import { loadPublicCatalogPage, loadPublicFacets } from "@/server/queries/marketplace-public";
 import { loadLandingSite } from "@/server/queries/site-pages";
 
@@ -41,7 +41,7 @@ export default async function RootPage({ searchParams }: { searchParams: Promise
   const live = open ? ((await loadPublicCatalogPage({ sort: "newest", page: 1 }))?.items ?? []).slice(0, 8) : [];
   const images = live.length > 0 ? await marketplacePublicImageUrls(await getServerSupabase(), live.flatMap((item) => [item.image_id, ...(item.image_ids ?? [])])) : {};
   // the same category strip as the Marketplace header
-  const categories = live.length === 0 ? [] : headerCategories(await loadPublicFacets(null));
+  const categories = live.length === 0 ? [] : headerCategories(await loadPublicFacets(null), (await loadMarketplaceHomeContent()).content.categories);
   const landing = <LandingBrand device={device} site={site} locale={locale} theme={theme} market={{ open, live, images, categories }} signedIn={(await getSessionIdentity()) !== null} />;
   return (
     <I18nMessagesProvider locale={locale} dir={directionFor(locale)} messages={landingMessages(locale)}>

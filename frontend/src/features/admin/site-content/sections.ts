@@ -1,5 +1,6 @@
 /** The page builder's operations on a Marketplace home draft. Pure, so they are tested without a browser. */
 import type { BlockStyle } from "@/features/marketplace/home/block-style";
+import type { CategoryOverrides } from "@/features/marketplace/home/market-chrome";
 import { CATALOG_BLOCKS, type CatalogBlockId } from "@/features/marketplace/home/blocks";
 import { homeTemplates } from "@/features/marketplace/home/home-templates";
 import { fromMarketplaceHome, orderOf } from "@/lib/site-content/marketplace-home";
@@ -129,6 +130,7 @@ export function newListItem(list: string): unknown {
   const blank = () => ({ ar: "", en: "" });
   if (list === "items") return { id: "deals", label: blank(), href: "/market" };
   if (list === "offers") return { id: "offer-1", title: blank(), body: blank(), href: "/market" };
+  if (list === "help" || list === "business") return { label: blank(), href: "/market" };
   if (list === "images") return "";
   return undefined;
 }
@@ -148,4 +150,16 @@ export function sameContent(a: PageContent | null, b: PageContent | null): boole
   const sorted = (_key: string, v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([p], [q]) => (p < q ? -1 : 1))) : v);
   const stable = (c: PageContent | null) => JSON.stringify(c && cleanContent(c), sorted);
   return stable(a) === stable(b);
+}
+
+/** An emptied field leaves nothing behind, so the built-in name or picture applies again. */
+export function setCategory(content: PageContent, key: string, patch: CategoryOverrides[string]): PageContent {
+  const entry = { ...content.categories?.[key], ...patch };
+  if (!entry.name?.ar && !entry.name?.en) delete entry.name;
+  if (!entry.image) delete entry.image;
+  const all: CategoryOverrides = { ...content.categories, [key]: entry };
+  if (!Object.keys(entry).length) delete all[key];
+  const next: PageContent = { ...content, categories: all };
+  if (!Object.keys(all).length) delete next.categories;
+  return next;
 }

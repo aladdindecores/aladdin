@@ -19,7 +19,7 @@ export function fromMarketplaceHome(content: MarketplaceHomeContent): PageConten
   add("flash", "flash_window", content.flash);
   add("collection-banner", "collection_banner", content.collectionBanner);
   add("newsletter", "newsletter", content.newsletter);
-  return { schema: 1, sections };
+  return { schema: 1, sections, ...(content.categories ? { categories: content.categories } : {}), ...(content.footer ? { footer: content.footer } : {}) };
 }
 
 const typeOf = (s: Section) => (s.data as { type: string }).type;
@@ -64,6 +64,8 @@ export function toMarketplaceHome(raw: unknown, { builder = false } = {}): Marke
     else if (type === "newsletter") out.newsletter ??= data as unknown as Newsletter;
   }
   const content = page.data as PageContent;
+  if (content.categories) out.categories = content.categories;
+  if (content.footer) out.footer = content.footer;
   const arranged = content.order || content.catalog || content.sections.some((s) => s.style);
   if (!arranged && !builder) return out;
   const bar = content.sections.find((s) => !s.hidden && typeOf(s) === "deals_bar");

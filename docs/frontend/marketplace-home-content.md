@@ -7,6 +7,7 @@ flag and its sample content were removed on 2026-12-27 on the owner's instructio
 | --- | --- |
 | Banners and shortcut tiles | Built-in layout (`DEFAULT_MARKETPLACE_HOME`), until Admin publishes its own page |
 | Category list | The owner's 15 product types (`category-order.ts`), plus any other published type |
+| Category names and pictures, footer | Built in (`market-chrome.ts`), unless the published Admin page changes them (`categories`, `footer`) |
 | Products, category pages, filters, hover menus | The published catalog of that environment |
 | What "add section" starts from in Admin | `home-templates.ts` |
 

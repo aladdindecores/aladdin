@@ -10,6 +10,7 @@ import type { Locale } from "../marketplace-types";
 import { finishOptions } from "./category-menu";
 import { label, type HomeCategory } from "./home-types";
 import { Rail } from "./rail";
+import { isSiteMediaSrc } from "@/lib/site-content/image-directories";
 import base from "./marketplace-home.module.css";
 import styles from "./category-page.module.css";
 
@@ -68,7 +69,7 @@ export function CategoryPage({ locale, category, categories, facets, items, othe
 
       <section className={styles.lead} aria-labelledby="cat-title">
         <div className={styles.banner}>
-          <div className={styles.bannerImg}>{category.image ? <Image src={category.image} alt="" fill priority sizes="(max-width: 900px) 100vw, 800px" /> : null}</div>
+          <div className={styles.bannerImg}>{category.image ? <Image src={category.image} alt="" fill priority sizes="(max-width: 900px) 100vw, 800px" unoptimized={isSiteMediaSrc(category.image)} /> : null}</div>
           <div className={styles.bannerCopy}>
             <h1 id="cat-title">{name}</h1>
           </div>
@@ -106,7 +107,7 @@ export function CategoryPage({ locale, category, categories, facets, items, othe
                   <small>{t.shop} <ArrowRightIcon size={14} className={styles.flip} aria-hidden="true" /></small>
                 </span>
                 <span className={styles.tileImg} style={tile.swatch ? { background: tile.swatch } : undefined}>
-                  {tile.image ? <Image src={tile.image} alt="" fill sizes="(max-width: 900px) 50vw, 360px" /> : null}
+                  {tile.image ? <Image src={tile.image} alt="" fill sizes="(max-width: 900px) 50vw, 360px" unoptimized={isSiteMediaSrc(tile.image)} /> : null}
                   {/* eslint-disable-next-line @next/next/no-img-element -- media Worker / no-store proxy; next/image would re-cache it */}
                   {tile.photo ? <img src={imageSrc(tile.photo)} alt="" loading="lazy" decoding="async" /> : null}
                 </span>
