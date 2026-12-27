@@ -1,3 +1,10 @@
+## 2026-12-26 - Refund policy shown on Production (branch `feat/publish-refund-policy`)
+
+- **Asked:** publish `/legal/refund` with its current text; the owner knows that paying Aladdin is not live yet.
+- **Done:** the Production switch `isRefundPolicyVisible()` and its test are removed, so the page and its links (footer, "Other pages") show everywhere. The policy text is unchanged.
+- **Unfinished:** not merged or deployed. The Terms still say Aladdin does not process payments between users, which contradicts the policy. Production already runs `main` `de3b1c9f` (version `0f093022-6c4e-4ba7-86f8-d148758d5b6a`, run 51959954832, 2026-12-26), so this change releases alone if nothing else merges first. Migration `20261225090001` is not in the Production history (read back the same day), so `/admin/marketplace/payments` there has no data functions.
+- **Checks:** Vitest on legal, landing, contact, env and `page.test.tsx` 148 of 148; typecheck clean; ESLint 0 errors on the touched folders. Full suite and a browser check not run.
+
 ## 2026-12-26 - One deploy workflow and automatic preview (branch `ci/one-deploy-production`)
 
 - **Asked:** keep a single `Deploy Production` workflow (as in the owner's reference repository) and make the preview match the local app.
@@ -9712,4 +9719,8 @@ Comparison header: large title, then a row with the search and each plan's butto
 ## 2026-12-26 - `/preview/*` routes removed
 
 - Branch `chore/remove-preview-routes`. Owner request: no `/preview/*` pages on Production, deleted with no redirects (they answered 200 there with mock data). Components only they used, and their tests, are deleted. `/preview/auth-password/migrate` was live (Settings sends passwordless accounts there) and moved to `/auth/add-password`; the unlinked preview change-password page is gone, `/home/settings/password` is the one. `public/preview/` images stay: real pages use them.
-- Not pushed yet. Check before release: any hosted Auth redirect URL or email template that still names `/preview/auth-password/*`.
+- Check before release: any hosted Auth redirect URL or email template that still names `/preview/auth-password/*`.
+
+## 2026-12-27 - Demo content off on the preview
+
+- Branch `chore/preview-demo-off`. Owner request: the preview shows what Production shows. `NEXT_PUBLIC_MARKETPLACE_DEMO` is removed from `wrangler.jsonc` (preview) and the preview build in `ci.yml`. The dashboard build variable of the preview Worker still needs removing by the owner (branch builds).
