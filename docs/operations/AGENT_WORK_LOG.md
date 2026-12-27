@@ -1,3 +1,7 @@
+## 2026-12-27 - Deploy Production is one button (branch `ci/simplify-deploy`)
+
+- `Deploy Production` has no inputs: a run releases backend then frontend and goes live, with `match-live` media flags. The video stages moved to `Deploy Video Workers`. The `check` and `backend` stages are gone; pull requests already build both in `ci.yml`.
+
 ## 2026-12-27 - Admin edits category names, pictures and the Marketplace footer (branch `feat/admin-categories-footer`)
 
 - The Marketplace home page content now holds optional `categories` (name and picture per product type) and `footer`. No database change. Edited under the page builder in Admin.

@@ -398,10 +398,10 @@ describe("Production release media modes (match-live is fail-closed and never re
     expect(legacyLive.stderr).toMatch(/never reopens Supabase Storage writes/);
   });
 
-  it("the workflow defaults to match-live, drops legacy-hold, reads the live version in every step that builds, and verifies the upload", () => {
+  it("the workflow always uses match-live, drops legacy-hold, reads the live version in every step that builds, and verifies the upload", () => {
     const text = workflow();
-    expect(text).toMatch(/media_mode:[\s\S]*?options: \[match-live, r2-only\][\s\S]*?default: match-live/);
-    expect(text).not.toMatch(/options: \[[^\]]*legacy-hold/);
+    expect(text).toContain("      MEDIA_MODE: match-live\n");
+    expect(text).not.toContain("legacy-hold");
     expect(text).not.toContain("MEDIA_LEGACY_STORAGE_WRITES:true");
     expect(text).toContain('--verify-media-mode "$MEDIA_MODE"');
     expect(text).toContain('--verify-version "$version_id"');
@@ -421,11 +421,11 @@ describe("Production release media modes (match-live is fail-closed and never re
 
   it("releases the backend first, and promotes only the version it verified", () => {
     const text = workflow();
-    expect(text).not.toMatch(/options: \[[^\]]*frontend,/);
+    expect(text).not.toContain("inputs.");
     const order = ["Deploy aladdin-backend-production", "Upload aladdin-frontend-production", "Verify the uploaded version", "Promote the verified version", "Smoke check the live site"].map((name) => text.indexOf(`- name: ${name}`));
     expect(order.every((at) => at > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(text).toContain("if: (inputs.stage == 'backend' || inputs.stage == 'frontend-upload') && env.UPLOAD == 'true'");
+    expect(text).toContain("      STAGE: frontend-upload\n");
     expect(text).toContain('wrangler versions deploy "$VERSION_ID@100%" --env production --yes');
   });
 
