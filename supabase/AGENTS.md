@@ -12,7 +12,7 @@ Extends the root `AGENTS.md`. Read that first. This file governs `supabase/`.
 **Supabase SQL migrations (`supabase/migrations/*.sql`) are the ONLY source of truth for the shared Aladdin database schema.** Every schema change is a new migration file. See `docs/database/migration-strategy.md` and ADR-0002.
 
 - No Alembic. No ORM-driven schema creation (`Base.metadata.create_all()`) in Staging/Production.
-- **Production schema changes are never performed manually** through the dashboard. The dashboard is read/inspect only once the migration workflow is established.
+- **Production schema changes are never performed manually** through the dashboard. The dashboard is read/inspect only once the migration workflow is established. Hosted databases are migrated by the `Database Migrations` workflow (ADR-0048): Preview on merge, Production only after the owner approves.
 - Trusted Python workers (in `backend/`) query these tables via **`supabase-py`** (ADR-0005), never owning or altering the schema. SQLAlchemy is deferred; Alembic is excluded.
 
 ## Security & tenancy (mandatory)
