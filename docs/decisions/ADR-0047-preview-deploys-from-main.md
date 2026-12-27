@@ -34,3 +34,5 @@ Showing unmerged local edits on the preview.
 ## Related files
 
 [`cloudflare-frontend.md`](../guides/cloudflare-frontend.md)
+
+**Amendment 2026-12-27:** `Deploy Production` takes no inputs; one run is the release. The video stages are in `cloudflare-video-production.yml`.

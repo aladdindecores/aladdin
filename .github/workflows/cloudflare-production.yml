@@ -1,38 +1,23 @@
 # Aladdin - Cloudflare PRODUCTION Workers (ADR-0021, ADR-0022), Phase D of the release plan.
 #
-# Manual only, from `main` only, one stage per run. Deploys the `production` environments. Their public
-# hostnames (Custom Domains aladdindecore.com and www on the frontend, since the 2026-10-27 cutover) are managed
-# in the Cloudflare dashboard, not here; the Workers declare no route and no workers.dev. It never touches DNS.
+# Manual only, from `main` only, no inputs: one run is one release and it GOES LIVE. It deploys the backend first (`aladdin-backend-production`,
+# FastAPI in a Container), then builds and uploads the frontend as a new version, verifies that version's media flags, and promotes it to 100% of
+# traffic. Any failure before the promote step leaves the previous frontend serving. It refuses unless the WhatsApp OTP Worker exists (the
+# OTP_WORKER service binding). It does NOT apply database migrations: apply them before releasing code that needs them. The public hostnames
+# (Custom Domains aladdindecore.com and www) are managed in the Cloudflare dashboard, not here; it never touches DNS.
 #
-#   stage = check     builds and bundles both Workers (dry run). Uploads nothing. The default.
-#   stage = backend   deploys `aladdin-backend-production` (FastAPI in a Container) only.
-#   stage = frontend-upload  the release, and it GOES LIVE: in one run it deploys the backend first, then builds and uploads the frontend as a
-#                     new version, verifies that version's media flags, and promotes it to 100% of traffic. Any failure before the promote
-#                     step leaves the previous frontend serving. It refuses unless the WhatsApp OTP Worker exists (the OTP_WORKER service
-#                     binding). It does NOT apply database migrations: apply them before releasing code that needs them.
-#
-# MEDIA MODE (input `media_mode`, frontend stages only). Production is R2-ONLY today (R2_STORAGE_ENABLED=true, R2_PRODUCTION_WRITES_APPROVED=true,
-# MEDIA_LEGACY_STORAGE_WRITES=false) and NO mode ever reopens Supabase Storage writes (the old `legacy-hold` mode was removed).
-#   match-live  (default) FAIL-CLOSED. Reads the ACTIVE Production Worker version(s) from the Cloudflare API and carries exactly their three media
-#               flags as `--var` overrides on every frontend wrangler command, so an unrelated release cannot move a media write path. Any problem
-#               reading them (no token, API error, no active version, a missing flag, versions that disagree) stops the run before anything is built.
-#   r2-only     no overrides: the committed R2-only flags (the cutover config).
-# Before anything is built the "Release flags" step prints the effective flags, and after an upload the "Verify uploaded version" step reads the NEW
-# version's bindings back and fails unless they equal the live version's. Run the same check again right before promoting:
-#   CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... node frontend/scripts/check-cloudflare-production.mjs --verify-version <version id>
+# MEDIA MODE: always `match-live`, FAIL-CLOSED. It reads the ACTIVE Production Worker version(s) from the Cloudflare API and carries exactly their
+# three media flags as `--var` overrides on every frontend wrangler command, so a release cannot move a media write path or reopen Supabase Storage
+# writes. Any problem reading them (no token, API error, no active version, a missing flag, versions that disagree) stops the run before anything is
+# built. "Verify uploaded version" reads the NEW version's bindings back and fails unless they equal the live version's.
 #
 # R2-only media is ON in the committed config (R2_STORAGE_ENABLED / R2_PRODUCTION_WRITES_APPROVED true, legacy writes
-# closed). frontend-upload goes live, so it is refused unless the environment variable R2_CUTOVER_APPROVED is "true".
+# closed). The release goes live, so it is refused unless the environment variable R2_CUTOVER_APPROVED is "true".
 #
 # SAFE BY DEFAULT: nothing is uploaded unless the GitHub Environment `cloudflare-production` has the variable
-# CLOUDFLARE_PRODUCTION_ENABLED set to exactly "true". Without it every stage builds and bundles only.
+# CLOUDFLARE_PRODUCTION_ENABLED set to exactly "true". Without it the run builds and bundles only.
 #
-#   stage = media-check / media-deploy          the video media edge Worker (media.aladdindecore.com, ADR-0018, ADR-0020)
-#   stage = transcode-check / transcode-deploy  the video transcode Worker on Cloudflare Containers
-# Video steps and order: docs/guides/video-production-setup.md. A video deploy also needs the variable
-# CLOUDFLARE_MEDIA_PRODUCTION_ENABLED or CLOUDFLARE_TRANSCODE_PRODUCTION_ENABLED set to exactly "true"; the owner sets
-# the Worker secrets, and the app is not switched over by these stages. Video rollback: `wrangler delete` from
-# edge/media-worker, or `wrangler delete --env production` with the transcode config (only while the app flags are off).
+# The video Workers have their own workflow: cloudflare-video-production.yml.
 #
 # The environment must require the owner as reviewer and allow the `main` branch only.
 #
@@ -57,20 +42,9 @@ name: Deploy Production
 
 on:
   workflow_dispatch:
-    inputs:
-      stage:
-        description: "check = build and bundle only; backend = backend only; frontend-upload = backend, then frontend, then GO LIVE; media-* and transcode-* = video Workers"
-        type: choice
-        options: [check, backend, frontend-upload, media-check, media-deploy, transcode-check, transcode-deploy]
-        default: check
-      media_mode:
-        description: "Frontend stages: match-live = carry exactly the ACTIVE Production version's media flags (fail closed); r2-only = the committed R2-only flags. No mode reopens Supabase Storage writes"
-        type: choice
-        options: [match-live, r2-only]
-        default: match-live
 
 concurrency:
-  group: ${{ (startsWith(inputs.stage, 'media-') || startsWith(inputs.stage, 'transcode-')) && 'cloudflare-video-production' || 'cloudflare-production' }}
+  group: cloudflare-production
   cancel-in-progress: false
 
 permissions:
@@ -78,14 +52,15 @@ permissions:
 
 jobs:
   production:
-    name: cloudflare-production (${{ inputs.stage }})
-    if: github.ref == 'refs/heads/main' && !startsWith(inputs.stage, 'media-') && !startsWith(inputs.stage, 'transcode-')
+    name: release
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: cloudflare-production
+    # STAGE and MEDIA_MODE are read by the production guard: every run of this workflow is the live release, with the live media flags
     env:
-      STAGE: ${{ inputs.stage }}
-      MEDIA_MODE: ${{ inputs.media_mode }}
-      # Set to "true" by the owner at the final cutover approval; until then stage=frontend-upload (it goes live) is refused. Job-level so every
+      STAGE: frontend-upload
+      MEDIA_MODE: match-live
+      # Set to "true" by the owner at the final cutover approval; until then this release is refused. Job-level so every
       # invocation of the production guard (config check, release-flags check, the sourced media helper) sees the same approval.
       R2_CUTOVER_APPROVED: ${{ vars.R2_CUTOVER_APPROVED }}
       NEXT_PUBLIC_APP_ENV: production
@@ -99,7 +74,7 @@ jobs:
       # Client components read the ordering flag, so both are set at BUILD time; frontend/wrangler.jsonc carries the same values for the server.
       NEXT_PUBLIC_MARKETPLACE_PREVIEW: "true"
       NEXT_PUBLIC_MARKETPLACE_ORDERING: "true"
-      UPLOAD: ${{ vars.CLOUDFLARE_PRODUCTION_ENABLED == 'true' && inputs.stage != 'check' }}
+      UPLOAD: ${{ vars.CLOUDFLARE_PRODUCTION_ENABLED == 'true' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -119,9 +94,8 @@ jobs:
           status=$(curl -s -o /dev/null -w '%{http_code}' -H "apikey: $NEXT_PUBLIC_SUPABASE_ANON_KEY" \
             "$NEXT_PUBLIC_SUPABASE_URL/auth/v1/settings")
           [ "$status" = "200" ] || { echo "The live project does not accept NEXT_PUBLIC_SUPABASE_ANON_KEY (HTTP $status)"; exit 1; }
-          echo "Stage: $STAGE, upload: $UPLOAD" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Upload: $UPLOAD" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Release flags (effective media flags must be exactly the chosen mode, before anything is built or uploaded)
-        if: inputs.stage != 'backend'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -135,7 +109,7 @@ jobs:
         working-directory: edge/backend-worker
         run: pnpm exec wrangler deploy --env production --dry-run --outdir "$RUNNER_TEMP/backend"
       - name: Deploy aladdin-backend-production
-        if: (inputs.stage == 'backend' || inputs.stage == 'frontend-upload') && env.UPLOAD == 'true'
+        if: env.UPLOAD == 'true'
         working-directory: edge/backend-worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -151,7 +125,7 @@ jobs:
 
       # Frontend: OpenNext build with the live public values, then the Worker, no public address.
       - name: Backend Worker must exist before the frontend
-        if: inputs.stage == 'frontend-upload' && env.UPLOAD == 'true'
+        if: env.UPLOAD == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -160,7 +134,7 @@ jobs:
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/aladdin-backend-production/settings")
           [ "$status" = "200" ] || { echo "aladdin-backend-production is not deployed (HTTP $status): the backend deploy above did not create it"; exit 1; }
       - name: WhatsApp OTP Worker must exist before the frontend (service binding OTP_WORKER)
-        if: inputs.stage == 'frontend-upload' && env.UPLOAD == 'true'
+        if: env.UPLOAD == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -169,10 +143,8 @@ jobs:
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/aladdin-whatsapp-otp-production/settings")
           [ "$status" = "200" ] || { echo "aladdin-whatsapp-otp-production is not deployed (HTTP $status): deploy the private OTP Worker (P-6) first"; exit 1; }
       - name: Build the frontend for Workers
-        if: inputs.stage != 'backend'
         run: pnpm --filter frontend cf:build
       - name: Frontend bundle (dry run)
-        if: inputs.stage != 'backend'
         working-directory: frontend
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -181,7 +153,7 @@ jobs:
           source ../frontend/scripts/production-media-vars.sh
           pnpm exec wrangler deploy --env production --dry-run --outdir "$RUNNER_TEMP/frontend" "${MEDIA_VARS[@]}"
       - name: Upload aladdin-frontend-production as a new version (not serving yet)
-        if: inputs.stage == 'frontend-upload' && env.UPLOAD == 'true'
+        if: env.UPLOAD == 'true'
         working-directory: frontend
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -194,7 +166,7 @@ jobs:
             --var "NEXT_PUBLIC_SUPABASE_ANON_KEY:$NEXT_PUBLIC_SUPABASE_ANON_KEY" \
             "${MEDIA_VARS[@]}" | tee "$RUNNER_TEMP/upload.txt"
       - name: Verify the uploaded version carries the live media flags (fails the run before promotion otherwise)
-        if: inputs.stage == 'frontend-upload' && env.UPLOAD == 'true'
+        if: env.UPLOAD == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -205,7 +177,7 @@ jobs:
           node frontend/scripts/check-cloudflare-production.mjs --verify-version "$version_id" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "VERSION_ID=$version_id" >> "$GITHUB_ENV"
       - name: Promote the verified version to 100% of traffic (goes live)
-        if: inputs.stage == 'frontend-upload' && env.UPLOAD == 'true'
+        if: env.UPLOAD == 'true'
         working-directory: frontend
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -216,7 +188,7 @@ jobs:
           echo "### Frontend version $VERSION_ID is live (100% of traffic)" >> "$GITHUB_STEP_SUMMARY"
           pnpm exec wrangler secret list --env production --format json | jq -r '.[].name' | sort | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Smoke check the live site (a server error fails the run; roll back with `wrangler rollback --env production`)
-        if: inputs.stage == 'frontend-upload' && env.UPLOAD == 'true'
+        if: env.UPLOAD == 'true'
         run: |
           failures=0
           for path in / /market /auth/sign-in /api/health; do
@@ -225,75 +197,3 @@ jobs:
             case "$code" in 000|5*) failures=$((failures + 1)) ;; esac
           done
           [ "$failures" -eq 0 ] || { echo "::error::$failures path(s) failed after promotion"; exit 1; }
-
-  video:
-    name: video-production (${{ inputs.stage }})
-    if: github.ref == 'refs/heads/main' && (startsWith(inputs.stage, 'media-') || startsWith(inputs.stage, 'transcode-'))
-    runs-on: ubuntu-latest
-    environment: cloudflare-production
-    env:
-      TARGET: ${{ startsWith(inputs.stage, 'media-') && 'media' || 'transcode' }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "26"
-      - name: Cloudflare account preflight (fail closed on a missing or different account)
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: node scripts/r2-account-preflight.mjs
-      - name: Install pnpm (pinned to packageManager)
-        run: |
-          npm install --global pnpm@9.0.0
-      # wrangler comes from edge/backend-worker, where it is pinned.
-      - run: pnpm install --frozen-lockfile --filter @aladdin/backend-worker --filter @aladdin/media-worker
-      - name: Bundle (dry run)
-        if: inputs.stage == 'media-check'
-        working-directory: edge/media-worker
-        run: node ../backend-worker/node_modules/wrangler/bin/wrangler.js deploy --env="" --dry-run --outdir "$RUNNER_TEMP/worker"
-      - name: Build the transcode image (dry run)
-        if: inputs.stage == 'transcode-check'
-        run: docker build -f backend/cloudflare/transcode/Dockerfile -t aladdin-video-transcode backend
-      - name: Refuse to deploy without the owner's switch, or with the media config unfinished
-        if: endsWith(inputs.stage, '-deploy')
-        env:
-          MEDIA_ENABLED: ${{ vars.CLOUDFLARE_MEDIA_PRODUCTION_ENABLED }}
-          TRANSCODE_ENABLED: ${{ vars.CLOUDFLARE_TRANSCODE_PRODUCTION_ENABLED }}
-        run: |
-          # each target reads only its own switch: a missing one never inherits the other's
-          case "$TARGET" in media) ENABLED=$MEDIA_ENABLED ;; transcode) ENABLED=$TRANSCODE_ENABLED ;; *) ENABLED= ;; esac
-          [ "$ENABLED" = "true" ] || { echo "The $TARGET production switch is not \"true\"; nothing was deployed."; exit 1; }
-          if [ "$TARGET" = "media" ] && grep -q '<hyperdrive-config-id>' edge/media-worker/wrangler.toml; then
-            echo "edge/media-worker/wrangler.toml still has the Hyperdrive placeholder"; exit 1
-          fi
-      - name: Deploy the media Worker
-        if: inputs.stage == 'media-deploy'
-        working-directory: edge/media-worker
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: node ../backend-worker/node_modules/wrangler/bin/wrangler.js deploy --env=""
-      - name: Smoke check (every unauthorized request must be the same 404)
-        if: inputs.stage == 'media-deploy'
-        run: |
-          url=https://media.aladdindecore.com
-          worker_csp="content-security-policy: default-src 'none'; sandbox"
-          for attempt in $(seq 1 30); do
-            curl -s -D - -o /dev/null --max-time 20 "$url/m/avatar/original?t=x" | tr -d '\r' | grep -qiF "$worker_csp" && break
-            sleep 10
-          done
-          failures=0
-          for path in "/" "/m/avatar/original" "/m/avatar/original?t=k1.e30.AAAA" "/c/avatar/00000000-0000-0000-0000-000000000000/original" "/v/x"; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url$path" || true)
-            echo "$path -> $code" | tee -a "$GITHUB_STEP_SUMMARY"
-            [ "$code" = "404" ] || failures=$((failures + 1))
-          done
-          [ "$failures" -eq 0 ] || { echo "$failures request(s) did not return 404"; exit 1; }
-      - name: Deploy the transcode Worker
-        if: inputs.stage == 'transcode-deploy'
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          node edge/backend-worker/node_modules/wrangler/bin/wrangler.js deploy \
-            -c backend/cloudflare/transcode/wrangler.jsonc --env production
