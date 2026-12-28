@@ -1789,7 +1789,21 @@ export const MARKETPLACE_PAYMENTS_CHANGED = [
 PLANS["prod-marketplace-payments"] = { target: "production", fixes: ["marketplace-payments"], recovery: "forward-fix", applied: 343, latest: "20261224090001", pending: MARKETPLACE_PAYMENTS_PENDING,
   preContract: "20261224090001", postContract: "20261225090001", changed: MARKETPLACE_PAYMENTS_CHANGED };
 
+// prod-retire-legacy-challenges: PRODUCTION, 344 -> 345: RF-001 (issue #135), DROP of the empty pre-R2 table public.phone_verification_challenges. Run it AFTER
+// prod-marketplace-payments. It removes a table, so the Database Migrations workflow refuses it and this manual plan is the path. The table holds only short-lived
+// codes and nothing reads it, so no fresh snapshot is required; the pinned forward-fix recreates it empty. "changed" was MEASURED on a throwaway local database
+// (docs/operations/LEGACY_PHONE_CHALLENGES_RETIREMENT_PLAN_20261228.md).
+export const RETIRE_LEGACY_CHALLENGES_PENDING = ["20261228090001"];
+export const RETIRE_LEGACY_CHALLENGES_CHANGED = [
+  "public.ix_phone_verification_challenges_phone_created",
+  "public.phone_verification_challenges*",
+];
+PLANS["prod-retire-legacy-challenges"] = { target: "production", fixes: ["retire-legacy-challenges"], recovery: "forward-fix", applied: 344, latest: "20261225090001", pending: RETIRE_LEGACY_CHALLENGES_PENDING,
+  preContract: "20261225090001", postContract: "20261228090001", changed: RETIRE_LEGACY_CHALLENGES_CHANGED };
+
 export const FORWARD_FIX = {
+  // prod-retire-legacy-challenges: recreates the dropped table, empty, as 20261028090001 made it. Refuses (RAISE, nothing changed) after a later migration.
+  "retire-legacy-challenges": { file: "forward-fix/retire-legacy-challenges-restore-previous.sql", sha256: "b74a3a8ce853fd89297957a4fa47531207188e343b40dbabfdba7a40553942d5" },
   // prod-marketplace-payments: drops the payments foundation (RPCs, functions, settings and ledger tables). Refuses after a later migration, a saved settings version or a ledger row.
   "marketplace-payments": { file: "forward-fix/marketplace-payments-remove.sql", sha256: "65e73dfc929f5e957491a89f89070c1fdbdda27bd2d0c818765523e7dc663e1b" },
   // prod-one-account-phase2: the one-business guard (20261223090001) and the cancel-invitation / co-owner removal (20261224090001).
