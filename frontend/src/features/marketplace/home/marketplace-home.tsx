@@ -107,7 +107,7 @@ function NewsletterBand({ content, locale }: { content: Newsletter; locale: Loca
  * tiles, collection banner and newsletter, followed by the real catalog rows. Catalog sections use real data; campaign
  * sections appear only while their published window is open. Sections with nothing to show are omitted rather than faked.
  */
-export function MarketplaceHome({ locale, content, categories, recentSample, newest, rows, flashItems, showrooms, demo = false, selected }: MarketplaceHomeProps) {
+export function MarketplaceHome({ locale, content, categories, newest, rows, flashItems, showrooms, selected }: MarketplaceHomeProps) {
   const t = copy[locale];
   const now = useNow();
   const viewed = useRecentlyViewed();
@@ -121,10 +121,10 @@ export function MarketplaceHome({ locale, content, categories, recentSample, new
   const dir = locale === "ar" ? "rtl" : "ltr";
   const recent: HomeCard[] = viewed.length > 0
     ? viewed.map((i) => ({ key: i.slug, href: `/market/${i.slug}/p`, title: { ar: i.name, en: i.name }, imageId: i.imageId, priceEgp: i.priceEgp ?? null }))
-    : recentSample;
+    : [];
   const rail = (cards: HomeCard[], name: string) => (
     <Rail label={name} prev={t.prev} next={t.next} dir={dir}>
-      {cards.map((card) => <li key={card.key}><HomeProductCard card={card} locale={locale} wishlist={demo} /></li>)}
+      {cards.map((card) => <li key={card.key}><HomeProductCard card={card} locale={locale} /></li>)}
     </Rail>
   );
   // the live catalog rails use the catalog card
@@ -250,7 +250,7 @@ export function MarketplaceHome({ locale, content, categories, recentSample, new
       case "percent_banner": {
         const percent = live(block.data);
         return percent ? (
-          <section id={block.id === firstPercent ? "offers" : undefined} className={styles.percent} data-surface="" aria-label={`${label(percent.lead, locale)} ${percent.percent}% ${label(percent.off, locale)}`}>
+          <section id={block.id === firstPercent ? "offers" : undefined} className={styles.percent} data-surface="" aria-label={percent.percent > 0 ? `${label(percent.lead, locale)} ${percent.percent}% ${label(percent.off, locale)}` : label(percent.lead, locale)}>
             <div className={styles.percentGrid}>
               <div className={styles.percentCopy} data-copy="">
                 {/* Layered S-shaped edge between the copy and the swatches, painted back to front; the navy layer joins the panel. */}
@@ -261,7 +261,7 @@ export function MarketplaceHome({ locale, content, categories, recentSample, new
                   <path d="M0 0H28C10 55 21 100 49 148C77 200 51 260 33 300H0Z" />
                 </svg>
                 <p className={styles.percentLead}>{label(percent.lead, locale)}</p>
-                <p className={styles.percentBig} dir="ltr"><b>{fmtNum(percent.percent, locale)}</b><span><i>%</i><em dir="auto">{label(percent.off, locale)}</em></span></p>
+                {percent.percent > 0 ? <p className={styles.percentBig} dir="ltr"><b>{fmtNum(percent.percent, locale)}</b><span><i>%</i><em dir="auto">{label(percent.off, locale)}</em></span></p> : null}
                 <p className={styles.percentBody}>{label(percent.body, locale)}</p>
                 <Cta href={percent.href} text={label(percent.cta, locale)} />
               </div>

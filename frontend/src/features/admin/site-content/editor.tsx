@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Button, Input } from "@/components/ui/controls";
 import { Card, SectionTitle } from "@/components/ui/primitives";
+import type { HomeCategory } from "@/features/marketplace/home/home-types";
 import { useI18n } from "@/lib/i18n/context";
 import { readPageFile, toPageFile } from "@/lib/site-content/page-file";
 import type { SitePageInfo } from "@/lib/site-content/pages";
@@ -17,6 +18,7 @@ import {
   type SiteContentResult,
 } from "@/server/actions/site-content";
 import { PageBuilder } from "./builder";
+import { ChromeForms } from "./chrome-forms";
 import type { Category } from "./fields";
 import { historyOf, record, type History } from "./history";
 import { cleanContent, sameContent } from "./sections";
@@ -36,7 +38,7 @@ export type SitePageState = {
  * Draft → preview → publish for the Marketplace home. Presentation only: the server actions validate the fields and the
  * database checks the permission, the draft version and the reason.
  */
-export function SiteContentEditor({ state, canManage, categories, page }: { state: SitePageState; canManage: boolean; categories: Category[]; page: SitePageInfo }) {
+export function SiteContentEditor({ state, canManage, categories, page, types = [] }: { state: SitePageState; canManage: boolean; categories: Category[]; page: SitePageInfo; types?: HomeCategory[] }) {
   const { t, locale } = useI18n();
   const [history, setHistory] = useState<History<PageContent> | null>(() => (state.draft ? historyOf(state.draft) : null));
   const [saved, setSaved] = useState(state.draft);
@@ -154,6 +156,7 @@ export function SiteContentEditor({ state, canManage, categories, page }: { stat
               toolbar={toolbar}
             />
           )}
+          {page.kind === "marketplace_home" ? <ChromeForms content={history.present} edit={edit} canManage={canManage} types={types} /> : null}
           {canManage ? (
             <Card>
               <div className="flex flex-col items-start gap-sm">

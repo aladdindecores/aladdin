@@ -29,6 +29,7 @@
 .heroImg img { object-fit: cover; object-position: 55% 62%; }
 :global([dir="rtl"]) .heroImg { box-shadow: 1.1cqw 0 0 var(--landing-cream); }
 :global([dir="rtl"]) .heroImg img { transform: scaleX(-1); }
+@media (min-width: 768px) { .heroGrid:not(:has(.sideOffers)) .heroImg { inset-inline-end: 0; } }
 .sideOffers { grid-column: 3; grid-row: 1; display: grid; align-content: center; gap: .9cqw; margin: 0; padding-block: 1.2cqw; padding-inline: 0 2cqw; list-style: none; }
 .sideOffers a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1cqw; min-height: 6.8cqw; padding: .5cqw 1.4cqw; border-radius: var(--brand-radius-md); background: var(--landing-cream); color: var(--landing-navy); text-decoration: none; }
 .sideOffers a > svg:first-child { width: 4.4cqw; height: 4.4cqw; color: var(--landing-terra); }

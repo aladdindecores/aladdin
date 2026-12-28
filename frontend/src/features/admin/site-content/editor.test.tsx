@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { demoHomeContent } from "@/features/marketplace/home/demo-content";
+import { homeTemplates } from "@/features/marketplace/home/home-templates";
 import { directionFor } from "@/lib/i18n/config";
 import { I18nProvider } from "@/lib/i18n/provider";
 import { fromMarketplaceHome } from "@/lib/site-content/marketplace-home";
@@ -26,7 +26,7 @@ vi.mock("@/server/actions/site-media", () => ({
 // the preview frame must not fetch a page inside the test DOM
 (window as unknown as { happyDOM?: { settings: { disableIframePageLoading: boolean } } }).happyDOM!.settings.disableIframePageLoading = true;
 
-const current = fromMarketplaceHome(demoHomeContent(new Date("2030-01-10T12:00:00Z")));
+const current = fromMarketplaceHome(homeTemplates(new Date("2030-01-10T12:00:00Z")));
 const empty: SitePageState = { draftVersion: 0, draft: null, published: null, versions: [], events: [], current };
 
 const show = (state: SitePageState, canManage: boolean, locale: "ar" | "en", pageKey = "marketplace_home") =>

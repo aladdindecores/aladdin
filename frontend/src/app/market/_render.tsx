@@ -7,16 +7,17 @@ import { LiveCatalog, type CatalogParams } from "@/features/marketplace/live/liv
 import { loadMarketFrame } from "@/features/marketplace/home/market-frame";
 import { MarketplaceShell } from "@/features/marketplace/marketplace-shell";
 import { MarketplaceComingSoonPage } from "@/features/landing/marketplace/marketplace-coming-soon-page";
-import { isMarketplaceDemoEnabled, isMarketplacePreviewEnabled } from "@/lib/env";
+import { isMarketplacePreviewEnabled } from "@/lib/env";
 import { LOCALE_COOKIE, directionFor, resolveLocale } from "@/lib/i18n/config";
 import { I18nProvider } from "@/lib/i18n/provider";
 import { ClosedState } from "@/features/marketplace/live/closed-state";
 import { placeFromParams } from "@/features/marketplace/live/delivery-model";
 import { BuilderHeader, BuilderHome } from "@/features/marketplace/home/builder-preview";
 import { MarketplaceHome } from "@/features/marketplace/home/marketplace-home";
-import { DEFAULT_MARKETPLACE_HOME } from "@/features/marketplace/home/marketplace-sections";
+import { CategoryList } from "@/features/marketplace/home/category-list";
 import { CategoryPage } from "@/features/marketplace/home/category-page";
 import { marketplaceImageSrc } from "@/lib/storage/marketplace-images";
+import { label } from "@/features/marketplace/home/home-types";
 import { MarketHeader } from "@/features/marketplace/home/market-header";
 import { MarketFooter } from "@/features/marketplace/home/market-footer";
 import { bukra, hurme } from "@/features/landing/brand/landing-brand-fonts";
@@ -83,17 +84,15 @@ export async function renderMarketplace({ searchParams }: { searchParams: Promis
   const dir = directionFor(locale);
   // The storefront home is the unfiltered first page; any search, filter, sort or page change is the catalog.
   const isHome = !params.q && !params.type && !params.category && !params.freeShipping && params.maxDays === null && params.place === null && params.priceMin === null && params.priceMax === null && params.page === 1 && params.sort === "newest" && Object.keys(params.attrs).length === 0 && params.brands.length === 0;
-  const demo = isMarketplaceDemoEnabled();
   // On the market home the logo leads out to the landing page; everywhere else in the market it leads back here.
   const logoHref = isHome ? "/" : "/market";
-  const anyPublished = facets.categories.some((c) => c.count > 0);
   // `?draft=1` previews the saved Admin draft; anyone without the permission sees the normal page.
   const wantsBuilder = sp.builder === "1";
-  const site = await loadMarketplaceHomeContent(demo, wantsBuilder || sp.draft === "1");
+  const site = await loadMarketplaceHomeContent(wantsBuilder || sp.draft === "1");
   // `?builder=1` is the live preview inside the Admin page builder.
   const builder = wantsBuilder && Boolean(site.mayPreview);
-  const showHome = isHome && page?.open !== false && (demo || anyPublished || site.source !== "shipped" || builder);
-  const home = showHome ? await loadMarketplaceHomeData(facets, (page?.items ?? []).slice(0, 8), demo, site) : null;
+  const showHome = isHome && page?.open !== false;
+  const home = showHome ? await loadMarketplaceHomeData(facets, (page?.items ?? []).slice(0, 8), site) : null;
   // A product type has its own page around the catalog list. A search is only the list.
   const typePage = !home && Boolean(params.type) && !params.q && page?.open !== false;
   // the unfiltered first page is already the newest list of the type
@@ -113,30 +112,28 @@ export async function renderMarketplace({ searchParams }: { searchParams: Promis
       </I18nProvider>
     );
   }
-  const categories = home?.categories ?? headerCategories(facets);
+  const categories = home?.categories ?? headerCategories(facets, site.content.categories);
   const typeCategory = typePage ? categories.find((c) => c.key === params.type) : undefined;
   // Search, filters, sorting and later pages: the results list, with the inner pages' surfaces and actions.
   const results = !typeCategory && !home;
-  // The sample campaign (and its deals strip) belongs to the home only: every other page is the same in every environment.
-  const shownContent = !home && demo && site.source === "shipped" ? DEFAULT_MARKETPLACE_HOME : site.content;
-  const dealsBar = shownContent.dealsBar;
+  const dealsBar = site.content.dealsBar;
   const Header = builder ? BuilderHeader : MarketHeader;
   const Home = builder ? BuilderHome : MarketplaceHome;
   return (
     <I18nProvider locale={locale} dir={dir}>
       <MarketplaceShell
         className={`${frame.ds} ${results ? frame.inner : ""} ${hurme.variable} ${bukra.variable}`}
-        header={<Header logoHref={logoHref} locale={locale} q={params.q} categories={categories} activeType={params.type} dealsBar={dealsBar} dealsBarStyle={shownContent.dealsBarStyle} menus drawer={Boolean(typeCategory)} />}
-        footer={<MarketFooter locale={locale} categories={categories} logoHref={logoHref} />}
+        header={<Header logoHref={logoHref} locale={locale} q={params.q} categories={categories} activeType={params.type} dealsBar={dealsBar} dealsBarStyle={site.content.dealsBarStyle} menus drawer={Boolean(typeCategory)} />}
+        footer={<MarketFooter locale={locale} categories={categories} logoHref={logoHref} content={site.content.footer} />}
       >
         <MarketplaceImagesProvider images={images}>
           <div id="catalog">
             {typeCategory ? (
               <CategoryPage locale={locale} category={typeCategory} categories={categories} facets={facets} items={typeItems} others={otherItems} imageSrc={(id) => marketplaceImageSrc(images, id, "card")}>
-                <LiveCatalog bare heading={false} locale={locale} dir={dir} params={params} page={page} facets={facets} />
+                <CategoryList key={`${params.priceMin}-${params.priceMax}`} locale={locale} name={label(typeCategory.label, locale)} params={params} page={page} facets={facets} />
               </CategoryPage>
             ) : home ? (
-              <Home locale={locale} content={home.content} categories={home.categories} recentSample={home.recentSample} newest={home.newest} rows={home.rows} flashItems={home.flashItems} showrooms={home.showrooms} demo={home.demo} />
+              <Home locale={locale} content={home.content} categories={home.categories} newest={home.newest} rows={home.rows} flashItems={home.flashItems} showrooms={home.showrooms} />
             ) : (
               <LiveCatalog bare locale={locale} dir={dir} params={params} page={page} facets={facets} />
             )}

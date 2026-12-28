@@ -104,5 +104,5 @@ Do not replace, redirect, or delete production `/` — only staging is promoted.
 ## Related files
 
 - [Production homepage](../../frontend/src/app/page.tsx)
-- [Preview route](../../frontend/src/app/preview/landing/page.tsx)
+- Preview route (removed 2026-12-26)
 - [UI contract](UI_CONTRACT.md)

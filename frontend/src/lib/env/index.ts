@@ -121,7 +121,7 @@ export function parseServerEnv(source: Record<string, string | undefined>): Serv
  * The single sanctioned read of `process.env` for public config. Application
  * code calls this (or the Supabase factory) instead of touching `process.env`.
  */
-export { isMarketplaceDemoEnabled, isMarketplaceOrderingEnabled, isMarketplacePreviewEnabled } from "./public-flags";
+export { isMarketplaceOrderingEnabled, isMarketplacePreviewEnabled } from "./public-flags";
 
 /** Google Tag Manager container (public). Unset = no analytics; `gtmBootstrap` validates the format. */
 export function readGtmContainerId(): string | undefined {

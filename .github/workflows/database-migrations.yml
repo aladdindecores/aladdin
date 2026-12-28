@@ -1,0 +1,76 @@
+# Aladdin - hosted database migrations (ADR-0048). scripts/apply-migrations.mjs does the work.
+#
+#   push to main       applies pending migrations to the Preview database (Supabase Acceptance).
+#   Run workflow       target = preview: the same again. target = production: Preview first, then, after the owner approves the
+#                      `cloudflare-production` environment, the Production database.
+#
+# Secrets (ENVIRONMENT secrets, the Session pooler connection string on port 5432, password percent-encoded):
+#   environment `database-acceptance` (main only)   ACCEPTANCE_DB_URL
+#   environment `cloudflare-production`             PRODUCTION_DB_URL   (also read by Deploy Production, which refuses while one is pending)
+# Without ACCEPTANCE_DB_URL the Preview job only warns, and Production cannot run.
+
+name: Database Migrations
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "preview = Preview database only; production = Preview, then Production after approval"
+        type: choice
+        options: [preview, production]
+        default: preview
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    name: preview database
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: database-acceptance
+    concurrency:
+      group: database-acceptance
+      cancel-in-progress: false
+    outputs:
+      verified: ${{ steps.apply.outputs.verified }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - run: npm install --global pnpm@9.0.0
+      - run: pnpm install --frozen-lockfile
+      - name: Apply to Preview
+        id: apply
+        env:
+          SUPABASE_DB_URL: ${{ secrets.ACCEPTANCE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then echo "::warning::ACCEPTANCE_DB_URL is not set: nothing was applied to the Preview database"; exit 0; fi
+          node scripts/apply-migrations.mjs apply acceptance
+          echo "verified=true" >> "$GITHUB_OUTPUT"
+
+  production:
+    name: production database
+    needs: preview
+    if: github.event_name == 'workflow_dispatch' && inputs.target == 'production' && needs.preview.outputs.verified == 'true'
+    runs-on: ubuntu-latest
+    environment: cloudflare-production
+    concurrency:
+      group: database-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - run: npm install --global pnpm@9.0.0
+      - run: pnpm install --frozen-lockfile
+      - name: Apply to Production
+        env:
+          SUPABASE_DB_URL: ${{ secrets.PRODUCTION_DB_URL }}
+        run: |
+          [ -n "$SUPABASE_DB_URL" ] || { echo "::error::PRODUCTION_DB_URL is not set in the cloudflare-production environment"; exit 1; }
+          node scripts/apply-migrations.mjs apply production

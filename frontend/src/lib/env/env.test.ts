@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   SECRET_NAME_PATTERN,
-  isMarketplaceDemoEnabled,
   parsePublicEnv,
   parseServerEnv,
   publicEnvSchema,
@@ -117,24 +116,5 @@ describe("environment exposure contract", () => {
     expect(srv.SUPABASE_SERVICE_ROLE_KEY).toBeUndefined();
     expect(srv.AI_SERVICE_URL).toBeUndefined();
     expect(srv.AUTH_PASSWORD_PREVIEW_GRANT_SECRET).toBeUndefined();
-  });
-});
-
-describe("Marketplace sample content", () => {
-  afterEach(() => vi.unstubAllEnvs());
-
-  it.each([
-    ["development", "local", "true", true],
-    ["production", "staging", "true", true],
-    ["production", "production", "true", false],
-    ["production", "local", "true", false],
-    ["production", "", "true", false],
-    ["production", "staging", "", false],
-    ["development", "local", "1", false],
-  ])("build %s, app env '%s', flag '%s' -> %s", (node, app, flag, shown) => {
-    vi.stubEnv("NODE_ENV", node);
-    vi.stubEnv("NEXT_PUBLIC_APP_ENV", app);
-    vi.stubEnv("NEXT_PUBLIC_MARKETPLACE_DEMO", flag);
-    expect(isMarketplaceDemoEnabled()).toBe(shown);
   });
 });

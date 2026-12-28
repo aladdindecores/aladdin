@@ -1,6 +1,6 @@
 ## 2026-12-26 - Central payment, stage 2: delivery prices
 
-- Branch `docs/central-payment-stage-2`, local only. Plan and rules: `docs/superpowers/plans/2026-12-26-central-payment-stage-2.md`, ADR-0046. Everything is behind `central_payment_enabled`, which is off.
+- Branch `docs/central-payment-stage-2`, pull request opened 2026-12-28 after merging `main` (#535 to #543). Plan and rules: `docs/superpowers/plans/2026-12-26-central-payment-stage-2.md`, ADR-0046. Everything is behind `central_payment_enabled`, which is off.
 - Database: the versioned price list and permissions `marketplace_delivery.view` / `.review` / `.manage`; the showroom's choice of who delivers and its prices per zone, with admin review; one delivery answer for the catalogue, product page, cart and checkout.
 - Screens: `/admin/marketplace/delivery` (prices) and its showrooms page; `/showroom/marketplace/delivery`; quantity-aware cart; checkout with fast delivery and the name of whose offer made delivery free.
 - Found in the final self-review and fixed test-first: with self-delivery open to all, a showroom the admin had refused could get the permission back by asking again.
@@ -11,7 +11,35 @@
 - Finding: checkout refuses a cart from more than one showroom (`mp:multi_seller_unsupported`), so the pooled offer shows in the cart but cannot be ordered yet. Needs a decision in stage 3.
 - Not checked: sending a real confirmation e-mail. Before the switch goes on, list the showrooms with an old place fee of 0: it is not a free offer and stops applying.
 - Not checked: a real signed-in round trip, and an order with the switch on in a browser.
-- Unfinished: push, PR and CI; apply to Acceptance before merge; the owner's trial with the switch on, then off again; real delivery prices and sizes (the seeded ones are examples); stages 3 to 7.
+- After merging `main`: full Vitest 6,719 passed, scripts and plan tests 284 passed, typecheck clean, pgTAP 498 to 501 pass locally.
+- Unfinished: CI; the four migrations reach Acceptance no later than the preview deploy (see `RUNTIME_STATE.md`); the owner's trial with the switch on, then off again; real delivery prices and sizes (the seeded ones are examples); stages 3 to 7.
+
+## 2026-12-27 - Database Migrations workflow (branch `ci/database-migrations`, ADR-0048)
+
+- Preview applies on merge; Production on the owner's approval; `Deploy Production` checks for pending migrations. Untested against a real database: the owner has not added the secrets.
+
+## 2026-12-28 - Fewer checks on a pull request
+
+- Branch `ci/fewer-checks`, owner request. `ci.yml` held every suite, so each pull request listed about 27 checks, 18 of them skipped.
+- `ci.yml`: `frontend`, `frontend-cloudflare`, `backend`, `docs`, `supabase-rls`, preview frontend deploy. New `area-checks.yml` (path-filtered: auth CAPTCHA, Showroom, OTP transport, media bundle, transcode image, backup kit) and `on-demand.yml` (manual only). Job text moved as it was.
+- `backup-kit` no longer runs on every pull request, only when `ops/backups`, `scripts/hosted-db`, `supabase/config.toml`, `supabase/templates` or `area-checks.yml` change.
+- `migration-policy` stays its own, not required, job: its tests include the date-based release follow-up guard, and RF-001 is due 2026-12-31 (issue #135). Open: after that date the check turns red on every pull request.
+- Checked: every old job exists once and every `needs` resolves; `node --test scripts/*.test.mjs` 134 pass, 2 skipped; `src/lib/cloudflare` 79 pass; doc links 0 broken. Not run: the moved manual suites (dispatch needs the file on `main`); actionlint.
+- Unchanged: `supabase-rls` still runs on every pull request into `main`; Cloudflare Workers Builds still adds its own check.
+
+## 2026-12-27 - Deploy Production is one button (branch `ci/simplify-deploy`)
+
+- `Deploy Production` has no inputs: a run releases backend then frontend and goes live, with `match-live` media flags. The video stages moved to `Deploy Video Workers`. The `check` and `backend` stages are gone; pull requests already build both in `ci.yml`.
+
+## 2026-12-27 - Admin edits category names, pictures and the Marketplace footer (branch `feat/admin-categories-footer`)
+
+- The Marketplace home page content now holds optional `categories` (name and picture per product type) and `footer`. No database change. Edited under the page builder in Admin.
+- Not checked in a browser. Not merged: the owner has not yet run `prod-marketplace-payments`, which needs `origin/main` to stay put.
+
+## 2026-12-27 - Production plan for the payments foundation migration
+
+- Added plan `prod-marketplace-payments` (343 -> 344), its forward-fix, test and plan document. Nothing applied to any database; the owner runs the apply.
+- Unfinished: owner runs `production-preflight.sh` then `production-apply.sh`; then verify read-only and update RUNTIME_STATE.
 
 ## 2026-12-26 - Refund policy shown on Production (branch `feat/publish-refund-policy`)
 
@@ -9730,3 +9758,27 @@ Comparison header: large title, then a row with the search and each plan's butto
 - Still different: the `/market` home shows invented campaigns where `NEXT_PUBLIC_MARKETPLACE_DEMO` is on; Production shows what an admin published in the page builder. The flag is unchanged.
 - The sample deals strip now shows on the sample home only.
 - Checked: full frontend suite 6607 passed, 4 failed under load in 3 untouched files (36 of 36 passed alone). Local server on Acceptance data with the flag off: Edge headless, desktop Arabic, phone English, empty type, hover panel, no sideways scroll on the category page. Not checked: Safari, a real phone, a signed-in visitor. `/market` scrolls 4 px sideways on a phone (rail arrows, not changed here).
+
+## 2026-12-26 - `/preview/*` routes removed
+
+- Branch `chore/remove-preview-routes`. Owner request: no `/preview/*` pages on Production, deleted with no redirects (they answered 200 there with mock data). Components only they used, and their tests, are deleted. `/preview/auth-password/migrate` was live (Settings sends passwordless accounts there) and moved to `/auth/add-password`; the unlinked preview change-password page is gone, `/home/settings/password` is the one. `public/preview/` images stay: real pages use them.
+- Check before release: any hosted Auth redirect URL or email template that still names `/preview/auth-password/*`.
+
+## 2026-12-27 - Demo content off on the preview
+
+- Branch `chore/preview-demo-off`. Owner request: the preview shows what Production shows. `NEXT_PUBLIC_MARKETPLACE_DEMO` is removed from `wrangler.jsonc` (preview) and the preview build in `ci.yml`. The dashboard build variable of the preview Worker still needs removing by the owner (branch builds).
+
+## 2026-12-27 — One Marketplace design, real data (local branch `feat/one-marketplace-design`)
+
+- Owner: no demo flag anywhere; the original design on real data; screenshots before any merge.
+- Removed `NEXT_PUBLIC_MARKETPLACE_DEMO` and the sample content; the built-in home layout states no offer or date; the 15
+  product types are always listed; the category page has the original side filters and grid.
+- Where each part of the page comes from: `docs/frontend/marketplace-home-content.md`.
+- Unfinished: owner review, then push, PR, merge, Deploy Production.
+
+## 2026-12-27 — `frontend-upload` releases and promotes (branch `ci/frontend-upload-promotes`)
+
+- Owner: the production release is `frontend-upload`, which promotes by itself; the `frontend` stage is removed; the backend
+  always deploys first in the same run.
+- A failure before the promote step leaves the previous frontend serving. No 0% testing step remains. Migrations are not applied.
+- The version message stays `upload-only <sha>` because `scripts/hosted-db/verify-frontend-upload.mjs` checks it.

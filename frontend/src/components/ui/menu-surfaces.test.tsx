@@ -85,7 +85,6 @@ describe("no page hand-rolls a floating surface any more", () => {
       "features/installer/job-opportunities-preview/opportunity-filters.tsx",
       "features/installer/my-work-preview/installer-my-work-view.tsx",
       "features/installer/reviews-preview/installer-reviews-preview.tsx",
-      "features/installer/network-preview/installer-network-preview.tsx",
     ]) {
       expect(read(rel), rel).toMatch(/menuSurfaceClass|FloatingMenu|ListboxSelect/);
     }

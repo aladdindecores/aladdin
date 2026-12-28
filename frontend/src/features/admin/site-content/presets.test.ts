@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { demoHomeContent } from "@/features/marketplace/home/demo-content";
+import { homeTemplates } from "@/features/marketplace/home/home-templates";
 import { fromMarketplaceHome, orderOf } from "@/lib/site-content/marketplace-home";
 import { pageContentSchema } from "@/lib/site-content/schema";
 import { addPreset, applyTemplate, availablePresets, PRESETS, TEMPLATES } from "./presets";
 import { blockList, isHidden, sectionOf, styleOf, typeOf } from "./sections";
 
 const now = new Date("2030-01-10T12:00:00Z");
-const page = () => fromMarketplaceHome(demoHomeContent(now));
+const page = () => fromMarketplaceHome(homeTemplates(now));
 
 describe("ready-made sections", () => {
   it("adds a repeatable section with its design after the picked block", () => {

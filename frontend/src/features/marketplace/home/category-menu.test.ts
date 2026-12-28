@@ -26,8 +26,11 @@ describe("category hover panel", () => {
 });
 
 describe("category list", () => {
-  it("follows the owner's order and keeps the types it does not name at the end", () => {
+  it("always lists the owner's types in order, and keeps a published type it does not name at the end", () => {
     const data = { ...facets(), categories: [{ ...type("c"), types: ["paint", "hdf_flooring", "wood_alternative", "wallpaper"].map(type) }] };
-    expect(headerCategories(data).map((c) => c.key)).toEqual(["wallpaper", "wood_alternative", "paint", "hdf_flooring"]);
+    const keys = headerCategories(data).map((c) => c.key);
+    expect(keys).toHaveLength(16);
+    expect([...keys.slice(0, 2), ...keys.slice(-2)]).toEqual(["wallpaper", "wood_alternative", "paint", "hdf_flooring"]);
+    expect(headerCategories(facets()).map((c) => c.key)).toContain("poster");
   });
 });

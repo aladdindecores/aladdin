@@ -1,9 +1,9 @@
 import { cookies } from "next/headers";
 import { StatePanel } from "@/components/ui/primitives";
 import { AdminHeader } from "@/features/admin/parts";
+import type { Facets } from "@/features/marketplace/live/public-contract";
 import { SiteContentEditor, type SitePageState } from "@/features/admin/site-content/editor";
 import { SiteContentNav } from "@/features/admin/site-content/site-content-nav";
-import { isMarketplaceDemoEnabled } from "@/lib/env";
 import { LOCALE_COOKIE, resolveLocale } from "@/lib/i18n/config";
 import { createTranslator } from "@/lib/i18n/translate";
 import { can } from "@/lib/permissions/admin";
@@ -12,7 +12,7 @@ import { sitePageByKey } from "@/lib/site-content/pages";
 import { pageContentSchema } from "@/lib/site-content/schema";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { requireAdminRoute } from "@/server/authorization/admin";
-import { loadMarketplaceHomeContent } from "@/server/queries/marketplace-home";
+import { headerCategories, loadMarketplaceHomeContent } from "@/server/queries/marketplace-home";
 import { loadPublicFacets } from "@/server/queries/marketplace-public";
 
 export const dynamic = "force-dynamic";
@@ -51,7 +51,7 @@ export default async function SiteContentPage() {
     );
   }
   const raw = data as unknown as Raw;
-  const [live, facets] = await Promise.all([loadMarketplaceHomeContent(isMarketplaceDemoEnabled()), loadPublicFacets(null)]);
+  const [live, facets] = await Promise.all([loadMarketplaceHomeContent(), loadPublicFacets(null)]);
   // the published document itself, so that a new draft keeps its order and design settings
   const published = raw.published ? content(raw.published.content) : null;
   const state: SitePageState = {
@@ -71,6 +71,7 @@ export default async function SiteContentPage() {
         state={state}
         canManage={can(access, "site_content.manage")}
         page={sitePageByKey("marketplace_home")!}
+        types={headerCategories(facets ?? { categories: [] } as unknown as Facets)}
         categories={(facets?.categories ?? []).map((c) => ({ key: c.key, name: locale === "ar" ? c.name_ar : c.name_en }))}
       />
     </div>

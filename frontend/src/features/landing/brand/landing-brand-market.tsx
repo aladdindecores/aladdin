@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { isSiteMediaSrc } from "@/lib/site-content/image-directories";
 import { useRef, useState } from "react";
 import { categoryOrder, landingMarketplaceContent, previewProducts, type CategoryFilter } from "../marketplace/landing-marketplace-content";
 import { CategoryIcon } from "../marketplace/landing-marketplace-icons";
@@ -72,7 +73,7 @@ export function LandingBrandMarket({ live = [], categories = [], locale = "ar" }
           return (
             <li key={p.id} className={styles.card}>
               <div className={styles.cardImg}>
-                <Image src={p.image} alt="" fill sizes="(max-width: 900px) 33vw, 260px" />
+                <Image src={p.image} alt="" fill sizes="(max-width: 900px) 33vw, 260px" unoptimized={isSiteMediaSrc(p.image)} />
                 <a href={storeHref(p.type)} className={styles.cardLink} aria-label={copy.title} />
                 <button type="button" className={styles.heart} aria-pressed={on} aria-label={copy.title} onClick={() => setFavs({ ...favs, [p.id]: !on })}>
                   <BrandIcon name="heart" size={26} fill={on ? "currentColor" : "none"} />

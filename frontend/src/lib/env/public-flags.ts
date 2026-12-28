@@ -18,13 +18,3 @@ export function isMarketplacePreviewEnabled(): boolean {
 export function isMarketplaceOrderingEnabled(): boolean {
   return process.env.NEXT_PUBLIC_MARKETPLACE_ORDERING === "true";
 }
-
-/**
- * Sample campaign content of the Marketplace (offers, countdown, sample cards and category pages), for design review only.
- * It needs the exact value "true" AND either a development build or the isolated preview (`NEXT_PUBLIC_APP_ENV` "staging"),
- * so Production never shows invented offers, even if the flag is set there by mistake.
- */
-export function isMarketplaceDemoEnabled(): boolean {
-  if (process.env.NEXT_PUBLIC_MARKETPLACE_DEMO !== "true") return false;
-  return process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_APP_ENV === "staging";
-}

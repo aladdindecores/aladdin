@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { demoHomeContent } from "@/features/marketplace/home/demo-content";
+import { homeTemplates } from "@/features/marketplace/home/home-templates";
 import { fromMarketplaceHome, toMarketplaceHome } from "@/lib/site-content/marketplace-home";
 import { readPageFile, toPageFile } from "@/lib/site-content/page-file";
 import { validatePage } from "@/lib/site-content/schema";
 import { historyOf, record, redo, undo } from "./history";
 import { addableTypes, addBlock, blockList, cleanContent, duplicateBlock, editableFields, moveBlock, newListItem, removeBlock, resetStyle, sameContent, setHidden, setStyle, stepBlock } from "./sections";
 
-const design = demoHomeContent(new Date("2030-01-10T12:00:00Z"));
+const design = homeTemplates(new Date("2030-01-10T12:00:00Z"));
 const page = () => fromMarketplaceHome({ ...design, newsletter: null });
 
 describe("editing the Marketplace home", () => {

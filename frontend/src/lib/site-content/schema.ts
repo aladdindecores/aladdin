@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ALIGNS, DEVICES, INKS, RADII, RANGES, SHADOWS, STEPS, SURFACES, type BlockStyle } from "@/features/marketplace/home/block-style";
 import { CATALOG_BLOCKS } from "@/features/marketplace/home/blocks";
+import type { CategoryOverrides, MarketFooterContent } from "@/features/marketplace/home/market-chrome";
 import { AUDIENCE_SLUGS } from "@/lib/taxonomy/audiences";
 import { isRenderableImage } from "./image-directories";
 
@@ -77,7 +78,7 @@ export const shortcutsSchema = z.object({ type: z.literal("shortcuts"), items: z
 export const flashSchema = z.object({ type: z.literal("flash_window"), title: localized, body: localized.optional(), categoryKey: z.string().regex(/^[a-z0-9_]{1,64}$/), startsAt: iso.optional(), endsAt: iso }).refine(refineWindow, windowMessage);
 export const collectionBannerSchema = z.object({ type: z.literal("collection_banner"), title: localized, body: localized, cta: localized, href, image: z.object({ src: imageSrc, alt: localized }), ...schedule }).refine(refineWindow, windowMessage);
 
-export const percentBannerSchema = z.object({ type: z.literal("percent_banner"), lead: localized, percent: z.number().int().min(1).max(99), off: localized, body: localized, cta: localized, href, images: z.array(imageSrc).max(6), ...schedule }).refine(refineWindow, windowMessage);
+export const percentBannerSchema = z.object({ type: z.literal("percent_banner"), lead: localized, /** 0 = the banner states no discount */ percent: z.number().int().min(0).max(99), off: localized, body: localized, cta: localized, href, images: z.array(imageSrc).max(6), ...schedule }).refine(refineWindow, windowMessage);
 export const newsletterSchema = z.object({ type: z.literal("newsletter"), title: localized, body: localized });
 
 export const SECTION_SCHEMAS = {
@@ -122,6 +123,18 @@ export const blockStyleSchema = z
   })
   .strict();
 
+const chromeLink = z.object({ label: localized, href });
+const socialUrl = z.string().trim().max(300).refine((v) => v === "" || /^https:\/\//.test(v), "Link must be an https URL, or empty");
+
+export const categoryOverridesSchema = z.record(z.string().regex(/^[a-z0-9_]{1,64}$/), z.object({ name: optionalLine.optional(), image: imageSrc.optional() }).strict());
+export const marketFooterSchema = z.object({
+  about: localized,
+  social: z.object({ facebook: socialUrl, instagram: socialUrl, tiktok: socialUrl }),
+  titles: z.object({ shop: localized, help: localized, account: localized, business: localized }),
+  help: z.array(chromeLink).max(8),
+  business: z.array(chromeLink).max(8),
+});
+
 export type Section = { id: string; data: unknown; hidden?: boolean; style?: BlockStyle };
 export type CatalogSettings = Partial<Record<(typeof CATALOG_BLOCKS)[number], { hidden?: boolean; style?: BlockStyle }>>;
 
@@ -133,12 +146,18 @@ export type PageContent = {
   order?: string[];
   /** settings of the blocks filled from the catalog */
   catalog?: CatalogSettings;
+  /** Marketplace only: names and pictures of the product types */
+  categories?: CategoryOverrides;
+  /** Marketplace only: absent = the built-in footer */
+  footer?: MarketFooterContent;
 };
 export const pageContentSchema = z.object({
   schema: z.literal(1),
   sections: z.array(z.object({ id: z.string().regex(/^(?!catalog-)[a-z0-9_-]{1,40}$/), hidden: z.boolean().optional(), style: blockStyleSchema.optional(), data: z.record(z.string(), z.unknown()) })).max(40),
   order: z.array(z.string().regex(/^[a-z0-9_-]{1,40}$/)).max(60).optional(),
   catalog: z.record(z.enum(CATALOG_BLOCKS), z.object({ hidden: z.boolean().optional(), style: blockStyleSchema.optional() })).optional(),
+  categories: categoryOverridesSchema.optional(),
+  footer: marketFooterSchema.optional(),
 });
 
 export type ValidationIssue = { sectionId: string; message: string };

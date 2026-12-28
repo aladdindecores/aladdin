@@ -24,7 +24,7 @@ How the Next.js frontend is built and run on Cloudflare Workers ([ADR-0021](../d
 
 ## When the preview updates
 
-A push to `main` runs `CI`; once its checks pass, the `cloudflare-frontend-preview` job deploys `aladdin-frontend-preview`, so the preview address serves what is on `main`. Local edits that are not merged do not appear there. The same job can be run by hand from any branch the `cloudflare-preview` environment allows (`CI` > Run workflow > `deploy-preview-frontend`). The preview backend, media and transcode Workers and the hosted E2E are deployed or run only by hand (their own `CI` suites). Migrations are never applied by a deploy: apply a new migration to Acceptance before merging code that needs it.
+A push to `main` runs `CI`; once its checks pass, the `cloudflare-frontend-preview` job deploys `aladdin-frontend-preview`, so the preview address serves what is on `main`. Local edits that are not merged do not appear there. The same job can be run by hand from any branch the `cloudflare-preview` environment allows (`CI` > Run workflow > `deploy-preview-frontend`). The preview backend, media and transcode Workers and the hosted E2E are deployed or run only by hand (the `On demand` workflow, `.github/workflows/on-demand.yml`). Migrations are never applied by a deploy: apply a new migration to Acceptance before merging code that needs it.
 
 ## Workers Builds (Cloudflare's Git connection)
 
@@ -36,7 +36,7 @@ Connected for the preview Worker only. It uses this repository, root `/`, build 
 |---|---|---|
 | `aladdin-frontend-preview` | `main` and every other branch | `wrangler versions upload --env preview` with `--var` for the Acceptance Supabase URL, publishable key and `R2_ACCOUNT_ID` |
 
-- Build variables, set on the preview Worker in the dashboard: `NODE_VERSION=26`, `PNPM_VERSION=9.0.0`, `NEXT_PUBLIC_APP_ENV`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `NEXT_PUBLIC_MARKETPLACE_PREVIEW=true`, `NEXT_PUBLIC_MARKETPLACE_ORDERING=true` and `NEXT_PUBLIC_MARKETPLACE_DEMO=true` (sample Marketplace offers and category pages for design review; honoured only with `NEXT_PUBLIC_APP_ENV=staging`).
+- Build variables, set on the preview Worker in the dashboard: `NODE_VERSION=26`, `PNPM_VERSION=9.0.0`, `NEXT_PUBLIC_APP_ENV`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `NEXT_PUBLIC_MARKETPLACE_PREVIEW=true` and `NEXT_PUBLIC_MARKETPLACE_ORDERING=true`. `NEXT_PUBLIC_MARKETPLACE_DEMO` is not set (owner decision 2026-12-27): the preview shows the same sections as Production.
 - API token: the connection uses `aladdin-workers-builds-narrow` (account Workers Scripts: Edit and Account Settings: Read, plus user read). Keep it that narrow; do not switch back to a dashboard-generated default token.
 - A production version uploaded by Builds before 2026-12-24 (no `upload-only` message) must not be promoted: it skipped the workflow's value guards.
 - Preview URLs sit behind Cloudflare Access. For the CAPTCHA, Google/Facebook sign-in and password reset to work on them, the Acceptance Turnstile hostnames and Supabase redirect URLs must cover the per-version hostnames.

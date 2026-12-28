@@ -5,8 +5,7 @@ import { describe, expect, it } from "vitest";
 /**
  * PRODUCTION MUST NOT REACH THE PREVIEW'S FIXTURES.
  *
- * `/home/jobs` and `/home/work` render the SAME presentation as the two preview
- * routes, but their data comes only from real queries. This walks every
+ * `/home/jobs` and `/home/work` get their data only from real queries. This walks every
  * (value) import reachable from each production route and fails if any of them
  * leads to a fixture module, a preview adapter, a preview wrapper, or a preview
  * route. A guard on the import graph, not on names in the output: it is what stops
@@ -97,10 +96,7 @@ describe("production installer routes have no transitive dependency on preview f
     expect(work).toContain("features/installer/my-work-preview/installer-my-work-view.tsx");
   });
 
-  it("the detector itself flags a preview import (it is not blind)", () => {
-    const wrapper = path.join(SRC, "features/installer/my-work-preview/installer-my-work-preview.tsx");
-    expect(violations(wrapper).length).toBeGreaterThan(0);
-    const previewRoute = path.join(SRC, "app/preview/installer-job-opportunities/page.tsx");
-    expect(violations(previewRoute).length).toBeGreaterThan(0);
+  it("the detector itself flags a fixture module (it is not blind)", () => {
+    expect(violations(path.join(SRC, "features/installer/points-preview/preview-data.ts")).length).toBeGreaterThan(0);
   });
 });
