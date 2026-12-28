@@ -18,7 +18,7 @@ import { quoteMarketplaceCartAction } from "@/server/actions/marketplace-cart";
 import { cartCopy } from "../marketplace-cart-copy";
 import { useCardOpening } from "./card-opening";
 import { CartSignInModal } from "./cart-signin-modal";
-import { useRecentlyViewed } from "../home/recently-viewed";
+import { useRecentCards } from "../home/use-recent-cards";
 import { dismissCartNotice, useCartNotice, useCartViewer } from "./viewer-context";
 import type { Locale } from "../marketplace-types";
 import { deliveryDependsOnQty, priceCart, type PricedLine, type ReceivingMethod } from "./cart-math";
@@ -39,7 +39,7 @@ const QTY_WAIT_MS = 350;
 
 type QuoteStatus = "idle" | "loading" | "ready" | "failed";
 
-/** What a recently viewed tile has: only what this browser kept. */
+/** What a recently viewed tile shows. */
 type ShelfCard = { slug: string; name: string; imageId?: string | null; priceEgp: number | null };
 
 function Suggestion({ card, locale }: { card: ShelfCard; locale: Locale }) {
@@ -71,6 +71,15 @@ function Suggestion({ card, locale }: { card: ShelfCard; locale: Locale }) {
       </div>
     </article>
   );
+}
+
+/** An empty cart has nothing to base "you may also like" on, so it shows what this browser looked at instead. */
+function RecentlyViewed({ title, locale }: { title: string; locale: Locale }) {
+  const items = (useRecentCards()?.items ?? []).map((i) => ({
+    key: i.slug,
+    node: <Suggestion card={{ slug: i.slug, name: locale === "ar" ? i.name_ar : i.name_en, imageId: i.image_id, priceEgp: i.from_price_egp }} locale={locale} />,
+  }));
+  return <Shelf id="cart-recent-title" title={title} items={items} locale={locale} dir={locale === "ar" ? "rtl" : "ltr"} />;
 }
 
 /** Four in view and ten presses of the arrow after them. */
@@ -252,8 +261,6 @@ export function LiveCartPage({ suggestions, addresses = [] }: { suggestions: Pub
     .filter((c) => !openedWith?.includes(c.slug))
     .slice(0, SHELF_MAX)
     .map((c) => ({ key: c.slug, node: <ProductCard item={c} locale={locale} /> }));
-  // an empty cart has nothing to base "you may also like" on, so it shows what this browser looked at instead
-  const recent = useRecentlyViewed().map((i) => ({ key: i.slug, node: <Suggestion card={{ slug: i.slug, name: i.name, imageId: i.imageId, priceEgp: i.priceEgp ?? null }} locale={locale} /> }));
   const empty = cart.ready && cart.lines.length === 0;
   const money = (n: number | null) => (n === null ? "—" : fmtEgp(n, locale));
   const names = (list: { name: string }[]) => list.map((s) => s.name).join(locale === "ar" ? "، " : ", ");
@@ -286,7 +293,7 @@ export function LiveCartPage({ suggestions, addresses = [] }: { suggestions: Pub
             <Image src="/landing-brand/empty-cart.webp" alt="" width={800} height={800} sizes="320px" priority className={styles.emptyArt} />
             <Link href="/market" className={styles.emptyCta}>{t.startShopping}</Link>
           </section>
-          <Shelf id="cart-recent-title" title={t.recentlyViewed} items={recent} locale={locale} dir={dir} />
+          <RecentlyViewed title={t.recentlyViewed} locale={locale} />
         </>
       ) : !cart.ready || (status === "loading" && !quote) || (status === "idle" && cart.lines.length > 0) ? (
         <p className={styles.hint} role="status">{l.loading}</p>

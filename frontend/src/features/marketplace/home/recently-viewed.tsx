@@ -3,8 +3,8 @@
 import { useEffect, useSyncExternalStore } from "react";
 
 /**
- * Recently viewed products, kept in this browser only (localStorage). Nothing is sent anywhere. The product page calls
- * `RecentlyViewedTracker`; the home reads the list with `useRecentlyViewed`.
+ * Recently viewed products, kept in this browser only (localStorage). The product page calls `RecentlyViewedTracker`;
+ * the shelves read the list through `useRecentCards`, which sends only the slugs.
  */
 const KEY = "aladdin.market.recent.v1";
 const MAX = 8;
