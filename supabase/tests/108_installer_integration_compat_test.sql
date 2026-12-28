@@ -272,7 +272,9 @@ select is((select count(*)::int from live_actions l where not exists (select 1 f
             -- 20261220090001 (an unverified business renames itself) adds exactly this one.
             and l.a <> 'organization.name_changed'
             -- 20261221100001 (a confirmed number another account already holds) adds exactly this one.
-            and l.a <> 'phone.duplicate_confirmed'), 0,
+            and l.a <> 'phone.duplicate_confirmed'
+            -- 20261227090000 (a business confirms its e-mail by link) adds exactly these two.
+            and l.a not in ('organization.email_confirm_started', 'organization.email_confirmed')), 0,
   'nothing else was added: only feature actions on top of main (a later migration that adds more must extend this fixture)');
 select is((select count(*)::int from live_actions l where l.a in ('phone_verification.started', 'phone_verification.completed')), 2,
   'Phase B1 added exactly its two phone verification audit actions');
