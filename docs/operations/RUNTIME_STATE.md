@@ -10,12 +10,12 @@
 - Owner request. `cloudflare-production.yml` is now `Deploy Production` and also holds the video stages (`media-*`, `transcode-*`). The `Deploy Acceptance` and `Cloudflare video production` workflows are removed; the Acceptance deploy and E2E jobs moved into `ci.yml`.
 - After merge, a push to `main` deploys `aladdin-frontend-preview` once the checks pass. Backend, media and transcode previews stay manual. Nothing was deployed or dispatched in this change.
 
-## Central payment: stage 1 on Acceptance, stage 2 in a pull request (2026-12-28)
+## Central payment: stage 1 on both databases, stage 2 on Acceptance (2026-12-28)
 
-- Stage 1: #531 merged as `9b56146d`. `20261225090001` is applied to Acceptance (history 343 -> 344), **not** to Production. Preview version `6c0b2771`. Payment settings versions 2 and 3 on Acceptance are test rows; version 3 has the starting values again.
-- Stage 2: `20261228100000`, `20261228100001`, `20261228100002` and `20261228100003` (branch `docs/central-payment-stage-2`) are applied to no hosted database. The pull request is open, not merged.
-- Order for stage 2: the merge itself applies the four migrations to Acceptance (ADR-0048). The preview deploy (ADR-0047) does not wait for that run, so check that it succeeded: the showroom delivery pages call the new functions. On Production apply them before the promotion.
-- `central_payment_enabled` is off by default and must stay off for real buyers until stage 3.
+- Stage 1: #531 merged as `9b56146d`. `20261225090001` is on Acceptance and on Production (history 344). Payment settings versions 2 and 3 on Acceptance are test rows; version 3 has the starting values again.
+- Stage 2: #545 merged as `7153553e`. `20261228100000` to `20261228100003` are on Acceptance (applied and verified by `Database Migrations`), **not** on Production. The preview runs the merged frontend.
+- On Production apply the four migrations before the promotion: the showroom delivery pages call the new functions.
+- `central_payment_enabled` is off on Acceptance and must stay off for real buyers until stage 3.
 
 ## Central payment foundation on a branch only (2026-12-24, superseded by the entry above)
 

@@ -410,8 +410,10 @@ jobs:
     environment: cloudflare-preview
     env:
       NEXT_PUBLIC_APP_ENV: staging
-      # Marketplace ordering (cart, checkout, orders, returns) is ON on this isolated preview only (owner approval 2026-11-28).
-      # Client components read it, so it must be set at BUILD time; frontend/wrangler.jsonc carries the same value for the server.
+      # The Marketplace and ordering (cart, checkout, orders, returns) are ON (owner approval 2026-11-28).
+      # Client components read both, so they must be set at BUILD time; frontend/wrangler.jsonc carries the same values for the
+      # server. A flag missing here makes the browser draw something else than the server (React error 418).
+      NEXT_PUBLIC_MARKETPLACE_PREVIEW: "true"
       NEXT_PUBLIC_MARKETPLACE_ORDERING: "true"
       # aladdin-r2-acceptance (nxossqhdfltcqdwvbewi) unless the environment overrides it.
       NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL || 'https://nxossqhdfltcqdwvbewi.supabase.co' }}
