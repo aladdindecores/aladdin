@@ -67,7 +67,11 @@ const rowsOf = (out) => {
   return Array.isArray(doc) ? doc : doc.rows;
 };
 
-/** `io.sb(args)` runs the Supabase CLI and `io.node(args)` a repository script; both return stdout and throw on failure. */
+/**
+ * `io.sb(args)` runs the Supabase CLI, `io.node(args)` a repository script and `io.psql(args)` psql; each returns stdout and throws
+ * on failure. The permission inventory goes through psql because it is two statements (`set local`, then the select), which
+ * `supabase db query --db-url` refuses as one prepared statement.
+ */
 export function run({ mode, target, url, io, migrationsDir = join(ROOT, "supabase/migrations"), log = console.log }) {
   if (!["check", "apply"].includes(mode) || !PROJECTS[target]) throw new Error("usage: apply-migrations.mjs check|apply acceptance|production");
   const bad = checkUrl(url, target);
@@ -85,7 +89,12 @@ export function run({ mode, target, url, io, migrationsDir = join(ROOT, "supabas
       guard([save("list.json", before), "--expect", "up-to-date"]);
       return pending;
     }
-    if (pending.length === 0) return pending;
+    const verifyPermissions = () => {
+      const out = io.psql([url, "-X", "-q", "-A", "-t", "-1", "-v", "ON_ERROR_STOP=1", "-f", "scripts/function-permissions.sql"]);
+      log(io.node(["scripts/hosted-db/verify-permissions-readonly.mjs", save("permissions.json", JSON.stringify([{ permissions: JSON.parse(out) }]))]));
+    };
+    // Also with nothing pending: a run that failed after its push must not turn green on the next run without this check.
+    if (pending.length === 0) { verifyPermissions(); return pending; }
     guard([save("list.json", before), "--expect", "plan", "--dry-run", save("dry.json", io.sb(["db", "push", "--db-url", url, "--dry-run", "--output-format", "json"]))]);
     if (target === "production") {
       const risky = readdirSync(migrationsDir)
@@ -96,7 +105,7 @@ export function run({ mode, target, url, io, migrationsDir = join(ROOT, "supabas
     }
     log(io.sb(["db", "push", "--db-url", url, "--yes"]));
     guard([save("after.json", list()), "--expect", "up-to-date"]);
-    log(io.node(["scripts/hosted-db/verify-permissions-readonly.mjs", save("permissions.json", query("scripts/function-permissions.sql"))]));
+    verifyPermissions();
     log(`${target}: applied ${pending.length} migration(s) and verified`);
     return pending;
   } finally {
@@ -117,7 +126,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
     if (r.status !== 0) throw new Error(redact(`${args.slice(0, 3).join(" ")} failed:\n${r.stdout}${r.stderr}${r.error ?? ""}`));
     return r.stdout;
   };
-  const io = { sb: (args) => exec("pnpm", ["exec", "supabase", ...args]), node: (args) => exec(process.execPath, args) };
+  const io = { sb: (args) => exec("pnpm", ["exec", "supabase", ...args]), node: (args) => exec(process.execPath, args), psql: (args) => exec("psql", args) };
   try {
     run({ mode, target, url, io, log: (s) => console.log(redact(s)) });
   } catch (e) {

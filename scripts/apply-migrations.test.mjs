@@ -52,11 +52,12 @@ const fake = ({ pending = [], backups = 1 } = {}) => {
     sb: (args) => {
       calls.push(args.filter((a) => !a.startsWith("postgres")).join(" "));
       if (args[0] === "migration") return JSON.stringify({ migrations: pending.map((v) => ({ local: v, remote: pushed ? v : "" })) });
-      if (args[1] === "query") return JSON.stringify(args.at(-1).endsWith("backup.sql") ? [{ n: backups }] : [{ permissions: [] }]);
+      if (args[1] === "query") return JSON.stringify([{ n: backups }]);
       if (!args.includes("--dry-run")) pushed = true;
       return "{}";
     },
     node: (args) => { calls.push(args[0]); return ""; },
+    psql: (args) => { calls.push(`psql ${args.at(-1)}`); return "[]"; },
   };
 };
 const pushes = (io) => io.calls.filter((c) => c.startsWith("db push") && c.includes("--yes")).length;
@@ -67,7 +68,7 @@ const dir = (sql) => {
 };
 const apply = (target, io, sql = "create table public.a ();") => run({ mode: "apply", target, url: url(target), io, migrationsDir: dir(sql), log: () => {} });
 
-test("apply pushes once and verifies; nothing pending pushes nothing", () => {
+test("apply pushes once and verifies; nothing pending pushes nothing but still verifies", () => {
   const io = fake({ pending: ["20270101000000"] });
   apply("production", io);
   assert.equal(pushes(io), 1);
@@ -75,6 +76,7 @@ test("apply pushes once and verifies; nothing pending pushes nothing", () => {
   const idle = fake();
   apply("production", idle);
   assert.equal(pushes(idle), 0);
+  assert.deepEqual(idle.calls.slice(-2), ["psql scripts/function-permissions.sql", "scripts/hosted-db/verify-permissions-readonly.mjs"], "nothing pending still verifies");
 });
 
 test("Production refuses a risky migration and a missing backup before pushing; Preview does not ask", () => {
