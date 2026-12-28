@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { clientRateLimit } from "@/server/auth/client-rate-limit";
 import { marketplacePublicImageUrls } from "@/server/media/marketplace-public-images";
-import { CART_MAX_LINES, type CartQuote, type CartRef } from "@/features/marketplace/live/public-contract";
+import { CART_MAX_LINES, CART_MAX_QTY, type CartQuote, type CartQuoteRef } from "@/features/marketplace/live/public-contract";
 
 /**
  * Prices the guest cart (Migration 12). Public on purpose — a visitor has no account — and
@@ -18,16 +18,21 @@ import { CART_MAX_LINES, type CartQuote, type CartRef } from "@/features/marketp
 const KEY = /^[a-z0-9-]{1,40}$/;
 
 export async function quoteMarketplaceCartAction(
-  refs: CartRef[],
+  refs: CartQuoteRef[],
   governorate: string | null,
   area: string | null,
 ): Promise<CartQuote | null> {
   if (!Array.isArray(refs) || refs.length > CART_MAX_LINES) return null;
-  const lines: CartRef[] = [];
+  const lines: CartQuoteRef[] = [];
   for (const r of refs) {
     if (!r || typeof r.slug !== "string" || typeof r.sku !== "string") return null;
     if (!/^[a-z0-9-]{1,120}$/.test(r.slug) || r.sku.length < 1 || r.sku.length > 80) return null;
-    lines.push({ slug: r.slug, sku: r.sku });
+    if (r.qty === undefined) {
+      lines.push({ slug: r.slug, sku: r.sku });
+      continue;
+    }
+    if (!Number.isInteger(r.qty) || r.qty < 1 || r.qty > CART_MAX_QTY) return null;
+    lines.push({ slug: r.slug, sku: r.sku, qty: r.qty });
   }
   // Public action, one database read per call: a per-client ceiling. Over it the page shows its normal "could not price" state.
   if ((await clientRateLimit("market-quote", await headers())).outcome === "limited") return null;

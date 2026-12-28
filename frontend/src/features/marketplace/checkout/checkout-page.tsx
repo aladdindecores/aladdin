@@ -102,6 +102,12 @@ export function CheckoutPage({ addresses, userName, accountPhone, base, business
     if (offered.length > 0 && !offered.includes(payment)) setPayment(offered[0]!);
   }, [offered, payment]);
 
+  // The faster choice disappears with an address that has none; a buyer who had picked it goes back to normal delivery.
+  const fastGone = quote?.delivery.status === "available" && !quote.delivery.next_day;
+  useEffect(() => {
+    if (fastGone) setSpeed("standard");
+  }, [fastGone]);
+
   const upload = async (f: File | undefined) => {
     if (!f || !prepared) return;
     setProblem(null);
@@ -183,6 +189,7 @@ export function CheckoutPage({ addresses, userName, accountPhone, base, business
     [a.nickname ?? "", governorateName(a.governorate_key, locale), areaName(a.governorate_key, a.area_key, locale), a.street ?? ""].filter(Boolean).join(" — ");
   const receiptCount = prepared?.receipts?.length ?? 0;
   const payNow = quote?.payment.pay_now_egp ?? 0;
+  const offer = (fulfilment === "delivery" && quote?.delivery.free_offer) || null;
   const feeKnown = quote ? deliveryFeeKnown(quote) : false;
   // "—" (as in the cart) for every figure that depends on a fee nobody can name yet.
   const withFee = (n: number | null | undefined) => money(feeKnown ? n : null);
@@ -245,11 +252,11 @@ export function CheckoutPage({ addresses, userName, accountPhone, base, business
                       </label>
                       <label className={`${styles.method} ${speed === "next_day" ? styles.methodOn : ""}`}>
                         <input type="radio" name="co-speed" checked={speed === "next_day"} onChange={() => setSpeed("next_day")} />
-                        <span className={styles.methodText}><strong>{c.nextDay(date(quote.delivery.next_day.arrival), money(quote.delivery.next_day.fee_egp))}</strong></span>
+                        <span className={styles.methodText}><strong>{(quote.delivery.delivered_by ? c.fast : c.nextDay)(date(quote.delivery.next_day.arrival), money(quote.delivery.next_day.fee_egp))}</strong></span>
                       </label>
                     </div>
                   ) : null}
-                  {quote.delivery.estimate ? <p className={styles.hint}>{c.estimate(date(quote.delivery.estimate.earliest), date(quote.delivery.estimate.latest))}</p> : null}
+                  {quote.delivery.estimate && !(quote.delivery.delivered_by && speed === "next_day") ? <p className={styles.hint}>{c.estimate(date(quote.delivery.estimate.earliest), date(quote.delivery.estimate.latest))}</p> : null}
                 </div>
               ) : null}
             </section>
@@ -335,7 +342,7 @@ export function CheckoutPage({ addresses, userName, accountPhone, base, business
               </ul>
               <dl className={styles.totals}>
                 <div><dt>{c.products}</dt><dd>{money(quote.subtotal_egp)}</dd></div>
-                <div><dt>{c.deliveryFee}</dt><dd>{!feeKnown ? (prepared.missing.includes("address_missing") ? c.feeNeedsAddress : "—") : quote.delivery.free || quote.delivery_fee_egp === 0 ? c.free : money(quote.delivery_fee_egp)}</dd></div>
+                <div><dt>{c.deliveryFee}</dt><dd>{!feeKnown ? (prepared.missing.includes("address_missing") ? c.feeNeedsAddress : "—") : quote.delivery.free || quote.delivery_fee_egp === 0 ? c.free : money(quote.delivery_fee_egp)}{feeKnown && offer ? <small className={styles.offer}>{quote.delivery_fee_egp === 0 ? c.freeOffer[offer] : c.fastExtraOnly(c.freeOffer[offer])}</small> : null}</dd></div>
                 <div><dt><strong>{c.total}</strong></dt><dd><strong>{withFee(quote.total_egp)}</strong></dd></div>
                 {payment !== "cod" ? <div><dt>{c.payNow}</dt><dd>{withFee(payNow)}</dd></div> : null}
                 {payment !== "cod" ? <div><dt>{c.balanceDue}</dt><dd>{withFee(quote.payment.balance_due_egp)}</dd></div> : null}

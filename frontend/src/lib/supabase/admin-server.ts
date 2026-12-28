@@ -100,6 +100,11 @@ export function getContactEmailAdminClient(): SupabaseClient<Database> {
   return getAdminClient();
 }
 
+/** The service-role client for the business e-mail link RPCs (`organization_email_link_*`, service_role only by design). Use it for nothing else. */
+export function getBusinessEmailAdminClient(): SupabaseClient<Database> {
+  return getAdminClient();
+}
+
 /**
  * The WhatsApp OTP limit RPCs. Every one of them is service_role ONLY by design (see 20261103090001): the app server verifies the session,
  * derives the actor, reads the current settings from the Worker's signed endpoint and passes them in; the database checks that actor's

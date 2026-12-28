@@ -2,9 +2,8 @@
 
 import { useId, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ChoiceCard } from "@/components/ui/choice-card";
-import { Button, Input, LabeledField, Select } from "@/components/ui/controls";
-import { Card, InlineError, SectionTitle } from "@/components/ui/primitives";
+import { Input, LabeledField, Select } from "@/components/ui/controls";
+import { Card, SectionTitle } from "@/components/ui/primitives";
 import { showToast } from "@/components/ui/toast";
 import { useI18n } from "@/lib/i18n/context";
 import {
@@ -19,9 +18,11 @@ import {
 } from "@/lib/marketplace/payment-settings";
 import { formatDate, formatMoney } from "@/lib/ui/format";
 import { savePaymentSettingsAction } from "@/server/actions/marketplace-payment-settings";
+import { SettingsChoice, SettingsSave, SettingsSection } from "./settings-parts";
 
 const NUMBER_KEYS = Object.keys(PAYMENT_NUMBER_LIMITS) as PaymentNumberKey[];
 const M = "marketplacePayments";
+const COLUMN = "mb-lg break-inside-avoid";
 
 /** The options of each choice, in reading order, with the ones that carry a hint. */
 const CHOICES = {
@@ -36,18 +37,6 @@ const CHOICES = {
 } as const satisfies { [K in keyof PaymentSettings]?: { options: readonly PaymentSettings[K][]; hints: readonly PaymentSettings[K][] } };
 type ChoiceKey = keyof typeof CHOICES;
 type BearerKey = "change_mind_bearer" | "refused_bearer" | "defect_bearer" | "damage_bearer";
-
-function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
-  return (
-    <Card className="mb-lg flex break-inside-avoid flex-col gap-md">
-      <div className="flex flex-col gap-0.5">
-        <h2 className="text-title text-fg">{title}</h2>
-        {note ? <p className="text-body text-fg-secondary">{note}</p> : null}
-      </div>
-      {children}
-    </Card>
-  );
-}
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -132,22 +121,13 @@ export function PaymentSettingsForm({ settings, version, canManage, today }: { s
   const choice = (key: ChoiceKey) => {
     const { options, hints } = CHOICES[key] as { options: readonly (string | boolean)[]; hints: readonly (string | boolean)[] };
     return (
-      <fieldset className="flex min-w-0 flex-col gap-1.5">
-        <legend className="mb-1.5 text-label font-medium text-fg-secondary">{t(`${M}.questions.${key}`)}</legend>
-        <div className="grid gap-sm sm:grid-cols-2">
-          {options.map((option) => (
-            <ChoiceCard
-              key={String(option)}
-              selected={choices[key] === option}
-              disabled={!canManage}
-              badge={!canManage && choices[key] === option ? t("onboarding.accountType.selected") : undefined}
-              title={t(`${M}.choices.${key}.${option}`)}
-              description={hints.includes(option) ? t(`${M}.choiceHints.${key}.${option}`) : undefined}
-              onSelect={() => setChoices((now) => ({ ...now, [key]: option }))}
-            />
-          ))}
-        </div>
-      </fieldset>
+      <SettingsChoice
+        legend={t(`${M}.questions.${key}`)}
+        options={options.map((option) => ({ value: option, title: t(`${M}.choices.${key}.${option}`), hint: hints.includes(option) ? t(`${M}.choiceHints.${key}.${option}`) : undefined }))}
+        value={choices[key]}
+        disabled={!canManage}
+        onSelect={(option) => setChoices((now) => ({ ...now, [key]: option }))}
+      />
     );
   };
 
@@ -171,26 +151,26 @@ export function PaymentSettingsForm({ settings, version, canManage, today }: { s
       }}
     >
       <div className="gap-lg lg:columns-2">
-        <Section title={t(`${M}.cards.commission`)} note={t(`${M}.notes.commission`)}>{number("commission_percent", "percent")}</Section>
-        <Section title={t(`${M}.cards.payout`)}>
+        <SettingsSection className={COLUMN} title={t(`${M}.cards.commission`)} note={t(`${M}.notes.commission`)}>{number("commission_percent", "percent")}</SettingsSection>
+        <SettingsSection className={COLUMN} title={t(`${M}.cards.payout`)}>
           {number("hold_days", "days")}
           {numbers.hold_days !== null && numbers.hold_days < RETURN_PERIOD_DAYS ? (
             <p role="status" className="text-label text-warning">{t(`${M}.notes.shortHold`, { days: RETURN_PERIOD_DAYS })}</p>
           ) : null}
           {choice("payout_cycle")}
-        </Section>
-        <Section title={t(`${M}.cards.delivery`)}>{choice("self_delivery")}</Section>
-        <Section title={t(`${M}.cards.sellerCash`)} note={t(`${M}.notes.sellerCash`)}>
+        </SettingsSection>
+        <SettingsSection className={COLUMN} title={t(`${M}.cards.delivery`)}>{choice("self_delivery")}</SettingsSection>
+        <SettingsSection className={COLUMN} title={t(`${M}.cards.sellerCash`)} note={t(`${M}.notes.sellerCash`)}>
           {choice("auto_deduct")}
           {number("max_owed_egp", "egp")}
           {number("owed_grace_days", "days")}
           {choice("owed_action")}
-        </Section>
-        <Section title={t(`${M}.cards.cashReturn`)}>
+        </SettingsSection>
+        <SettingsSection className={COLUMN} title={t(`${M}.cards.cashReturn`)}>
           {choice("cash_refund_by")}
           {number("cash_refund_days", "days")}
-        </Section>
-        <Section title={t(`${M}.cards.shipping`)}>
+        </SettingsSection>
+        <SettingsSection className={COLUMN} title={t(`${M}.cards.shipping`)}>
           <Group title={t(`${M}.groups.changeMind`)}>
             {choice("change_mind_deduct")}
             {choices.change_mind_deduct === "both" ? null : bearer("change_mind_bearer")}
@@ -204,12 +184,12 @@ export function PaymentSettingsForm({ settings, version, canManage, today }: { s
             {bearer("defect_bearer")}
             {bearer("damage_bearer")}
           </Group>
-        </Section>
-        <Section title={t(`${M}.cards.deposit`)}>
+        </SettingsSection>
+        <SettingsSection className={COLUMN} title={t(`${M}.cards.deposit`)}>
           {choice("deposit_enabled")}
           {choices.deposit_enabled ? number("deposit_percent", "percent") : null}
-        </Section>
-        <Section title={t(`${M}.cards.pickup`)}>{choice("pickup_enabled")}</Section>
+        </SettingsSection>
+        <SettingsSection className={COLUMN} title={t(`${M}.cards.pickup`)}>{choice("pickup_enabled")}</SettingsSection>
       </div>
 
       <section className="flex flex-col gap-sm">
@@ -237,24 +217,7 @@ export function PaymentSettingsForm({ settings, version, canManage, today }: { s
       </section>
 
       {canManage ? (
-        <Card pad="sm" className="flex flex-col gap-sm">
-          <LabeledField label={t(`${M}.reason`)} htmlFor={`${id}-reason`}>
-            <Input
-              id={`${id}-reason`}
-              dir="auto"
-              maxLength={500}
-              autoComplete="off"
-              value={reason}
-              aria-describedby={`${id}-reason-hint`}
-              onChange={(e) => setReason(e.target.value)}
-            />
-          </LabeledField>
-          <p id={`${id}-reason-hint`} className="text-label text-fg-muted">{t(`${M}.reasonHint`)}</p>
-          {error ? <InlineError>{error}</InlineError> : null}
-          <Button type="submit" className="self-start" disabled={pending || !changed || reason.trim().length < 3} aria-busy={pending}>
-            {t(pending ? `${M}.saving` : `${M}.save`)}
-          </Button>
-        </Card>
+        <SettingsSave reason={reason} onReason={setReason} hint={t(`${M}.reasonHint`)} error={error} pending={pending} ready={changed} label={t(`${M}.save`)} />
       ) : null}
     </form>
   );

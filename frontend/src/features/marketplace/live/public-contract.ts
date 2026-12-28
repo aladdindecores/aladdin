@@ -176,6 +176,8 @@ export const CART_MAX_QTY = 9999;
 /** A cart line as the browser stores it: the product and variant are named by their public slug and SKU. */
 export type CartRef = { slug: string; sku: string };
 export type StoredCartLine = CartRef & { qty: number };
+/** What the cart asks the price of. The quantity decides the delivery size while customers pay Aladdin; without one the database uses 1. */
+export type CartQuoteRef = CartRef & { qty?: number };
 
 export type CartQuoteLine =
   | ({ status: "unavailable" } & CartRef)
@@ -196,8 +198,18 @@ export type CartQuoteLine =
       free_shipping?: boolean;
     } & CartRef);
 
+export type FreeOffer = "aladdin" | "showroom";
+
 export type CartDelivery =
-  | { status: "available"; fee_egp: number; free_min_egp?: number | null }
+  | {
+      status: "available";
+      fee_egp: number;
+      free_min_egp?: number | null;
+      /** who delivers; only while customers pay Aladdin, when the fee also depends on the quantities */
+      delivered_by?: "aladdin" | "showroom";
+      /** whose offer makes this delivery free */
+      free_offer?: FreeOffer | null;
+    }
   | { status: "not_available" }
   | { status: "needs_area" };
 

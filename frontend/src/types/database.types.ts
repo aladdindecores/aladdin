@@ -3119,6 +3119,7 @@ export type Database = {
           confirmed_at: string | null
           created_at: string
           delivered_at: string | null
+          delivery_basis: Json | null
           delivery_fee_egp: number
           deposit_egp: number | null
           deposit_percent: number | null
@@ -3150,6 +3151,7 @@ export type Database = {
           confirmed_at?: string | null
           created_at?: string
           delivered_at?: string | null
+          delivery_basis?: Json | null
           delivery_fee_egp?: number
           deposit_egp?: number | null
           deposit_percent?: number | null
@@ -3181,6 +3183,7 @@ export type Database = {
           confirmed_at?: string | null
           created_at?: string
           delivered_at?: string | null
+          delivery_basis?: Json | null
           delivery_fee_egp?: number
           deposit_egp?: number | null
           deposit_percent?: number | null
@@ -3289,6 +3292,30 @@ export type Database = {
           },
         ]
       }
+      marketplace_delivery_price_versions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          reason: string
+          settings: Json
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          reason: string
+          settings: Json
+          version: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          reason?: string
+          settings?: Json
+          version?: number
+        }
+        Relationships: []
+      }
       marketplace_payment_settings_versions: {
         Row: {
           created_at: string
@@ -3342,16 +3369,19 @@ export type Database = {
       }
       marketplace_platform_settings: {
         Row: {
+          central_payment_enabled: boolean
           media_verification_ready: boolean
           singleton: boolean
           updated_at: string
         }
         Insert: {
+          central_payment_enabled?: boolean
           media_verification_ready?: boolean
           singleton?: boolean
           updated_at?: string
         }
         Update: {
+          central_payment_enabled?: boolean
           media_verification_ready?: boolean
           singleton?: boolean
           updated_at?: string
@@ -3974,6 +4004,97 @@ export type Database = {
             foreignKeyName: "marketplace_seller_accounts_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketplace_seller_delivery_modes: {
+        Row: {
+          mode: string
+          request: string
+          requested_at: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          seller_organization_id: string
+          updated_at: string
+        }
+        Insert: {
+          mode?: string
+          request?: string
+          requested_at?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          seller_organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          mode?: string
+          request?: string
+          requested_at?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          seller_organization_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_seller_delivery_modes_seller_organization_id_fkey"
+            columns: ["seller_organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketplace_seller_zone_prices: {
+        Row: {
+          approved_egp: number | null
+          change_requested: boolean
+          live_egp: number | null
+          pending_egp: number | null
+          request_note: string | null
+          revision: number
+          seller_organization_id: string
+          size: string
+          speed: string
+          updated_at: string
+          zone: string
+        }
+        Insert: {
+          approved_egp?: number | null
+          change_requested?: boolean
+          live_egp?: number | null
+          pending_egp?: number | null
+          request_note?: string | null
+          revision?: number
+          seller_organization_id: string
+          size: string
+          speed: string
+          updated_at?: string
+          zone: string
+        }
+        Update: {
+          approved_egp?: number | null
+          change_requested?: boolean
+          live_egp?: number | null
+          pending_egp?: number | null
+          request_note?: string | null
+          revision?: number
+          seller_organization_id?: string
+          size?: string
+          speed?: string
+          updated_at?: string
+          zone?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_seller_zone_prices_seller_organization_id_fkey"
+            columns: ["seller_organization_id"]
+            isOneToOne: false
             referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
@@ -10371,6 +10492,44 @@ export type Database = {
         Returns: Json
       }
       admin_marketplace_media_settings: { Args: never; Returns: Json }
+      admin_marketplace_delivery_prices: { Args: never; Returns: Json }
+      admin_marketplace_delivery_prices_save: {
+        Args: { p_expected_version: number; p_reason: string; p_settings: Json }
+        Returns: number
+      }
+      admin_marketplace_self_delivery_review: {
+        Args: { p_approve: boolean; p_note?: string; p_organization_id: string }
+        Returns: undefined
+      }
+      admin_marketplace_showroom_delivery: { Args: never; Returns: Json }
+      admin_marketplace_zone_price_review: {
+        Args: {
+          p_action: string
+          p_note?: string
+          p_organization_id: string
+          p_revision: number
+          p_size: string
+          p_speed: string
+          p_zone: string
+        }
+        Returns: undefined
+      }
+      marketplace_seller_delivery_mode_save: {
+        Args: { p_mode: string; p_organization_id: string }
+        Returns: Json
+      }
+      marketplace_seller_delivery_plan_get: {
+        Args: { p_organization_id: string }
+        Returns: Json
+      }
+      marketplace_seller_self_delivery_request: {
+        Args: { p_organization_id: string }
+        Returns: Json
+      }
+      marketplace_seller_zone_prices_save: {
+        Args: { p_organization_id: string; p_prices: Json }
+        Returns: Json
+      }
       admin_marketplace_payment_settings: { Args: never; Returns: Json }
       admin_marketplace_payment_settings_save: {
         Args: { p_expected_version: number; p_reason: string; p_settings: Json }
@@ -13177,6 +13336,22 @@ export type Database = {
       organization_confirmed_phones: {
         Args: { p_org_id: string }
         Returns: string[]
+      }
+      organization_email_confirmed: {
+        Args: { p_org_id: string }
+        Returns: boolean
+      }
+      organization_email_link_confirm: {
+        Args: { p_token_hash: string; p_user_id: string }
+        Returns: string
+      }
+      organization_email_link_peek: {
+        Args: { p_token_hash: string; p_user_id: string }
+        Returns: Json
+      }
+      organization_email_link_start: {
+        Args: { p_org_id: string; p_token_hash: string; p_user_id: string }
+        Returns: Json
       }
       organization_name_set: {
         Args: { p_org_id: string; p_name_ar: string; p_name_en: string }

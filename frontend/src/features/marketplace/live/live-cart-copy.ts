@@ -1,4 +1,5 @@
 import type { Locale } from "../marketplace-types";
+import type { FreeOffer } from "./public-contract";
 
 /**
  * Strings of the LIVE cart that the preview cart copy (../marketplace-cart-copy.ts) does not have.
@@ -19,6 +20,7 @@ type LiveCartCopy = {
   onlyAvailable: (n: string) => string;
   deliveryFeeByShowroom: string;
   noFee: string;
+  freeOffer: Record<FreeOffer, string>;
   savedAddress: string;
   otherArea: string;
   addressAtCheckout: string;
@@ -67,6 +69,7 @@ export const liveCartCopy = {
     outOfStockLine: "غير متوفر حاليًا",
     onlyAvailable: (n) => `المتاح ${n} فقط`,
     deliveryFeeByShowroom: "رسوم التوصيل حسب المعرض",
+    freeOffer: { showroom: "عرض من المعرض", aladdin: "عرض من علاء الدين" },
     noFee: "—",
     savedAddress: "عنوان التوصيل المحفوظ",
     otherArea: "منطقة أخرى",
@@ -115,6 +118,7 @@ export const liveCartCopy = {
     outOfStockLine: "Currently out of stock",
     onlyAvailable: (n) => `Only ${n} available`,
     deliveryFeeByShowroom: "Delivery fee by showroom",
+    freeOffer: { showroom: "Offer from the showroom", aladdin: "Offer from Aladdin" },
     noFee: "—",
     savedAddress: "Saved delivery address",
     otherArea: "Another area",

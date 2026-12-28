@@ -4,7 +4,7 @@ import { marketplaceImageSrc } from "@/lib/storage/marketplace-images";
 import { useMarketplaceImageSrc } from "./image-urls";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Select } from "@/components/ui/controls";
 import {
   ChevronLeftIcon, ChevronRightIcon, MapPinIcon,
@@ -21,7 +21,7 @@ import { CartSignInModal } from "./cart-signin-modal";
 import { useRecentlyViewed } from "../home/recently-viewed";
 import { dismissCartNotice, useCartNotice, useCartViewer } from "./viewer-context";
 import type { Locale } from "../marketplace-types";
-import { priceCart, type PricedLine, type ReceivingMethod } from "./cart-math";
+import { deliveryDependsOnQty, priceCart, type PricedLine, type ReceivingMethod } from "./cart-math";
 import { liveCartCopy } from "./live-cart-copy";
 import { PriceParts, ProductCard } from "./product-card";
 import { Shelf } from "./product-shelf";
@@ -30,6 +30,12 @@ import { fmtEgp, fmtNum, liveCopy } from "./live-copy";
 import { attributeSwatch, attributeText, labelOf } from "./live-format";
 import { CART_MAX_QTY, type CartQuote, type PublicCard } from "./public-contract";
 import styles from "../marketplace-cart.module.css";
+
+/** What a quote was asked for: the products and place, the quantities, and whether those quantities set the delivery price. */
+type QuotedFor = { place: string; quantities: string; byQty: boolean };
+
+/** Typing a quantity asks for one new price, not one per key press. */
+const QTY_WAIT_MS = 350;
 
 type QuoteStatus = "idle" | "loading" | "ready" | "failed";
 
@@ -173,33 +179,58 @@ export function LiveCartPage({ suggestions, addresses = [] }: { suggestions: Pub
   const [status, setStatus] = useState<QuoteStatus>("idle");
   const [attempt, setAttempt] = useState(0);
 
-  // The quote depends on WHICH products are in the cart and WHERE it goes — not on quantities.
+  const [quotedFor, setQuotedFor] = useState<QuotedFor | null>(null);
+  const answered = useRef<QuotedFor | null>(null);
+  const askedPlace = useRef<string | null>(null);
+
+  // The quote depends on WHICH products are in the cart and WHERE it goes. Quantities matter only while customers pay
+  // Aladdin, when they decide the delivery size; otherwise a new quantity is priced here without asking again.
   const refsJson = JSON.stringify(cart.lines.map((x) => [x.slug, x.sku]));
+  const quantities = JSON.stringify(cart.lines.map((x) => x.qty));
+  const place = JSON.stringify([refsJson, gov, area]);
   useEffect(() => {
     if (!cart.ready) return;
-    const refs = (JSON.parse(refsJson) as [string, string][]).map(([slug, sku]) => ({ slug, sku }));
+    const qty = JSON.parse(quantities) as number[];
+    const refs = (JSON.parse(refsJson) as [string, string][]).map(([slug, sku], i) => ({ slug, sku, qty: qty[i] }));
     if (refs.length === 0) {
+      answered.current = null;
+      askedPlace.current = null;
+      setQuotedFor(null);
       setQuote(null);
       setStatus("idle");
       return;
     }
+    const asking = `${place}#${attempt}`;
+    const last = answered.current;
+    if (last?.place === asking && (!last.byQty || last.quantities === quantities)) {
+      setStatus("ready");
+      return;
+    }
     let cancelled = false;
-    setStatus("loading");
-    quoteMarketplaceCartAction(refs, gov || null, area || null)
-      .then((q) => {
-        if (cancelled) return;
-        if (q) {
+    const failed = () => {
+      if (!cancelled) setStatus("failed");
+    };
+    const ask = () => {
+      askedPlace.current = asking;
+      quoteMarketplaceCartAction(refs, gov || null, area || null)
+        .then((q) => {
+          if (cancelled) return;
+          if (!q) return failed();
+          answered.current = { place: asking, quantities, byQty: deliveryDependsOnQty(q) };
+          setQuotedFor({ ...answered.current, place });
           setQuote(q);
           setStatus("ready");
-        } else setStatus("failed");
-      })
-      .catch(() => {
-        if (!cancelled) setStatus("failed");
-      });
+        })
+        .catch(failed);
+    };
+    setStatus("loading");
+    const wait = askedPlace.current === asking ? setTimeout(ask, QTY_WAIT_MS) : null;
+    if (wait === null) ask();
     return () => {
       cancelled = true;
+      if (wait !== null) clearTimeout(wait);
     };
-  }, [cart.ready, refsJson, gov, area, attempt]);
+  }, [cart.ready, refsJson, quantities, place, gov, area, attempt]);
 
   // Pickup is offered only when every showroom in the cart has it; otherwise the choice is closed, says why, and delivery applies.
   const asPickup = useMemo(() => (quote ? priceCart(quote, cart.lines, "pickup") : null), [quote, cart.lines]);
@@ -232,7 +263,10 @@ export function LiveCartPage({ suggestions, addresses = [] }: { suggestions: Pub
   // A sold-out or withdrawn item stays in the cart, marked, and blocks the order until the buyer removes it.
   const blocked = (totals?.blockingLines ?? 0) > 0;
   // The next step is possible once every showroom can serve the chosen way of receiving, something is in stock and nothing is blocked.
-  const canContinue = Boolean(totals && totals.state === "ok" && totals.lines.some((x) => !x.outOfStock) && !blocked);
+  // While a new quantity or place is being priced the fee on screen belongs to the old one, so the buyer waits for the new fee.
+  const repricing = method === "delivery" && quotedFor !== null && quotedFor.byQty && (quotedFor.quantities !== quantities || quotedFor.place !== place);
+  const onlySeller = totals?.perSeller.length === 1 ? totals.perSeller[0]! : null;
+  const canContinue = Boolean(!repricing && totals && totals.state === "ok" && totals.lines.some((x) => !x.outOfStock) && !blocked);
 
   return (
     <div className={`${styles.page} ${styles.cartPage}`}>
@@ -391,9 +425,9 @@ export function LiveCartPage({ suggestions, addresses = [] }: { suggestions: Pub
                       <div>
                         <p className={styles.feeRow}><span>{l.deliveryFeeByShowroom}</span></p>
                         <ul className={styles.sellerFees}>
-                          {totals.perSeller.map(({ seller, feeEgp }) => (
+                          {totals.perSeller.map(({ seller, feeEgp, freeOffer }) => (
                             <li key={seller.index}>
-                              <span><StorefrontIcon size={14} aria-hidden="true" />{seller.name}</span>
+                              <span><StorefrontIcon size={14} aria-hidden="true" /><bdi>{seller.name}{freeOffer ? <small className={styles.offer}>{l.freeOffer[freeOffer]}</small> : null}</bdi></span>
                               <strong>{feeEgp === null ? l.noFee : feeEgp === 0 ? t.free : fmtEgp(feeEgp, locale)}</strong>
                             </li>
                           ))}
@@ -402,7 +436,7 @@ export function LiveCartPage({ suggestions, addresses = [] }: { suggestions: Pub
                     ) : null}
                     {totals.state === "needs_area" ? null : (
                       <p className={styles.feeRow}>
-                        <span>{t.deliveryFee}</span>
+                        <span>{t.deliveryFee}{onlySeller?.freeOffer ? <small className={styles.offer}>{l.freeOffer[onlySeller.freeOffer]}</small> : null}</span>
                         <strong>{delivery}</strong>
                       </p>
                     )}

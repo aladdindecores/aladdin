@@ -360,7 +360,8 @@ describe("template-written rows render their own stored text", () => {
     expect(view.unread).toBe(true);
   });
 
-  it("lists the six Phase 1 template events", () => {
-    expect([...TEMPLATE_NOTIFICATION_EVENTS]).toHaveLength(6);
+  it("lists the six Phase 1 template events and the four showroom delivery ones", () => {
+    expect([...TEMPLATE_NOTIFICATION_EVENTS]).toHaveLength(10);
+    expect(TEMPLATE_NOTIFICATION_EVENTS.filter((e) => e.startsWith("marketplace.delivery."))).toHaveLength(4);
   });
 });

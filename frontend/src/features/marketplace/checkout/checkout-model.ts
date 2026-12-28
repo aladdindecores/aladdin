@@ -3,6 +3,8 @@
  * few rules the page derives from them. The database is the authority: it prices every line, decides what is missing and
  * places the order; nothing here computes a price.
  */
+import type { FreeOffer } from "@/features/marketplace/live/public-contract";
+
 export type CheckoutFulfilment = "delivery" | "pickup";
 export type CheckoutPayment = "cod" | "instapay_full" | "instapay_deposit";
 export type CheckoutSpeed = "standard" | "next_day";
@@ -58,6 +60,10 @@ export type CheckoutQuote = {
     fee_egp: number | null;
     estimate?: { earliest: string; latest: string };
     next_day?: { arrival: string; fee_egp: number } | null;
+    /** who delivers; only while customers pay Aladdin, when `next_day` is the fast delivery and its fee is the extra over normal */
+    delivered_by?: "aladdin" | "showroom";
+    /** whose offer made normal delivery free */
+    free_offer?: FreeOffer | null;
   };
   payment: {
     method: CheckoutPayment;

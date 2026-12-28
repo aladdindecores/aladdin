@@ -90,6 +90,10 @@ export const TEMPLATE_NOTIFICATION_EVENTS = [
   "marketplace.seller.reinstated",
   "marketplace.seller.revoked",
   "marketplace.product.rejected",
+  "marketplace.delivery.self_approved",
+  "marketplace.delivery.self_refused",
+  "marketplace.delivery.price_approved",
+  "marketplace.delivery.price_change_asked",
 ] as const;
 
 export type KnownNotificationEvent = (typeof KNOWN_NOTIFICATION_EVENTS)[number];

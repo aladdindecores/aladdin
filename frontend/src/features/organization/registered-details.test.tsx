@@ -11,6 +11,8 @@ vi.mock("@/server/actions/organization-profile", () => ({
 }));
 vi.mock("@/server/actions/contacts", () => ({ saveOrganizationContactAction: vi.fn(async () => ({ ok: true })) }));
 const startBusiness = vi.fn();
+const sendLink = vi.fn();
+vi.mock("@/server/actions/business-email", () => ({ sendBusinessEmailLinkAction: (...a: unknown[]) => sendLink(...a), confirmBusinessEmailAction: vi.fn() }));
 vi.mock("@/server/actions/phone-verification", () => ({
   startPrimaryPhoneVerification: vi.fn(), verifyPrimaryPhone: vi.fn(), startExtraPhoneVerification: vi.fn(), verifyExtraPhone: vi.fn(),
   startBusinessPhoneVerification: (...a: unknown[]) => startBusiness(...a), verifyBusinessPhone: vi.fn(),
@@ -104,6 +106,28 @@ describe("OrganizationContactCard", () => {
     renderWithI18n(<OrganizationContactCard orgId="o1" contact={{ ...contact, whatsapp: "+201099999999", whatsappConfirmed: true }} canManage phoneRequired profileHref="/showroom/profile" />, "en");
     expect(screen.getByText("Confirmed")).toBeInTheDocument();
     expect(screen.queryByTestId("phone-verify-panel")).toBeNull();
+  });
+
+  it("sends a confirmation link to the business e-mail, and says where it went", async () => {
+    sendLink.mockResolvedValueOnce({ status: "limited" }).mockResolvedValueOnce({ status: "sent", email: "owner@shop.example" });
+    renderWithI18n(<OrganizationContactCard orgId="o1" contact={{ ...contact, emailConfirmed: false }} canManage phoneRequired profileHref="/showroom/profile" />, "en");
+    expect(screen.getByText("Not confirmed")).toBeInTheDocument();
+    const button = screen.getByRole("button", { name: "Confirm email" });
+    expect(button).toHaveAttribute("type", "button"); // it never saves the form around it
+    fireEvent.click(button);
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("wait"));
+    fireEvent.click(button);
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("owner@shop.example"));
+    expect(sendLink).toHaveBeenCalledWith("o1");
+  });
+
+  it("shows a confirmed e-mail without a button, and says nothing when there is no e-mail", () => {
+    const { unmount } = renderWithI18n(<OrganizationContactCard orgId="o1" contact={{ ...contact, emailConfirmed: true }} canManage phoneRequired profileHref="/showroom/profile" />, "en");
+    expect(screen.getByText("Confirmed")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Confirm email" })).toBeNull();
+    unmount();
+    renderWithI18n(<OrganizationContactCard orgId="o1" contact={{ ...contact, email: null, emailConfirmed: false }} canManage phoneRequired profileHref="/showroom/profile" />, "en");
+    expect(screen.queryByText("Not confirmed")).toBeNull();
   });
 
   it("is a read-only summary for a member without org.manage", () => {

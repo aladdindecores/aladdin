@@ -249,6 +249,11 @@ export function contactEmailMessage(to: string, link: string, locale: "ar" | "en
         button: "Confirm email",
         ignore: "If you did not ask for this, ignore this message and nothing will change.",
       };
+  return confirmationMessage(to, link, locale, copy);
+}
+
+/** The one layout of a "confirm this address" message. */
+export function confirmationMessage(to: string, link: string, locale: "ar" | "en", copy: { subject: string; intro: string; action: string; button: string; ignore: string }) {
   const dir = locale === "ar" ? "rtl" : "ltr";
   return {
     to,

@@ -279,6 +279,8 @@ Key choices (unchanged): price on the variant (`numeric(14,2)`, EGP-only check) 
 - **Order summary lines (DL-16):** `product subtotal (excl. tax)` · `discounts` · `taxes` (separate line items) · **`delivery fee` (separate line)** · `other approved charges` · **`final payable total`** — shown **before** the buyer confirms. The fee and its tax treatment are snapshotted on the order.
 - The showroom is responsible for delivering (own fleet or a shipping company). The order may carry a free-text `carrier_name` / `tracking_ref`; **no carrier integration** in V1.
 
+- **Central payment (ADR-0046, stage 2), behind `central_payment_enabled`, off:** when on, the fee comes from Aladdin's price list, or from the prices per zone of a showroom allowed to deliver itself. Fees written per place are then not used. See [ADR-0046](../decisions/ADR-0046-central-marketplace-payments.md).
+
 ### Orders & payments — two independent state machines (DL-03, DL-08, DL-09)
 
 `payment_method`: `online` | `cod` (for pickup, COD means pay at handover).

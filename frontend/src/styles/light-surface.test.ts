@@ -28,6 +28,13 @@ describe("fixed-light surfaces in dark mode", () => {
     for (const [name, value] of restored) expect([name, value]).toEqual([name, light.get(name)]);
   });
 
+  // the browser draws the calendar icon, number arrows and scrollbars itself: without this they stay dark on dark
+  it("tells the browser which theme its own controls are in", () => {
+    const rule = (selector: string) => css.slice(css.indexOf(`\n${selector} {\n`)).split("\n}\n")[0];
+    expect(rule(".dark")).toContain("\n  color-scheme: dark;");
+    expect(rule("html.dark:has([data-light-surface])")).toContain("\n  color-scheme: light;");
+  });
+
   // the landing is light unless the visitor chose dark, whatever the device says
   it("keeps the landing pages light on a dark device until dark is chosen", () => {
     expect(css).toContain('\nhtml.dark:not([data-theme-pref="dark"]):has([data-landing-surface]),\nhtml.dark:has([data-light-surface]) {\n');
