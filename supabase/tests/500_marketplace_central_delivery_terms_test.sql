@@ -147,23 +147,34 @@ select pg_temp.doc('{"seller_offers": true}');
 select is(pg_temp.fee(pg_temp.lines('PAPER', '1')), '0 showroom', 'a product marked free');
 select is(pg_temp.fee(pg_temp.lines('PAPER', '1', 'PANEL', '1')), '200 -', 'but not with one that is not');
 
-select pg_temp.doc(jsonb_build_object('platform_offer', jsonb_build_object('on', true, 'min_egp', 3000, 'zones', '["z1"]'::jsonb, 'last_day', pg_temp.day(0))));
+select pg_temp.doc(jsonb_build_object('platform_offer', jsonb_build_object('on', true, 'min_egp', 3000, 'zones', '["z1"]'::jsonb, 'last_day', pg_temp.day(0), 'max_showrooms', 3)));
 select is(pg_temp.fee(pg_temp.lines('FLOOR', '5')), '0 aladdin', 'the Aladdin offer, on its last day');
 select is(pg_temp.bearer(current_setting('t.b'), 'cairo', 3200), 'aladdin aladdin', 'Aladdin bears it');
 select is(pg_temp.fee(pg_temp.lines('FLOOR', '4')), '200 -', 'below its minimum');
 select is(pg_temp.bearer(current_setting('t.b'), 'alexandria', 3200), 'buyer -', 'outside its zones');
-select is(pg_temp.cart(pg_temp.lines('PANEL', '12', 'FLOOR', '4')), 'available 200 showroom, available 200 -', 'the whole cart never counts towards one showroom');
+select is(pg_temp.cart(pg_temp.lines('PANEL', '12', 'FLOOR', '4')), 'available 200 showroom, available 200 -', 'products delivered by the showroom''s own offer do not count towards Aladdin''s');
 select is((select x ->> 'free_shipping' from jsonb_array_elements(public.marketplace_public_browse(p_query => 'Product FLOOR', p_governorate => 'cairo') -> 'items') x), 'false', 'one piece of 640 is not free');
 select is(pg_temp.bearer(current_setting('t.a'), 'cairo', 10200), 'seller showroom', 'both apply: the showroom pays');
-select pg_temp.doc('{"both_pay": "aladdin"}');
-select is(pg_temp.bearer(current_setting('t.a'), 'cairo', 10200), 'aladdin aladdin', 'or Aladdin, by the setting');
+select is(pg_temp.cart(pg_temp.lines('PANEL', '1', 'FLOOR', '4')), 'available 200 aladdin, available 200 aladdin', 'the showrooms without an offer of their own count together: 850 + 2560');
+select is(pg_temp.cart(pg_temp.lines('PANEL', '1', 'FLOOR', '3')), 'available 200 -, available 200 -', 'together below the minimum: 850 + 1920');
+select is(pg_temp.cart(pg_temp.lines('PANEL', '1', 'FLOOR', '4'), 'alexandria', null), 'available 450 -, available 450 -', 'and only in its zones');
+select pg_temp.doc((select jsonb_build_object('platform_offer', settings -> 'platform_offer' || '{"max_showrooms": 1}') from app.marketplace_delivery_prices_current()));
+select is(pg_temp.cart(pg_temp.lines('PANEL', '1', 'FLOOR', '20')), 'available 200 -, available 600 aladdin', 'past the limit the dearest delivery is the free one');
+select is(pg_temp.cart(pg_temp.lines('PANEL', '1', 'FLOOR', '4')), 'available 200 -, available 200 aladdin', 'at the same price, the larger purchase');
+select is(pg_temp.cart(pg_temp.lines('PANEL', '12', 'FLOOR', '5')), 'available 200 showroom, available 200 aladdin', 'a showroom''s own offer does not use the limit');
+insert into public.marketplace_seller_delivery_modes (seller_organization_id, mode, request) values (current_setting('t.a')::uuid, 'self', 'approved');
+insert into public.marketplace_seller_zone_prices (seller_organization_id, zone, size, speed, live_egp) values (current_setting('t.a')::uuid, 'z1', 'medium', 'normal', 150);
+select is(pg_temp.cart(pg_temp.lines('PANEL', '1', 'FLOOR', '4')), 'available 150.00 -, available 200 -', 'products of a showroom that delivers itself do not count');
+delete from public.marketplace_seller_zone_prices where seller_organization_id = current_setting('t.a')::uuid;
+delete from public.marketplace_seller_delivery_modes where seller_organization_id = current_setting('t.a')::uuid;
+select pg_temp.doc((select jsonb_build_object('platform_offer', settings -> 'platform_offer' || '{"max_showrooms": 3}') from app.marketplace_delivery_prices_current()));
 select is(pg_temp.bearer(current_setting('t.a'), 'cairo', 3000), 'aladdin aladdin', 'only the Aladdin one applies');
-select pg_temp.doc(jsonb_build_object('platform_offer', jsonb_build_object('on', true, 'min_egp', 100, 'zones', '["z1"]'::jsonb, 'last_day', pg_temp.day(0))));
+select pg_temp.doc(jsonb_build_object('platform_offer', jsonb_build_object('on', true, 'min_egp', 100, 'zones', '["z1"]'::jsonb, 'last_day', pg_temp.day(0), 'max_showrooms', 3)));
 select is((select x ->> 'free_shipping' from jsonb_array_elements(public.marketplace_public_browse(p_query => 'Product FLOOR', p_governorate => 'cairo', p_free_shipping => true) -> 'items') x), 'true', 'the free filter finds the Aladdin offer');
 select is(public.marketplace_public_delivery(current_setting('t.slug.FLOOR'), 'cairo', null) ->> 'free_offer', 'aladdin', 'and the product page names it');
-select pg_temp.doc(jsonb_build_object('platform_offer', jsonb_build_object('on', true, 'min_egp', 3000, 'zones', '["z1"]'::jsonb, 'last_day', pg_temp.day(-1))));
+select pg_temp.doc(jsonb_build_object('platform_offer', jsonb_build_object('on', true, 'min_egp', 3000, 'zones', '["z1"]'::jsonb, 'last_day', pg_temp.day(-1), 'max_showrooms', 3)));
 select is(pg_temp.fee(pg_temp.lines('FLOOR', '5')), '200 -', 'the day after its last day');
-select pg_temp.doc('{"platform_offer": {"on": true, "min_egp": 3000, "zones": ["z1"], "last_day": "2099-01-01"}}');
+select pg_temp.doc('{"platform_offer": {"on": true, "min_egp": 3000, "zones": ["z1"], "last_day": "2099-01-01", "max_showrooms": 3}}');
 
 -- D. SELF
 insert into public.marketplace_seller_delivery_modes (seller_organization_id, mode, request) values (current_setting('t.b')::uuid, 'self', 'approved');
@@ -190,7 +201,7 @@ select is(pg_temp.terms(current_setting('t.b'), 'spc_flooring', 1, 'cairo'), 'no
 select is(pg_temp.cart(pg_temp.lines('FLOOR', '1')), 'not_available - -', 'in the cart too');
 update public.marketplace_seller_delivery_modes set mode = 'aladdin' where seller_organization_id = current_setting('t.b')::uuid;
 select is(pg_temp.cart(pg_temp.lines('FLOOR', '1')), 'available 200 -', 'with the courier its own exceptions do not matter');
-select pg_temp.doc('{"fast_by": "aladdin", "seller_offers": true, "both_pay": "seller", "platform_offer": {"on": false, "min_egp": null, "zones": [], "last_day": null}}');
+select pg_temp.doc('{"fast_by": "aladdin", "seller_offers": true, "platform_offer": {"on": false, "min_egp": null, "zones": [], "last_day": null, "max_showrooms": 3}}');
 
 -- E. CHECKOUT
 update public.marketplace_seller_delivery_settings set free_shipping_min_egp = null;
@@ -232,7 +243,7 @@ update public.marketplace_platform_settings set central_payment_enabled = true;
 select ok(not (public.marketplace_public_cart(pg_temp.lines('PANEL', '1', 'FLOOR', '1'), 'cairo', null)::text || public.marketplace_public_delivery(current_setting('t.slug.FLOOR'), 'cairo', null)::text
      || coalesce(public.marketplace_public_browse(p_governorate => 'cairo')::text, '') || current_setting('t.q')) ~ '(borne_by|normal_egp|"basis"|delivery_basis|pending|reference|9c000000-cccc|91000005-1111)', 'no public answer carries internals');
 select ok(not exists (select 1 from unnest(array['anon', 'authenticated', 'service_role']) r(role) cross join pg_proc p
-   where p.pronamespace = 'app'::regnamespace and p.proname in ('marketplace_delivery_calc', 'marketplace_delivery_terms_v2', 'marketplace_delivery_possible', 'marketplace_delivery_terms',
+   where p.pronamespace = 'app'::regnamespace and p.proname in ('marketplace_delivery_calc', 'marketplace_delivery_cart', 'marketplace_delivery_terms_v2', 'marketplace_delivery_possible', 'marketplace_delivery_terms',
      'marketplace_delivery_terms_for_type', 'marketplace_product_ships_free', 'marketplace_checkout_quote', 'marketplace_seller_commerce_missing')
      and has_function_privilege(r.role, p.oid, 'EXECUTE')), 'the helpers are closed');
 

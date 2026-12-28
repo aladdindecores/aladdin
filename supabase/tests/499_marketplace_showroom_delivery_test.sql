@@ -70,8 +70,7 @@ select ok(not exists (select 1 from unnest(array['anon', 'authenticated', 'servi
    where has_table_privilege(r.role, t.name, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE')), 'no client role touches the tables');
 select ok(not exists (select 1 from unnest(array['anon', 'authenticated', 'service_role']) r(role) cross join pg_proc p
    where p.pronamespace = 'app'::regnamespace and p.proname in ('marketplace_self_delivery_allowed', 'marketplace_delivery_mode', 'marketplace_price_grade',
-     'marketplace_delivery_reached_zones', 'marketplace_delivery_price_name', 'marketplace_delivery_notify', 'marketplace_assert_delivery_reviewer',
-     'organization_email_is_confirmed')
+     'marketplace_delivery_reached_zones', 'marketplace_delivery_price_name', 'marketplace_delivery_notify', 'marketplace_assert_delivery_reviewer')
      and has_function_privilege(r.role, p.oid, 'EXECUTE')), 'the helpers are closed');
 select ok(not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace
      and p.proname in ('marketplace_seller_delivery_plan_get', 'marketplace_seller_self_delivery_request', 'marketplace_seller_delivery_mode_save',

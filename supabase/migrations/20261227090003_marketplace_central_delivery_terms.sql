@@ -3,6 +3,8 @@
 -- WHAT
 --   1. app.marketplace_delivery_calc: one answer for one showroom's part of a cart - the terms the buyer screens already read,
 --      whether delivery is free, whose offer made it free, and who bears it.
+--      app.marketplace_delivery_cart: the same for a whole cart. A showroom's own offer covers its own part first; Aladdin's offer
+--      counts what is left together.
 --   2. marketplace_orders.delivery_basis: what an order's delivery was priced from. Internal: no screen returns it.
 --   3. The existing functions ask it while the central payment switch is ON.
 --
@@ -94,7 +96,7 @@ begin
     v_status := case when v_fee_min is not null and v_dmin is not null then 'needs_area' when v_pickup then 'pickup_only' else 'none' end;
   end if;
 
-  -- whoever makes an offer pays for it; each offer looks at this showroom's products only
+  -- whoever makes an offer pays for it; the showroom's own offer comes first
   if v_mode = 'self' or (p ->> 'seller_offers')::boolean then
     v_min_s := coalesce(r.free_shipping_min_egp, s.free_shipping_min_egp);
   end if;
@@ -105,7 +107,7 @@ begin
   if v_fee > 0 then
     v_free_s := coalesce(p_all_free, false) or coalesce(p_subtotal >= v_min_s, false);
     v_free_a := coalesce(p_subtotal >= v_min_a, false);
-    v_by := case when v_free_s and v_free_a then p ->> 'both_pay' when v_free_s then 'seller' when v_free_a then 'aladdin' end;
+    v_by := case when v_free_s then 'seller' when v_free_a then 'aladdin' end;
   end if;
 
   return jsonb_build_object(
@@ -124,12 +126,34 @@ begin
       'pickup_available', v_pickup, 'pickup_instructions', s.pickup_instructions,
       'delivered_by', case v_mode when 'self' then 'showroom' else 'aladdin' end),
     'free_offer', case v_by when 'seller' then 'showroom' else v_by end,
+    'platform_min_egp', v_min_a,
     'basis', case when v_fee is not null then jsonb_build_object('version', v_version, 'mode', v_mode, 'zone', v_zone, 'size', coalesce(v_size, 'medium'),
       'normal_egp', v_fee, 'borne_by', coalesce(v_by, 'buyer'), 'offer', v_by) end);
 end;
 $$;
 comment on function app.marketplace_delivery_calc(uuid, text, text, jsonb, numeric, boolean) is
-  'Delivery of one showroom''s part of a cart. items: [{"type", "qty"}], null when unknown. "basis" is internal and never sent to a browser.';
+  'Delivery of one showroom''s part of a cart. items: [{"type", "qty"}], null when unknown. "basis" and "platform_min_egp" are internal and never sent to a browser.';
+
+create or replace function app.marketplace_delivery_cart(p_gov text, p_area text, p_parts jsonb)
+returns table (seller uuid, calc jsonb) language sql stable security definer set search_path = '' as $$
+  with part as (
+    select (x ->> 'seller')::uuid as seller, (x ->> 'subtotal')::numeric as subtotal,
+           app.marketplace_delivery_calc((x ->> 'seller')::uuid, p_gov, p_area, x -> 'items', (x ->> 'subtotal')::numeric, (x ->> 'all_free')::boolean) as calc
+      from jsonb_array_elements(p_parts) x
+  ), rest as ( -- what Aladdin's offer may cover: its courier, its zones, a fee, and no offer of the showroom's own
+    select t.seller, sum(t.subtotal) over () >= (t.calc ->> 'platform_min_egp')::numeric
+             and row_number() over (order by (t.calc -> 'terms' ->> 'fee_egp')::numeric desc, t.subtotal desc, t.seller)
+                 <= (select (c.settings #>> '{platform_offer,max_showrooms}')::integer from app.marketplace_delivery_prices_current() c) as free
+      from part t
+     where t.calc ->> 'platform_min_egp' is not null and (t.calc -> 'terms' ->> 'fee_egp')::numeric > 0 and t.calc ->> 'free_offer' is distinct from 'showroom'
+  )
+  select t.seller, case when r.seller is null then t.calc
+           else t.calc || jsonb_build_object('free_offer', case when r.free then 'aladdin' end,
+                  'basis', (t.calc -> 'basis') || jsonb_build_object('borne_by', case when r.free then 'aladdin' else 'buyer' end, 'offer', case when r.free then 'aladdin' end)) end
+    from part t left join rest r on r.seller = t.seller;
+$$;
+comment on function app.marketplace_delivery_cart(text, text, jsonb) is
+  'Delivery of a cart, one row per showroom. parts: [{"seller", "items", "subtotal", "all_free"}]. Past the limit of showrooms, the dearest deliveries are the free ones.';
 
 create or replace function app.marketplace_delivery_terms_v2(p_seller uuid, p_gov text, p_area text, p_items jsonb)
 returns jsonb language sql stable security definer set search_path = '' as $$
@@ -146,7 +170,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
        and x.zone = app.marketplace_delivery_zone_key((select settings from app.marketplace_delivery_prices_current()), r.governorate_key, r.area_key));
 $$;
 
-revoke all on function app.marketplace_delivery_calc(uuid, text, text, jsonb, numeric, boolean), app.marketplace_delivery_terms_v2(uuid, text, text, jsonb),
+revoke all on function app.marketplace_delivery_calc(uuid, text, text, jsonb, numeric, boolean), app.marketplace_delivery_cart(text, text, jsonb), app.marketplace_delivery_terms_v2(uuid, text, text, jsonb),
   app.marketplace_delivery_possible(uuid) from public, anon, authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
@@ -195,20 +219,25 @@ select pg_temp.patch_function_once('public.marketplace_public_cart(jsonb, text, 
   'select t.ord::int as ord, req.slug, req.sku, p.id as product_id,',
   E'select t.ord::int as ord, req.slug, req.sku,\n           case when coalesce(t.x ->> ''qty'', '''') ~ ''^[0-9]{1,4}$'' then greatest((t.x ->> ''qty'')::int, 1) else 1 end as qty, p.id as product_id,');
 select pg_temp.patch_function_once('public.marketplace_public_cart(jsonb, text, text)',
+  E'where r.variant_id is not null group by r.seller_id\n  )',
+  E'where r.variant_id is not null group by r.seller_id\n  ), priced as (\n'
+  || E'    select d.seller, d.calc from app.marketplace_delivery_cart(v_gov, v_area, case when v_gov is not null and app.marketplace_central_payment_on() then (\n'
+  || E'      select jsonb_agg(g.part) from (\n'
+  || E'        select jsonb_build_object(''seller'', rr.seller_id, ''items'', jsonb_agg(jsonb_build_object(''type'', cty.key, ''qty'', rr.qty)),\n'
+  || E'                 ''subtotal'', sum(round(cv.price_egp * rr.qty, 2)), ''all_free'', bool_and(app.marketplace_product_ships_free(cp.id))) as part\n'
+  || E'          from resolved rr\n'
+  || E'          join public.marketplace_products cp on cp.id = rr.product_id\n'
+  || E'          join public.marketplace_product_types cty on cty.id = cp.product_type_id\n'
+  || E'          join public.marketplace_product_variants cv on cv.id = rr.variant_id\n'
+  || E'         group by rr.seller_id) g) end) d\n  )');
+select pg_temp.patch_function_once('public.marketplace_public_cart(jsonb, text, text)',
   'when v_gov is null then jsonb_build_object(''status'', ''needs_area'')',
   E'when v_gov is null then jsonb_build_object(''status'', ''needs_area'')\n'
   || E'                 when app.marketplace_central_payment_on() then (\n'
   || E'                   select case when c.calc -> ''terms'' ->> ''status'' <> ''available'' then jsonb_build_object(''status'', ''not_available'')\n'
   || E'                     else jsonb_build_object(''status'', ''available'', ''fee_egp'', c.calc -> ''terms'' -> ''fee_egp'', ''free_min_egp'', c.calc -> ''terms'' -> ''free_min_egp'',\n'
   || E'                       ''delivered_by'', c.calc -> ''terms'' -> ''delivered_by'', ''free_offer'', c.calc -> ''free_offer'') end\n'
-  || E'                   from (select app.marketplace_delivery_calc(s.seller_id, v_gov, v_area,\n'
-  || E'                                  jsonb_agg(jsonb_build_object(''type'', cty.key, ''qty'', rr.qty)), sum(round(cv.price_egp * rr.qty, 2)),\n'
-  || E'                                  bool_and(app.marketplace_product_ships_free(cp.id))) as calc\n'
-  || E'                           from resolved rr\n'
-  || E'                           join public.marketplace_products cp on cp.id = rr.product_id\n'
-  || E'                           join public.marketplace_product_types cty on cty.id = cp.product_type_id\n'
-  || E'                           join public.marketplace_product_variants cv on cv.id = rr.variant_id\n'
-  || E'                          where rr.seller_id = s.seller_id) c)');
+  || E'                   from priced c where c.seller = s.seller_id)');
 
 -- checkout
 select pg_temp.patch_function_once('app.marketplace_checkout_quote(uuid, jsonb, text, uuid, text, text)', E'  v_terms    jsonb;\n', E'  v_terms    jsonb;\n  v_calc     jsonb;\n');

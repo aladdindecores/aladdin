@@ -225,6 +225,8 @@ Every architecture change must, in the same session:
 ### 2026-12-26 — Marketplace delivery prices behind the central payment switch (ADR-0046, stage 2)
 - `app.marketplace_delivery_calc` is the single answer for one showroom's part of a cart: fee, days, whose offer made it free. The catalogue, product page, cart and checkout ask it only while `marketplace_platform_settings.central_payment_enabled` is on; off, they keep the old rule.
 - Prices live in `marketplace_delivery_price_versions` (immutable numbered versions). A showroom's choice and prices live in `marketplace_seller_delivery_modes` and `marketplace_seller_zone_prices`. No client role has a grant on these tables; access is through `SECURITY DEFINER` functions.
+- `app.marketplace_delivery_cart` applies Aladdin's free offer over several showrooms of one cart, on top of the per-showroom answer.
+- A business e-mail is confirmed by link (`app.organization_confirmed_emails`, `app.organization_email_links`; service-role functions called only by `server/actions/business-email.ts`).
 - The cart sends quantities, because they decide the delivery size, and asks for a new price when one changes.
 
 ### 2026-12-24 — Marketplace payment settings and ledger (ADR-0046)

@@ -87,9 +87,9 @@ select lives_ok($$ select app.marketplace_delivery_prices_check(pg_temp.s()) $$,
 select pg_temp.refused(null, 'document', 'nothing');
 select pg_temp.refused('[]', 'document', 'not an object');
 select pg_temp.refused(pg_temp.s() || '{"extra": 1}', 'extra', 'an extra key');
-select pg_temp.refused(pg_temp.s() - 'both_pay', 'both_pay', 'a missing key');
+select pg_temp.refused(pg_temp.s() - 'fast_by', 'fast_by', 'a missing key');
 select pg_temp.refused(pg_temp.with('{fast_by}', '"nobody"'), 'fast_by', 'fast_by has two values');
-select pg_temp.refused(pg_temp.with('{both_pay}', '"buyer"'), 'both_pay', 'both_pay has two values');
+select pg_temp.refused(pg_temp.with('{both_pay}', '"seller"'), 'both_pay', 'nobody chooses who pays when both offers apply');
 select pg_temp.refused(pg_temp.with('{fast_enabled}', '1'), 'fast_enabled', 'a switch is true or false');
 select pg_temp.refused(pg_temp.with('{approve_percent}', '10'), 'approve_percent', 'the approval limit is not below the allowed one');
 select pg_temp.refused(pg_temp.with('{zones,z1,medium}', '[-1, 300]'), 'zones.z1.medium', 'a negative price');
@@ -113,12 +113,16 @@ select pg_temp.refused(pg_temp.s() #- '{types,paint}', 'types.paint', 'a missing
 select pg_temp.refused(pg_temp.with('{types,rockets}', '{"size": "light", "raise_at": 0}'), 'types.rockets', 'an unknown type');
 select pg_temp.refused(pg_temp.with('{types,paint}', '{"size": "huge", "raise_at": 0}'), 'types.paint', 'an unknown size');
 select pg_temp.refused(pg_temp.with('{types,paint}', '{"size": "light"}'), 'types.paint', 'a type without its number');
-select lives_ok($$ select app.marketplace_delivery_prices_check(pg_temp.with('{platform_offer}', '{"on": true, "min_egp": 3000, "zones": ["z1"], "last_day": "2027-01-31"}')) $$, 'a complete Aladdin offer');
-select pg_temp.refused(pg_temp.with('{platform_offer}', '{"on": true, "min_egp": null, "zones": ["z1"], "last_day": "2027-01-31"}'), 'platform_offer.min_egp', 'an offer without a minimum');
-select pg_temp.refused(pg_temp.with('{platform_offer}', '{"on": true, "min_egp": 3000, "zones": [], "last_day": "2027-01-31"}'), 'platform_offer.zones', 'an offer without a zone');
-select pg_temp.refused(pg_temp.with('{platform_offer}', '{"on": true, "min_egp": 3000, "zones": ["z1"], "last_day": null}'), 'platform_offer.last_day', 'an offer without a last day');
-select pg_temp.refused(pg_temp.with('{platform_offer}', '{"on": true, "min_egp": 3000, "zones": ["z1"], "last_day": "2027-02-31"}'), 'platform_offer.last_day', 'a day that does not exist');
-select pg_temp.refused(pg_temp.with('{platform_offer}', '{"on": false, "zones": [], "last_day": null}'), 'platform_offer.min_egp', 'a key missing from the offer');
+select lives_ok($$ select app.marketplace_delivery_prices_check(pg_temp.with('{platform_offer}', '{"on": true, "min_egp": 3000, "zones": ["z1"], "last_day": "2027-01-31", "max_showrooms": 3}')) $$, 'a complete Aladdin offer');
+select pg_temp.refused(pg_temp.with('{platform_offer}', '{"on": true, "min_egp": null, "zones": ["z1"], "last_day": "2027-01-31", "max_showrooms": 3}'), 'platform_offer.min_egp', 'an offer without a minimum');
+select pg_temp.refused(pg_temp.with('{platform_offer}', '{"on": true, "min_egp": 3000, "zones": [], "last_day": "2027-01-31", "max_showrooms": 3}'), 'platform_offer.zones', 'an offer without a zone');
+select pg_temp.refused(pg_temp.with('{platform_offer}', '{"on": true, "min_egp": 3000, "zones": ["z1"], "last_day": null, "max_showrooms": 3}'), 'platform_offer.last_day', 'an offer without a last day');
+select pg_temp.refused(pg_temp.with('{platform_offer}', '{"on": true, "min_egp": 3000, "zones": ["z1"], "last_day": "2027-02-31", "max_showrooms": 3}'), 'platform_offer.last_day', 'a day that does not exist');
+select pg_temp.refused(pg_temp.with('{platform_offer}', '{"on": false, "zones": [], "last_day": null, "max_showrooms": 3}'), 'platform_offer.min_egp', 'a key missing from the offer');
+select is(pg_temp.s() #>> '{platform_offer,max_showrooms}', '3', 'the offer starts with three showrooms at most');
+select pg_temp.refused(pg_temp.with('{platform_offer,max_showrooms}', '0'), 'platform_offer.max_showrooms', 'at least one showroom');
+select pg_temp.refused(pg_temp.with('{platform_offer,max_showrooms}', '21'), 'platform_offer.max_showrooms', 'at most twenty');
+select pg_temp.refused((pg_temp.s() #- '{platform_offer,max_showrooms}'), 'platform_offer.max_showrooms', 'and never missing');
 
 -- E. SAVE
 select set_config('t.new', pg_temp.with('{zones,z1,medium}', '[350, 400]')::text, true);

@@ -13370,6 +13370,22 @@ export type Database = {
         Args: { p_org_id: string }
         Returns: string[]
       }
+      organization_email_confirmed: {
+        Args: { p_org_id: string }
+        Returns: boolean
+      }
+      organization_email_link_confirm: {
+        Args: { p_token_hash: string; p_user_id: string }
+        Returns: string
+      }
+      organization_email_link_peek: {
+        Args: { p_token_hash: string; p_user_id: string }
+        Returns: Json
+      }
+      organization_email_link_start: {
+        Args: { p_org_id: string; p_token_hash: string; p_user_id: string }
+        Returns: Json
+      }
       organization_name_set: {
         Args: { p_org_id: string; p_name_ar: string; p_name_en: string }
         Returns: undefined

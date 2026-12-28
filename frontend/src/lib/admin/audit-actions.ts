@@ -13,6 +13,8 @@ export const AUDIT_ACTIONS = [
   "organization.created",
   "organization.verified",
   "organization.name_changed",
+  "organization.email_confirm_started",
+  "organization.email_confirmed",
   "membership.granted",
   "membership.activated",
   "membership.role_changed",

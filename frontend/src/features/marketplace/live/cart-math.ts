@@ -96,11 +96,13 @@ export function parseStoredCart(raw: string | null): StoredCartLine[] {
 
 /**
  * One showroom's delivery fee for its part of the cart, by the rule checkout applies: free when the area's fee is zero, when
- * every product is marked free shipping, or when the products reach the showroom's free-delivery minimum.
+ * every product is marked free shipping, or when the products reach the showroom's free-delivery minimum. While customers pay
+ * Aladdin (`delivered_by` is there) the database has already looked at the whole cart, so its answer stands.
  */
 function sellerFee(seller: CartSeller, own: PricedLine[]): number | null {
   const d = seller.delivery;
   if (d.status !== "available") return null;
+  if (d.delivered_by !== undefined) return d.free_offer ? 0 : d.fee_egp;
   const subtotal = cents(own.reduce((n, l) => n + l.lineTotalEgp, 0));
   const free = own.every((l) => l.free_shipping === true) || (d.free_min_egp != null && subtotal >= d.free_min_egp);
   return free ? 0 : d.fee_egp;

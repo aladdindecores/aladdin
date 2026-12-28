@@ -26,8 +26,9 @@ Everything here applies only while `marketplace_platform_settings.central_paymen
 - A showroom that delivers itself writes a price per zone and size. Up to 20% above the reference works; above that the price is marked high for an admin; above 50% it waits and buyers keep the last working price. Both percentages are settings.
 - With the switch on, the fee the showroom wrote per place is not used. Its free-delivery minimums still are.
 - Fast delivery arrives the day after preparation. At first only Aladdin's courier offers it; a setting opens it to showrooms.
-- Two offers can make normal delivery free: the showroom's, for its own products, and Aladdin's, with a minimum, zones and an end date. Whoever makes the offer pays; if both apply the showroom pays, which is a setting. A buyer who chooses fast delivery pays only the difference.
-- Each showroom in a cart is a separate order with its own fee and its own minimum.
+- Two offers can make normal delivery free: the showroom's, for its own products, and Aladdin's, with a minimum, zones and an end date. Whoever makes the offer pays. A showroom whose own offer is reached is free at its own cost. The goods of the remaining showrooms our courier delivers for are added together and compared with Aladdin's minimum; when they reach it, up to a set number of them (3 at first, dearest delivery first) are free at Aladdin's cost (owner, 2026-12-28). A buyer who chooses fast delivery pays only the difference.
+- Each showroom in a cart is a separate order with its own fee. Checkout still takes one showroom at a time, so the pooled minimum shows in the cart only.
+- A business confirms its e-mail with a single-use link sent to it. This is separate from the person's sign-in and contact e-mail. A changed address starts unconfirmed.
 - An order stores what its delivery was priced from (`marketplace_orders.delivery_basis`). It is internal and no screen returns it.
 
 ## Rationale

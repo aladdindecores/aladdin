@@ -20,7 +20,7 @@ const TABS = ["prices", "places", "sizes", "free"] as const;
 type Tab = (typeof TABS)[number];
 /** The tab a field is on. */
 const tabOf = (path: string): Tab =>
-  /^(places|governorates)/.test(path) ? "places" : path.startsWith("types") ? "sizes" : /^(platform_offer|seller_offers|both_pay)/.test(path) ? "free" : "prices";
+  /^(places|governorates)/.test(path) ? "places" : path.startsWith("types") ? "sizes" : /^(platform_offer|seller_offers)/.test(path) ? "free" : "prices";
 
 /**
  * The delivery price list (ADR-0046). One document in four tabs, saved whole as the next version; key this form on

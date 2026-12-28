@@ -99,10 +99,12 @@ describe("deliveryPricesSchema", () => {
     ["places.cairo/atlantis", (p) => { p.places["cairo/atlantis"] = { off: true }; }],
     ["types.paint.raise_at", (p) => { p.types.paint!.raise_at = 10000; }],
     ["approve_percent", (p) => { p.approve_percent = 10; }],
-    ["platform_offer.min_egp", (p) => { p.platform_offer = { on: true, min_egp: null, zones: ["z1"], last_day: "2027-01-31" }; }],
-    ["platform_offer.zones", (p) => { p.platform_offer = { on: true, min_egp: 3000, zones: [], last_day: "2027-01-31" }; }],
-    ["platform_offer.last_day", (p) => { p.platform_offer = { on: true, min_egp: 3000, zones: ["z1"], last_day: null }; }],
-    ["platform_offer.last_day", (p) => { p.platform_offer = { on: true, min_egp: 3000, zones: ["z1"], last_day: "2027-02-31" }; }],
+    ["platform_offer.min_egp", (p) => { p.platform_offer = { on: true, min_egp: null, zones: ["z1"], last_day: "2027-01-31", max_showrooms: 3 }; }],
+    ["platform_offer.zones", (p) => { p.platform_offer = { on: true, min_egp: 3000, zones: [], last_day: "2027-01-31", max_showrooms: 3 }; }],
+    ["platform_offer.last_day", (p) => { p.platform_offer = { on: true, min_egp: 3000, zones: ["z1"], last_day: null, max_showrooms: 3 }; }],
+    ["platform_offer.last_day", (p) => { p.platform_offer = { on: true, min_egp: 3000, zones: ["z1"], last_day: "2027-02-31", max_showrooms: 3 }; }],
+    ["platform_offer.max_showrooms", (p) => { p.platform_offer.max_showrooms = 0; }],
+    ["platform_offer.max_showrooms", (p) => { p.platform_offer.max_showrooms = 21; }],
   ])("refuses %s", (path, change) => {
     expect(refused(edit(change))).toBe(path);
   });
@@ -134,11 +136,11 @@ describe("readDraft", () => {
     expect(off.prices?.zones.z3).toEqual({ ...START.zones.z3, on: false });
     const slow = typed((d) => { d.fast_enabled = false; d.zones.z1.light[1] = ""; });
     expect(slow.prices?.zones.z1.light).toEqual([60, 110]);
-    const noOffer = typed((d) => { d.platform_offer.min_egp = "x"; });
+    const noOffer = typed((d) => { d.platform_offer.min_egp = "x"; d.platform_offer.max_showrooms = ""; });
     expect(noOffer.prices?.platform_offer).toEqual(START.platform_offer);
   });
   it("keeps the typed offer while it is off, and asks for each part when it is on", () => {
-    expect(typed((d) => { d.platform_offer = { on: false, min_egp: "3000", zones: ["z1"], last_day: "2027-01-31" }; }).prices?.platform_offer.min_egp).toBe(3000);
+    expect(typed((d) => { d.platform_offer = { on: false, min_egp: "3000", zones: ["z1"], last_day: "2027-01-31", max_showrooms: "3" }; }).prices?.platform_offer.min_egp).toBe(3000);
     expect(typed((d) => { d.platform_offer.on = true; }).errors).toEqual({ "platform_offer.min_egp": "number", "platform_offer.zones": "required", "platform_offer.last_day": "required" });
   });
   it("reads a place with its own prices", () => {

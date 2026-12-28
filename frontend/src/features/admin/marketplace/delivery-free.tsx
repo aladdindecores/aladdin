@@ -30,7 +30,7 @@ export function DeliveryFree() {
         {offer.on ? (
           <>
             <div className="grid gap-md sm:grid-cols-2">
-              <NumberField path="platform_offer.min_egp" label={t(`${M}.free.min`)} value={offer.min_egp} onChange={(value) => edit((d) => { d.platform_offer.min_egp = value; })} />
+              <NumberField path="platform_offer.min_egp" label={t(`${M}.free.min`)} hint={t(`${M}.free.minHint`)} value={offer.min_egp} onChange={(value) => edit((d) => { d.platform_offer.min_egp = value; })} />
               <div className="flex flex-col gap-1.5">
                 <LabeledField label={t(`${M}.free.lastDay`)} htmlFor={`${id}-day`}>
                   <Input
@@ -51,6 +51,7 @@ export function DeliveryFree() {
                 )}
               </div>
             </div>
+            <NumberField path="platform_offer.max_showrooms" label={t(`${M}.free.maxShowrooms`)} hint={t(`${M}.free.maxShowroomsHint`)} value={offer.max_showrooms} onChange={(value) => edit((d) => { d.platform_offer.max_showrooms = value; })} />
             <fieldset className="flex min-w-0 flex-col gap-1.5" aria-describedby={`${id}-zones-error`}>
               <legend className="mb-1.5 text-label font-medium text-fg-secondary">{t(`${M}.free.zones`)}</legend>
               <div className="flex flex-wrap gap-sm">
@@ -87,17 +88,6 @@ export function DeliveryFree() {
           onSelect={(value) => edit((d) => { d.seller_offers = value; })}
         />
       </SettingsSection>
-      {offer.on && draft.seller_offers ? (
-        <SettingsSection title={t(`${M}.free.both`)}>
-          <SettingsChoice
-            legend={t(`${M}.free.bothPay`)}
-            options={(["seller", "aladdin"] as const).map((value) => ({ value, title: t(`${M}.choices.both_pay.${value}`), hint: t(`${M}.choiceHints.both_pay.${value}`) }))}
-            value={draft.both_pay}
-            disabled={!canManage}
-            onSelect={(value) => edit((d) => { d.both_pay = value; })}
-          />
-        </SettingsSection>
-      ) : null}
     </>
   );
 }

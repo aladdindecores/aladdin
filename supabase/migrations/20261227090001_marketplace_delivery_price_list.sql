@@ -103,7 +103,7 @@ create or replace function app.marketplace_delivery_prices_check(p jsonb)
 returns void language plpgsql stable security definer set search_path = '' as $$
 declare
   c_keys constant text[] := array['zones', 'governorates', 'places', 'types', 'fast_enabled', 'fast_by', 'seller_offers',
-                                  'platform_offer', 'both_pay', 'allow_percent', 'approve_percent'];
+                                  'platform_offer', 'allow_percent', 'approve_percent'];
   c_zones constant text[] := array['z1', 'z2', 'z3'];
   c_row constant text[] := array['days', 'light', 'medium', 'heavy'];
   v_bad  text;
@@ -126,7 +126,6 @@ begin
     select k into v_bad from unnest(array['zones', 'governorates', 'places', 'types', 'platform_offer']) k where jsonb_typeof(p -> k) <> 'object' limit 1;
   end if;
   if v_bad is null and not '["aladdin", "all"]'::jsonb @> (p -> 'fast_by') then v_bad := 'fast_by'; end if;
-  if v_bad is null and not '["seller", "aladdin"]'::jsonb @> (p -> 'both_pay') then v_bad := 'both_pay'; end if;
   if v_bad is null and not app.marketplace_whole_number(p -> 'allow_percent', 0, 500) then v_bad := 'allow_percent'; end if;
   if v_bad is null and (not app.marketplace_whole_number(p -> 'approve_percent', 0, 500)
                         or (p ->> 'approve_percent')::numeric < (p ->> 'allow_percent')::numeric) then
@@ -202,7 +201,7 @@ begin
   -- Aladdin's own offer: complete before it can be switched on
   if v_bad is null then
     v := p -> 'platform_offer';
-    select 'platform_offer.' || k into v_bad from jsonb_object_keys(v) k where k <> all (array['on', 'min_egp', 'zones', 'last_day']) order by k limit 1;
+    select 'platform_offer.' || k into v_bad from jsonb_object_keys(v) k where k <> all (array['on', 'min_egp', 'zones', 'last_day', 'max_showrooms']) order by k limit 1;
     if v_bad is null and jsonb_typeof(v -> 'on') is distinct from 'boolean' then v_bad := 'platform_offer.on'; end if;
     if v_bad is null and not (app.marketplace_whole_number(v -> 'min_egp', 1, 1000000)
                               or (v -> 'min_egp' = 'null'::jsonb and v -> 'on' = 'false'::jsonb)) is true then
@@ -212,6 +211,7 @@ begin
                           or (v -> 'on' = 'true'::jsonb and v -> 'zones' = '[]'::jsonb)) then
       v_bad := 'platform_offer.zones';
     end if;
+    if v_bad is null and not app.marketplace_whole_number(v -> 'max_showrooms', 1, 20) then v_bad := 'platform_offer.max_showrooms'; end if;
     if v_bad is null then
       if jsonb_typeof(v -> 'last_day') = 'string' and v ->> 'last_day' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then
         begin
@@ -386,8 +386,8 @@ declare
       "vinyl_flooring": {"size": "medium", "raise_at": 20}, "spc_flooring": {"size": "medium", "raise_at": 20},
       "hdf_flooring": {"size": "medium", "raise_at": 20}, "paint": {"size": "medium", "raise_at": 15}},
     "fast_enabled": true, "fast_by": "aladdin", "seller_offers": true,
-    "platform_offer": {"on": false, "min_egp": null, "zones": [], "last_day": null},
-    "both_pay": "seller", "allow_percent": 20, "approve_percent": 50
+    "platform_offer": {"on": false, "min_egp": null, "zones": [], "last_day": null, "max_showrooms": 3},
+    "allow_percent": 20, "approve_percent": 50
   }';
 begin
   perform app.marketplace_delivery_prices_check(v_start);

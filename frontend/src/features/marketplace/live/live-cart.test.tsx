@@ -149,7 +149,8 @@ describe("live cart page while customers pay Aladdin", () => {
       sellers: [
         seller(1, "One", gov ? available(200, { free_min_egp: 5000, free_offer: "showroom" }) : { status: "needs_area" }),
         seller(2, "Two", gov ? available(60, { free_min_egp: 3000 }) : { status: "needs_area" }),
-        seller(3, "Three", gov ? available(600, { free_min_egp: 3000, free_offer: "aladdin" }) : { status: "needs_area" }),
+        // counted together with showroom Two's cart, below its own minimum
+        seller(3, "Three", gov ? available(600, { free_min_egp: 9000, free_offer: "aladdin" }) : { status: "needs_area" }),
       ],
     }));
     render(wrap(<LiveCartPage suggestions={[]} />));
@@ -160,6 +161,18 @@ describe("live cart page while customers pay Aladdin", () => {
       expect.stringMatching(/^One.*Offer from the showroom.*Free$/), expect.stringMatching(/^Two.*EGP 60$/), expect.stringMatching(/^Three.*Offer from Aladdin.*Free$/),
     ]));
     expect(feeRow()).toHaveTextContent("EGP 60");
+  });
+
+  it("charges what the database answered when a showroom alone reaches the minimum but is past the limit of showrooms", async () => {
+    store([{ slug: "p-a", sku: "A", qty: 1 }]);
+    quoteAction.mockImplementation(async (_refs, gov) => ({
+      lines: [ok("A", 1, 5000, 9)],
+      sellers: [seller(1, "One", gov ? available(200, { free_min_egp: 3000 }) : { status: "needs_area" })],
+    }));
+    render(wrap(<LiveCartPage suggestions={[]} />));
+    await screen.findByText("Product A");
+    choose("mp-gov", "cairo");
+    await waitFor(() => expect(feeRow()).toHaveTextContent("EGP 200"));
   });
 
   it("names the offer for a single showroom too, in Arabic", async () => {

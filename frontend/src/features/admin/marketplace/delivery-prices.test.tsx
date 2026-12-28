@@ -113,18 +113,19 @@ describe("DeliveryPricesForm", () => {
   it("asks for every part of Aladdin's offer before it can start", async () => {
     view();
     open("Free delivery");
-    expect(screen.queryByText("When both offers apply to one order")).toBeNull();
     fireEvent.click(within(screen.getByRole("group", { name: "Is the offer on?" })).getByRole("button", { name: /^On/ }));
-    expect(screen.getByText("When both offers apply to one order")).toBeTruthy();
     expect(screen.getByText("Choose at least one zone.")).toBeTruthy();
     expect(screen.getByText("Choose the last day of the offer.")).toBeTruthy();
-    type(screen.getByLabelText("For every order from (EGP)"), "3000");
+    type(screen.getByLabelText("Purchase needed (EGP)"), "3000");
+    type(screen.getByLabelText("Most showrooms we pay for in one cart"), "0");
+    expect(screen.getByText(/from 1 to 20/)).toBeTruthy();
+    type(screen.getByLabelText("Most showrooms we pay for in one cart"), "2");
     fireEvent.click(screen.getByRole("button", { name: "Cairo and Giza" }));
     type(screen.getByLabelText("Last day of the offer"), "2026-12-01");
     expect(screen.getByText(/This offer has ended/)).toBeTruthy();
     type(screen.getByLabelText("Last day of the offer"), "2027-01-31");
     reason();
-    expect((await saved()).platform_offer).toEqual({ on: true, min_egp: 3000, zones: ["z1"], last_day: "2027-01-31" });
+    expect((await saved()).platform_offer).toEqual({ on: true, min_egp: 3000, zones: ["z1"], last_day: "2027-01-31", max_showrooms: 2 });
   });
 
   it("keeps what was typed when someone else saved first, and offers the newer prices", async () => {
@@ -141,7 +142,7 @@ describe("DeliveryPricesForm", () => {
   });
 
   it("is read-only without the permission, except for trying a price", () => {
-    view({ platform_offer: { on: true, min_egp: 3000, zones: ["z1"], last_day: "2027-01-31" } }, false);
+    view({ platform_offer: { on: true, min_egp: 3000, zones: ["z1"], last_day: "2027-01-31", max_showrooms: 3 } }, false);
     expect(screen.queryByRole("button", { name: "Save prices" })).toBeNull();
     for (const tab of ["Prices", "Zones", "Product sizes", "Free delivery"]) {
       open(tab);
@@ -174,6 +175,7 @@ describe("changeText", () => {
     ["fast_by", "aladdin", "all", "Who offers fast delivery: from Aladdin's courier only to Showrooms too"],
     ["allow_percent", 20, 25, "Allowed above our price: from 20% to 25%"],
     ["platform_offer.min_egp", null, 3000, "Minimum order in Aladdin's offer: from none to EGP 3,000.00"],
+    ["platform_offer.max_showrooms", 3, 5, "Most showrooms in Aladdin's offer: from 3 to 5"],
     ["platform_offer.zones", [], ["z1", "z3"], "Zones in Aladdin's offer: from none to Cairo and Giza, Upper Egypt and far governorates"],
   ])("%s", (key, from, to, expected) => {
     expect(text("en", key, from, to)).toBe(expected);

@@ -50,6 +50,7 @@ export function changeText({ key, from, to }: DeliveryChange, types: TypeName[],
   const field = t(`${M}.history.fields.${key.replace(".", "_")}`);
   if (key === "platform_offer.on") return line(field, (v) => t(`${M}.choices.offer.${v}`));
   if (key === "platform_offer.min_egp") return line(field, money);
+  if (key === "platform_offer.max_showrooms") return line(field, number);
   if (key === "platform_offer.last_day") return line(field, (v) => (v === null ? t(`${M}.history.none`) : formatDate(v as string, locale)));
   if (key === "platform_offer.zones") return line(field, (v) => list((v as Zone[]).map(zone), locale) || t(`${M}.history.none`));
   if (key.endsWith("_percent")) return line(field, (v) => formatPercent(v as number, locale));

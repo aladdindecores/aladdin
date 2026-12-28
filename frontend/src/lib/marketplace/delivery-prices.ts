@@ -26,8 +26,7 @@ type PriceDocument<N, Empty> = {
   fast_enabled: boolean;
   fast_by: "aladdin" | "all";
   seller_offers: boolean;
-  platform_offer: { on: boolean; min_egp: N | Empty; zones: Zone[]; last_day: string | Empty };
-  both_pay: "seller" | "aladdin";
+  platform_offer: { on: boolean; min_egp: N | Empty; zones: Zone[]; last_day: string | Empty; /** the most showrooms of one cart it pays for */ max_showrooms: N };
   allow_percent: N;
   approve_percent: N;
 };
@@ -39,6 +38,7 @@ export type DeliveryError = "number" | "fast" | "days" | "limits" | "required" |
 
 const MAX_PRICE = 20000;
 const MAX_DAYS = 30;
+const MAX_SHOWROOMS = 20;
 const whole = (min: number, max: number) =>
   z.number({ invalid_type_error: "number", required_error: "number" }).int("number").min(min, "number").max(max, "number");
 const pair = z.tuple([whole(0, MAX_PRICE), whole(0, MAX_PRICE)]);
@@ -74,7 +74,7 @@ export const deliveryPricesSchema = z
     fast_by: z.enum(["aladdin", "all"]),
     seller_offers: z.boolean(),
     platform_offer: z
-      .object({ on: z.boolean(), min_egp: whole(1, 1_000_000).nullable(), zones: z.array(zone), last_day: z.string().refine(isDay, "required").nullable() })
+      .object({ on: z.boolean(), min_egp: whole(1, 1_000_000).nullable(), zones: z.array(zone), last_day: z.string().refine(isDay, "required").nullable(), max_showrooms: whole(1, MAX_SHOWROOMS) })
       .strict()
       .superRefine((offer, ctx) => {
         if (!offer.on) return;
@@ -82,7 +82,6 @@ export const deliveryPricesSchema = z
         if (offer.zones.length === 0) ctx.addIssue({ code: "custom", message: "required", path: ["zones"] });
         if (offer.last_day === null) ctx.addIssue({ code: "custom", message: "required", path: ["last_day"] });
       }),
-    both_pay: z.enum(["seller", "aladdin"]),
     allow_percent: whole(0, 500),
     approve_percent: whole(0, 500),
   })
@@ -119,7 +118,7 @@ export function toDraft(p: DeliveryPrices): DeliveryDraft {
     governorates: { ...p.governorates },
     places: mapValues(p.places, (rule) => (rule.own ? { own: mapRow(rule.own, String) } : { ...rule }) as PlaceRule<string>),
     types: mapValues(p.types, (type) => ({ size: type.size, raise_at: String(type.raise_at) })),
-    platform_offer: { on: p.platform_offer.on, min_egp: String(p.platform_offer.min_egp ?? ""), zones: [...p.platform_offer.zones], last_day: p.platform_offer.last_day ?? "" },
+    platform_offer: { on: p.platform_offer.on, min_egp: String(p.platform_offer.min_egp ?? ""), zones: [...p.platform_offer.zones], last_day: p.platform_offer.last_day ?? "", max_showrooms: String(p.platform_offer.max_showrooms) },
     allow_percent: String(p.allow_percent),
     approve_percent: String(p.approve_percent),
   };
@@ -147,6 +146,7 @@ export function readDraft(d: DeliveryDraft, stored: DeliveryPrices): { prices: D
   const zoneRowOf = (z: Zone) => ({ on: d.zones[z].on, ...readRow(d.zones[z], stored.zones[z], !d.zones[z].on) });
   const offer = d.platform_offer;
   const min = parseSettingNumber(offer.min_egp, 0);
+  const showrooms = read(offer.max_showrooms);
 
   const result = deliveryPricesSchema.safeParse({
     ...d,
@@ -158,6 +158,7 @@ export function readDraft(d: DeliveryDraft, stored: DeliveryPrices): { prices: D
       min_egp: offer.on || (min !== null && min >= 1 && min <= 1_000_000) ? min : null,
       zones: offer.zones,
       last_day: offer.last_day !== "" && (offer.on || isDay(offer.last_day)) ? offer.last_day : null,
+      max_showrooms: offer.on || (showrooms >= 1 && usable(showrooms, MAX_SHOWROOMS)) ? showrooms : stored.platform_offer.max_showrooms,
     },
     allow_percent: read(d.allow_percent),
     approve_percent: read(d.approve_percent),
@@ -241,8 +242,7 @@ export const DELIVERY_PRICES_START: DeliveryPrices = {
   fast_enabled: true,
   fast_by: "aladdin",
   seller_offers: true,
-  platform_offer: { on: false, min_egp: null, zones: [], last_day: null },
-  both_pay: "seller",
+  platform_offer: { on: false, min_egp: null, zones: [], last_day: null, max_showrooms: 3 },
   allow_percent: 20,
   approve_percent: 50,
 };

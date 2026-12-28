@@ -29,6 +29,7 @@ export function useDeliveryForm(): DeliveryForm {
 /** The highest and lowest number a field takes, for its message. The schema is what refuses. */
 function range(path: string): { min: number; max: number } {
   if (path === "platform_offer.min_egp") return { min: 1, max: 1_000_000 };
+  if (path === "platform_offer.max_showrooms") return { min: 1, max: 20 };
   if (/\.days\.\d$/.test(path)) return { min: 0, max: 30 };
   if (path.endsWith("_percent")) return { min: 0, max: 500 };
   return { min: 0, max: path.endsWith("raise_at") ? 9999 : 20000 };

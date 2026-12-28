@@ -7,6 +7,7 @@ import { Button, Checkbox, LabeledField } from "@/components/ui/controls";
 import { PhoneField } from "@/components/ui/phone-field";
 import { InlineError, InlineSuccess } from "@/components/ui/primitives";
 import { PhoneVerifyPanel } from "@/features/marketplace/addresses/phone-verify-panel";
+import { BusinessEmailVerify } from "./business-email-verify";
 import { splitE164 } from "@/lib/contact/phone";
 import { saveOrganizationContactAction, type ContactState } from "@/server/actions/contacts";
 
@@ -19,6 +20,8 @@ export type OrganizationContactView = {
   showEmail: boolean;
   /** The saved WhatsApp number has been confirmed by the business (a WhatsApp code). Unset: not asked about. */
   whatsappConfirmed?: boolean;
+  /** The business e-mail has been confirmed (a link opened from that mailbox). Unset: not asked about. */
+  emailConfirmed?: boolean;
 };
 
 const initial: ContactState = { ok: false };
@@ -73,7 +76,9 @@ export function OrganizationContactCard({
 
       <dl className="grid gap-md tablet:grid-cols-2">
         <ReadOnly label={t("showroomSettings.contact.phone")} value={contact.phone} />
-        <ReadOnly label={t("showroomSettings.contact.email")} value={contact.email} />
+        <ReadOnly label={t("showroomSettings.contact.email")} value={contact.email}>
+          {contact.email && contact.emailConfirmed !== undefined ? <BusinessEmailVerify orgId={orgId} confirmed={contact.emailConfirmed} /> : null}
+        </ReadOnly>
       </dl>
       <Link href={profileHref} className="self-start text-label font-medium text-accent hover:underline">{t("showroomSettings.contact.editOnProfile")}</Link>
       <LabeledField label={t("showroomSettings.contact.whatsapp")} htmlFor="contact-whatsapp" optional={t("common.optional")} hint={t("showroomSettings.contact.whatsappHint")}>
@@ -109,11 +114,11 @@ export function OrganizationContactCard({
   );
 }
 
-function ReadOnly({ label, value }: { label: string; value: string | null }) {
+function ReadOnly({ label, value, children }: { label: string; value: string | null; children?: React.ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
       <dt className="text-label text-fg-muted">{label}</dt>
-      <dd className="text-body text-fg"><span dir="ltr">{value ?? "—"}</span></dd>
+      <dd className="flex min-w-0 flex-col gap-xs text-body text-fg"><span className="break-all"><bdi dir="ltr">{value ?? "—"}</bdi></span>{children}</dd>
     </div>
   );
 }
