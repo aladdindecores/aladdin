@@ -36,3 +36,5 @@ Showing unmerged local edits on the preview.
 [`cloudflare-frontend.md`](../guides/cloudflare-frontend.md)
 
 **Amendment 2026-12-27:** `Deploy Production` takes no inputs; one run is the release. The video stages are in `cloudflare-video-production.yml`.
+
+**Amendment 2026-12-28 (owner request: fewer checks):** `CI` keeps the checks every pull request runs and the preview frontend deploy. Suites that depend on changed files are in `area-checks.yml`; everything run by hand, including the preview backend, media and transcode deploys and the hosted E2E, is in `on-demand.yml`.

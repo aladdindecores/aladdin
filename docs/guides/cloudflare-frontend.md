@@ -24,7 +24,7 @@ How the Next.js frontend is built and run on Cloudflare Workers ([ADR-0021](../d
 
 ## When the preview updates
 
-A push to `main` runs `CI`; once its checks pass, the `cloudflare-frontend-preview` job deploys `aladdin-frontend-preview`, so the preview address serves what is on `main`. Local edits that are not merged do not appear there. The same job can be run by hand from any branch the `cloudflare-preview` environment allows (`CI` > Run workflow > `deploy-preview-frontend`). The preview backend, media and transcode Workers and the hosted E2E are deployed or run only by hand (their own `CI` suites). Migrations are never applied by a deploy: apply a new migration to Acceptance before merging code that needs it.
+A push to `main` runs `CI`; once its checks pass, the `cloudflare-frontend-preview` job deploys `aladdin-frontend-preview`, so the preview address serves what is on `main`. Local edits that are not merged do not appear there. The same job can be run by hand from any branch the `cloudflare-preview` environment allows (`CI` > Run workflow > `deploy-preview-frontend`). The preview backend, media and transcode Workers and the hosted E2E are deployed or run only by hand (the `On demand` workflow, `.github/workflows/on-demand.yml`). Migrations are never applied by a deploy: apply a new migration to Acceptance before merging code that needs it.
 
 ## Workers Builds (Cloudflare's Git connection)
 

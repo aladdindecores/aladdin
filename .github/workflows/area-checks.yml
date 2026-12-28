@@ -1,0 +1,608 @@
+# Aladdin - suites that only matter when their files change.
+#
+# A pull request that touches none of the paths below does not start this workflow, so it adds no rows to the PR.
+# None of these jobs is a required status check (a path-filtered required check would stay pending forever).
+# Manual runs: pick the `suite`. No secrets, no deploys, no hosted resources.
+
+name: Area checks
+
+on:
+  pull_request:
+    branches: [main, "integration/**"]
+    paths:
+      - ".github/workflows/area-checks.yml"
+      - "backend/cloudflare/**"
+      - "edge/media-worker/**"
+      - "edge/whatsapp-otp-worker/**"
+      - "frontend/e2e-gotrue-captcha/**"
+      - "frontend/e2e/account-workspace-model.spec.ts"
+      - "frontend/e2e/auth-password-preview.spec.ts"
+      - "frontend/e2e/global-setup.ts"
+      - "frontend/e2e/helpers/**"
+      - "frontend/e2e/one-field-auth.spec.ts"
+      - "frontend/e2e/orders-projects.spec.ts"
+      - "frontend/e2e/profile-completion.spec.ts"
+      - "frontend/e2e/recovery-replay.spec.ts"
+      - "frontend/e2e/sales.spec.ts"
+      - "frontend/e2e/showroom-mvp.spec.ts"
+      - "frontend/next.config.ts"
+      - "frontend/playwright.config.ts"
+      - "frontend/playwright.gotrue-captcha.config.ts"
+      - "frontend/src/app/(workspace)/showroom/**"
+      - "frontend/src/app/business/new/**"
+      - "frontend/src/features/auth/**"
+      - "frontend/src/features/auth/entry/**"
+      - "frontend/src/features/auth/password-preview/**"
+      - "frontend/src/features/installer/phone-auth/**"
+      - "frontend/src/features/showroom-shell/**"
+      - "frontend/src/lib/env/**"
+      - "frontend/src/middleware.ts"
+      - "frontend/src/server/actions/auth*.ts"
+      - "frontend/src/server/auth/**"
+      - "ops/backups/**"
+      - "scripts/ci/enable-gotrue-captcha.sh"
+      - "scripts/hosted-db/**"
+      - "supabase/config.toml"
+      - "supabase/templates/**"
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: What to run
+        type: choice
+        options:
+          - auth-captcha
+          - showroom-rc2
+          - whatsapp-otp
+          - backup-kit
+
+concurrency:
+  group: area-checks-${{ github.ref }}-${{ inputs.suite }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # Which suites this run needs. Pull requests: by the files the PR changed. Manual runs: by the chosen `suite`.
+  # Keep the `paths` filter at the top of this file a superset of the lists below.
+  changes:
+    name: changes
+    runs-on: ubuntu-24.04
+    outputs:
+      captcha: ${{ steps.pick.outputs.captcha }}
+      showroom: ${{ steps.pick.outputs.showroom }}
+      whatsapp: ${{ steps.pick.outputs.whatsapp }}
+      media: ${{ steps.pick.outputs.media }}
+      transcode: ${{ steps.pick.outputs.transcode }}
+      backup: ${{ steps.pick.outputs.backup }}
+    env:
+      EVENT: ${{ github.event_name }}
+      SUITE: ${{ inputs.suite }}
+      BASE_REF: ${{ github.base_ref }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pick the suites
+        id: pick
+        run: |
+          set -euo pipefail
+          out() { echo "$1=$2" | tee -a "$GITHUB_OUTPUT"; }
+          # true when the PR changed any of the given paths
+          touched() {
+            local rc=0
+            git diff --quiet "$BASE_SHA"...HEAD -- "$@" || rc=$?
+            case "$rc" in 0) echo false ;; 1) echo true ;; *) echo "git diff failed ($rc)" >&2; return "$rc" ;; esac
+          }
+          captcha=false showroom=false whatsapp=false media=false transcode=false backup=false
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            case "$SUITE" in
+              auth-captcha) captcha=true ;;
+              showroom-rc2) showroom=true ;;
+              whatsapp-otp) whatsapp=true ;;
+              backup-kit) backup=true ;;
+            esac
+          elif [ "$EVENT" = "pull_request" ]; then
+            whatsapp=$(touched \
+              ':(glob)edge/whatsapp-otp-worker/**' \
+              ':(glob).github/workflows/area-checks.yml')
+            media=$(touched \
+              ':(glob)edge/media-worker/**' \
+              ':(glob).github/workflows/area-checks.yml')
+            transcode=$(touched \
+              ':(glob)backend/cloudflare/**' \
+              ':(glob).github/workflows/area-checks.yml')
+            backup=$(touched \
+              ':(glob)ops/backups/**' \
+              ':(glob)scripts/hosted-db/**' \
+              ':(glob)supabase/config.toml' \
+              ':(glob)supabase/templates/**' \
+              ':(glob).github/workflows/area-checks.yml')
+            if [ "$BASE_REF" = "main" ]; then
+              captcha=$(touched \
+              ':(glob)frontend/src/server/auth/**' \
+              ':(glob)frontend/src/server/actions/auth*.ts' \
+              ':(glob)frontend/src/features/auth/**' \
+              ':(glob)frontend/src/features/auth/password-preview/**' \
+              ':(glob)frontend/src/features/auth/entry/**' \
+              ':(glob)frontend/src/features/installer/phone-auth/**' \
+              ':(glob)frontend/src/lib/env/**' \
+              ':(glob)frontend/src/middleware.ts' \
+              ':(glob)frontend/e2e/auth-password-preview.spec.ts' \
+              ':(glob)frontend/e2e/one-field-auth.spec.ts' \
+              ':(glob)frontend/next.config.ts' \
+              ':(glob)frontend/src/app/(workspace)/showroom/**' \
+              ':(glob)frontend/e2e/profile-completion.spec.ts' \
+              ':(glob)frontend/e2e/recovery-replay.spec.ts' \
+              ':(glob)frontend/e2e/helpers/**' \
+              ':(glob)frontend/e2e/global-setup.ts' \
+              ':(glob)frontend/playwright.config.ts' \
+              ':(glob)frontend/playwright.gotrue-captcha.config.ts' \
+              ':(glob)frontend/e2e-gotrue-captcha/**' \
+              ':(glob)scripts/ci/enable-gotrue-captcha.sh' \
+              ':(glob)supabase/config.toml' \
+              ':(glob).github/workflows/area-checks.yml')
+              showroom=$(touched \
+              ':(glob)frontend/e2e/showroom-mvp.spec.ts' \
+              ':(glob)frontend/e2e/account-workspace-model.spec.ts' \
+              ':(glob)frontend/e2e/sales.spec.ts' \
+              ':(glob)frontend/e2e/orders-projects.spec.ts' \
+              ':(glob)frontend/e2e/profile-completion.spec.ts' \
+              ':(glob)frontend/src/app/business/new/**' \
+              ':(glob)frontend/src/features/showroom-shell/**' \
+              ':(glob).github/workflows/area-checks.yml')
+            fi
+          fi
+          out captcha "$captcha"
+          out showroom "$showroom"
+          out whatsapp "$whatsapp"
+          out media "$media"
+          out transcode "$transcode"
+          out backup "$backup"
+
+  # Aladdin - CAPTCHA-dependent desktop E2E on a GitHub runner.
+  #
+  # Why this exists: the cloud sandbox cannot reach challenges.cloudflare.com, so the real Turnstile widget never
+  # mints a token there and the Create Account / Forgot Password / installer sign-up specs fail before they submit
+  # (docs/operations/e2e-shared-failures-triage-2026-10-22.md, "Turnstile token empty"). A GitHub runner can reach
+  # Cloudflare, so the same specs run here unchanged against the Node build (`next build` + `next start`, owned by
+  # frontend/playwright.config.ts) and a local Supabase stack on this ephemeral runner.
+  #
+  # Keys: Cloudflare's PUBLIC, documented Turnstile test keys (always-pass site key + always-pass secret), see
+  # https://developers.cloudflare.com/turnstile/troubleshooting/testing/ . They are not secrets; no repository or
+  # environment secret is read. The app accepts a test-key result ONLY when NEXT_PUBLIC_APP_ENV=local
+  # (frontend/src/server/auth/turnstile.ts, `result_with_testing_key`); nothing in app code is relaxed for this job.
+  #
+  # The E2E Turnstile stubs (E2E_STUB_TURNSTILE / E2E_TURNSTILE_STUB) are forced OFF so the real widget script and
+  # the real Siteverify call run.
+  #
+  # Supabase Auth CAPTCHA protection is ON for these runs (ADR-0023): scripts/ci/enable-gotrue-captcha.sh adds
+  # [auth.captcha] with a Cloudflare TEST secret to this runner's checkout before the stack starts, so every sign up,
+  # resend, password sign in, email code and recovery the browser suites make is verified by Supabase Auth itself. The
+  # `gotrue-direct` steps and job call /auth/v1 directly with the public key only (no app) and prove that a missing,
+  # rejected (2x: what a real secret answers for a made-up token) or already-spent (3x) token is refused there too. The
+  # always-pass 1x secret accepts ANY token, so a made-up token is only proven refused through the 2x job.
+  #
+  # Not run here (known, non-CAPTCHA, tracked in the triage doc): the Sign In "renders no Turnstile widget" check
+  # (owner decision pending) and the profile-completion "seeded account" block (Showroom RC2 product review).
+  captcha-e2e:
+    needs: changes
+    if: needs.changes.outputs.captcha == 'true'
+    name: auth-captcha-e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      PLAYWRIGHT_HTML_OPEN: never
+      NEXT_PUBLIC_APP_ENV: local
+      # Cloudflare's published always-pass TEST keys (public by design).
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+      # Only consulted for a non-test result. A test-key Siteverify answer is accepted before the hostname check,
+      # and only because NEXT_PUBLIC_APP_ENV=local. Pinned to the local origin so the request host is never trusted.
+      TURNSTILE_ALLOWED_HOSTNAMES: 127.0.0.1,localhost
+      # Real widget + real Siteverify: both E2E stubs off.
+      E2E_STUB_TURNSTILE: "0"
+      E2E_TURNSTILE_STUB: "0"
+      E2E_DB_CONTAINER: supabase_db_aladdin
+      MAILPIT_URL: http://127.0.0.1:54324
+      ARTIFACTS: ${{ github.workspace }}/.artifacts/auth-captcha
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: Install pinned dependencies
+        run: |
+          npm install --global pnpm@9.0.0
+          pnpm install --frozen-lockfile
+          pnpm --filter frontend exec playwright install --with-deps chromium
+          mkdir -p "$ARTIFACTS"
+      - name: Preflight - Cloudflare Siteverify answers the test keys from this runner
+        # Records Cloudflare's actual answer for the dummy token (hostname, action, metadata) as evidence.
+        run: |
+          curl -sS --max-time 15 -X POST https://challenges.cloudflare.com/turnstile/v0/siteverify \
+            --data-urlencode "secret=$TURNSTILE_SECRET_KEY" \
+            --data-urlencode "response=XXXX.DUMMY.TOKEN.XXXX" > "$ARTIFACTS/siteverify-test-key.json"
+          cat "$ARTIFACTS/siteverify-test-key.json"; echo
+          jq -e '.success == true' "$ARTIFACTS/siteverify-test-key.json" > /dev/null
+          # Evidence for the direct-call spec: what the same test secret answers for a token Cloudflare never minted.
+          curl -sS --max-time 15 -X POST https://challenges.cloudflare.com/turnstile/v0/siteverify \
+            --data-urlencode "secret=$TURNSTILE_SECRET_KEY" \
+            --data-urlencode "response=forged-token-not-from-cloudflare" > "$ARTIFACTS/siteverify-test-key-forged.json"
+          cat "$ARTIFACTS/siteverify-test-key-forged.json"; echo
+      - name: Turn on Supabase Auth CAPTCHA protection (always-pass test secret)
+        run: bash scripts/ci/enable-gotrue-captcha.sh "$TURNSTILE_SECRET_KEY"
+      - name: Start local Supabase and replay migrations + seeds
+        run: |
+          set -o pipefail
+          pnpm exec supabase start --exclude studio,postgres-meta,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/stack.log" 2>&1
+          pnpm exec supabase db reset >> "$RUNNER_TEMP/stack.log" 2>&1
+          pnpm exec supabase status -o json > "$RUNNER_TEMP/status.json"
+      - name: Point the app at the runner-local stack
+        run: |
+          status=$(jq 'if type == "array" then .[0] else . end' "$RUNNER_TEMP/status.json")
+          api_url=$(jq -r '.API_URL // empty' <<<"$status")
+          anon=$(jq -r '.ANON_KEY // empty' <<<"$status")
+          service=$(jq -r '.SERVICE_ROLE_KEY // empty' <<<"$status")
+          test "$api_url" = "http://127.0.0.1:54321" || { echo "Unexpected local API URL"; exit 1; }
+          test -n "$anon" && test -n "$service" || { echo "Local stack keys missing from supabase status"; exit 1; }
+          grant=$(openssl rand -hex 32)
+          for value in "$anon" "$service" "$grant"; do echo "::add-mask::$value"; done
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$api_url"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$anon"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$service"
+            echo "AUTH_PASSWORD_PREVIEW_GRANT_SECRET=$grant"
+          } >> "$GITHUB_ENV"
+      - name: CAPTCHA-dependent desktop suites (real widget, real Siteverify)
+        working-directory: frontend
+        run: |
+          set -o pipefail
+          pnpm exec playwright test --project=chromium-desktop --reporter=list,html \
+            e2e/auth-password-preview.spec.ts \
+            e2e/profile-completion.spec.ts \
+            e2e/one-field-auth.spec.ts \
+            e2e/recovery-replay.spec.ts \
+            --grep-invert "renders no Turnstile widget|Complete your profile — seeded account" \
+            2>&1 | tee "$ARTIFACTS/playwright.log"
+      - name: Direct Supabase Auth calls - missing token refused, accepted token gets through
+        if: always()
+        working-directory: frontend
+        env:
+          E2E_GOTRUE_CAPTCHA: pass
+        run: |
+          set -o pipefail
+          pnpm exec playwright test --config playwright.gotrue-captcha.config.ts 2>&1 | tee "$ARTIFACTS/gotrue-direct-pass.log"
+      - name: Show what the page rendered for each failure
+        # First attempts only; the ARIA snapshot names the on-screen error the assertion missed.
+        if: failure()
+        working-directory: frontend
+        run: |
+          find test-results -path '*-chromium-desktop/error-context.md' | sort | while read -r f; do
+            echo "::group::$f"; head -c 8000 "$f"; echo; echo "::endgroup::"
+          done
+      - name: Collect redacted stack log
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/stack.log" ]; then
+            sed -E -e 's/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/[redacted-jwt]/g' \
+                   -e 's/sb_(secret|publishable)_[A-Za-z0-9_-]+/[redacted-local-key]/g' \
+                   -e 's#postgres(ql)?://[^[:space:]]+#[redacted-local-db-url]#g' \
+                   "$RUNNER_TEMP/stack.log" > "$ARTIFACTS/stack.log"
+          fi
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auth-captcha-e2e-${{ github.sha }}
+          path: |
+            .artifacts/auth-captcha/
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Stop the runner-local stack
+        if: always()
+        run: timeout 90s pnpm exec supabase stop --no-backup || true
+
+  gotrue-direct:
+    needs: changes
+    if: needs.changes.outputs.captcha == 'true'
+    # Supabase Auth with a Cloudflare test secret that rejects every token (2x) or reports it already spent (3x, the
+    # replay / expiry answer). No app build: the spec calls /auth/v1 directly with the public key.
+    name: gotrue-direct (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: fail
+            secret: 2x0000000000000000000000000000000AA
+          - mode: spent
+            secret: 3x0000000000000000000000000000000AA
+    env:
+      E2E_GOTRUE_CAPTCHA: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: Install pinned dependencies
+        run: |
+          npm install --global pnpm@9.0.0
+          pnpm install --frozen-lockfile
+          mkdir -p .artifacts/auth-captcha
+      - name: Turn on Supabase Auth CAPTCHA protection (${{ matrix.mode }} test secret)
+        run: bash scripts/ci/enable-gotrue-captcha.sh "${{ matrix.secret }}"
+      - name: Start a local Supabase stack
+        run: |
+          set -o pipefail
+          pnpm exec supabase start --exclude studio,postgres-meta,edge-runtime,logflare,vector,supavisor,realtime,storage-api,imgproxy > "$RUNNER_TEMP/stack.log" 2>&1
+          pnpm exec supabase status -o json > "$RUNNER_TEMP/status.json"
+          status=$(jq 'if type == "array" then .[0] else . end' "$RUNNER_TEMP/status.json")
+          anon=$(jq -r '.ANON_KEY // empty' <<<"$status")
+          test -n "$anon" || { echo "Local anon key missing from supabase status"; exit 1; }
+          echo "::add-mask::$anon"
+          { echo "NEXT_PUBLIC_SUPABASE_URL=$(jq -r '.API_URL' <<<"$status")"; echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$anon"; } >> "$GITHUB_ENV"
+      - name: Direct Supabase Auth calls are refused
+        working-directory: frontend
+        run: pnpm exec playwright test --config playwright.gotrue-captcha.config.ts
+      - name: Stop the stack
+        if: always()
+        run: timeout 90s pnpm exec supabase stop --no-backup || true
+
+  # Aladdin - the desktop suites that cover the Showroom RC2 shell, on a GitHub runner with a runner-local Supabase stack.
+  #
+  # The sandbox cannot pull the Supabase images, and these suites were left out of every CI job, so their RC2 drift
+  # (docs/operations/e2e-shared-failures-triage-2026-10-22.md, "Showroom RC2 surface drift") went unverified. This job runs
+  # them against `next build` + `next start` and a local stack: no hosted project, no repository secret, Turnstile stubbed.
+  # The text log and Playwright's per-failure error context (ARIA snapshot) are kept; no traces or videos.
+  showroom-rc2-e2e:
+    needs: changes
+    if: needs.changes.outputs.showroom == 'true'
+    name: showroom-rc2-e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_APP_ENV: local
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+      TURNSTILE_ALLOWED_HOSTNAMES: 127.0.0.1,localhost
+      E2E_STUB_TURNSTILE: "1"
+      E2E_DB_CONTAINER: supabase_db_aladdin
+      MAILPIT_URL: http://127.0.0.1:54324
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: Install pinned dependencies
+        run: |
+          npm install --global pnpm@9.0.0
+          pnpm install --frozen-lockfile
+          pnpm --filter frontend exec playwright install --with-deps chromium
+      - name: Start local Supabase and replay migrations + seeds
+        run: |
+          set -o pipefail
+          pnpm exec supabase start --exclude studio,postgres-meta,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/stack.log" 2>&1
+          pnpm exec supabase db reset >> "$RUNNER_TEMP/stack.log" 2>&1
+          pnpm exec supabase status -o json > "$RUNNER_TEMP/status.json"
+      - name: Point the app at the runner-local stack
+        run: |
+          status=$(jq 'if type == "array" then .[0] else . end' "$RUNNER_TEMP/status.json")
+          api_url=$(jq -r '.API_URL // empty' <<<"$status")
+          anon=$(jq -r '.ANON_KEY // empty' <<<"$status")
+          service=$(jq -r '.SERVICE_ROLE_KEY // empty' <<<"$status")
+          test "$api_url" = "http://127.0.0.1:54321" || { echo "Unexpected local API URL"; exit 1; }
+          test -n "$anon" && test -n "$service" || { echo "Local stack keys missing from supabase status"; exit 1; }
+          grant=$(openssl rand -hex 32)
+          for value in "$anon" "$service" "$grant"; do echo "::add-mask::$value"; done
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$api_url"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$anon"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$service"
+            echo "AUTH_PASSWORD_PREVIEW_GRANT_SECRET=$grant"
+          } >> "$GITHUB_ENV"
+      - name: Showroom RC2 desktop suites
+        working-directory: frontend
+        run: |
+          set -o pipefail
+          mkdir -p ../.artifacts/showroom-rc2
+          # account-workspace-model revokes Karim's seeded membership, so it runs after every suite that signs him in.
+          status=0
+          pnpm exec playwright test --project=chromium-desktop --retries=0 --reporter=list --output=test-results/shared \
+            e2e/showroom-mvp.spec.ts \
+            e2e/sales.spec.ts \
+            e2e/orders-projects.spec.ts \
+            e2e/profile-completion.spec.ts \
+            2>&1 | tee ../.artifacts/showroom-rc2/playwright.log || status=1
+          pnpm exec playwright test --project=chromium-desktop --retries=0 --reporter=list --output=test-results/workspace-model \
+            e2e/account-workspace-model.spec.ts \
+            2>&1 | tee -a ../.artifacts/showroom-rc2/playwright.log || status=1
+          exit $status
+      - name: Print the error contexts (ARIA snapshot of each failure)
+        if: failure()
+        working-directory: frontend
+        run: |
+          find test-results -name error-context.md 2>/dev/null | sort | while read -r f; do
+            echo "::group::$f"; head -c 12000 "$f"; echo; echo "::endgroup::"
+          done
+      - name: Keep the text log and error contexts (no traces or videos)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: showroom-rc2-e2e-${{ github.sha }}
+          path: |
+            .artifacts/showroom-rc2/
+            frontend/test-results/**/error-context.md
+          retention-days: 14
+          if-no-files-found: warn
+
+  transport:
+    needs: changes
+    if: needs.changes.outputs.whatsapp == 'true'
+    name: otp-transport
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: edge/whatsapp-otp-worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: Install pinned TypeScript (no lockfile mutation)
+        run: npm install --no-save --package-lock=false typescript@5.8.3 wrangler@4 miniflare@4.20260730.0
+      - name: Refuse non-acceptance settings or enabled OTP delivery
+        run: node scripts/check-preview-config.mjs
+      - name: Refuse a Production Worker config that is not isolated, open-mode without an allowlist and delivery-OFF
+        run: node scripts/check-production-config.mjs
+      - name: Bundle Worker (dry run only; no deployment)
+        run: |
+          npx wrangler deploy --dry-run --outdir /tmp/otp-worker-bundle
+          npx wrangler deploy --dry-run --config wrangler.production.jsonc --outdir /tmp/otp-worker-bundle-production
+      - name: Typecheck isolated Worker
+        run: npm run typecheck
+      - name: Test signed handlers against local Cloudflare D1 SQL engine (no live network)
+        run: npm run test:integration
+      - name: Test fail-closed, signature and replay behavior
+        run: npm run test:unit
+
+  media-bundle:
+    needs: changes
+    if: needs.changes.outputs.media == 'true'
+    name: media-preview-bundle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: Install pnpm (pinned to packageManager)
+        run: |
+          npm install --global pnpm@9.0.0
+      - name: Refuse anything but the acceptance resources
+        working-directory: edge/media-worker
+        run: |
+          node -e '
+            const t = require("fs").readFileSync("wrangler.toml", "utf8");
+            const preview = t.slice(t.indexOf("[env.preview]"));
+            const fail = (m) => { console.error(m); process.exit(1); };
+            if (!preview.includes("bucket_name = \"aladdin-r2-acceptance-20261011-private\"")) fail("preview bucket is not the acceptance private bucket");
+            if (/kkpkgjrweysgvhvkhzun|aladdindecore\.com/.test(preview)) fail("preview must never point at the live project or domain");
+            if (!/^routes = \[\]$/m.test(preview)) fail("preview must not inherit the production custom domain");'
+      # wrangler comes from edge/backend-worker, where it is pinned.
+      - run: pnpm install --frozen-lockfile --filter @aladdin/backend-worker --filter @aladdin/media-worker
+      - name: Bundle (dry run)
+        working-directory: edge/media-worker
+        run: node ../backend-worker/node_modules/wrangler/bin/wrangler.js deploy --env preview --dry-run --outdir "$RUNNER_TEMP/worker"
+
+  transcode-image:
+    needs: changes
+    if: needs.changes.outputs.transcode == 'true'
+    name: transcode-image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the container image
+        run: docker build -f backend/cloudflare/transcode/Dockerfile -t aladdin-video-transcode backend
+      - name: The image has ffmpeg and the worker starts
+        run: |
+          docker run --rm aladdin-video-transcode ffmpeg -version | head -1
+          docker run --rm aladdin-video-transcode python -m app.workers.video_transcode --help
+
+  # The backup kit that the private aladdin-backups repo runs (ops/backups/). Workflows are linted with the
+  # pinned actionlint (Go module, built by the official setup-go action; shellcheck is preinstalled on the
+  # runner), and the run-planning and target checks are tested offline. Touches no hosted resource.
+  backup-kit:
+    needs: changes
+    if: needs.changes.outputs.backup == 'true'
+    name: backup-kit
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+          cache: false
+      - name: actionlint (backup workflows)
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 -color ops/backups/workflows/*.yml
+      - name: shellcheck (backup scripts)
+        run: shellcheck -S warning ops/backups/*.sh
+      - name: Schedule, Production gate and target checks (offline)
+        run: bash ops/backups/plan-test.sh
+      - name: Retention contract (rules, constants, buckets, 59-day window)
+        run: bash ops/backups/retention-test.sh
+      - name: Wrong-target guards stop before any tool runs (shimmed, offline)
+        run: bash ops/backups/target-guard-test.sh
+      - name: Admin backup environment binding tool (shimmed, offline)
+        run: bash ops/backups/admin-initialize-test.sh
+      - name: Credential isolation (service-role key never next to the age restore identity)
+        run: python3 ops/backups/workflow-isolation-test.py
+      - name: Runtime schedule (pauses, overrides, slot dates)
+        run: python3 ops/backups/runtime-schedule-test.py
+      - name: Run ledger bridge (claims, completion, cancellation, refusals)
+        run: python3 ops/backups/report-run-test.py
+      - name: Restore stack pin and strict Auth/Storage guard
+        run: bash ops/backups/restore-pin-test.sh
+      - name: The built backup repo holds the whole kit
+        run: bash ops/backups/build-repo-test.sh
+      - name: Media record validator (fail-closed rules)
+        run: python3 ops/backups/media-record-test.py
+      - name: Final-acceptance preflight (hosted configuration checker, offline fixtures)
+        run: python3 ops/backups/final-acceptance-preflight-test.py
+      # age and age-keygen: built from the pinned module version v1.1.1 (the version Ubuntu 24.04 packages); go install verifies the
+      # module against the Go checksum database (sum.golang.org). No apt.
+      - name: Install age (pinned module version, checksum-database verified)
+        run: |
+          set -euo pipefail
+          GOBIN="$RUNNER_TEMP/age-bin" go install filippo.io/age/cmd/age@v1.1.1 filippo.io/age/cmd/age-keygen@v1.1.1
+          echo "$RUNNER_TEMP/age-bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/age-bin/age" --version
+          "$RUNNER_TEMP/age-bin/age-keygen" --version
+      # The tests that need an S3 API run against moto (an in-process S3 stand-in). moto rejects the region "auto"
+      # that R2 uses, so a small `aws` wrapper pins a real region for the stand-in only.
+      - name: S3 stand-in (moto) for the freshness and restore-window tests
+        run: |
+          python3 -m venv "$RUNNER_TEMP/s3" && "$RUNNER_TEMP/s3/bin/pip" install -q "moto[server]==5.2.5" "awscli==1.46.2"
+          mkdir -p "$RUNNER_TEMP/shim"
+          printf '#!/usr/bin/env bash\nexport AWS_DEFAULT_REGION=us-east-1\nexec "%s/s3/bin/aws" "$@"\n' "$RUNNER_TEMP" > "$RUNNER_TEMP/shim/aws"
+          chmod +x "$RUNNER_TEMP/shim/aws"
+          "$RUNNER_TEMP/s3/bin/moto_server" -p 8333 >"$RUNNER_TEMP/moto.log" 2>&1 &
+          for _ in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:8333/ && break; sleep 1; done
+          echo "$RUNNER_TEMP/shim" >> "$GITHUB_PATH"
+      - name: Site-media backup and verifier (fake S3, offline)
+        run: bash ops/backups/site-media-backup-test.sh
+      - name: Video backup and verifier (fake S3, offline)
+        run: bash ops/backups/video-media-backup-test.sh
+      - name: Media coverage fails closed (Supabase Storage, R2, mixed, partial, empty; switches off)
+        env: { AWS_ACCESS_KEY_ID: testkey, AWS_SECRET_ACCESS_KEY: testsecret }
+        run: bash ops/backups/media-coverage-test.sh
+      - name: Freshness alarm fails closed
+        env: { AWS_ACCESS_KEY_ID: testkey, AWS_SECRET_ACCESS_KEY: testsecret }
+        run: bash ops/backups/freshness-test.sh
+      - name: Retired R2 originals - one rule for the live, restored and dump readers (real PostgreSQL)
+        env: { REQUIRE_PG: "1" }
+        run: bash ops/backups/r2-eligibility-test.sh
+      - name: Retired R2 originals - backup, replacement race and restore verification (S3 stand-in + PostgreSQL)
+        env: { AWS_ACCESS_KEY_ID: testkey, AWS_SECRET_ACCESS_KEY: testsecret, REQUIRE_PG: "1" }
+        run: bash ops/backups/r2-retired-media-test.sh
+      - name: Request photos and verification documents are always required in a media backup
+        run: python3 ops/backups/r2-new-namespaces-test.py
+      - name: R2 read failures are classified, retried only if transient, and never leak names
+        env: { AWS_ACCESS_KEY_ID: testkey, AWS_SECRET_ACCESS_KEY: testsecret }
+        run: bash ops/backups/r2-read-diagnostics-test.sh
+      - name: Restore verification inside and outside the guaranteed window
+        env: { AWS_ACCESS_KEY_ID: testkey, AWS_SECRET_ACCESS_KEY: testsecret }
+        run: bash ops/backups/media-window-test.sh
