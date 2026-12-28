@@ -10,15 +10,14 @@
   {
     "id": "RF-001",
     "title": "Drop the unused legacy table public.phone_verification_challenges",
-    "status": "OPEN",
+    "status": "DONE",
     "mandatory": true,
-    "proposal": "supabase/proposals/contract_20261031090001_retire_registration_phone_challenges.sql",
-    "readiness_check": "supabase/proposals/readiness_check_legacy_phone_challenges.sql",
+        "readiness_check": "supabase/proposals/readiness_check_legacy_phone_challenges.sql",
     "issue": 135,
     "production_activated_on": null,
     "due_days_after_activation": 14,
     "hard_due_on": "2026-12-31",
-    "closed_by": null
+    "closed_by": "20261228090001_retire_registration_phone_challenges.sql"
   }
 ]
 ```
@@ -35,7 +34,9 @@
 
 **What and why.** Created by `20261028090001` (PR #113) for the pre-R2 sign-up. The R2 authority (`app.phone_verification_challenges`, `20261030090001/2`) replaced it and nothing reads or writes the old table (no application code, function, view or foreign key). It is harmless (RLS on, service role only) but is a second, weaker authority and must not stay indefinitely.
 
-**Why not now.** Everything in `supabase/migrations` is applied by the next `supabase db push` to whichever project is pushed, in order, with no knowledge of the deployed build. Migration history is never edited, renamed or deleted; the forward-only DROP stays in `supabase/proposals/` until it is safe.
+**State (2026-12-28).** The DROP is the migration `20261228090001_retire_registration_phone_challenges.sql`. `DONE` here means the repository step is done and the deadline alarm is off; **the table is not yet dropped on a hosted database**. The boxes below and issue #135 stay open until Acceptance and Production are verified. Production needs the manual plan `prod-retire-legacy-challenges`.
+
+**Why it was not dropped earlier.** Everything in `supabase/migrations` is applied by the next `supabase db push` to whichever project is pushed, in order, with no knowledge of the deployed build. Migration history is never edited, renamed or deleted; the forward-only DROP stays in `supabase/proposals/` until it is safe.
 
 **When it becomes safe, per environment (ALL must hold):**
 | # | Condition | How it is established |
@@ -59,4 +60,4 @@
 **Due.** Production activation date + 14 days (enforced once the date is recorded), and in any case by the hard backstop `2026-12-31`, after which CI fails. Move the backstop only with the owner's reason in the PR.
 
 ## Related
-[Contract proposal](../../supabase/proposals/contract_20261031090001_retire_registration_phone_challenges.sql) · [Readiness check](../../supabase/proposals/readiness_check_legacy_phone_challenges.sql) · [R2 release plan, Phase 4](../security/PHONE_SIGNUP_R2_RELEASE_PLAN.md) · [Production release plan](../security/WHATSAPP_OTP_PRODUCTION_RELEASE_PLAN.md) · issue #135
+[Migration](../../supabase/migrations/20261228090001_retire_registration_phone_challenges.sql) · [Readiness check](../../supabase/proposals/readiness_check_legacy_phone_challenges.sql) · [R2 release plan, Phase 4](../security/PHONE_SIGNUP_R2_RELEASE_PLAN.md) · [Production release plan](../security/WHATSAPP_OTP_PRODUCTION_RELEASE_PLAN.md) · issue #135

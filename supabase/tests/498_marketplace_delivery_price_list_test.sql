@@ -1,4 +1,4 @@
--- pgTAP: the Marketplace delivery price list (ADR-0046 stage 2; 20261227090001).
+-- pgTAP: the Marketplace delivery price list (ADR-0046 stage 2; 20261228100001).
 --
 --   A. SHAPE     the switch is off; version 1 is seeded; table and helpers are closed; the three permissions.
 --   B. ZONE      which prices apply to a place.

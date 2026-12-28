@@ -7,16 +7,24 @@
 - Checks: pgTAP 498 (83), 499 (78) and 500 (71) pass on a local in-memory Postgres built from every migration; the runnable part of the old suite was unchanged with the switch off (run before the last fix). About 40 test files cannot run there. **Not proven until CI `supabase-rls` runs them on a real Supabase database.** Permission contracts were read from the same local build and differ from the stage 1 contract only by 28 added functions.
 - Frontend: typecheck clean; ESLint 0 errors; full Vitest 6,743 passed after merging `main` (#533, #534). In an earlier run one landing theme test timed out under load; it passes alone. Admin and showroom pages viewed at 320, 768 and 1440 px in both languages and themes; for the cart and checkout only the changed parts were viewed, on a temporary page with example data.
 - Added 2026-12-27 on the owner's request: the showroom's page asks before a price falls to less than half of the one that works; the admin's showrooms page says when the business e-mail was never confirmed (`app.organization_email_is_confirmed`: the confirmed sign-in or contact e-mail of a member who manages the organization); `color-scheme: dark` on the dark theme, so the browser's own controls follow it. pgTAP 499 is now 84; full Vitest 6,748 passed; the price question viewed at 390 px in Arabic, dark.
-- Added 2026-12-28 on the owner's request: (1) the showroom's free offer comes first, and Aladdin's pools the remaining showrooms up to a set number (3), replacing `both_pay`; (2) `/showroom/settings` confirms the business e-mail by link (`20261227090000`, page `/settings/business-email/confirm`). pgTAP 498 (87), 499 (84), 500 (77), 501 (32) pass locally; full Vitest 6,766 passed; typecheck and ESLint clean; both screens viewed at 390 px (Arabic light and dark, English light). `121` test I5 fails on the local Postgres with or without these migrations (a different error code).
+- Added 2026-12-28 on the owner's request: (1) the showroom's free offer comes first, and Aladdin's pools the remaining showrooms up to a set number (3), replacing `both_pay`; (2) `/showroom/settings` confirms the business e-mail by link (`20261228100000`, page `/settings/business-email/confirm`). pgTAP 498 (87), 499 (84), 500 (77), 501 (32) pass locally; full Vitest 6,766 passed; typecheck and ESLint clean; both screens viewed at 390 px (Arabic light and dark, English light). `121` test I5 fails on the local Postgres with or without these migrations (a different error code).
 - Finding: checkout refuses a cart from more than one showroom (`mp:multi_seller_unsupported`), so the pooled offer shows in the cart but cannot be ordered yet. Needs a decision in stage 3.
 - Not checked: sending a real confirmation e-mail. Before the switch goes on, list the showrooms with an old place fee of 0: it is not a free offer and stops applying.
 - Not checked: a real signed-in round trip, and an order with the switch on in a browser.
+- Renumbered 2026-12-28 from `20261227090000`-`3` to `20261228100000`-`3`: #544 put `20261228090001` on Acceptance first, and `db push` refuses an older version.
 - After merging `main`: full Vitest 6,719 passed, scripts and plan tests 284 passed, typecheck clean, pgTAP 498 to 501 pass locally.
 - Unfinished: CI; the four migrations reach Acceptance no later than the preview deploy (see `RUNTIME_STATE.md`); the owner's trial with the switch on, then off again; real delivery prices and sizes (the seeded ones are examples); stages 3 to 7.
 
 ## 2026-12-27 - Database Migrations workflow (branch `ci/database-migrations`, ADR-0048)
 
 - Preview applies on merge; Production on the owner's approval; `Deploy Production` checks for pending migrations. Untested against a real database: the owner has not added the secrets.
+
+## 2026-12-28 - RF-001: the pre-R2 code table DROP is promoted (not yet applied)
+
+- Branch `db/retire-legacy-challenges`, owner request. Migration `20261228090001`, manual Production plan `prod-retire-legacy-challenges` (344 -> 345) with a pinned forward-fix that recreates the empty table. RF-001 is `DONE` in the register; issue #135 stays open until both hosted databases are verified.
+- Read-only readiness: Production `safe_to_promote` true; Acceptance false (no R2 sign-up grant in 7 days). Owner decision needed: one preview sign-up, or waive.
+- Merge only after `20261225090001` is on Production: a pending DROP makes the workflow refuse the whole batch, and the payments plan refuses the extra migration.
+- Checked: throwaway local Postgres (drop removes only this table's objects, forward-fix restores an identical fingerprint, the guard refuses with a recent code); `scripts/hosted-db` 884 pass; `scripts` 134 pass; doc links 0 broken; migration policy no problems. pgTAP runs in CI only.
 
 ## 2026-12-28 - Fewer checks on a pull request
 

@@ -1,4 +1,4 @@
--- pgTAP: who delivers, and the showroom's own delivery prices (ADR-0046 stage 2; 20261227090002).
+-- pgTAP: who delivers, and the showroom's own delivery prices (ADR-0046 stage 2; 20261228100002).
 --
 --   A. SHAPE     closed tables and helpers.
 --   B. GRADE     exact limits.

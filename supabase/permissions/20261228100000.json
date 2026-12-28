@@ -1,6 +1,6 @@
 {
-  "version": "20261227090000",
-  "source": "Exact function permission contract after 20261227090000_organization_confirmed_emails.sql: identical to 20261225090001 plus 6 functions (app.* closed to every API role; the public RPCs for authenticated only). The added entries were read with scripts/function-permissions.sql from a local PGlite build of every migration; the supabase-rls gate compares the whole contract with a real database.",
+  "version": "20261228100000",
+  "source": "Exact function permission contract after 20261228100000_organization_confirmed_emails.sql: identical to 20261228090001 plus 6 functions (app.* closed to every API role; the public RPCs for authenticated, the e-mail link ones for service_role only). The added entries were read with scripts/function-permissions.sql from a local PGlite build of every migration; the supabase-rls gate compares the whole contract with a real database.",
   "publicRPCs": [
     "public.invitation_lookup(text)",
     "public.marketplace_public_browse(text,text,text,text,integer,integer,numeric,numeric,jsonb,boolean,integer,text,text,text,text[])",

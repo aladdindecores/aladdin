@@ -54,5 +54,5 @@ Card gateway, automatic payouts, a shipping-company integration, and a different
 ## Related files
 
 - `supabase/migrations/20261225090001_marketplace_payments_foundation.sql`
-- `supabase/migrations/20261227090001_marketplace_delivery_price_list.sql`, `20261227090002_marketplace_showroom_delivery.sql`, `20261227090003_marketplace_central_delivery_terms.sql`
+- `supabase/migrations/20261228100001_marketplace_delivery_price_list.sql`, `20261228100002_marketplace_showroom_delivery.sql`, `20261228100003_marketplace_central_delivery_terms.sql`
 - [`marketplace-ledger.md`](../database/marketplace-ledger.md)

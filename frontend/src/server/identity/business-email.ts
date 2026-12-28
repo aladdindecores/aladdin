@@ -7,7 +7,7 @@ import type { EmailTransport } from "@/server/email/transactional";
 import { byteaHex, confirmationMessage, fromBase64Url, toBase64Url } from "./contact-email";
 
 /**
- * Confirming the e-mail written on a business (20261227090000): a single-use link to that address, then an explicit press.
+ * Confirming the e-mail written on a business (20261228100000): a single-use link to that address, then an explicit press.
  *
  * It is separate from the person's contact email (contact-email.ts) on purpose: that one is the account's own address and asks
  * for the current password, which a Google account may not have. Here the database names the address (the one on the

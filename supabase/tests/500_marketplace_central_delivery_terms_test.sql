@@ -1,4 +1,4 @@
--- pgTAP: delivery in the catalogue, the cart and checkout (ADR-0046 stage 2; 20261227090003).
+-- pgTAP: delivery in the catalogue, the cart and checkout (ADR-0046 stage 2; 20261228100003).
 --
 --   A. OFF       with the switch off every answer comes from the showroom's own places, as before.
 --   B. COURIER   Aladdin's prices: size, zone, exceptions, dates, no place chosen.

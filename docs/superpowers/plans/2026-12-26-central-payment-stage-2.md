@@ -72,7 +72,7 @@
 ### Task 2: The price list
 
 **Files:**
-- Create: `supabase/migrations/20261227090001_marketplace_delivery_price_list.sql`, `supabase/tests/498_marketplace_delivery_price_list_test.sql`
+- Create: `supabase/migrations/20261228100001_marketplace_delivery_price_list.sql`, `supabase/tests/498_marketplace_delivery_price_list_test.sql`
 - Modify: `supabase/tests/85_*` (exclude the three new permission keys, as stage 1 did; the count stays 25)
 
 **Interfaces, produces:**
@@ -115,7 +115,7 @@ Document shape:
 ### Task 3: Showroom mode, prices and approval
 
 **Files:**
-- Create: `supabase/migrations/20261227090002_marketplace_showroom_delivery.sql`, `supabase/tests/499_marketplace_showroom_delivery_test.sql`
+- Create: `supabase/migrations/20261228100002_marketplace_showroom_delivery.sql`, `supabase/tests/499_marketplace_showroom_delivery_test.sql`
 
 **Interfaces:**
 - Consumes Task 2's functions and the payment setting `self_delivery`.
@@ -146,7 +146,7 @@ Document shape:
 ### Task 4: Use the prices in cart, catalog and checkout
 
 **Files:**
-- Create: `supabase/migrations/20261227090003_marketplace_central_delivery_terms.sql`, `supabase/tests/500_marketplace_central_delivery_terms_test.sql`
+- Create: `supabase/migrations/20261228100003_marketplace_central_delivery_terms.sql`, `supabase/tests/500_marketplace_central_delivery_terms_test.sql`
 
 **Interfaces, produces:**
 - `app.marketplace_delivery_terms_v2(p_seller uuid, p_gov text, p_area text, p_items jsonb) returns jsonb`: the exact keys of `app.marketplace_delivery_terms`, plus `delivered_by`. A separate internal function `app.marketplace_delivery_basis(...)` returns `version, zone, size, normal_egp, borne_by, offer`; it is never sent to a browser.
@@ -224,7 +224,7 @@ Layout and wording follow the mockup. `/admin/marketplace/delivery` has the sect
 
 ### Task 9: Contracts, whole check and records
 
-**Files:** `supabase/permissions/20261227090001.json`, `...90002.json`, `...90003.json`, `docs/architecture/ARCHITECTURE_GUIDE.md`, `RUNTIME_STATE.md`, `AGENT_WORK_LOG.md`
+**Files:** `supabase/permissions/20261228100001.json`, `...90002.json`, `...90003.json`, `docs/architecture/ARCHITECTURE_GUIDE.md`, `RUNTIME_STATE.md`, `AGENT_WORK_LOG.md`
 
 - [ ] **Step 1: Permission contracts:** full snapshots; only the new functions are added. Run `node --test scripts/migration-policy.test.mjs`. Expected: PASS.
 - [ ] **Step 2: Run typecheck, lint and the full Vitest suite** in parallel parts. Expected: zero errors.

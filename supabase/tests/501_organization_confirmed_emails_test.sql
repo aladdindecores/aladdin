@@ -1,4 +1,4 @@
--- pgTAP: a business confirms its e-mail through a link (20261227090000).
+-- pgTAP: a business confirms its e-mail through a link (20261228100000).
 --
 --   A. SHAPE     closed tables; who may call what.
 --   B. START     the organization's own address, limits, who may ask.
