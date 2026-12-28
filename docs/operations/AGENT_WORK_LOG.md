@@ -2,6 +2,15 @@
 
 - Preview applies on merge; Production on the owner's approval; `Deploy Production` checks for pending migrations. Untested against a real database: the owner has not added the secrets.
 
+## 2026-12-28 - Fewer checks on a pull request
+
+- Branch `ci/fewer-checks`, owner request. `ci.yml` held every suite, so each pull request listed about 27 checks, 18 of them skipped.
+- `ci.yml`: `frontend`, `frontend-cloudflare`, `backend`, `docs`, `supabase-rls`, preview frontend deploy. New `area-checks.yml` (path-filtered: auth CAPTCHA, Showroom, OTP transport, media bundle, transcode image, backup kit) and `on-demand.yml` (manual only). Job text moved as it was.
+- `backup-kit` no longer runs on every pull request, only when `ops/backups`, `scripts/hosted-db`, `supabase/config.toml`, `supabase/templates` or `area-checks.yml` change.
+- `migration-policy` stays its own, not required, job: its tests include the date-based release follow-up guard, and RF-001 is due 2026-12-31 (issue #135). Open: after that date the check turns red on every pull request.
+- Checked: every old job exists once and every `needs` resolves; `node --test scripts/*.test.mjs` 134 pass, 2 skipped; `src/lib/cloudflare` 79 pass; doc links 0 broken. Not run: the moved manual suites (dispatch needs the file on `main`); actionlint.
+- Unchanged: `supabase-rls` still runs on every pull request into `main`; Cloudflare Workers Builds still adds its own check.
+
 ## 2026-12-27 - Deploy Production is one button (branch `ci/simplify-deploy`)
 
 - `Deploy Production` has no inputs: a run releases backend then frontend and goes live, with `match-live` media flags. The video stages moved to `Deploy Video Workers`. The `check` and `backend` stages are gone; pull requests already build both in `ci.yml`.
