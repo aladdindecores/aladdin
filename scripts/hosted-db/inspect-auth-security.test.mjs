@@ -116,9 +116,10 @@ describe("R2: migration history difference", () => {
     assert.equal(d.r2_markers["20261031090001"], false);
     assert.equal(d.latest_applied, "20261029090001");
   });
-  it("sees this checkout's migrations; the legacy-table DROP is a proposal, NOT a migration, until the contract-step conditions are met", () => {
+  it("sees this checkout's migrations; the legacy-table DROP ships under a new timestamp, never the proposal's old one", () => {
     const v = repoMigrationVersions();
     assert.ok(v.includes("20261030090002"));
+    assert.ok(v.includes("20261228090001"));
     assert.ok(!v.includes("20261031090001"), "the contract step must not ride `supabase db push` ahead of the compatible app");
   });
 });

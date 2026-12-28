@@ -8,6 +8,13 @@
 
 - Preview applies on merge; Production on the owner's approval; `Deploy Production` checks for pending migrations. Untested against a real database: the owner has not added the secrets.
 
+## 2026-12-28 - RF-001: the pre-R2 code table DROP is promoted (not yet applied)
+
+- Branch `db/retire-legacy-challenges`, owner request. Migration `20261228090001`, manual Production plan `prod-retire-legacy-challenges` (344 -> 345) with a pinned forward-fix that recreates the empty table. RF-001 is `DONE` in the register; issue #135 stays open until both hosted databases are verified.
+- Read-only readiness: Production `safe_to_promote` true; Acceptance false (no R2 sign-up grant in 7 days). Owner decision needed: one preview sign-up, or waive.
+- Merge only after `20261225090001` is on Production: a pending DROP makes the workflow refuse the whole batch, and the payments plan refuses the extra migration.
+- Checked: throwaway local Postgres (drop removes only this table's objects, forward-fix restores an identical fingerprint, the guard refuses with a recent code); `scripts/hosted-db` 884 pass; `scripts` 134 pass; doc links 0 broken; migration policy no problems. pgTAP runs in CI only.
+
 ## 2026-12-28 - Fewer checks on a pull request
 
 - Branch `ci/fewer-checks`, owner request. `ci.yml` held every suite, so each pull request listed about 27 checks, 18 of them skipped.
