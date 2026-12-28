@@ -1,3 +1,9 @@
+## 2026-12-28 - Production at 344: payments foundation applied
+
+- Production (`kkpkgjrweysgvhvkhzun`): `20261225090001` applied by `Database Migrations` run 52275930573 (backup 2026-12-27 23:56 UTC). Read back: 344 migrations, settings only version 1, ledger empty, no client grants, RLS on, 1292 functions equal to contract `20261225090001`.
+- The run shows **failed**: its permission check after the push could not execute (two statements in one prepared statement). The check was run by hand (PASS) and the script fixed on `ci/migrations-permission-check`.
+- `ACCEPTANCE_DB_URL` and `PRODUCTION_DB_URL` are set; `database-acceptance` allows `main` only. The Production database password was reset on 2026-12-28: anything else that stored the old one (the `aladdin-backups` repository) must be updated.
+
 ## 2026-12-26 - One deploy workflow; the preview follows `main` (branch `ci/one-deploy-production`, not merged)
 
 - Owner request. `cloudflare-production.yml` is now `Deploy Production` and also holds the video stages (`media-*`, `transcode-*`). The `Deploy Acceptance` and `Cloudflare video production` workflows are removed; the Acceptance deploy and E2E jobs moved into `ci.yml`.
