@@ -1,6 +1,6 @@
 # ADR-0048 - Hosted database migrations run from GitHub Actions
 
-**Status:** Proposed - 2026-12-27. In force once the owner adds the database secrets.
+**Status:** Accepted - 2026-12-27. In force since 2026-12-28 (both database secrets set).
 
 ## Decision
 

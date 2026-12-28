@@ -1,3 +1,9 @@
+## 2026-12-28 - First Production run of Database Migrations; permission check fixed
+
+- Payments migration applied to Production (344), verified read-only; see RUNTIME_STATE.
+- `scripts/apply-migrations.mjs`: the permission inventory runs through `psql` in one transaction, and also when nothing is pending. Tested with `psql` on a throwaway Postgres; `scripts` tests 134 pass.
+- Open (owner): update the database password in `aladdin-backups` and confirm the next daily backup; rotate the credentials that were pasted into an agent chat on 2026-12-28.
+
 ## 2026-12-27 - Database Migrations workflow (branch `ci/database-migrations`, ADR-0048)
 
 - Preview applies on merge; Production on the owner's approval; `Deploy Production` checks for pending migrations. Untested against a real database: the owner has not added the secrets.
