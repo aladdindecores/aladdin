@@ -11,7 +11,7 @@ describe("showroom phase 1 navigation", () => {
   const items = SHOWROOM_GROUPS.flatMap((group) => group.items);
   it("has the agreed group order, directional commerce and no institutions", () => {
     expect(SHOWROOM_GROUPS.map((group) => group.label.ar)).toEqual(["", "المشتريات", "المبيعات", "المنتجات", "الماركت", "الشبكة", "الفريق", "إدارة النشاط"]);
-    expect(items.map((item) => item.id)).toEqual(["home", "purchase-requests", "pricing-requests-sent", "quotes-received", "purchase-orders", "customer-rfqs", "customer-quotes", "customers", "leads", "follow-ups", "catalog", "offers", "saved", "my-products", "my-offers", "marketplace-approval", "marketplace-products", "marketplace-gallery", "marketplace-orders", "marketplace-returns", "marketplace-areas", "marketplace-delivery", "marketplace-payments", "network-showrooms", "network-manufacturers", "network-importers", "network-suppliers", "network-contractors", "network-engineers", "craftsmen", "jobs", "sales-team", "projects", "reports", "activity", "points", "verification", "settings"]);
+    expect(items.map((item) => item.id)).toEqual(["home", "purchase-requests", "pricing-requests-sent", "quotes-received", "purchase-orders", "customer-rfqs", "customer-quotes", "customers", "leads", "follow-ups", "catalog", "offers", "saved", "my-products", "my-offers", "marketplace-approval", "marketplace-products", "marketplace-gallery", "marketplace-orders", "marketplace-returns", "marketplace-areas", "marketplace-delivery", "marketplace-payments", "marketplace-account", "network-showrooms", "network-manufacturers", "network-importers", "network-suppliers", "network-contractors", "network-engineers", "craftsmen", "jobs", "sales-team", "projects", "reports", "activity", "points", "verification", "settings"]);
     // Suite pages live under the suite root; finished modules keep their existing routes inside the same shell.
     for (const item of items) expect(item.href.startsWith(`${SHOWROOM_ROOT}/`) || item.href.startsWith("/b2b/")).toBe(true);
   });
@@ -116,7 +116,7 @@ describe("a pending application's limited workspace (rc2 product decision)", () 
 
 describe("Marketplace group in the showroom account", () => {
   const ids = (caps: string[]) => showroomNavigation(caps).flatMap((g) => g.items).map((i) => i.id);
-  const MARKETPLACE = ["marketplace-products", "marketplace-gallery", "marketplace-orders", "marketplace-returns", "marketplace-areas", "marketplace-delivery", "marketplace-payments"];
+  const MARKETPLACE = ["marketplace-products", "marketplace-gallery", "marketplace-orders", "marketplace-returns", "marketplace-areas", "marketplace-delivery", "marketplace-payments", "marketplace-account"];
 
   it("lists products, orders, returns, delivery areas, delivery prices and payment methods, in that order, under الماركت / Marketplace", () => {
     const group = SHOWROOM_GROUPS.find((g) => g.label.en === "Marketplace")!;
@@ -130,6 +130,7 @@ describe("Marketplace group in the showroom account", () => {
       ["marketplace-areas", "/showroom/marketplace/areas", "المناطق", "Delivery areas"],
       ["marketplace-delivery", "/showroom/marketplace/delivery", "توصيل المناطق", "Delivery prices"],
       ["marketplace-payments", "/showroom/marketplace/payments", "طرق الدفع", "Payment methods"],
+      ["marketplace-account", "/showroom/marketplace/account", "حسابي مع علاء الدين", "My account with Aladdin"],
     ]);
   });
 

@@ -10,8 +10,12 @@ Schema: `supabase/migrations/20261225090001_marketplace_payments_foundation.sql`
 | `collect:<order>` | a full InstaPay payment is confirmed | `platform_cash` + · `buyer_held` − |
 | `deposit:<order>` | a deposit is confirmed | `platform_cash` + · `buyer_held` − |
 | `cancel_refund:<order>` | Aladdin returned the money of a cancelled order | `buyer_held` + · `platform_cash` − |
+| `payout:<settlement>` | an admin transferred a showroom's due amount (`20261230110001`) | `seller_payable` + · `platform_cash` − |
+| `debt:<settlement>` | an admin saw the money a showroom owed (`20261230110001`) | `platform_cash` + · `seller_payable` − |
 
-Money found only after the cancellation is posted as received and returned together. Cash collected on delivery, settlement, payouts and returns start posting in their own stages.
+Money found only after the cancellation is posted as received and returned together. Cash collected on delivery, settlement and returns start posting in their own stages.
+
+**Showroom accounts.** `payout` and `debt` carry no order. Which orders a transfer covered is in `marketplace_settlement_orders` (+ went to the showroom, − came off it), and what an order still owes is `app.marketplace_order_seller_net(order)` minus those rows of settlements that were not refused. So the ledger balance of a showroom equals what is left on its orders, minus its receipts under review. Equal sums close with a payout of 0 and no ledger entry. Tests: `supabase/tests/505_marketplace_central_accounts_test.sql`.
 
 ## Rules
 

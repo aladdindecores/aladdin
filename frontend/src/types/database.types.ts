@@ -3242,6 +3242,7 @@ export type Database = {
           mime_type: string
           object_key: string
           order_id: string
+          organization_id: string | null
           review_note: string | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -3258,6 +3259,7 @@ export type Database = {
           mime_type: string
           object_key: string
           order_id: string
+          organization_id?: string | null
           review_note?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -3274,6 +3276,7 @@ export type Database = {
           mime_type?: string
           object_key?: string
           order_id?: string
+          organization_id?: string | null
           review_note?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -10564,6 +10567,18 @@ export type Database = {
         }[]
       }
       admin_marketplace_platform_status: { Args: never; Returns: Json }
+      admin_marketplace_accounts: {
+        Args: { p_limit?: number; p_offset?: number; p_tab?: string }
+        Returns: Json
+      }
+      admin_marketplace_debt_review: {
+        Args: { p_note?: string; p_received: boolean; p_settlement_id: string }
+        Returns: Json
+      }
+      admin_marketplace_payout: {
+        Args: { p_amount: number; p_key: string; p_organization_id: string; p_reference: string }
+        Returns: Json
+      }
       admin_marketplace_receipt_review: {
         Args: { p_order_id: string; p_proof_id: string; p_received: boolean }
         Returns: Json
@@ -12169,6 +12184,10 @@ export type Database = {
       marketplace_buyer_order_cancel_v2: { Args: { p_note?: string; p_order_id: string; p_preset_id?: string }; Returns: Json }
       marketplace_buyer_receipt_resubmit_confirm: { Args: { p_proof_id: string }; Returns: Json }
       marketplace_buyer_receipt_resubmit_request_upload: { Args: { p_content_type: string; p_order_id: string }; Returns: Json }
+      marketplace_seller_account: { Args: { p_limit?: number; p_offset?: number; p_organization_id: string }; Returns: Json }
+      marketplace_seller_debt_receipt_confirm: { Args: { p_amount: number; p_proof_id: string }; Returns: Json }
+      marketplace_seller_debt_receipt_request_upload: { Args: { p_content_type: string; p_organization_id: string }; Returns: Json }
+      marketplace_seller_payout_account_save: { Args: { p_address: string; p_name: string; p_organization_id: string }; Returns: Json }
       marketplace_checkout_confirm: {
         Args: { p_buyer_note?: string; p_idempotency_key: string; p_quote_hash: string; p_session_id: string }
         Returns: Json
