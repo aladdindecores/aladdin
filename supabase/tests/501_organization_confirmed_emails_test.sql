@@ -1,4 +1,4 @@
--- pgTAP: a business confirms its e-mail through a link (20261228100000).
+-- pgTAP: a business confirms its e-mail through a link (20261228100000, 20261229090001).
 --
 --   A. SHAPE     closed tables; who may call what.
 --   B. START     the organization's own address, limits, who may ask.
@@ -32,9 +32,9 @@ select ok(not exists (select 1 from unnest(array['anon', 'authenticated', 'servi
    where has_table_privilege(r.role, t.name, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE')), 'no client role touches the tables');
 select is((select count(*)::int from pg_class where relrowsecurity and oid in ('app.organization_confirmed_emails'::regclass, 'app.organization_email_links'::regclass)), 2, 'RLS is on');
 select is((select string_agg(r.role || ' ' || p.proname, ', ' order by p.proname, r.role) from unnest(array['anon', 'authenticated', 'service_role']) r(role) cross join pg_proc p
-   where p.proname in ('user_holds_org_manage', 'organization_email_is_confirmed', 'organization_email_confirmed', 'organization_email_link_start', 'organization_email_link_peek', 'organization_email_link_confirm')
+   where p.proname in ('user_holds_org_manage', 'organization_email_is_confirmed', 'organization_email_confirmed', 'organization_email_link_start', 'organization_email_link_peek', 'organization_email_link_confirm', 'organization_email_link_cancel')
      and has_function_privilege(r.role, p.oid, 'EXECUTE')),
-  'authenticated organization_email_confirmed, service_role organization_email_link_confirm, service_role organization_email_link_peek, service_role organization_email_link_start',
+  'authenticated organization_email_confirmed, service_role organization_email_link_cancel, service_role organization_email_link_confirm, service_role organization_email_link_peek, service_role organization_email_link_start',
   'links only through the server; the page may ask one question');
 
 -- B. START
@@ -43,6 +43,10 @@ select throws_ok($$ select pg_temp.start(current_setting('t.sales'), 1) $$, '425
 select throws_ok($$ select pg_temp.start(current_setting('t.other'), 1) $$, '42501', null, 'nor someone from another business');
 select is(pg_temp.start(current_setting('t.owner'), 1), 'sent sales@business.example.test', 'the owner can, for the address on the business');
 select is(pg_temp.start(current_setting('t.owner'), 2), 'limited', 'not twice in a minute');
+select ok(not public.organization_email_link_cancel(current_setting('t.other')::uuid, pg_temp.token(1)), 'nobody cancels the link of another person');
+select ok(public.organization_email_link_cancel(current_setting('t.owner')::uuid, pg_temp.token(1)), 'a link whose message was not sent is forgotten');
+select is(pg_temp.peek(current_setting('t.owner'), 1), 'invalid', 'it opens nothing');
+select is(pg_temp.start(current_setting('t.owner'), 1), 'sent sales@business.example.test', 'and does not count: the next one is sent at once');
 select pg_temp.later('61 seconds');
 select is(pg_temp.start(current_setting('t.owner'), 2), 'sent sales@business.example.test', 'again after a minute');
 select is(pg_temp.peek(current_setting('t.owner'), 1), 'expired sales@business.example.test', 'and the first link ends');
@@ -73,6 +77,7 @@ select ok(not pg_temp.proved('sales@business.example.test'), 'still not confirme
 select is(pg_temp.start(current_setting('t.owner'), 6), 'sent sales@business.example.test', 'another link');
 select is(pg_temp.press(current_setting('t.owner'), 6), 'confirmed', 'pressing Confirm confirms it');
 select is(pg_temp.press(current_setting('t.owner'), 6), 'invalid', 'once');
+select ok(not public.organization_email_link_cancel(current_setting('t.owner')::uuid, pg_temp.token(6)), 'a used link stays');
 
 -- D. RESULT
 select ok(pg_temp.proved('SALES@business.example.test'), 'confirmed, whatever its case');

@@ -1,3 +1,12 @@
+## 2026-12-29 - Business e-mail confirmation: four faults (branch `fix/business-email-confirm`)
+
+- Found in the first real try on the preview. The preview Worker had no `RESEND_API_KEY`; the owner added it, the message arrived and the address was confirmed.
+- After a successful press the page said the link was invalid: the action refreshes the page, which then finds the link used. The answer of the press now stands.
+- The page opens inside the business's own module (`/showroom/settings/business-email`, and the same for the other types). The address in the message is unchanged and only leads there.
+- A message that could not be sent no longer counts against the limit (`20261229090001`, `organization_email_link_cancel`).
+- Confirmation messages carry their writing direction in the body: Gmail drops it from `<html>`.
+- Not done: `/settings/contact-email/confirm` (the person's own e-mail) still uses the plain settings frame.
+
 ## 2026-12-28 - Preview review after stage 2; preview build was missing a flag (branch `fix/preview-marketplace-flag`)
 
 - Reviewed on the preview, switch off, nothing saved: market, product and cart signed out; admin delivery prices, showroom prices and payment settings as Super Admin; showroom delivery and settings as a showroom.
