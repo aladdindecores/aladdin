@@ -1,3 +1,11 @@
+## 2026-12-28 - Preview review after stage 2; preview build was missing a flag (branch `fix/preview-marketplace-flag`)
+
+- Reviewed on the preview, switch off, nothing saved: market, product and cart signed out; admin delivery prices, showroom prices and payment settings as Super Admin; showroom delivery and settings as a showroom.
+- Found: every `/showroom/*` page logged React error 418. The preview build in `ci.yml` set `NEXT_PUBLIC_MARKETPLACE_ORDERING` but not `NEXT_PUBLIC_MARKETPLACE_PREVIEW`, so the server drew "My account" with Addresses and the browser drew it without. Production sets both and is not affected.
+- Fixed: the flag is set in the preview build, and `production-config.test.ts` checks it (failed first). `src/lib/cloudflare` 79 pass. The fix shows on the preview only after merge and deploy.
+- Also fixed: "Recently viewed" in the empty cart and on the Marketplace home drew what the browser had kept, so a withdrawn product showed a broken photo and a dead link. Both now read `/market/recent` like the product page (`use-recent-cards.ts`): published products only, with today's price and photo.
+- Not checked: the confirmation e-mail (the test showroom has no business e-mail), saving delivery prices in the browser, phone width on the preview, and an order with the switch on.
+
 ## 2026-12-26 - Central payment, stage 2: delivery prices
 
 - Branch `docs/central-payment-stage-2`, pull request opened 2026-12-28 after merging `main` (#535 to #543). Plan and rules: `docs/superpowers/plans/2026-12-26-central-payment-stage-2.md`, ADR-0046. Everything is behind `central_payment_enabled`, which is off.

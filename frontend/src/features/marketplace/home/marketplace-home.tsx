@@ -16,7 +16,7 @@ import { label, type HomeCard, type MarketplaceHomeData } from "./home-types";
 import { HourglassSparkIcon, PrizeWheelIcon } from "./market-icons";
 import { isActive, remaining, type Newsletter, type Schedule, type ShortcutIcon } from "./marketplace-sections";
 import { Rail } from "./rail";
-import { useRecentlyViewed } from "./recently-viewed";
+import { useRecentCards } from "./use-recent-cards";
 import { useNow } from "./use-now";
 import styles from "./marketplace-home.module.css";
 
@@ -110,7 +110,7 @@ function NewsletterBand({ content, locale }: { content: Newsletter; locale: Loca
 export function MarketplaceHome({ locale, content, categories, newest, rows, flashItems, showrooms, selected }: MarketplaceHomeProps) {
   const t = copy[locale];
   const now = useNow();
-  const viewed = useRecentlyViewed();
+  const viewed = useRecentCards();
   // Campaign surfaces depend on the clock, so they appear after hydration (never a server/client mismatch). The builder
   // preview shows them whatever their dates, so they can be edited.
   const builder = selected !== undefined;
@@ -119,9 +119,7 @@ export function MarketplaceHome({ locale, content, categories, newest, rows, fla
   // `#offers` points at the first discount banner on show, else at the flash deals.
   const firstPercent = blocks.find((b) => b.type === "percent_banner" && live(b.data))?.id;
   const dir = locale === "ar" ? "rtl" : "ltr";
-  const recent: HomeCard[] = viewed.length > 0
-    ? viewed.map((i) => ({ key: i.slug, href: `/market/${i.slug}/p`, title: { ar: i.name, en: i.name }, imageId: i.imageId, priceEgp: i.priceEgp ?? null }))
-    : [];
+  const recent: HomeCard[] = (viewed?.items ?? []).map((i) => ({ key: i.slug, href: `/market/${i.slug}/p`, title: { ar: i.name_ar, en: i.name_en }, imageId: i.image_id, priceEgp: i.from_price_egp }));
   const rail = (cards: HomeCard[], name: string) => (
     <Rail label={name} prev={t.prev} next={t.next} dir={dir}>
       {cards.map((card) => <li key={card.key}><HomeProductCard card={card} locale={locale} /></li>)}

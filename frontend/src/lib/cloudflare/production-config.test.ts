@@ -63,6 +63,7 @@ describe("Cloudflare production config (committed Wrangler files)", () => {
       expect(env[name].vars.NEXT_PUBLIC_MARKETPLACE_ORDERING).toBe("true");
     }
     const workflow = (name: string) => readFileSync(join(FRONTEND, "..", ".github", "workflows", name), "utf8");
+    expect(workflow("ci.yml")).toContain('      NEXT_PUBLIC_MARKETPLACE_PREVIEW: "true"');
     expect(workflow("ci.yml")).toContain('      NEXT_PUBLIC_MARKETPLACE_ORDERING: "true"');
     expect(workflow("cloudflare-production.yml")).toContain('      NEXT_PUBLIC_MARKETPLACE_PREVIEW: "true"');
     expect(workflow("cloudflare-production.yml")).toContain('      NEXT_PUBLIC_MARKETPLACE_ORDERING: "true"');

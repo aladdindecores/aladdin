@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SavedAddress } from "@/features/marketplace/addresses/address-model";
 import { I18nProvider } from "@/lib/i18n/provider";
 import type { CartQuote, CartQuoteLine, CartSeller, PublicCard } from "./public-contract";
@@ -41,6 +41,14 @@ function answer(lines: CartQuoteLine[], showrooms: ReturnType<typeof showroom>[]
 const store = (items: { slug: string; sku: string; qty: number }[]) => window.localStorage.setItem(LIVE_CART_KEY, JSON.stringify(items));
 /** the shared Select keeps a real <select> in the tree as the form-value carrier */
 const choose = (id: "mp-gov" | "mp-area", value: string) => fireEvent.change(document.getElementById(id)!, { target: { value } });
+
+/** What this browser opened before (old price 250, as kept in localStorage), and what `/market/recent` still finds published. */
+const recentCard = (slug: string, name: string, price: number) => ({ slug, name_en: name, name_ar: name, from_price_egp: price, image_id: null }) as PublicCard;
+function seen(slugs: string[], published: PublicCard[]) {
+  window.localStorage.setItem("aladdin.market.recent.v1", JSON.stringify(slugs.map((slug) => ({ slug, name: slug, priceEgp: 250 }))));
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ items: published, images: {} }))));
+}
+afterEach(() => vi.unstubAllGlobals());
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -198,11 +206,19 @@ describe("live cart page", () => {
   });
 
   it("shows what was recently viewed under an empty cart", async () => {
-    window.localStorage.setItem("aladdin.market.recent.v1", JSON.stringify([{ slug: "p-seen", name: "Seen product", priceEgp: 250 }]));
+    seen(["p-seen"], [recentCard("p-seen", "Seen product", 250)]);
     render(wrap(<LiveCartPage suggestions={suggestions} />));
     expect(await screen.findByRole("heading", { name: "Recently Viewed" })).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "Seen product" })[0]).toHaveAttribute("href", "/market/p-seen/p");
     expect(screen.queryByText("Recommended for you")).not.toBeInTheDocument();
+  });
+
+  it("leaves out a viewed product that is no longer published, and shows today's price", async () => {
+    seen(["p-gone", "p-seen"], [recentCard("p-seen", "Seen product", 300)]);
+    render(wrap(<LiveCartPage suggestions={suggestions} />));
+    expect(await screen.findByText("300")).toBeInTheDocument();
+    expect(screen.queryByText("250")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "p-gone" })).not.toBeInTheDocument();
   });
 
   it("opens the delivery details right under Delivery, above pickup", async () => {
@@ -288,7 +304,7 @@ describe("live cart page", () => {
   });
 
   it("opens the product from anywhere on a card, not only from its links", async () => {
-    window.localStorage.setItem("aladdin.market.recent.v1", JSON.stringify([{ slug: "p-seen", name: "Seen product", priceEgp: 250 }]));
+    seen(["p-seen"], [recentCard("p-seen", "Seen product", 250)]);
     render(wrap(<LiveCartPage suggestions={suggestions} />));
     const card = (await screen.findAllByRole("link", { name: "Seen product" }))[0]!.closest("article")!;
     const title = within(card).getByRole("heading", { name: "Seen product" }).querySelector("a")!;
