@@ -13,7 +13,7 @@
 -- everything after that asks the order. WHILE THE SWITCH IS OFF every answer is the one of today.
 -- Existing functions are patched as text; a patch that does not find its text the expected number of times stops the migration.
 
-create or replace function pg_temp.patch(p_fn regprocedure, p_old text, p_new text, p_times integer default 1)
+create or replace function pg_temp.patch_payment_order(p_fn regprocedure, p_old text, p_new text, p_times integer default 1)
 returns void language plpgsql as $f$
 declare
   v_def text := replace(pg_get_functiondef(p_fn), chr(13), '');
@@ -25,7 +25,7 @@ begin
 end;
 $f$;
 -- two places that are only valid SQL together
-create or replace function pg_temp.patch_both(p_fn regprocedure, p_old1 text, p_new1 text, p_old2 text, p_new2 text)
+create or replace function pg_temp.patch_payment_order_both(p_fn regprocedure, p_old1 text, p_new1 text, p_old2 text, p_new2 text)
 returns void language plpgsql as $f$
 declare
   v_def text := replace(pg_get_functiondef(p_fn), chr(13), '');
@@ -41,18 +41,18 @@ $f$;
 -- 1. Settings: Aladdin's InstaPay account (mirrored in frontend/src/lib/marketplace/payment-settings.ts)
 -- ---------------------------------------------------------------------------
 -- Optional keys: the saved versions do not have them, and "not written yet" is a real state (InstaPay is then not offered).
-select pg_temp.patch('app.marketplace_payment_settings_check(jsonb)',
+select pg_temp.patch_payment_order('app.marketplace_payment_settings_check(jsonb)',
   E'    "damage_bearer":      {"in": ["carrier", "seller", "aladdin"]}\n',
   E'    "damage_bearer":      {"in": ["carrier", "seller", "aladdin"]},\n'
   || E'    "instapay_address":      {"text": [3, 100]},\n    "instapay_account_name": {"text": [2, 100]}\n');
-select pg_temp.patch('app.marketplace_payment_settings_check(jsonb)',
+select pg_temp.patch_payment_order('app.marketplace_payment_settings_check(jsonb)',
   E'    elsif v_rule ? ''in'' then\n',
   E'    elsif v_rule ? ''text'' then\n'
   || E'      v_ok := v_value is null or coalesce(jsonb_typeof(v_value) = ''string'' and (v_value #>> ''{}'') !~ ''[[:cntrl:]]''\n'
   || E'              and (v_value #>> ''{}'') = btrim(v_value #>> ''{}'') and (v_value #>> ''{}'' = ''''\n'
   || E'                or char_length(v_value #>> ''{}'') between (v_rule -> ''text'' ->> 0)::integer and (v_rule -> ''text'' ->> 1)::integer), false);\n'
   || E'    elsif v_rule ? ''in'' then\n');
-select pg_temp.patch('app.marketplace_payment_settings_check(jsonb)',
+select pg_temp.patch_payment_order('app.marketplace_payment_settings_check(jsonb)',
   E'  end loop;\nend;',
   E'  end loop;\n  -- the buyer checks the name before sending: one without the other is not an account\n'
   || E'  if (coalesce(p ->> ''instapay_address'', '''') = '''') <> (coalesce(p ->> ''instapay_account_name'', '''') = '''') then\n'
@@ -167,12 +167,12 @@ on conflict (key) do nothing;
 -- ---------------------------------------------------------------------------
 -- 4. Checkout
 -- ---------------------------------------------------------------------------
-select pg_temp.patch('app.marketplace_checkout_quote(uuid, jsonb, text, uuid, text, text)', E'  v_calc     jsonb;\n',
+select pg_temp.patch_payment_order('app.marketplace_checkout_quote(uuid, jsonb, text, uuid, text, text)', E'  v_calc     jsonb;\n',
   E'  v_calc     jsonb;\n  v_central  boolean := app.marketplace_central_payment_on();\n  v_ps       public.marketplace_payment_settings_versions;\n');
-select pg_temp.patch('app.marketplace_checkout_quote(uuid, jsonb, text, uuid, text, text)',
+select pg_temp.patch_payment_order('app.marketplace_checkout_quote(uuid, jsonb, text, uuid, text, text)',
   'where l.organization_id = v_seller and l.is_active and l.supports_pickup);',
   'where l.organization_id = v_seller and l.is_active and l.supports_pickup and app.marketplace_pickup_offered());');
-select pg_temp.patch('app.marketplace_checkout_quote(uuid, jsonb, text, uuid, text, text)',
+select pg_temp.patch_payment_order('app.marketplace_checkout_quote(uuid, jsonb, text, uuid, text, text)',
   E'  select * into s from public.marketplace_seller_payment_settings where seller_organization_id = v_seller;\n',
   E'  if v_central then\n'
   || E'    -- Aladdin''s own account and rules; what the showroom wrote is not read. Pickup is paid by InstaPay, in full, beforehand.\n'
@@ -187,51 +187,51 @@ select pg_temp.patch('app.marketplace_checkout_quote(uuid, jsonb, text, uuid, te
   || E'    select * into s from public.marketplace_seller_payment_settings where seller_organization_id = v_seller;\n'
   || E'  end if;\n');
 -- Aladdin's deposit is a share of the products; the delivery fee is part of what is left
-select pg_temp.patch('app.marketplace_checkout_quote(uuid, jsonb, text, uuid, text, text)',
+select pg_temp.patch_payment_order('app.marketplace_checkout_quote(uuid, jsonb, text, uuid, text, text)',
   'else round(v_total * coalesce(s.instapay_deposit_percent, 0) / 100.0, 2) end;',
   'else round(case when v_central then v_subtotal else v_total end * coalesce(s.instapay_deposit_percent, 0) / 100.0, 2) end;');
-select pg_temp.patch('app.marketplace_checkout_quote(uuid, jsonb, text, uuid, text, text)',
+select pg_temp.patch_payment_order('app.marketplace_checkout_quote(uuid, jsonb, text, uuid, text, text)',
   E'''account_name'', s.instapay_account_name) end),\n',
   E'''account_name'', s.instapay_account_name) end)\n'
   || E'      || case when v_central then jsonb_build_object(''payee'', ''aladdin'') else ''{}''::jsonb end,\n');
-select pg_temp.patch('app.marketplace_checkout_quote(uuid, jsonb, text, uuid, text, text)',
+select pg_temp.patch_payment_order('app.marketplace_checkout_quote(uuid, jsonb, text, uuid, text, text)',
   E'''recipient_phone'', v_recip_phone, ''lines'', v_internal)\n',
   E'''recipient_phone'', v_recip_phone, ''lines'', v_internal)\n'
   || E'      || case when v_central then jsonb_build_object(''terms_version'', v_ps.version) else ''{}''::jsonb end\n');
 
 -- settings saved while the buyer is on the page: the buyer sees the new account or percent and confirms again
-select pg_temp.patch_both('app.marketplace_checkout_quote_hash(jsonb)', 'convert_to(jsonb_build_object(', 'convert_to((jsonb_build_object(',
+select pg_temp.patch_payment_order_both('app.marketplace_checkout_quote_hash(jsonb)', 'convert_to(jsonb_build_object(', 'convert_to((jsonb_build_object(',
   E'''address'', p_quote -> ''_internal'' -> ''address_id'')::text',
   E'''address'', p_quote -> ''_internal'' -> ''address_id'')\n'
   || E'    || case when p_quote -> ''_internal'' ? ''terms_version'' then jsonb_build_object(''terms'', p_quote -> ''_internal'' -> ''terms_version'') else ''{}''::jsonb end)::text');
 
 -- the order stores the percent and the account of the quote the buyer agreed to, whoever they belong to
-select pg_temp.patch_both('public.marketplace_checkout_confirm(uuid, text, text, text)', E'  st        public.marketplace_seller_payment_settings;\n', E'  v_terms   integer;\n',
+select pg_temp.patch_payment_order_both('public.marketplace_checkout_confirm(uuid, text, text, text)', E'  st        public.marketplace_seller_payment_settings;\n', E'  v_terms   integer;\n',
   E'  select * into st from public.marketplace_seller_payment_settings where seller_organization_id = s.seller_organization_id;\n',
   E'  v_terms := (q -> ''_internal'' ->> ''terms_version'')::integer;\n');
-select pg_temp.patch('public.marketplace_checkout_confirm(uuid, text, text, text)', 'then st.instapay_deposit_percent end;',
+select pg_temp.patch_payment_order('public.marketplace_checkout_confirm(uuid, text, text, text)', 'then st.instapay_deposit_percent end;',
   'then (q #>> ''{payment,methods_enabled,instapay_deposit,deposit_percent}'')::integer end;');
-select pg_temp.patch('public.marketplace_checkout_confirm(uuid, text, text, text)',
+select pg_temp.patch_payment_order('public.marketplace_checkout_confirm(uuid, text, text, text)',
   'case when v_method <> ''cod'' then st.instapay_address end, case when v_method <> ''cod'' then st.instapay_account_name end,',
   'q #>> ''{payment,instapay,address}'', q #>> ''{payment,instapay,account_name}'',');
-select pg_temp.patch('public.marketplace_checkout_confirm(uuid, text, text, text)', 'stock_state, source, delivery_basis)', 'stock_state, source, delivery_basis, payment_terms_version)');
-select pg_temp.patch('public.marketplace_checkout_confirm(uuid, text, text, text)', 'q -> ''_internal'' -> ''delivery_basis'')', 'q -> ''_internal'' -> ''delivery_basis'', v_terms)');
-select pg_temp.patch('public.marketplace_checkout_confirm(uuid, text, text, text)',
+select pg_temp.patch_payment_order('public.marketplace_checkout_confirm(uuid, text, text, text)', 'stock_state, source, delivery_basis)', 'stock_state, source, delivery_basis, payment_terms_version)');
+select pg_temp.patch_payment_order('public.marketplace_checkout_confirm(uuid, text, text, text)', 'q -> ''_internal'' -> ''delivery_basis'')', 'q -> ''_internal'' -> ''delivery_basis'', v_terms)');
+select pg_temp.patch_payment_order('public.marketplace_checkout_confirm(uuid, text, text, text)',
   's.seller_organization_id, ''new'', v_method,',
   's.seller_organization_id, case when v_terms is not null and v_method <> ''cod'' then ''awaiting_payment'' else ''new'' end, v_method,');
 -- the showroom's 72 hours start when the showroom gets the order
-select pg_temp.patch('public.marketplace_checkout_confirm(uuid, text, text, text)',
+select pg_temp.patch_payment_order('public.marketplace_checkout_confirm(uuid, text, text, text)',
   E'  perform app.marketplace_timer_open(''order'', o.id, ''order_seller_start'', o.placed_at);\n',
   E'  if o.status = ''new'' then\n    perform app.marketplace_timer_open(''order'', o.id, ''order_seller_start'', o.placed_at);\n  end if;\n');
 
 -- what a showroom still has to fill in: payment is Aladdin's part, and pickup counts only while it is offered
-select pg_temp.patch('app.marketplace_seller_commerce_missing(uuid)',
+select pg_temp.patch_payment_order('app.marketplace_seller_commerce_missing(uuid)',
   'case when not exists (select 1 from public.marketplace_seller_payment_settings ps',
   'case when not app.marketplace_central_payment_on() and not exists (select 1 from public.marketplace_seller_payment_settings ps');
-select pg_temp.patch('app.marketplace_seller_commerce_missing(uuid)', 'and l.is_active and l.supports_pickup)', 'and l.is_active and l.supports_pickup and app.marketplace_pickup_offered())');
-select pg_temp.patch('app.marketplace_delivery_calc(uuid, text, text, jsonb, numeric, boolean)', 'and l.is_active and l.supports_pickup);', 'and l.is_active and l.supports_pickup and app.marketplace_pickup_offered());');
-select pg_temp.patch('public.marketplace_public_cart(jsonb, text, text)', 'and l.is_active and l.supports_pickup),', 'and l.is_active and l.supports_pickup and app.marketplace_pickup_offered()),');
-select pg_temp.patch_both('public.marketplace_public_cart(jsonb, text, text)', E'               ''payment_methods'', jsonb_build_object(\n',
+select pg_temp.patch_payment_order('app.marketplace_seller_commerce_missing(uuid)', 'and l.is_active and l.supports_pickup)', 'and l.is_active and l.supports_pickup and app.marketplace_pickup_offered())');
+select pg_temp.patch_payment_order('app.marketplace_delivery_calc(uuid, text, text, jsonb, numeric, boolean)', 'and l.is_active and l.supports_pickup);', 'and l.is_active and l.supports_pickup and app.marketplace_pickup_offered());');
+select pg_temp.patch_payment_order('public.marketplace_public_cart(jsonb, text, text)', 'and l.is_active and l.supports_pickup),', 'and l.is_active and l.supports_pickup and app.marketplace_pickup_offered()),');
+select pg_temp.patch_payment_order_both('public.marketplace_public_cart(jsonb, text, text)', E'               ''payment_methods'', jsonb_build_object(\n',
   E'               ''payment_methods'', case when app.marketplace_central_payment_on() then (\n'
   || E'                 select jsonb_build_object(''cod'', true, ''instapay'', case when coalesce(k.settings ->> ''instapay_address'', '''') <> '''' and (k.settings ->> ''deposit_enabled'')::boolean\n'
   || E'                   then jsonb_build_object(''deposit_percent'', k.settings -> ''deposit_percent'') end)\n'
@@ -241,7 +241,7 @@ select pg_temp.patch_both('public.marketplace_public_cart(jsonb, text, text)', E
 -- ---------------------------------------------------------------------------
 -- 5. The state machine
 -- ---------------------------------------------------------------------------
-select pg_temp.patch('app.marketplace_order_apply(uuid, text, text, uuid, jsonb)', E'    when ''cancel_by_buyer'', ''cancel_by_seller'',',
+select pg_temp.patch_payment_order('app.marketplace_order_apply(uuid, text, text, uuid, jsonb)', E'    when ''cancel_by_buyer'', ''cancel_by_seller'',',
   E'    -- Orders paid to Aladdin. Call confirm_payment only through app.marketplace_payment_confirm: it also writes the ledger.\n'
   || E'    when ''confirm_payment'' then\n'
   || E'      if o.status <> ''awaiting_payment'' then raise exception ''mp:invalid_transition'' using errcode = ''23514''; end if;\n'
@@ -252,16 +252,16 @@ select pg_temp.patch('app.marketplace_order_apply(uuid, text, text, uuid, jsonb)
   || E'        raise exception ''mp:invalid_transition'' using errcode = ''23514'';\n      end if;\n'
   || E'      v_pay := ''receipt_disputed''; v_event := ''receipt_disputed''; v_notify := ''payment_not_received'';\n\n'
   || E'    when ''cancel_by_buyer'', ''cancel_by_seller'',');
-select pg_temp.patch('app.marketplace_order_apply(uuid, text, text, uuid, jsonb)',
+select pg_temp.patch_payment_order('app.marketplace_order_apply(uuid, text, text, uuid, jsonb)',
   E'and o.status in (''preparing'', ''ready'')\n         and o.payment_status = ''receipt_disputed'' then',
   E'and o.status in (''awaiting_payment'', ''preparing'', ''ready'')\n         and o.payment_status = ''receipt_disputed'' then');
-select pg_temp.patch('app.marketplace_order_apply(uuid, text, text, uuid, jsonb)', '(p_action = ''cancel_by_buyer'' and o.status = ''new'')', '(p_action = ''cancel_by_buyer'' and o.status in (''awaiting_payment'', ''new''))');
-select pg_temp.patch('app.marketplace_order_apply(uuid, text, text, uuid, jsonb)', '(p_action = ''cancel_timeout_receipt'' and o.status in (''preparing'', ''ready'')', '(p_action = ''cancel_timeout_receipt'' and o.status in (''awaiting_payment'', ''preparing'', ''ready'')');
-select pg_temp.patch('app.marketplace_order_apply(uuid, text, text, uuid, jsonb)', E'    preparing_at = case when v_status',
+select pg_temp.patch_payment_order('app.marketplace_order_apply(uuid, text, text, uuid, jsonb)', '(p_action = ''cancel_by_buyer'' and o.status = ''new'')', '(p_action = ''cancel_by_buyer'' and o.status in (''awaiting_payment'', ''new''))');
+select pg_temp.patch_payment_order('app.marketplace_order_apply(uuid, text, text, uuid, jsonb)', '(p_action = ''cancel_timeout_receipt'' and o.status in (''preparing'', ''ready'')', '(p_action = ''cancel_timeout_receipt'' and o.status in (''awaiting_payment'', ''preparing'', ''ready'')');
+select pg_temp.patch_payment_order('app.marketplace_order_apply(uuid, text, text, uuid, jsonb)', E'    preparing_at = case when v_status',
   E'    payment_confirmed_at = case when p_action = ''confirm_payment'' then now() else payment_confirmed_at end,\n    preparing_at = case when v_status');
-select pg_temp.patch('app.marketplace_order_apply(uuid, text, text, uuid, jsonb)', 'if p_action = ''flag_receipt_not_received'' then perform', 'if p_action in (''flag_receipt_not_received'', ''reject_payment'') then perform');
-select pg_temp.patch('app.marketplace_order_apply(uuid, text, text, uuid, jsonb)', 'if p_action in (''accept_receipt'', ''resubmit_receipt'') then perform', 'if p_action in (''accept_receipt'', ''resubmit_receipt'', ''confirm_payment'') then perform');
-select pg_temp.patch('app.marketplace_order_apply(uuid, text, text, uuid, jsonb)', E'  return app.marketplace_order_document_v2(o.id, v_for);\nend;',
+select pg_temp.patch_payment_order('app.marketplace_order_apply(uuid, text, text, uuid, jsonb)', 'if p_action = ''flag_receipt_not_received'' then perform', 'if p_action in (''flag_receipt_not_received'', ''reject_payment'') then perform');
+select pg_temp.patch_payment_order('app.marketplace_order_apply(uuid, text, text, uuid, jsonb)', 'if p_action in (''accept_receipt'', ''resubmit_receipt'') then perform', 'if p_action in (''accept_receipt'', ''resubmit_receipt'', ''confirm_payment'') then perform');
+select pg_temp.patch_payment_order('app.marketplace_order_apply(uuid, text, text, uuid, jsonb)', E'  return app.marketplace_order_document_v2(o.id, v_for);\nend;',
   E'  if p_action = ''confirm_payment'' then\n'
   || E'    perform app.marketplace_timer_open(''order'', o.id, ''order_seller_start'', now());\n'
   || E'    perform app.marketplace_order_notify(o.id, ''payment_confirmed'');\n'
@@ -270,9 +270,9 @@ select pg_temp.patch('app.marketplace_order_apply(uuid, text, text, uuid, jsonb)
   || E'  return app.marketplace_order_document_v2(o.id, v_for);\nend;');
 
 -- who hears what: Aladdin's staff about money, the showroom only about orders it can see
-select pg_temp.patch('app.marketplace_notify_order_managers(uuid, text, jsonb, jsonb, jsonb)', E'  select * into o from public.marketplace_orders where id = p_order;\n',
+select pg_temp.patch_payment_order('app.marketplace_notify_order_managers(uuid, text, jsonb, jsonb, jsonb)', E'  select * into o from public.marketplace_orders where id = p_order;\n',
   E'  select * into o from public.marketplace_orders where id = p_order;\n  if app.marketplace_order_hidden_from_seller(o) then\n    return;\n  end if;\n');
-select pg_temp.patch('app.marketplace_order_notify(uuid, text, jsonb)', E'  v_en jsonb;\nbegin\n',
+select pg_temp.patch_payment_order('app.marketplace_order_notify(uuid, text, jsonb)', E'  v_en jsonb;\nbegin\n',
   E'  v_en jsonb;\nbegin\n  select * into o from public.marketplace_orders where id = p_order;\n'
   || E'  if p_event = ''refund_due'' or (p_event in (''placed'', ''receipt_resubmitted'') and app.marketplace_order_hidden_from_seller(o)) then\n'
   || E'    perform app.marketplace_notify_admins(case p_event when ''refund_due'' then ''marketplace_payouts.manage'' else ''marketplace_receipts.review'' end,\n'
@@ -281,50 +281,50 @@ select pg_temp.patch('app.marketplace_order_notify(uuid, text, jsonb)', E'  v_en
   || E'      jsonb_build_object(''order_number'', o.order_number, ''buyer_name'', o.buyer_name,\n'
   || E'        ''vars_ar'', jsonb_build_object(''amount'', app.marketplace_money(o.paid_now_egp, true)),\n'
   || E'        ''vars_en'', jsonb_build_object(''amount'', app.marketplace_money(o.paid_now_egp, false))));\n    return;\n  end if;\n');
-select pg_temp.patch('app.marketplace_order_notify(uuid, text, jsonb)', E'''total'', app.marketplace_money(o.total_egp, true),', E'''total'', app.marketplace_money(o.total_egp, true), ''amount'', app.marketplace_money(o.paid_now_egp, true),');
-select pg_temp.patch('app.marketplace_order_notify(uuid, text, jsonb)', E'''total'', app.marketplace_money(o.total_egp, false),', E'''total'', app.marketplace_money(o.total_egp, false), ''amount'', app.marketplace_money(o.paid_now_egp, false),');
+select pg_temp.patch_payment_order('app.marketplace_order_notify(uuid, text, jsonb)', E'''total'', app.marketplace_money(o.total_egp, true),', E'''total'', app.marketplace_money(o.total_egp, true), ''amount'', app.marketplace_money(o.paid_now_egp, true),');
+select pg_temp.patch_payment_order('app.marketplace_order_notify(uuid, text, jsonb)', E'''total'', app.marketplace_money(o.total_egp, false),', E'''total'', app.marketplace_money(o.total_egp, false), ''amount'', app.marketplace_money(o.paid_now_egp, false),');
 -- "follow up with both sides" is for orders paid to the showroom
-select pg_temp.patch('app.marketplace_unchecked_receipt_cancelled()', E'\nbegin\n',
+select pg_temp.patch_payment_order('app.marketplace_unchecked_receipt_cancelled()', E'\nbegin\n',
   E'\nbegin\n  if exists (select 1 from public.marketplace_orders x where x.id = new.order_id and x.payment_terms_version is not null) then\n    return null;\n  end if;\n');
 
-select pg_temp.patch('app.marketplace_timer_handle(public.marketplace_timers, timestamptz)',
+select pg_temp.patch_payment_order('app.marketplace_timer_handle(public.marketplace_timers, timestamptz)',
   'v_active := o.source = ''v2'' and o.status in (''preparing'', ''ready'')', 'v_active := o.source = ''v2'' and o.status in (''awaiting_payment'', ''preparing'', ''ready'')');
 
 -- ---------------------------------------------------------------------------
 -- 6. What each side sees and may press
 -- ---------------------------------------------------------------------------
-select pg_temp.patch('app.marketplace_order_actions(uuid, text)', 'if o.status = ''new'' then v_out := array_append(v_out, ''cancel''); end if;', 'if o.status in (''awaiting_payment'', ''new'') then v_out := array_append(v_out, ''cancel''); end if;');
-select pg_temp.patch('app.marketplace_order_actions(uuid, text)', 'if v_ip and v_dispute and o.status in (''preparing'', ''ready'')', 'if v_ip and v_dispute and o.status in (''awaiting_payment'', ''preparing'', ''ready'')');
+select pg_temp.patch_payment_order('app.marketplace_order_actions(uuid, text)', 'if o.status = ''new'' then v_out := array_append(v_out, ''cancel''); end if;', 'if o.status in (''awaiting_payment'', ''new'') then v_out := array_append(v_out, ''cancel''); end if;');
+select pg_temp.patch_payment_order('app.marketplace_order_actions(uuid, text)', 'if v_ip and v_dispute and o.status in (''preparing'', ''ready'')', 'if v_ip and v_dispute and o.status in (''awaiting_payment'', ''preparing'', ''ready'')');
 -- money paid to Aladdin comes back from Aladdin: neither the showroom's refund nor the complaint between the two sides applies
-select pg_temp.patch('app.marketplace_order_extra_actions(uuid, text)', 'o.source = ''v2''', 'o.source = ''v2'' and o.payment_terms_version is null');
-select pg_temp.patch('app.marketplace_order_extra_actions_base(uuid, text)', 'o.source = ''v2''', 'o.source = ''v2'' and o.payment_terms_version is null', 2);
-select pg_temp.patch('public.marketplace_payment_complaint_file(uuid, text, text)', E'  if o.source <> ''v2'' then raise exception ''mp:legacy_order'' using errcode = ''23514''; end if;\n',
+select pg_temp.patch_payment_order('app.marketplace_order_extra_actions(uuid, text)', 'o.source = ''v2''', 'o.source = ''v2'' and o.payment_terms_version is null');
+select pg_temp.patch_payment_order('app.marketplace_order_extra_actions_base(uuid, text)', 'o.source = ''v2''', 'o.source = ''v2'' and o.payment_terms_version is null', 2);
+select pg_temp.patch_payment_order('public.marketplace_payment_complaint_file(uuid, text, text)', E'  if o.source <> ''v2'' then raise exception ''mp:legacy_order'' using errcode = ''23514''; end if;\n',
   E'  if o.source <> ''v2'' then raise exception ''mp:legacy_order'' using errcode = ''23514''; end if;\n'
   || E'  if o.payment_terms_version is not null then raise exception ''mp:complaint_not_allowed'' using errcode = ''23514''; end if;\n');
-select pg_temp.patch('public.marketplace_seller_cancel_refund_record(uuid, text)', 'if o.status <> ''cancelled'' or o.payment_status <> ''refund_due'' then', 'if o.status <> ''cancelled'' or o.payment_status <> ''refund_due'' or o.payment_terms_version is not null then');
-select pg_temp.patch('public.marketplace_buyer_receipt_resubmit_request_upload(uuid, text)', 'o.status not in (''preparing'', ''ready'')', 'o.status not in (''awaiting_payment'', ''preparing'', ''ready'')');
-select pg_temp.patch('public.marketplace_buyer_orders_v2(text, text, text, integer, integer)', 'when ''active'' then array[''new'',', 'when ''active'' then array[''awaiting_payment'', ''new'',');
-select pg_temp.patch('app.marketplace_order_summary(public.marketplace_orders, text)', 'else p_order.source = ''v2'' and p_order.status in (''preparing'', ''ready'')', 'else p_order.source = ''v2'' and p_order.status in (''awaiting_payment'', ''preparing'', ''ready'')');
+select pg_temp.patch_payment_order('public.marketplace_seller_cancel_refund_record(uuid, text)', 'if o.status <> ''cancelled'' or o.payment_status <> ''refund_due'' then', 'if o.status <> ''cancelled'' or o.payment_status <> ''refund_due'' or o.payment_terms_version is not null then');
+select pg_temp.patch_payment_order('public.marketplace_buyer_receipt_resubmit_request_upload(uuid, text)', 'o.status not in (''preparing'', ''ready'')', 'o.status not in (''awaiting_payment'', ''preparing'', ''ready'')');
+select pg_temp.patch_payment_order('public.marketplace_buyer_orders_v2(text, text, text, integer, integer)', 'when ''active'' then array[''new'',', 'when ''active'' then array[''awaiting_payment'', ''new'',');
+select pg_temp.patch_payment_order('app.marketplace_order_summary(public.marketplace_orders, text)', 'else p_order.source = ''v2'' and p_order.status in (''preparing'', ''ready'')', 'else p_order.source = ''v2'' and p_order.status in (''awaiting_payment'', ''preparing'', ''ready'')');
 
-select pg_temp.patch('public.marketplace_seller_order_get(uuid)', 'app.marketplace_can_manage_orders(v_org)', 'app.marketplace_seller_sees_order(p_order_id)');
-select pg_temp.patch('public.marketplace_seller_order_get_v2(uuid)', 'app.marketplace_can_manage_orders(v_org)', 'app.marketplace_seller_sees_order(p_order_id)');
-select pg_temp.patch(f.fn::regprocedure, 'app.marketplace_can_manage_orders(o.seller_organization_id)', 'app.marketplace_seller_sees_order(o.id)')
+select pg_temp.patch_payment_order('public.marketplace_seller_order_get(uuid)', 'app.marketplace_can_manage_orders(v_org)', 'app.marketplace_seller_sees_order(p_order_id)');
+select pg_temp.patch_payment_order('public.marketplace_seller_order_get_v2(uuid)', 'app.marketplace_can_manage_orders(v_org)', 'app.marketplace_seller_sees_order(p_order_id)');
+select pg_temp.patch_payment_order(f.fn::regprocedure, 'app.marketplace_can_manage_orders(o.seller_organization_id)', 'app.marketplace_seller_sees_order(o.id)')
   from unnest(array['public.marketplace_seller_order_action(uuid, text, jsonb)', 'public.marketplace_seller_order_transition(uuid, text, text)',
     'public.marketplace_seller_proof_review(uuid, boolean, text)', 'public.marketplace_seller_cancel_refund_record(uuid, text)',
     'public.marketplace_seller_order_shipment_update(uuid, text, text)', 'public.marketplace_order_invoice_get(uuid)',
     'public.marketplace_order_waybill_get(uuid)', 'public.marketplace_payment_complaint_file(uuid, text, text)']) as f(fn);
-select pg_temp.patch('public.marketplace_seller_orders_page(uuid, text, integer, integer)', 'o.seller_organization_id = p_organization_id', 'o.seller_organization_id = p_organization_id and not app.marketplace_order_hidden_from_seller(o)', 4);
-select pg_temp.patch('public.marketplace_seller_orders_page_v2(uuid, text, text, date, date, integer, integer)', 'o.seller_organization_id = p_organization_id', 'o.seller_organization_id = p_organization_id and not app.marketplace_order_hidden_from_seller(o)', 4);
+select pg_temp.patch_payment_order('public.marketplace_seller_orders_page(uuid, text, integer, integer)', 'o.seller_organization_id = p_organization_id', 'o.seller_organization_id = p_organization_id and not app.marketplace_order_hidden_from_seller(o)', 4);
+select pg_temp.patch_payment_order('public.marketplace_seller_orders_page_v2(uuid, text, text, date, date, integer, integer)', 'o.seller_organization_id = p_organization_id', 'o.seller_organization_id = p_organization_id and not app.marketplace_order_hidden_from_seller(o)', 4);
 
 -- the showroom's copy of an order paid to Aladdin: no account, no receipt, nothing about them in the history
-select pg_temp.patch('app.marketplace_order_document_v2(uuid, text)', E'''viewer'', p_for, ''source'', o.source,\n', E'''viewer'', p_for, ''source'', o.source,\n    ''payee'', case when o.payment_terms_version is null then ''showroom'' else ''aladdin'' end,\n');
-select pg_temp.patch('app.marketplace_order_document_v2(uuid, text)', '''instapay'', case when o.instapay_address is not null', '''instapay'', case when o.instapay_address is not null and not (p_for = ''seller'' and o.payment_terms_version is not null)');
-select pg_temp.patch('app.marketplace_order_document_v2(uuid, text)', 'where pr.order_id = o.id and pr.upload_state = ''confirmed'')', 'where pr.order_id = o.id and pr.upload_state = ''confirmed'' and not (p_for = ''seller'' and o.payment_terms_version is not null))');
-select pg_temp.patch('app.marketplace_order_document_v2(uuid, text)', 'where e.order_id = o.id and (v_seller or',
+select pg_temp.patch_payment_order('app.marketplace_order_document_v2(uuid, text)', E'''viewer'', p_for, ''source'', o.source,\n', E'''viewer'', p_for, ''source'', o.source,\n    ''payee'', case when o.payment_terms_version is null then ''showroom'' else ''aladdin'' end,\n');
+select pg_temp.patch_payment_order('app.marketplace_order_document_v2(uuid, text)', '''instapay'', case when o.instapay_address is not null', '''instapay'', case when o.instapay_address is not null and not (p_for = ''seller'' and o.payment_terms_version is not null)');
+select pg_temp.patch_payment_order('app.marketplace_order_document_v2(uuid, text)', 'where pr.order_id = o.id and pr.upload_state = ''confirmed'')', 'where pr.order_id = o.id and pr.upload_state = ''confirmed'' and not (p_for = ''seller'' and o.payment_terms_version is not null))');
+select pg_temp.patch_payment_order('app.marketplace_order_document_v2(uuid, text)', 'where e.order_id = o.id and (v_seller or',
   E'where e.order_id = o.id\n        and not (p_for = ''seller'' and o.payment_terms_version is not null and e.action in (''receipt_disputed'', ''receipt_resubmitted'', ''reminder_receipt_resubmit'', ''aladdin_refund_sent''))\n        and (v_seller or');
-select pg_temp.patch('app.marketplace_order_document(uuid, text)', '''instapay_address'', o.instapay_address, ''instapay_account_name'', o.instapay_account_name,',
+select pg_temp.patch_payment_order('app.marketplace_order_document(uuid, text)', '''instapay_address'', o.instapay_address, ''instapay_account_name'', o.instapay_account_name,',
   '''instapay_address'', case when p_for = ''buyer'' or o.payment_terms_version is null then o.instapay_address end, ''instapay_account_name'', case when p_for = ''buyer'' or o.payment_terms_version is null then o.instapay_account_name end,');
-select pg_temp.patch('app.marketplace_order_document(uuid, text)', 'where pr.order_id = o.id and pr.upload_state = ''confirmed'')', 'where pr.order_id = o.id and pr.upload_state = ''confirmed'' and (p_for = ''buyer'' or o.payment_terms_version is null))');
+select pg_temp.patch_payment_order('app.marketplace_order_document(uuid, text)', 'where pr.order_id = o.id and pr.upload_state = ''confirmed'')', 'where pr.order_id = o.id and pr.upload_state = ''confirmed'' and (p_for = ''buyer'' or o.payment_terms_version is null))');
 
 create function app.marketplace_receipt_admin_can_read(p_key text)
 returns boolean language sql stable security definer set search_path = '' as $$
@@ -333,8 +333,8 @@ returns boolean language sql stable security definer set search_path = '' as $$
                   where pr.object_key = p_key and pr.upload_state = 'confirmed' and o.payment_terms_version is not null);
 $$;
 comment on function app.marketplace_receipt_admin_can_read(text) is 'A receipt of an order paid to Aladdin: the staff who review receipts or send money back.';
-select pg_temp.patch('app.marketplace_media_can_read(text)', 'or (o.id is not null and app.marketplace_can_manage_orders(o.seller_organization_id)', 'or (o.id is not null and o.payment_terms_version is null and app.marketplace_can_manage_orders(o.seller_organization_id)');
-select pg_temp.patch('app.marketplace_media_can_read(text)', 'or app.marketplace_complaint_admin_can_read(p_key)', E'or app.marketplace_complaint_admin_can_read(p_key)\n  or app.marketplace_receipt_admin_can_read(p_key)');
+select pg_temp.patch_payment_order('app.marketplace_media_can_read(text)', 'or (o.id is not null and app.marketplace_can_manage_orders(o.seller_organization_id)', 'or (o.id is not null and o.payment_terms_version is null and app.marketplace_can_manage_orders(o.seller_organization_id)');
+select pg_temp.patch_payment_order('app.marketplace_media_can_read(text)', 'or app.marketplace_complaint_admin_can_read(p_key)', E'or app.marketplace_complaint_admin_can_read(p_key)\n  or app.marketplace_receipt_admin_can_read(p_key)');
 
 -- ---------------------------------------------------------------------------
 -- 7. Confirming a payment, reviewing a receipt, sending money back
@@ -494,7 +494,7 @@ end;
 $$;
 
 -- whether the showroom's own payment page still means anything
-select pg_temp.patch('public.marketplace_seller_payment_settings_get(uuid)', E'    ''can_edit'', app.has_capability(p_organization_id, ''org.manage''));',
+select pg_temp.patch_payment_order('public.marketplace_seller_payment_settings_get(uuid)', E'    ''can_edit'', app.has_capability(p_organization_id, ''org.manage''));',
   E'    ''can_edit'', app.has_capability(p_organization_id, ''org.manage''))\n    || case when app.marketplace_central_payment_on() then jsonb_build_object(''payee'', ''aladdin'') else ''{}''::jsonb end;');
 
 -- ---------------------------------------------------------------------------
