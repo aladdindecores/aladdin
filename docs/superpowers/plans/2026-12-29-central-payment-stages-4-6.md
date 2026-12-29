@@ -67,5 +67,7 @@ Ledger keys: `cash:<order>`, `settle:<order>`, `refused:<order>`, `return:<retur
 
 ## After the three
 
-- [ ] Merge the stages, one full trial per case of the mockup in one test file with the invariant (the holders add up to the order total after every step).
-- [ ] Policy and terms texts (stage 7) and the trial on Acceptance.
+- [x] Merge the stages, one full trial per case of the mockup in one test file with the invariant (the holders add up to the order total after every step).
+- [x] Policy and terms texts (stage 7).
+- [ ] CI on the pull request, `supabase-rls` included.
+- [ ] The trial on Acceptance with the switch on, then off.

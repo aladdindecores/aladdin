@@ -63,9 +63,9 @@ Card gateway, automatic payouts, a shipping-company integration, and a different
 
 ## Consequences
 
-- The switch must stay off for real buyers until stages 5 and 6 ship: the showroom's payout and returns of these orders are not recorded yet.
+- The switch must stay off for real buyers until stages 4 to 6 are released and one full trial passed on Acceptance.
 - The delivery date promised at checkout is not moved by the time the receipt review takes.
-- The published Terms say Aladdin does not collect payments between users. They change together with the refund policy in stage 7.
+- The published Terms say Aladdin does not collect payments between users. They change together with the refund policy as soon as the switch is on, so the lawyer reviews both first.
 - Before launch a lawyer must confirm whether collecting for showrooms needs a licence or a contract with a payment company, and whether article 17 or article 40 of Law 181/2018 governs shipping on a change of mind.
 - An accountant must confirm who issues the invoice and how the commission is taxed.
 
@@ -74,5 +74,5 @@ Card gateway, automatic payouts, a shipping-company integration, and a different
 - `supabase/migrations/20261225090001_marketplace_payments_foundation.sql`
 - `supabase/migrations/20261228100001_marketplace_delivery_price_list.sql`, `20261228100002_marketplace_showroom_delivery.sql`, `20261228100003_marketplace_central_delivery_terms.sql`
 - `supabase/migrations/20261229100001_marketplace_central_payment_orders.sql`
-- `supabase/migrations/20261230100001_marketplace_central_delivery_flow.sql`
+- `supabase/migrations/20261230090001_marketplace_central_money.sql`, `20261230100001_marketplace_central_delivery_flow.sql`, `20261230110001_marketplace_central_accounts.sql`, `20261230120001_marketplace_central_refunds.sql`, `20261230130001_marketplace_public_payment_rules.sql`
 - [`marketplace-ledger.md`](../database/marketplace-ledger.md)
