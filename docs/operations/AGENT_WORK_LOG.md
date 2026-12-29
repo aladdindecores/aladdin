@@ -7,6 +7,13 @@
 - Confirmation messages carry their writing direction in the body: Gmail drops it from `<html>`.
 - Not done: `/settings/contact-email/confirm` (the person's own e-mail) still uses the plain settings frame.
 
+## 2026-12-29 - Backups: failed logins, and four night firings instead of hourly (branch `fix/backup-night-schedule`)
+
+- Every scheduled backup since 2026-12-28 23:55 UTC failed: both databases refused the password stored in `aladdin-backups` (`BACKUP_DB_URL`). The owner updated both secrets on 2026-12-29 after a login test. Acceptance backup run 52508356162 passed with complete coverage; Production run 52508383771 was still running when this was written.
+- The hourly poll took one real backup a day and recorded every other firing as `skipped`. `daily-backup.yml` now fires at 22:37, 23:37, 01:37 and 03:37 UTC, and a firing after a verified backup of the slot stops before it claims a ledger row (`runtime-schedule.py`, from the GitHub run history; no new secret, no migration).
+- Trade-off: a console time outside the night is served by the next night firing. The exact-time scheduler stays a proposal in `BACKUP_ADMIN_CONTROL_DESIGN.md`.
+- **Not live:** after merge, rebuild `aladdin-backups` with `build-repo.sh --scheduled` and push it (owner approval).
+
 ## 2026-12-28 - Preview review after stage 2; preview build was missing a flag (branch `fix/preview-marketplace-flag`)
 
 - Reviewed on the preview, switch off, nothing saved: market, product and cart signed out; admin delivery prices, showroom prices and payment settings as Super Admin; showroom delivery and settings as a showroom.
