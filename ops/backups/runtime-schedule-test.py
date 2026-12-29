@@ -1,5 +1,6 @@
 import datetime as dt
 import importlib.util
+import re
 from pathlib import Path
 import unittest
 
@@ -79,5 +80,61 @@ class TargetTests(unittest.TestCase):
             [{'label': 'production', 'max_age_hours': 26}])
         self.assertEqual(s.freshness_targets({'acceptance': 'nonsense'}),
             [{'label': 'acceptance', 'max_age_hours': 26}])
+
+class AlreadyBackedUpTests(unittest.TestCase):
+    """A scheduled firing after tonight's verified backup stops before it claims a ledger row."""
+    SETTINGS = dict(initialized=True, environment='production', production_enabled=True,
+        acceptance_schedule='daily', schedule_time='01:30', schedule_weekday=0, paused_until=None)
+    SLOT = dt.date(2026, 12, 28)  # 01:30 Cairo = 23:30 UTC on the 27th
+    def run_jobs(self, event='schedule', at='2026-12-27T23:47:51Z', end=None, coverage='success', label='production'):
+        run = {'id': 7, 'event': event, 'head_branch': 'main'}
+        jobs = [{'name': f'control ({label})', 'started_at': at, 'completed_at': end or at},
+                {'name': f'backup ({label})', 'started_at': at, 'completed_at': end or at,
+                 'steps': [{'name': 'Verify complete coverage', 'conclusion': coverage}]}]
+        return run, jobs
+    def covers(self, **changes):
+        return s.run_covers_slot(*self.run_jobs(**changes), 'production', self.SETTINGS, self.SLOT)
+    def test_verified_run_of_this_slot_counts(self):
+        self.assertTrue(self.covers())
+        self.assertTrue(self.covers(at='2026-12-28T09:00:00Z'))  # a late retry still belongs to the slot
+        self.assertTrue(self.covers(event='workflow_dispatch', at='2026-12-28T11:25:02Z'))
+    def test_failed_or_skipped_coverage_never_counts(self):
+        for coverage in ('failure', 'skipped', 'cancelled', None):
+            self.assertFalse(self.covers(coverage=coverage), coverage)
+    def test_another_night_never_counts(self):
+        self.assertFalse(self.covers(at='2026-12-27T22:52:00Z'))  # still the slot of the 27th
+        self.assertFalse(self.covers(at='2026-12-28T23:55:00Z'))
+        self.assertFalse(self.covers(at='2026-12-27T23:29:59Z', end='2026-12-27T23:30:02Z'))  # slot unclear: run again
+        self.assertFalse(self.covers(event='workflow_dispatch', at='2026-12-28T22:30:00Z'))  # stored under the 29th
+    def test_the_other_project_or_a_branch_never_counts(self):
+        self.assertFalse(self.covers(label='acceptance'))
+        run, jobs = self.run_jobs()
+        self.assertFalse(s.run_covers_slot(run | {'head_branch': 'test'}, jobs, 'production', self.SETTINGS, self.SLOT))
+        self.assertFalse(s.run_covers_slot(run, [], 'production', self.SETTINGS, self.SLOT))
+    def test_history_is_searched_and_a_failure_to_read_it_means_back_up(self):
+        run, jobs = self.run_jobs()
+        def fetch(path):
+            return {'jobs': jobs} if '/jobs' in path else {'workflow_runs': [run]}
+        def broken(path): raise OSError('GitHub is down')
+        self.assertTrue(s.already_backed_up(fetch, 'production', self.SETTINGS, self.SLOT))
+        self.assertFalse(s.already_backed_up(lambda path: {'workflow_runs': []}, 'production', self.SETTINGS, self.SLOT))
+        self.assertFalse(s.already_backed_up(broken, 'production', self.SETTINGS, self.SLOT))
+
+class CronTests(unittest.TestCase):
+    """The night firings must reach the default 01:30 Cairo slot in winter and in summer, with retries left."""
+    def test_every_night_has_a_firing_soon_after_the_slot_and_two_retries(self):
+        here = Path(__file__).resolve().parent
+        folder = here / 'workflows' if (here / 'workflows').is_dir() else here.parent / '.github' / 'workflows'
+        found = re.search(r'cron: "(\d+) ([\d,]+) \* \* \*"', (folder / 'daily-backup.yml').read_text(encoding='utf-8'))
+        if not found: self.skipTest('inactive build: no schedule trigger')
+        minute, hours = int(found[1]), [int(h) for h in found[2].split(',')]
+        self.assertLessEqual(len(hours), 4)
+        for day in ('2026-07-15', '2026-12-28', '2026-04-24', '2026-10-30'):
+            date = dt.date.fromisoformat(day)
+            slot = dt.datetime.combine(date, dt.time(1, 30), s.CAIRO).astimezone(s.UTC)
+            firings = [dt.datetime.combine(date + dt.timedelta(days=d), dt.time(h, minute), s.UTC) for d in (-1, 0) for h in hours]
+            after = sorted(f - slot for f in firings if dt.timedelta(0) <= f - slot <= dt.timedelta(hours=6))
+            self.assertGreaterEqual(len(after), 3, day)
+            self.assertLessEqual(after[0], dt.timedelta(minutes=15), day)
 
 if __name__ == '__main__': unittest.main()

@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 
 UTC = dt.timezone.utc
 CAIRO = ZoneInfo('Africa/Cairo')
+REPO = 'aladdindecore/aladdin-backups'
 PROJECTS = {'acceptance': 'nxossqhdfltcqdwvbewi', 'production': 'kkpkgjrweysgvhvkhzun'}
 
 def due_slot(settings, now):
@@ -50,6 +51,41 @@ def decision(settings, label, event, now, kind='backup'):
     if frequency not in ('daily', 'weekly'):
         raise ValueError('invalid frequency')
     return due_slot(settings, now) is not None
+
+def run_covers_slot(run, jobs, label, settings, slot):
+    """True when this earlier run stored a complete, verified backup of the slot (the evidence report-run.py uses)."""
+    if run['event'] not in ('schedule', 'workflow_dispatch') or run['head_branch'] != 'main':
+        return False
+    named = {job['name']: job for job in jobs}
+    control, data = named.get(f'control ({label})'), named.get(f'backup ({label})')
+    if not control or not data or not any(step['name'] == 'Verify complete coverage' and step['conclusion'] == 'success'
+                                          for step in data.get('steps', [])):
+        return False
+    # db-backup.sh files a scheduled run under its slot and a manual one under the Cairo day it ran on. Both ends of
+    # the job must agree, so a run that crossed the boundary proves nothing and the backup runs again.
+    if run['event'] == 'schedule':
+        job, day = control, lambda at: due_slot(settings, at)
+    else:
+        job, day = data, lambda at: at.astimezone(CAIRO).date()
+    return all(day(dt.datetime.fromisoformat(job[end].replace('Z', '+00:00'))) == slot
+               for end in ('started_at', 'completed_at'))
+
+def already_backed_up(fetch, label, settings, slot):
+    """Only ever saves work: when the history cannot be read, back up (db-backup.sh still checks the bucket)."""
+    try:
+        since = (dt.datetime.combine(slot, dt.time(0), CAIRO) - dt.timedelta(hours=6)).astimezone(UTC)
+        runs = fetch(f'/actions/workflows/daily-backup.yml/runs?per_page=50&created=%3E%3D{since:%Y-%m-%dT%H:%M:%SZ}')
+        return any(run_covers_slot(run, fetch(f"/actions/runs/{run['id']}/jobs?per_page=100")['jobs'], label, settings, slot)
+                   for run in runs['workflow_runs'])
+    except Exception:
+        print('Run history unreadable; continuing with the backup.', file=sys.stderr)
+        return False
+
+def github(path):
+    request = urllib.request.Request(f'https://api.github.com/repos/{REPO}' + path,
+        headers={'Authorization': 'Bearer ' + os.environ['GITHUB_TOKEN'], 'Accept': 'application/vnd.github+json'})
+    with urllib.request.urlopen(request, timeout=20) as response:
+        return json.load(response)
 
 FRESHNESS_HOURS = {'daily': 26, 'weekly': 194}  # one slot plus 2 h of grace
 STRICT_HOURS = FRESHNESS_HOURS['daily']
@@ -111,11 +147,17 @@ def main():
             output.write('max_age_hours=' + ('skip' if limit is None else str(limit)) + '\n')
         return
     run = decision(settings, label, os.environ['EVENT'], now, os.environ.get('BACKUP_KIND','backup'))
+    slot = None
+    if run and os.environ['EVENT'] == 'schedule' and os.environ.get('BACKUP_KIND','backup') == 'backup':
+        slot = due_slot(settings, now)
+        if already_backed_up(github, label, settings, slot):
+            print(f'The {label} backup of {slot} (Cairo) is already complete. Nothing to do.')
+            run = False
     with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
         output.write('run=' + str(run).lower() + '\n')
         # The data job reads the slot from this job's output; it never holds the credential that produced it.
-        if run and os.environ['EVENT'] == 'schedule' and os.environ.get('BACKUP_KIND','backup') == 'backup':
-            output.write('slot_date=' + due_slot(settings, now).isoformat() + '\n')
+        if run and slot:
+            output.write('slot_date=' + slot.isoformat() + '\n')
 
 if __name__ == '__main__':
     try:
