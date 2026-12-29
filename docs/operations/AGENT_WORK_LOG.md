@@ -20,7 +20,8 @@
 - Owner asked to start the card-payment work ([plan](../superpowers/plans/2026-12-28-kashier-card-payments.md)).
 - Added `frontend/src/lib/env/kashier.ts`, `frontend/src/server/integrations/kashier/` (create session, lookups, webhook signature; 9 tests, incl. Kashier's published signature example) and `scripts/kashier-sandbox.mjs`. Nothing calls them; no migration, route or screen.
 - Dashboard check: the account is still under Kashier's review; a secret key with no IP addresses accepts calls from anywhere.
-- **Open:** sandbox run (owner creates a test secret key); refund order id and lookup response body; central payment stage 3 (pending-payment state), then tables and webhook route.
+- 2026-12-29: sandbox card payment with 3DS succeeded; the lookup answered `PAID` (fields noted in the plan). The owner created a test secret key (sessions read/write, transactions read, no IP, no expiry), kept only in `.local/kashier.env`.
+- **Open:** failed payment, wallet, webhook and refund trials; central payment stage 3 (pending-payment state), then tables and webhook route.
 
 ## 2026-12-28 - First Production run of Database Migrations; permission check fixed
 
