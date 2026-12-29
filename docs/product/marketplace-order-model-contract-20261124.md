@@ -347,6 +347,8 @@ Rules that apply to every row:
 | seller | `new`: `start_preparing`, `cancel`; `preparing`: `mark_ready`, `cancel`, `accept_receipt`, `flag_receipt_not_received`; `ready` delivery: `mark_shipped`, `cancel`; `ready` pickup: `mark_delivered`, `cancel`; `shipped`: `mark_delivered`, `mark_delivery_failed`; `delivered`: `collect_payment` when owed; `delivery_failed`: `mark_returned_to_stock` |
 | admin (PR 14/15) | on a complaint or return in the admin queue only |
 
+**Orders paid to Aladdin** (2026-12-29, `payment_terms_version` set, [ADR-0046](../decisions/ADR-0046-central-marketplace-payments.md)): an InstaPay or deposit order starts in `awaiting_payment` with its stock reserved, unseen by the showroom. An admin's confirmation moves it to `new`; a refusal opens `order_receipt_resubmit`. The buyer may cancel in both statuses. Rows 7 and 8 and the showroom's refund do not apply to these orders. Added events: `payment_confirmed`, `aladdin_refund_sent`, `payment_not_found`.
+
 ### 3.4 Event vocabulary (closed)
 
 `placed`, `preparing`, `ready`, `shipped`, `delivered`, `payment_collected`, `receipt_accepted`, `receipt_disputed`, `receipt_resubmitted`, `cancelled_by_buyer`, `cancelled_by_seller`, `cancelled_timeout_seller`, `cancelled_timeout_receipt`, `delivery_failed`, `returned_to_stock`, `reminder_seller_start` (internal), `reminder_receipt_resubmit` (internal), `complaint_filed`, `complaint_resolved`, `shipment_updated`, `invoice_issued` (internal), `return_requested`, `return_closed`. Internal events are stored but hidden from the buyer timeline. The same strings are the `action` column values.

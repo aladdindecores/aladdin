@@ -8,6 +8,7 @@ import type { OrderStatusV2, PaymentMethodV2, PaymentStatusV2 } from "./order-ty
 const en = {
   // shared -----------------------------------------------------------------
   status: {
+    awaiting_payment: "Checking your payment",
     new: "Placed",
     preparing: "Preparing",
     ready: "Ready",
@@ -148,6 +149,17 @@ const en = {
     resubmitBusy: "Uploading…",
     resubmitDone: "Your new receipt was sent to the showroom.",
     fileHint: "JPEG, PNG or WebP image.",
+    aladdin: {
+      checkingTitle: "We are checking that your transfer arrived",
+      checkingBody: "This usually takes less than a day. The showroom starts preparing after that.",
+      disputeTitle: "Your transfer did not reach us",
+      disputeBody: "Check the transfer in the InstaPay app, then upload a new receipt.",
+      disputeSend: (amount: string, address: string | null) => (address ? `Amount: ${amount}, to \u2068${address}\u2069` : `Amount: ${amount}`),
+      resubmitDone: "We received your new receipt and are checking it.",
+      receiptWaiting: "Being checked",
+      refundDue: "If your transfer reached us, Aladdin sends it back to you.",
+      cancelBody: "The items go back to stock, and Aladdin sends back what you transferred. This cannot be undone.",
+    },
     shippedHelp: "Your order is on its way.",
     actionUnknown: "",
   },
@@ -184,6 +196,7 @@ const en = {
     paymentTitle: "Payment",
     receiptsTitle: "Receipts",
     noReceipt: "No receipt on file.",
+    paidToAladdin: "The buyer paid Aladdin and the transfer was confirmed.",
     viewReceipt: "View receipt",
     declared: "Amount the buyer says he sent",
     timelineTitle: "History",
@@ -328,6 +341,7 @@ type Copy = typeof en;
 
 const ar: Copy = {
   status: {
+    awaiting_payment: "نتأكد من الدفع",
     new: "تم الطلب",
     preparing: "قيد التجهيز",
     ready: "جاهز",
@@ -466,6 +480,17 @@ const ar: Copy = {
     resubmitBusy: "جارٍ الرفع…",
     resubmitDone: "تم إرسال إيصالك الجديد إلى المعرض.",
     fileHint: "صورة بصيغة JPEG أو PNG أو WebP.",
+    aladdin: {
+      checkingTitle: "نتأكد من وصول التحويل",
+      checkingBody: "يستغرق ذلك عادة أقل من يوم، ثم يبدأ المعرض التجهيز.",
+      disputeTitle: "لم يصلنا التحويل",
+      disputeBody: "تأكد من التحويل في تطبيق إنستاباي، ثم ارفع صورة إيصال جديد.",
+      disputeSend: (amount, address) => (address ? `المطلوب ${amount}، إلى \u2068${address}\u2069` : `المطلوب ${amount}`),
+      resubmitDone: "استلمنا إيصالك الجديد ونراجعه.",
+      receiptWaiting: "قيد المراجعة",
+      refundDue: "إذا وصلنا تحويلك، يرده إليك علاء الدين.",
+      cancelBody: "ستعود المنتجات إلى المخزون، ويرد إليك علاء الدين ما حوّلته. لا يمكن التراجع عن الإلغاء.",
+    },
     shippedHelp: "طلبك في الطريق إليك.",
     actionUnknown: "",
   },
@@ -500,6 +525,7 @@ const ar: Copy = {
     paymentTitle: "الدفع",
     receiptsTitle: "الإيصالات",
     noReceipt: "لا يوجد إيصال.",
+    paidToAladdin: "دفع الزبون لعلاء الدين وتأكدنا من وصول المبلغ.",
     viewReceipt: "عرض الإيصال",
     declared: "المبلغ الذي ذكر المشتري أنه أرسله",
     timelineTitle: "السجل",
@@ -650,6 +676,9 @@ export function orderError(locale: Locale, code: string): string {
 export const EVENT_LABELS: Record<Locale, Record<string, string>> = {
   en: {
     placed: "Order placed",
+    payment_confirmed: "Transfer received",
+    aladdin_refund_sent: "Aladdin sent the money back",
+    payment_not_found: "No transfer was found",
     preparing: "Preparing started",
     ready: "Order is ready",
     shipped: "Order shipped",
@@ -675,6 +704,9 @@ export const EVENT_LABELS: Record<Locale, Record<string, string>> = {
   },
   ar: {
     placed: "تم الطلب",
+    payment_confirmed: "وصل التحويل",
+    aladdin_refund_sent: "رد علاء الدين المبلغ",
+    payment_not_found: "لم نجد التحويل",
     preparing: "بدأ التجهيز",
     ready: "الطلب جاهز",
     shipped: "تم شحن الطلب",

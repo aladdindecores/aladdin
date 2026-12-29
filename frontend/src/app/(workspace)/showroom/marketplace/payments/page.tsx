@@ -1,5 +1,6 @@
 import { getMessages } from "@/lib/i18n/translate";
 import { PageHeader } from "@/components/ui/workspace-layout";
+import { StatePanel } from "@/components/ui/primitives";
 import { MoneyIcon } from "@/components/ui/icons";
 import { requireApprovedSeller } from "@/features/marketplace/seller/seller-gate";
 import { PaymentSettingsEditor } from "@/features/marketplace/orders/payment-settings-editor";
@@ -27,7 +28,11 @@ export default async function MarketplacePaymentsPage() {
   return (
     <div className="flex flex-col gap-lg pb-16 tablet:pb-0">
       <PageHeader locale={locale} Icon={MoneyIcon} title={t.payments.title} subtitle={t.payments.subtitle} />
-      <PaymentSettingsEditor organizationId={org.organizationId} initial={settings} />
+      {settings.payee === "aladdin" ? (
+        <StatePanel tone="neutral" title={t.payments.aladdinTitle} body={t.payments.aladdinBody} />
+      ) : (
+        <PaymentSettingsEditor organizationId={org.organizationId} initial={settings} />
+      )}
     </div>
   );
 }

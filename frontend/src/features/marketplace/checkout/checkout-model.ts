@@ -66,6 +66,8 @@ export type CheckoutQuote = {
     free_offer?: FreeOffer | null;
   };
   payment: {
+    /** "aladdin" while buyers pay Aladdin; absent while they pay the showroom */
+    payee?: "aladdin";
     method: CheckoutPayment;
     pay_now_egp: number;
     balance_due_egp: number;
@@ -105,6 +107,8 @@ export function canConfirm(p: Pick<CheckoutPrepared, "ready" | "missing"> | null
 export function deliveryFeeKnown(q: Pick<CheckoutQuote, "fulfilment" | "delivery">): boolean {
   return q.fulfilment === "pickup" || q.delivery.status === "available";
 }
+
+export const paysAladdin = (q: Pick<CheckoutQuote, "payment">): boolean => q.payment.payee === "aladdin";
 
 export const needsReceipt = (payment: CheckoutPayment) => payment !== "cod";
 

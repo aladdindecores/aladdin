@@ -27,6 +27,12 @@ beforeEach(() => {
 });
 
 describe("seller order page", () => {
+  it("says the buyer paid Aladdin instead of reporting a missing receipt", () => {
+    renderWithI18n(<SellerOrderDetail initial={seller({ payee: "aladdin", payment_method: "instapay_full", payment_status: "collected" })} />, "en");
+    expect(screen.getByText("The buyer paid Aladdin and the transfer was confirmed.")).toBeInTheDocument();
+    expect(screen.queryByText("No receipt on file.")).toBeNull();
+  });
+
   it("draws only the buttons the database listed, and ignores names it does not know", () => {
     renderWithI18n(<SellerOrderDetail initial={seller({ actions: ["start_preparing", "cancel", "file_complaint", "request_return"] })} />, "en");
     expect(screen.getByRole("button", { name: "Start preparing" })).toBeInTheDocument();

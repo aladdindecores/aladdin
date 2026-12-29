@@ -25,6 +25,8 @@ type Copy = {
   instapayFullDesc: string;
   instapayDeposit: (pct: number) => string;
   instapayDepositDesc: string;
+  /** while buyers pay Aladdin */
+  aladdin: { payNote: string; codDesc: string; full: string; fullPickup: string; fullDesc: string; deposit: (pct: number) => string; depositDesc: string; holdNote: string; notAvailable: string; thanksText: string };
   gateway: string;
   soon: string;
   receiptTitle: string;
@@ -97,6 +99,18 @@ export const checkoutCopy: Record<Locale, Copy> = {
     instapayFullDesc: "تحوّل المبلغ كاملًا وترفع إيصال التحويل قبل التأكيد.",
     instapayDeposit: (pct) => `إنستاباي عربون ${pct}%`,
     instapayDepositDesc: "تحوّل العربون الآن وتدفع الباقي عند الاستلام.",
+    aladdin: {
+      payNote: "تدفع لعلاء الدين، ونحوّل للمعرض بعد أن تستلم طلبك.",
+      codDesc: "تدفع كاش عند استلام الطلب.",
+      full: "إنستاباي",
+      fullPickup: "تدفع الآن بإنستاباي",
+      fullDesc: "تحوّل المبلغ إلى حساب علاء الدين وترفع صورة الإيصال.",
+      deposit: (pct) => `عربون ${pct}% بإنستاباي`,
+      depositDesc: "تحوّل العربون الآن وتدفع الباقي كاش للمندوب.",
+      holdNote: "نحجز لك الكميات فور تأكيد الطلب، ويبدأ المعرض التجهيز بعد أن نتأكد من وصول التحويل.",
+      notAvailable: "طريقة الدفع غير متاحة لهذا الطلب.",
+      thanksText: "استلمنا طلبك وإيصالك. نتأكد من وصول التحويل، ثم نبلّغ المعرض ليبدأ التجهيز.",
+    },
     gateway: "الدفع بالبطاقة",
     soon: "قريبًا",
     receiptTitle: "إيصال التحويل",
@@ -177,6 +191,18 @@ export const checkoutCopy: Record<Locale, Copy> = {
     instapayFullDesc: "Transfer the full amount and upload the receipt before confirming.",
     instapayDeposit: (pct) => `InstaPay deposit ${pct}%`,
     instapayDepositDesc: "Transfer the deposit now and pay the rest on receipt.",
+    aladdin: {
+      payNote: "You pay Aladdin, and we pay the showroom after you receive your order.",
+      codDesc: "Pay in cash when you receive the order.",
+      full: "InstaPay",
+      fullPickup: "Pay now by InstaPay",
+      fullDesc: "Transfer the amount to Aladdin's account and upload a photo of the receipt.",
+      deposit: (pct) => `${pct}% deposit by InstaPay`,
+      depositDesc: "Transfer the deposit now and pay the rest in cash to the courier.",
+      holdNote: "We hold the quantities as soon as you confirm. The showroom starts preparing once we confirm your transfer arrived.",
+      notAvailable: "This payment method is not available for this order.",
+      thanksText: "We received your order and receipt. Once we confirm your transfer arrived, we tell the showroom to start preparing.",
+    },
     gateway: "Card payment",
     soon: "Coming soon",
     receiptTitle: "Transfer receipt",

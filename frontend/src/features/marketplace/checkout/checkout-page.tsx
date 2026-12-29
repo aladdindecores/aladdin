@@ -23,6 +23,7 @@ import {
   isMissingCode,
   needsReceipt,
   offeredPayments,
+  paysAladdin,
   type CheckoutFulfilment,
   type CheckoutPayment,
   type CheckoutPrepared,
@@ -189,6 +190,8 @@ export function CheckoutPage({ addresses, userName, accountPhone, base, business
     [a.nickname ?? "", governorateName(a.governorate_key, locale), areaName(a.governorate_key, a.area_key, locale), a.street ?? ""].filter(Boolean).join(" — ");
   const receiptCount = prepared?.receipts?.length ?? 0;
   const payNow = quote?.payment.pay_now_egp ?? 0;
+  // who is paid decides the wording; null while buyers pay the showroom
+  const al = quote && paysAladdin(quote) ? c.aladdin : null;
   const offer = (fulfilment === "delivery" && quote?.delivery.free_offer) || null;
   const feeKnown = quote ? deliveryFeeKnown(quote) : false;
   // "—" (as in the cart) for every figure that depends on a fee nobody can name yet.
@@ -273,18 +276,19 @@ export function CheckoutPage({ addresses, userName, accountPhone, base, business
 
             <section className={styles.card} aria-labelledby="co-pay">
               <h2 id="co-pay" className={styles.cardTitle} data-plain><MoneyIcon size={20} aria-hidden="true" />{c.payment}</h2>
+              {al ? <p className={styles.hint}>{al.payNote}</p> : null}
               <div className={styles.methods} role="radiogroup" aria-label={c.payment}>
                 {offered.includes("cod") ? (
                   <label className={`${styles.method} ${payment === "cod" ? styles.methodOn : ""}`}>
                     <input type="radio" name="co-pay" checked={payment === "cod"} onChange={() => setPayment("cod")} />
-                    <span className={styles.methodText}><strong>{c.cod}</strong><small>{c.codDesc}</small></span>
+                    <span className={styles.methodText}><strong>{c.cod}</strong><small>{al ? al.codDesc : c.codDesc}</small></span>
                     <MoneyIcon size={30} aria-hidden="true" />
                   </label>
                 ) : null}
                 {offered.includes("instapay_full") ? (
                   <label className={`${styles.method} ${payment === "instapay_full" ? styles.methodOn : ""}`}>
                     <input type="radio" name="co-pay" checked={payment === "instapay_full"} onChange={() => setPayment("instapay_full")} />
-                    <span className={styles.methodText}><strong>{c.instapayFull}</strong><small>{c.instapayFullDesc}</small></span>
+                    <span className={styles.methodText}><strong>{!al ? c.instapayFull : fulfilment === "pickup" ? al.fullPickup : al.full}</strong><small>{al ? al.fullDesc : c.instapayFullDesc}</small></span>
                     <ReceiptIcon size={30} aria-hidden="true" />
                   </label>
                 ) : null}
@@ -292,8 +296,8 @@ export function CheckoutPage({ addresses, userName, accountPhone, base, business
                   <label className={`${styles.method} ${payment === "instapay_deposit" ? styles.methodOn : ""}`}>
                     <input type="radio" name="co-pay" checked={payment === "instapay_deposit"} onChange={() => setPayment("instapay_deposit")} />
                     <span className={styles.methodText}>
-                      <strong>{c.instapayDeposit(quote.payment.methods_enabled.instapay_deposit.deposit_percent)}</strong>
-                      <small>{c.instapayDepositDesc}</small>
+                      <strong>{(al ? al.deposit : c.instapayDeposit)(quote.payment.methods_enabled.instapay_deposit.deposit_percent)}</strong>
+                      <small>{al ? al.depositDesc : c.instapayDepositDesc}</small>
                     </span>
                     <ReceiptIcon size={30} aria-hidden="true" />
                   </label>
@@ -357,10 +361,10 @@ export function CheckoutPage({ addresses, userName, accountPhone, base, business
               </button>
               {!canConfirm(prepared) ? (
                 <ul className={styles.warn} role="status">
-                  {prepared.missing.length === 0 ? <li>{c.notReady}</li> : prepared.missing.map((m) => <li key={m}>{m === "recipient_missing" ? <Link href={`${base}/addresses?from=checkout`} className="underline">{c.missing[m]}</Link> : isMissingCode(m) ? c.missing[m] : c.notReady}</li>)}
+                  {prepared.missing.length === 0 ? <li>{c.notReady}</li> : prepared.missing.map((m) => <li key={m}>{m === "recipient_missing" ? <Link href={`${base}/addresses?from=checkout`} className="underline">{c.missing[m]}</Link> : m === "payment_not_available" && al ? al.notAvailable : isMissingCode(m) ? c.missing[m] : c.notReady}</li>)}
                 </ul>
               ) : null}
-              <p className={styles.hint}>{c.holdNote}</p>
+              <p className={styles.hint}>{al && needsReceipt(payment) ? al.holdNote : c.holdNote}</p>
               {problem ? <p role="alert" className={styles.warn}>{problem}</p> : null}
               <Link href="/market/cart" className={styles.secondary}>{c.backToCart}</Link>
             </div>

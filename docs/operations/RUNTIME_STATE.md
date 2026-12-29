@@ -15,7 +15,8 @@
 - Stage 1: #531 merged as `9b56146d`. `20261225090001` is on Acceptance and on Production (history 344). Payment settings versions 2 and 3 on Acceptance are test rows; version 3 has the starting values again.
 - Stage 2: #545 merged as `7153553e`. `20261228100000` to `20261228100003` are on Acceptance (applied and verified by `Database Migrations`), **not** on Production. The preview runs the merged frontend.
 - On Production apply the four migrations before the promotion: the showroom delivery pages call the new functions.
-- `central_payment_enabled` is off on Acceptance and must stay off for real buyers until stage 3.
+- Stage 3: `20261229100001` is on the branch `feat/central-payment-stage-3` only, on no hosted database.
+- `central_payment_enabled` is off on Acceptance and must stay off for real buyers until stages 4 to 6.
 
 ## Central payment foundation on a branch only (2026-12-24, superseded by the entry above)
 

@@ -1,3 +1,12 @@
+## 2026-12-29 - Central payment, stage 3: the buyer pays Aladdin (branch `feat/central-payment-stage-3`)
+
+- Plan and rules: `docs/superpowers/plans/2026-12-29-central-payment-stage-3.md`, ADR-0046. Everything is behind `central_payment_enabled`, which is off. Stacked on `fix/business-email-confirm`.
+- Database: `20261229100001`. The `awaiting_payment` status, one confirm function, receipt review, refund of cancelled orders, two permissions, six notifications, and the first ledger entries. Existing functions change by guarded patches on their latest version.
+- Screens: `/admin/marketplace/receipts` (review, waiting, money to send back); the InstaPay account in `/admin/marketplace/payments`; buyer and showroom order pages; checkout and thank-you wording; the showroom's own payment page explains that Aladdin collects.
+- Checks: see the pull request. pgTAP 502 (114) passes on a local in-memory Postgres built from every migration. **Not proven until CI `supabase-rls` runs it on a real Supabase database.** Receipts, settings and order pages were viewed at 320, 390 and 1280 px on a temporary page with example data.
+- Not checked: a signed-in round trip in a browser with the switch on. Do it on Acceptance after the merge.
+- Not done: a cart from more than one showroom, cash collection, payouts, and returns of these orders (stages 4 to 6).
+
 ## 2026-12-29 - Business e-mail confirmation: four faults (branch `fix/business-email-confirm`)
 
 - Found in the first real try on the preview. The preview Worker had no `RESEND_API_KEY`; the owner added it, the message arrived and the address was confirmed.

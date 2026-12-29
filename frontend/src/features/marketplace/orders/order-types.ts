@@ -7,6 +7,8 @@
  * still readable, so the unions keep them; the pages show such an order read-only.
  */
 export type OrderStatusV2 =
+  /** Paid to Aladdin and not confirmed yet; the showroom never sees it. */
+  | "awaiting_payment"
   | "new"
   | "preparing"
   | "ready"
@@ -128,6 +130,8 @@ export type OrderDocumentV2 = {
   delivery_speed: "standard" | "next_day";
   viewer: "buyer" | "seller" | "admin";
   source: "v2" | "legacy";
+  /** Who the buyer paid. Absent until migration 20261229100001 is applied: the showroom. */
+  payee?: "aladdin" | "showroom";
   seller: { name: string };
   recipient: { name: string; phone: string | null };
   place: {
