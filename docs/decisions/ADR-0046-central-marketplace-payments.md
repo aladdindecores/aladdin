@@ -42,6 +42,13 @@ Everything here applies only while `marketplace_platform_settings.central_paymen
 - The deposit is a percentage of the products, without delivery. A pickup order is paid in full by InstaPay.
 - Checkout still takes one showroom at a time.
 
+### Delivery (stage 4)
+
+- A courier is a staff member with the system role `courier`. It is the lowest role: it opens `/courier` and nothing in the admin area. Whoever holds `marketplace_couriers.manage` assigns trips and confirms cash.
+- An order is delivered only with the 4-digit code shown to the buyer. Staff can replace a blocked code but never see it.
+- There are two delivery attempts, on different days. After the second, or after a refusal, the goods go back to the showroom.
+- Delivery records the cash and shares the order's money at once. Cash stays on the courier until someone else counts it and confirms.
+
 ## Rationale
 
 One party holds the money, so one party can return it. Versioned settings let the owner follow a lawyer's or an accountant's advice without a code change. A double-entry ledger proves at any moment who holds what.
@@ -56,7 +63,7 @@ Card gateway, automatic payouts, a shipping-company integration, and a different
 
 ## Consequences
 
-- The switch must stay off for real buyers until stages 4 to 6 ship: collected cash, the showroom's payout and returns of these orders are not recorded yet.
+- The switch must stay off for real buyers until stages 5 and 6 ship: the showroom's payout and returns of these orders are not recorded yet.
 - The delivery date promised at checkout is not moved by the time the receipt review takes.
 - The published Terms say Aladdin does not collect payments between users. They change together with the refund policy in stage 7.
 - Before launch a lawyer must confirm whether collecting for showrooms needs a licence or a contract with a payment company, and whether article 17 or article 40 of Law 181/2018 governs shipping on a change of mind.
@@ -67,4 +74,5 @@ Card gateway, automatic payouts, a shipping-company integration, and a different
 - `supabase/migrations/20261225090001_marketplace_payments_foundation.sql`
 - `supabase/migrations/20261228100001_marketplace_delivery_price_list.sql`, `20261228100002_marketplace_showroom_delivery.sql`, `20261228100003_marketplace_central_delivery_terms.sql`
 - `supabase/migrations/20261229100001_marketplace_central_payment_orders.sql`
+- `supabase/migrations/20261230100001_marketplace_central_delivery_flow.sql`
 - [`marketplace-ledger.md`](../database/marketplace-ledger.md)

@@ -349,6 +349,14 @@ Rules that apply to every row:
 
 **Orders paid to Aladdin** (2026-12-29, `payment_terms_version` set, [ADR-0046](../decisions/ADR-0046-central-marketplace-payments.md)): an InstaPay or deposit order starts in `awaiting_payment` with its stock reserved, unseen by the showroom. An admin's confirmation moves it to `new`; a refusal opens `order_receipt_resubmit`. The buyer may cancel in both statuses. Rows 7 and 8 and the showroom's refund do not apply to these orders. Added events: `payment_confirmed`, `aladdin_refund_sent`, `payment_not_found`.
 
+Delivery of these orders (`20261230100001`):
+
+- `mark_delivered` needs the buyer's 4-digit code (`mp:code_required`), for pickup too. Five wrong codes block it until an admin makes a new one. The cash due is recorded by the delivery itself, so `collect_payment` is refused.
+- When Aladdin delivers, the showroom stops at `mark_ready`. The courier assigned by an admin does the rest, with `actor_role = 'courier'`. When the showroom delivers, it enters the code itself.
+- No answer the first time adds the event `delivery_attempt_failed`, keeps the order `shipped` and promises the next day. No answer the second time, or a refusal, moves it to `delivery_failed`.
+- The buyer may cancel until the order is `ready`.
+- The order document carries `handover`. Its code is present for the buyer only.
+
 ### 3.4 Event vocabulary (closed)
 
 `placed`, `preparing`, `ready`, `shipped`, `delivered`, `payment_collected`, `receipt_accepted`, `receipt_disputed`, `receipt_resubmitted`, `cancelled_by_buyer`, `cancelled_by_seller`, `cancelled_timeout_seller`, `cancelled_timeout_receipt`, `delivery_failed`, `returned_to_stock`, `reminder_seller_start` (internal), `reminder_receipt_resubmit` (internal), `complaint_filed`, `complaint_resolved`, `shipment_updated`, `invoice_issued` (internal), `return_requested`, `return_closed`. Internal events are stored but hidden from the buyer timeline. The same strings are the `action` column values.

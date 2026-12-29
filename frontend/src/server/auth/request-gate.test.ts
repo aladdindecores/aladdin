@@ -50,6 +50,10 @@ describe("route classes", () => {
     expect(["/showroom", "/showroom/marketplace/orders", "/settings/profile", "/business/applications"].every(isSignInReturnPath)).toBe(true);
     expect(["/", "/market", "/showroomx", "/business-verification/file/a/b", "/showroom/sign-in", "/showroom/sign-up/"].some(isSignInReturnPath)).toBe(false);
   });
+  it("treats a courier's page as a staff page", () => {
+    expect(isAuthRequiredPath("/courier") && needsNetworkValidatedSession("/courier")).toBe(true);
+    expect(isAuthRequiredPath("/couriers") || needsNetworkValidatedSession("/couriers")).toBe(false);
+  });
   it("network-validates exactly the admin console", () => {
     expect(needsNetworkValidatedSession("/admin")).toBe(true);
     expect(needsNetworkValidatedSession("/admin/users/1")).toBe(true);

@@ -334,6 +334,10 @@ const en = {
     own_showroom: "You cannot buy from your own showroom.",
     tracking_invalid: "Enter a tracking number of 3 to 64 letters, digits or . _ / -",
     carrier_invalid: "Enter a carrier name of 2 to 80 characters.",
+    code_wrong: "The code is not correct. Ask the buyer to read it again.",
+    code_blocked: "The code was blocked after 5 tries. We were told, and will call the buyer and send a new one.",
+    code_required: "Enter the buyer's code to hand over the order.",
+    attempt_too_early: "The buyer was promised another day. Record the second visit on that day.",
   } as Record<string, string>,
 };
 
@@ -662,6 +666,10 @@ const ar: Copy = {
     own_showroom: "لا يمكنك الشراء من معرضك.",
     tracking_invalid: "أدخل رقم تتبع من 3 إلى 64 حرفًا أو رقمًا أو . _ / -",
     carrier_invalid: "أدخل اسم شركة شحن من 2 إلى 80 حرفًا.",
+    code_wrong: "الرمز غير صحيح. اطلب من الزبون قراءته مرة أخرى.",
+    code_blocked: "توقف الرمز بعد ٥ محاولات. وصلنا الأمر، وسنتصل بالزبون ونرسل له رمزًا جديدًا.",
+    code_required: "اكتب الرمز الذي مع الزبون لتسليم الطلب.",
+    attempt_too_early: "وعدت الزبون بموعد آخر. سجّل المحاولة الثانية في يومها.",
   },
 };
 
@@ -692,6 +700,7 @@ export const EVENT_LABELS: Record<Locale, Record<string, string>> = {
     cancelled_timeout_seller: "Cancelled automatically: the showroom did not start preparing in time",
     cancelled_timeout_receipt: "Cancelled automatically: no new receipt arrived in time",
     delivery_failed: "Delivery not completed",
+    delivery_attempt_failed: "Nobody answered, a second visit is planned",
     returned_to_stock: "Returned to stock",
     shipment_updated: "Shipment details updated",
     complaint_filed: "Payment complaint filed",
@@ -720,6 +729,7 @@ export const EVENT_LABELS: Record<Locale, Record<string, string>> = {
     cancelled_timeout_seller: "أُلغي تلقائيًا: لم يبدأ المعرض التجهيز في الوقت المحدد",
     cancelled_timeout_receipt: "أُلغي تلقائيًا: لم يصل إيصال جديد في الوقت المحدد",
     delivery_failed: "لم يكتمل التسليم",
+    delivery_attempt_failed: "لم يرد أحد، وحُدد موعد ثان",
     returned_to_stock: "أُعيد إلى المخزون",
     shipment_updated: "تم تحديث بيانات الشحنة",
     complaint_filed: "تم تقديم شكوى دفع",

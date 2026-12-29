@@ -10546,6 +10546,19 @@ export type Database = {
         Args: { p_organization_id: string; p_prices: Json }
         Returns: Json
       }
+      admin_marketplace_cash_review: {
+        Args: { p_handover_id: string; p_received: boolean }
+        Returns: undefined
+      }
+      admin_marketplace_courier_set: {
+        Args: { p_active: boolean; p_name: string; p_phone: string | null; p_user_id: string }
+        Returns: undefined
+      }
+      admin_marketplace_couriers: { Args: never; Returns: Json }
+      admin_marketplace_order_code_new: {
+        Args: { p_order_id: string }
+        Returns: undefined
+      }
       admin_marketplace_order_refund: {
         Args: { p_order_id: string; p_reference?: string; p_sent: boolean }
         Returns: Json
@@ -10590,6 +10603,10 @@ export type Database = {
       admin_marketplace_set_open: {
         Args: { p_open: boolean; p_reason: string }
         Returns: boolean
+      }
+      admin_marketplace_trip_assign: {
+        Args: { p_courier: string; p_order_id: string; p_return_id: string | null }
+        Returns: undefined
       }
       admin_marketplace_product_review_approve: {
         Args: { p_product_id: string }
@@ -12175,6 +12192,12 @@ export type Database = {
       }
       marketplace_buyer_proof_request_upload: {
         Args: { p_content_type: string; p_order_id: string }
+        Returns: Json
+      }
+      marketplace_courier_board: { Args: never; Returns: Json }
+      marketplace_courier_cash_handed: { Args: never; Returns: Json }
+      marketplace_courier_step: {
+        Args: { p_code?: string; p_job_id: string; p_step: string }
         Returns: Json
       }
       marketplace_cart_get: { Args: never; Returns: Json }

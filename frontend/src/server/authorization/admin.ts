@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/server/auth/session";
 import {
+  isCourierOnly,
   meets,
   NO_ADMIN_ACCESS,
   parseAdminAccess,
@@ -32,10 +33,11 @@ export const loadAdminAccess = cache(async (): Promise<AdminAccess> => {
   return parseAdminAccess(data);
 });
 
-/** The Admin console door: non-staff are sent to their own landing. */
+/** The Admin console door: non-staff are sent to their own landing, a courier to their trips. */
 export async function requireAdminStaff(): Promise<AdminAccess> {
   const access = await loadAdminAccess();
   if (!access.isStaff) redirect("/");
+  if (isCourierOnly(access)) redirect("/courier");
   return access;
 }
 
