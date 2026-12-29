@@ -23,6 +23,14 @@
 - After merging `main`: full Vitest 6,719 passed, scripts and plan tests 284 passed, typecheck clean, pgTAP 498 to 501 pass locally.
 - Unfinished: CI; the four migrations reach Acceptance no later than the preview deploy (see `RUNTIME_STATE.md`); the owner's trial with the switch on, then off again; real delivery prices and sizes (the seeded ones are examples); stages 3 to 7.
 
+## 2026-12-28 - Kashier: client library and sandbox script (branch `feat/kashier-client`)
+
+- Owner asked to start the card-payment work ([plan](../superpowers/plans/2026-12-28-kashier-card-payments.md)).
+- Added `frontend/src/lib/env/kashier.ts`, `frontend/src/server/integrations/kashier/` (create session, lookups, webhook signature; 9 tests, incl. Kashier's published signature example) and `scripts/kashier-sandbox.mjs`. Nothing calls them; no migration, route or screen.
+- Dashboard check: the account is still under Kashier's review; a secret key with no IP addresses accepts calls from anywhere.
+- 2026-12-29: sandbox card payment with 3DS succeeded; the lookup answered `PAID` (fields noted in the plan). The owner created a test secret key (sessions read/write, transactions read, no IP, no expiry), kept only in `.local/kashier.env`.
+- **Open:** failed payment, wallet, webhook and refund trials; central payment stage 3 (pending-payment state), then tables and webhook route.
+
 ## 2026-12-28 - First Production run of Database Migrations; permission check fixed
 
 - Payments migration applied to Production (344), verified read-only; see RUNTIME_STATE.
