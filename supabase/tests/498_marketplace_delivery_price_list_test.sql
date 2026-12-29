@@ -47,8 +47,8 @@ select ok(not has_function_privilege('anon', 'public.admin_marketplace_delivery_
       and not has_function_privilege('anon', 'public.admin_marketplace_delivery_prices_save(jsonb,integer,text)', 'EXECUTE'), 'anon executes no admin function');
 select is((select string_agg(rp.permission_key || ':' || r.key, ' ' order by rp.permission_key, r.key)
              from public.admin_role_permissions rp join public.admin_roles r on r.id = rp.role_id where rp.permission_key like 'marketplace\_delivery.%'),
-  'marketplace_delivery.manage:super_admin marketplace_delivery.review:administrator marketplace_delivery.review:super_admin marketplace_delivery.view:administrator marketplace_delivery.view:super_admin',
-  'an Administrator sees and reviews; only Super Admin changes prices');
+  'marketplace_delivery.deliver:administrator marketplace_delivery.deliver:courier marketplace_delivery.deliver:super_admin marketplace_delivery.manage:super_admin marketplace_delivery.review:administrator marketplace_delivery.review:super_admin marketplace_delivery.view:administrator marketplace_delivery.view:super_admin',
+  'an Administrator sees and reviews; only Super Admin changes prices; a courier only delivers');
 
 -- B. ZONE
 create function pg_temp.zone(p_s jsonb, p_gov text, p_area text) returns text language sql as $$
