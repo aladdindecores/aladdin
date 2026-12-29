@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { parseSellerError, type SellerActionError } from "@/features/marketplace/seller/errors";
-import { returnErrorCode, type ReturnDocument, type ReturnKind, type ReturnSettings } from "@/features/marketplace/returns/contract";
+import { isRefundReference, returnErrorCode, type RefundQuote, type ReturnDocument, type ReturnKind, type ReturnSettings } from "@/features/marketplace/returns/contract";
 import { isMarketplaceReturnKey, MARKETPLACE_IMAGE_ALLOWED_TYPES } from "@/lib/storage/marketplace-images";
 import type { UploadGrant } from "@/lib/storage/provider-types";
 import { authorizeMediaUpload, removeMedia, verifyPendingMedia } from "@/server/storage/media";
@@ -15,7 +15,8 @@ import type { Json } from "@/types/database.types";
  * Marketplace returns and exchanges (PR 15). Thin wrappers over the SECURITY DEFINER RPCs of migration
  * 20261125130002, run under the caller's OWN session: who may request, decide, receive, refund or review is
  * decided in the database (the UI is never the gate). Evidence photos are private; their keys and bytes are never logged.
- * No money moves here: a refund is a record the showroom makes and the buyer confirms.
+ * No money moves here: a refund is a record. The showroom makes it and the buyer confirms it, or, on an order paid to Aladdin,
+ * the platform records its own transfer (marketplace-refunds.ts).
  */
 export type ReturnResult<T> = ({ ok: true } & T) | ({ ok: false } & SellerActionError);
 
@@ -102,6 +103,19 @@ export async function evidenceUrlAction(objectKey: string): Promise<ReturnResult
   } catch {
     return { ok: false, code: "not_found" };
   }
+}
+
+/** The exact refund of these units for this reason, before anything is sent (orders paid to Aladdin). Saves nothing. */
+export async function quoteRefundAction(orderId: string, lines: { item_id: string; quantity: number }[], reasonPresetId: string): Promise<ReturnResult<{ quote: RefundQuote }>> {
+  if (!UUID.test(orderId) || !UUID.test(reasonPresetId) || !Array.isArray(lines) || lines.length === 0 || lines.length > 50) return { ok: false, code: "invalid_payload" };
+  const supabase = await getServerSupabase();
+  const { data, error } = await supabase.rpc("marketplace_buyer_refund_quote", {
+    p_order_id: orderId,
+    p_lines: lines.map((l) => ({ item_id: String(l.item_id), quantity: Math.round(Number(l.quantity)) })) as unknown as Json,
+    p_reason_preset_id: reasonPresetId,
+  });
+  if (error || !data) return { ok: false, ...fail(error) };
+  return { ok: true, quote: data as unknown as RefundQuote };
 }
 
 export type CreateReturnInput = {
@@ -214,6 +228,17 @@ export async function recordRefundAction(id: string, amountEgp: number, referenc
     p_amount_egp: amountEgp,
     p_reference_note: referenceNote.trim().slice(0, 300) || undefined,
   });
+  if (error || !data) return { ok: false, ...fail(error) };
+  revalidatePath(SELLER_RETURNS);
+  return { ok: true, return: data as unknown as ReturnDocument };
+}
+
+/** The showroom sent the buyer the cash it held (orders paid to Aladdin, when the settings leave that part to it). */
+export async function sendCashRefundAction(id: string, reference: string): Promise<ReturnResult<Doc>> {
+  if (!UUID.test(id)) return { ok: false, code: "not_found" };
+  if (!isRefundReference(reference)) return { ok: false, code: "reference_required" };
+  const supabase = await getServerSupabase();
+  const { data, error } = await supabase.rpc("marketplace_seller_cash_refund_sent", { p_return_id: id, p_reference: reference.trim() });
   if (error || !data) return { ok: false, ...fail(error) };
   revalidatePath(SELLER_RETURNS);
   return { ok: true, return: data as unknown as ReturnDocument };

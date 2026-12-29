@@ -64,6 +64,14 @@ describe("an order paid to Aladdin", () => {
     renderWithI18n(<BuyerOrderDetail initial={paid({ ...cancelled, payment_status: "not_collected" })} />, "en");
     expect(screen.queryByText(/Aladdin sends it back to you/)).toBeNull();
   });
+
+  it("says what a change of mind costs beside the return button, and who sends the money of a refused order", () => {
+    const { unmount } = renderWithI18n(<BuyerOrderDetail initial={paid({ status: "delivered", payment_status: "collected", actions: ["request_return"], money: { change_mind: { refund_egp: 400, deducted_egp: 110, return_shipping_egp: 60 } } })} />, "en");
+    expect(screen.getByText(/you get .*400.* back after .*110.* for shipping/)).toBeInTheDocument();
+    unmount();
+    renderWithI18n(<BuyerOrderDetail initial={paid({ status: "returned", payment_status: "refund_due" })} />, "en");
+    expect(screen.getByText(/Aladdin sends your money back to your InstaPay account within 7 days/)).toBeInTheDocument();
+  });
 });
 
 describe("buyer orders list", () => {

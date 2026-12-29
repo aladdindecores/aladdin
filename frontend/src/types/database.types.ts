@@ -10563,6 +10563,18 @@ export type Database = {
         Args: { p_order_id: string; p_reference?: string; p_sent: boolean }
         Returns: Json
       }
+      admin_marketplace_refund_exception: {
+        Args: { p_bearer: string; p_full: boolean; p_reason: string; p_refund_id: string }
+        Returns: Json
+      }
+      admin_marketplace_refund_send: {
+        Args: { p_reference?: string; p_refund_id: string }
+        Returns: Json
+      }
+      admin_marketplace_refunds: {
+        Args: { p_limit?: number; p_offset?: number; p_tab?: string }
+        Returns: Json
+      }
       admin_marketplace_payment_settings: { Args: never; Returns: Json }
       admin_marketplace_payment_settings_save: {
         Args: { p_expected_version: number; p_reason: string; p_settings: Json }
@@ -12119,6 +12131,8 @@ export type Database = {
       admin_marketplace_return_remind_seller: { Args: { p_return_id: string }; Returns: Json }
       admin_marketplace_returns: { Args: { p_limit?: number; p_offset?: number; p_queue?: string; p_state?: string }; Returns: Json }
       marketplace_buyer_refund_confirm: { Args: { p_return_id: string }; Returns: Json }
+      marketplace_buyer_refund_quote: { Args: { p_lines: Json; p_order_id: string; p_reason_preset_id: string }; Returns: Json }
+      marketplace_seller_cash_refund_sent: { Args: { p_reference: string; p_return_id: string }; Returns: Json }
       marketplace_buyer_return_cancel: { Args: { p_return_id: string }; Returns: Json }
       marketplace_buyer_return_create: { Args: { p_evidence_ids: string[]; p_idempotency_key: string; p_kind: string; p_lines: Json; p_note: string; p_order_id: string; p_reason_preset_id: string; p_remedy: string }; Returns: Json }
       marketplace_buyer_return_eligibility: { Args: { p_order_id: string }; Returns: Json }

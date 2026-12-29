@@ -123,6 +123,28 @@ describe("checkout while buyers pay Aladdin", () => {
     expect(await screen.findByText(/ويبدأ المعرض التجهيز بعد أن نتأكد من وصول التحويل/)).toBeInTheDocument();
   });
 
+  it("says what a change of mind costs, only once the fee is known", async () => {
+    const p = central(true);
+    p.quote!.payment.change_mind = { delivery_egp: 50, return_shipping_egp: 60 };
+    await show(p, "en");
+    expect(screen.getByRole("note")).toHaveTextContent(/change your mind.*50.*delivery and.*60.*return shipping is taken off/);
+  });
+
+  it("promises everything back when nothing is taken off, and nothing before an address", async () => {
+    const free = central(true);
+    free.quote!.payment.change_mind = { delivery_egp: 0, return_shipping_egp: 0 };
+    await show(free, "en");
+    expect(screen.getByRole("note")).toHaveTextContent("If you change your mind after delivery, you get everything back.");
+  });
+
+  it("names no cost before the fee is known", async () => {
+    const p = prepared({ status: "not_available", free: false, fee: 0 }, ["address_missing"], true);
+    p.quote!.payment.payee = "aladdin";
+    p.quote!.payment.change_mind = { delivery_egp: 0, return_shipping_egp: 0 };
+    await show(p, "en");
+    expect(screen.queryByText(/change your mind/)).toBeNull();
+  });
+
   it("keeps today's wording while the switch is off", async () => {
     await show(prepared({ status: "available", free: false, fee: 50 }, [], true), "ar");
     expect(screen.queryByText(/تدفع لعلاء الدين/)).toBeNull();

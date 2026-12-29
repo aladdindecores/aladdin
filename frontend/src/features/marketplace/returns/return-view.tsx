@@ -3,7 +3,7 @@ import { fmtEgp } from "@/features/marketplace/live/live-copy";
 import { ESCALATION_LABEL, REFUND_METHOD_LABEL, RETURN_COPY, RETURN_EVENT_LABEL, RETURN_REMEDY_LABEL, RETURN_ROLE_LABEL, RETURN_STATUS_LABEL, returnStateText } from "./copy";
 import { ReturnActions } from "./return-actions";
 import { EvidenceList } from "./evidence-list";
-import type { ReturnDocument, ReturnEvent, ReturnSummary } from "./contract";
+import type { ReturnDocument, ReturnEvent, ReturnMoney, ReturnSummary } from "./contract";
 
 type Locale = "ar" | "en";
 type Role = "buyer" | "seller" | "admin";
@@ -49,6 +49,26 @@ function eventNote(e: ReturnEvent, doc: ReturnDocument, locale: Locale): string 
   return e.note;
 }
 
+/** The sum behind the refund of an order paid to Aladdin; a line of zero says nothing, so it is left out. */
+function moneyFacts(m: ReturnMoney, role: Role, locale: Locale): [string, React.ReactNode][] {
+  const t = (k: keyof typeof RETURN_COPY) => RETURN_COPY[k][locale];
+  const egp = (n: number | undefined) => fmtEgp(Number(n ?? 0), locale);
+  const rows: [string, React.ReactNode][] = [];
+  if (m.refund_egp !== undefined) {
+    if (Number(m.delivery_egp) > 0) rows.push([t("deductedDelivery"), egp(m.delivery_egp)]);
+    if (Number(m.return_shipping_egp) > 0) rows.push([t("deductedReturn"), egp(m.return_shipping_egp)]);
+    rows.push([t("refundAmount"), <strong key="r" className="tabular-nums">{egp(m.refund_egp)}</strong>]);
+  }
+  for (const s of m.sent ?? []) {
+    rows.push([t("transferred"), <>{egp(s.amount_egp)} · {returnDateTime(s.at, locale)}{s.reference ? <> · <bdi dir="ltr">{s.reference}</bdi></> : null}</>]);
+  }
+  if (role !== "buyer" && Number(m.seller_shipping_egp) > 0) rows.push([t("shippingOnShowroom"), egp(m.seller_shipping_egp)]);
+  if (role === "seller" && m.instapay?.address) {
+    rows.push([t("sendToAladdin"), <>{egp(m.seller_cash_egp)} · <bdi dir="ltr">{m.instapay.address}</bdi>{m.instapay.account_name ? ` (${m.instapay.account_name})` : ""}</>]);
+  }
+  return rows;
+}
+
 export function ReturnDetail({ doc, role, locale }: { doc: ReturnDocument; role: Role; locale: Locale }) {
   const reason = locale === "ar" ? doc.reason.label_ar : doc.reason.label_en;
   const t = (k: keyof typeof RETURN_COPY) => RETURN_COPY[k][locale];
@@ -71,8 +91,9 @@ export function ReturnDetail({ doc, role, locale }: { doc: ReturnDocument; role:
     ...(role !== "seller" ? ([[t("showroom"), party(doc.seller)]] as [string, React.ReactNode][]) : []),
     [t("sentAt"), returnDateTime(doc.timestamps.created_at, locale)],
     ...(doc.return_tracking ? ([[t("trackingNumber"), <bdi key="t" dir="ltr">{doc.return_tracking}</bdi>]] as [string, React.ReactNode][]) : []),
-    ...(doc.partial_refund_egp !== null ? ([[t("partialProposed"), fmtEgp(Number(doc.partial_refund_egp), locale)]] as [string, React.ReactNode][]) : []),
-    ...(doc.refund
+    ...(doc.partial_refund_egp !== null && !doc.money ? ([[t("partialProposed"), fmtEgp(Number(doc.partial_refund_egp), locale)]] as [string, React.ReactNode][]) : []),
+    ...(doc.money ? moneyFacts(doc.money, role, locale) : []),
+    ...(doc.refund && !doc.money
       ? ([[t("refundRecorded"), `${fmtEgp(Number(doc.refund.amount_egp), locale)} · ${REFUND_METHOD_LABEL[doc.refund.method]?.[locale] ?? doc.refund.method}${doc.refund.sent_at ? ` · ${returnDateTime(doc.refund.sent_at, locale)}` : ""}${doc.refund.reference_note ? ` · ${doc.refund.reference_note}` : ""}`]] as [string, React.ReactNode][])
       : []),
   ];

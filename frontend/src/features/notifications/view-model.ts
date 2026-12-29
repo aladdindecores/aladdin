@@ -119,6 +119,10 @@ export const TEMPLATE_NOTIFICATION_EVENTS = [
   "marketplace.courier.cash_handed",
   "marketplace.courier.cash_confirmed",
   "marketplace.courier.cash_refused",
+  "marketplace.order.return_refund_due",
+  "marketplace.order.return_refund_paid",
+  "marketplace.order.return_cash_due",
+  "marketplace.order.return_collected",
 ] as const;
 
 export type KnownNotificationEvent = (typeof KNOWN_NOTIFICATION_EVENTS)[number];

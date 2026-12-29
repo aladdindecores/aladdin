@@ -174,15 +174,15 @@ $$;
 create function pg_temp.a_return(p_name text, p_qty integer, p_status text default 'approved') returns uuid language plpgsql as $$
 declare v_id uuid := gen_random_uuid(); o public.marketplace_orders := pg_temp.ord(p_name);
 begin
-  insert into public.marketplace_return_requests (id, order_id, buyer_user_id, seller_organization_id, kind, claim_type, reason_label_ar, reason_label_en, remedy, return_shipping_payer, idempotency_key, seller_due_at, status)
-  values (v_id, o.id, o.buyer_user_id, o.seller_organization_id, 'return', 'general', 'سبب', 'Reason', 'refund', 'buyer', 'return-' || v_id, now() + interval '3 days', p_status);
+  insert into public.marketplace_return_requests (id, order_id, buyer_user_id, seller_organization_id, kind, claim_type, reason_label_ar, reason_label_en, remedy, return_shipping_payer, idempotency_key, seller_due_at, status, money_reason)
+  values (v_id, o.id, o.buyer_user_id, o.seller_organization_id, 'return', 'general', 'سبب', 'Reason', 'refund', 'buyer', 'return-' || v_id, now() + interval '3 days', p_status, 'change_mind');
   insert into public.marketplace_return_items (return_id, order_item_id, quantity) select v_id, i.id, p_qty from public.marketplace_order_items i where i.order_id = o.id;
   return v_id;
 end;
 $$;
 
 update public.marketplace_platform_settings set central_payment_enabled = true;
-select pg_temp.settings('{"instapay_address":"aladdin@instapay","instapay_account_name":"Aladdin"}');
+select pg_temp.settings('{"instapay_address":"aladdin@instapay","instapay_account_name":"Aladdin","refused_cash_limit":0}');
 
 update public.marketplace_stock_locations set supports_pickup = true where organization_id = current_setting('t.a')::uuid;
 

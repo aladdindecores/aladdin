@@ -61,7 +61,8 @@ Ledger keys: `cash:<order>`, `settle:<order>`, `refused:<order>`, `return:<retur
 - The exception, before the money is sent: refund in full and/or another bearer, with a reason. It reverses the posted entry and posts it again (`:2`, `:3`), and never lowers the refund.
 - `cash_refund_by = seller`: the showroom sends back the cash it holds, Aladdin sends the prepaid part. Otherwise the showroom's cash is a debt due in `cash_refund_days`.
 - A refused order: the hook posts `refused:<order>`, then `refund_due` or `not_collected`.
-- No partial offers and no exchange on these orders. A buyer who refused `refused_cash_limit` cash orders pays by InstaPay (0 = never stopped).
+- No partial offers on these orders. The published refund policy and law 181/2018 let the buyer choose an exchange for a fault, so the existing exchange flow stays for `defect` and `damage` (a wrong product too) and is hidden for `change_mind` and `late`. An exchange posts no refund, only the way back: kind `exchange_shipping`, key `exchange:<return>`, borne as a refund for the same reason would be.
+- A buyer who refused `refused_cash_limit` cash orders pays by InstaPay (0 = never stopped).
 - Screens: `/admin/marketplace/refunds` (cancelled, refused and returned orders in one list, the exception), the buyer's return form with the exact amount before sending, the showroom's return steps.
 
 ## After the three

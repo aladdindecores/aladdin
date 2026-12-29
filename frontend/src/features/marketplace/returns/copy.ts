@@ -1,4 +1,4 @@
-import type { EscalationReason, ReturnAction, ReturnDocument, ReturnRemedy, ReturnStatus } from "./contract";
+import type { EscalationReason, MoneyReason, ReturnAction, ReturnDocument, ReturnMoney, ReturnRemedy, ReturnStatus } from "./contract";
 
 type L = { ar: string; en: string };
 
@@ -24,6 +24,7 @@ export const RETURN_ACTION_LABEL: Record<ReturnAction, L> = {
   propose_partial: { ar: "اقتراح استرداد جزئي", en: "Propose partial refund" },
   receive: { ar: "تأكيد الاستلام", en: "Mark received" },
   record_refund: { ar: "تسجيل الاسترداد", en: "Record refund" },
+  send_cash_refund: { ar: "حوّلت المبلغ للزبون", en: "I sent the money to the buyer" },
   fulfil_exchange: { ar: "تم تسليم البديل", en: "Replacement handed over" },
   remind_seller: { ar: "تذكير المعرض", en: "Remind the showroom" },
 };
@@ -88,6 +89,14 @@ export const RETURN_COPY = {
   sellable: { ar: "سليم ويرجع للمخزون", en: "In good condition: return to stock" },
   sellableHint: { ar: "حدّد القطع السليمة فقط. غير المحدد لا يعود للبيع.", en: "Tick only the items in good condition. Unticked items do not go back on sale." },
   partialAppeal: { ar: "شكوى على استرداد جزئي: «قبول» يمنح القيمة كاملة، و«رفض» يُبقي المبلغ المقترح.", en: "Complaint about a partial refund: approving grants the full value, rejecting keeps the proposed amount." },
+  deductedDelivery: { ar: "يُخصم التوصيل", en: "Delivery taken off" },
+  deductedReturn: { ar: "يُخصم شحن الإرجاع", en: "Return shipping taken off" },
+  refundAmount: { ar: "المبلغ الذي يرجع", en: "Money back" },
+  transferred: { ar: "تم التحويل", en: "Transferred" },
+  shippingOnShowroom: { ar: "شحن على المعرض", en: "Shipping the showroom carries" },
+  sendToAladdin: { ar: "حوّل إلى حساب علاء الدين", en: "Send to Aladdin's account" },
+  cashReference: { ar: "رقم التحويل", en: "Transfer number" },
+  cashReferenceHint: { ar: "من تطبيق إنستاباي بعد التحويل. يظهر للزبون.", en: "From the InstaPay app after the transfer. The buyer sees it." },
   photos: { ar: "صور المشكلة", en: "Photos" },
   photo: { ar: "صورة", en: "Photo" },
   failed: { ar: "تعذر تنفيذ الإجراء.", en: "The action could not be completed." },
@@ -125,6 +134,34 @@ export const RETURN_REQUEST_COPY = {
   },
 } as const;
 
+/** The return form of an order paid to Aladdin: what each reason costs, and the exact refund before sending. */
+export const REFUND_PREVIEW_COPY = {
+  ar: {
+    reason: {
+      change_mind: "قد يُخصم الشحن. يظهر لك المبلغ قبل الإرسال",
+      defect: "تسترد المبلغ بالكامل، والشحن مجاني",
+      damage: "تسترد المبلغ بالكامل، والشحن مجاني",
+      late: "تسترد المبلغ بالكامل، والشحن مجاني",
+    } satisfies Record<MoneyReason, string>,
+    exchangeOnly: "الاستبدال متاح إذا كان المنتج معيبًا أو تالفًا أو مختلفًا عن طلبك.",
+    title: "المبلغ الذي ستسترده", paid: "ما دفعته", delivery: "التوصيل", back: "شحن الإرجاع",
+    total: (m: string) => `ستسترد ${m} على حسابك في إنستاباي.`, nothing: "لا يتبقى مبلغ يرجع لك بعد خصم الشحن.",
+    loading: "نحسب المبلغ…", failed: "تعذر حساب المبلغ الآن. حاول مرة أخرى.", retry: "إعادة الحساب",
+  },
+  en: {
+    reason: {
+      change_mind: "Shipping may be taken off. You see the amount before sending",
+      defect: "Full refund, free shipping",
+      damage: "Full refund, free shipping",
+      late: "Full refund, free shipping",
+    } satisfies Record<MoneyReason, string>,
+    exchangeOnly: "An exchange is available when the product is faulty, damaged or not what you ordered.",
+    title: "What you get back", paid: "Paid", delivery: "Delivery", back: "Return shipping",
+    total: (m: string) => `You get ${m} back on your InstaPay account.`, nothing: "Nothing is left to send back after the shipping is taken off.",
+    loading: "Working out the amount…", failed: "The amount could not be worked out now. Try again.", retry: "Try again",
+  },
+} as const;
+
 export const RETURN_POLICY_COPY = {
   ar: {
     title: "سياسة الإرجاع", subtitle: "عدد الأيام التي يمكن للمشتري خلالها طلب الإرجاع بعد الاستلام.",
@@ -153,6 +190,7 @@ export const RETURNABILITY_COPY = {
 
 const RETURN_ERRORS: Record<string, L> = {
   reason_required: { ar: "اكتب السبب (من 3 أحرف على الأقل).", en: "Write the reason (at least 3 characters)." },
+  reference_required: { ar: "اكتب رقم التحويل، ٣ أحرف على الأقل.", en: "Write the transfer number, at least 3 characters." },
   invalid_payload: { ar: "البيانات المدخلة غير صالحة. راجع الخانات ثم أعد المحاولة.", en: "Something entered is not valid. Check the fields and try again." },
   invalid_transition: { ar: "تغيّرت حالة الطلب. حدّث الصفحة لرؤية الحالة الحالية.", en: "The request has moved on. Reload the page to see where it stands." },
   preset_invalid: { ar: "لم يعد هذا السبب متاحًا. اختر سببًا آخر.", en: "That reason is no longer available. Pick another one." },
@@ -200,6 +238,49 @@ export const REFUND_METHOD_LABEL: Record<string, L> = {
   instapay: { ar: "إنستاباي", en: "InstaPay" },
 };
 
+type Who = "buyer" | "seller" | "admin";
+type StateArgs = { doc: ReturnDocument; m: ReturnMoney; role: Who; ar: boolean; when: (iso: string) => string; money: (n: number) => string };
+
+/** The steps that differ when the order was paid to Aladdin: who collects the items, and that Aladdin sends the money. */
+function aladdinStateText({ doc, m, role, ar, when, money }: StateArgs): string | null {
+  const refund = money(Number(m.refund_egp ?? 0));
+  if (doc.status === "approved") {
+    if (m.carrier === "pickup") {
+      if (role === "buyer") return ar ? "تمت الموافقة. أعد المنتج إلى المعرض." : "Approved. Bring the items back to the showroom.";
+      return ar ? "ننتظر أن يعيد الزبون المنتج إلى المعرض." : "Waiting for the buyer to bring the items back to the showroom.";
+    }
+    const ours = m.carrier === "aladdin";
+    if (role === "buyer") return ar ? `تمت الموافقة. سيستلم ${ours ? "مندوب علاء الدين" : "المعرض"} المنتج منك.` : `Approved. ${ours ? "Aladdin's courier" : "The showroom"} will collect the items from you.`;
+    if (role === "seller" && !ours) return ar ? "استلم المنتج من الزبون، ثم أكّد استلامه هنا." : "Collect the items from the buyer, then mark them received here.";
+    return ar ? `سيستلم ${ours ? "مندوب علاء الدين" : "المعرض"} المنتج من الزبون.` : `${ours ? "Aladdin's courier" : "The showroom"} will collect the items from the buyer.`;
+  }
+  if (doc.remedy === "exchange") return null;
+  if (doc.status === "in_transit" && role === "buyer") {
+    return ar ? "المنتج في طريقه إلى المعرض. بعد استلامه نرد لك المبلغ خلال ٧ أيام." : "The items are on their way to the showroom. Once it has them, we send your money within 7 days.";
+  }
+  if (doc.status !== "received" && doc.status !== "refunded") return null;
+  const cash = Number(m.seller_cash_egp ?? 0);
+  if (role === "seller") {
+    const by = m.seller_cash_due_at ? when(m.seller_cash_due_at) : "";
+    if (cash > 0 && m.seller_sends && !m.seller_sent_at) {
+      return ar ? `الكاش معك. حوّل ${money(cash)} إلى الزبون بإنستاباي قبل ${by}، ثم اكتب رقم التحويل هنا.` : `You hold the cash. Send ${money(cash)} to the buyer by InstaPay before ${by}, then write the transfer number here.`;
+    }
+    if (cash > 0 && !m.seller_sends) {
+      if (doc.status === "refunded") return ar ? "انتهى الإرجاع، ورد علاء الدين المبلغ للزبون." : "The return is finished. Aladdin sent the buyer their money.";
+      return ar ? `الكاش معك. حوّل ${money(cash)} إلى علاء الدين بإنستاباي قبل ${by}، وسنرده نحن للزبون.` : `You hold the cash. Send ${money(cash)} to Aladdin by InstaPay before ${by}, and we send the buyer their money.`;
+    }
+    return ar ? "انتهى دورك. يرد علاء الدين المبلغ للزبون." : "Your part is done. Aladdin sends the buyer their money.";
+  }
+  if (doc.status === "refunded") {
+    if (Number(m.refund_egp ?? 0) <= 0) return ar ? "انتهى الإرجاع، ولم يتبقَّ مبلغ يرجع بعد خصم الشحن." : "The return is finished. Nothing was left to send back after the shipping.";
+    if (role === "admin") return ar ? `رُدّ للزبون ${refund}.` : `${refund} was sent back to the buyer.`;
+    return ar ? `رددنا لك ${refund} إلى حسابك على إنستاباي.` : `We sent ${refund} back to your InstaPay account.`;
+  }
+  const by = m.due_at ? when(m.due_at) : "";
+  if (role === "admin") return ar ? `استلم المعرض المنتج. موعد رد ${refund} للزبون: قبل ${by}.` : `The showroom has the items. ${refund} is due to the buyer before ${by}.`;
+  return ar ? `استلم المعرض المنتج. نرد لك ${refund} إلى حسابك على إنستاباي قبل ${by}.` : `The showroom has the items. We send ${refund} to your InstaPay account before ${by}.`;
+}
+
 /** One sentence saying where the request stands for this reader: who acts next, by when, and for how much. */
 export function returnStateText(
   doc: ReturnDocument,
@@ -213,6 +294,10 @@ export function returnStateText(
   if (doc.in_admin_queue) {
     const why = doc.escalated_reason ? ` ${ESCALATION_LABEL[doc.escalated_reason][locale]}` : "";
     return ar ? `قيد مراجعة المنصة.${why}.` : `Under review by the platform team.${why}.`;
+  }
+  if (doc.money) {
+    const text = aladdinStateText({ doc, m: doc.money, role, ar, when, money });
+    if (text) return text;
   }
   if (doc.status === "requested") {
     const by = when(ts.seller_due_at);
@@ -249,6 +334,8 @@ export const RETURN_EVENT_LABEL: Record<string, L> = {
   cancelled: { ar: "أُلغي الطلب", en: "Cancelled" },
   shipped: { ar: "شُحن المنتج", en: "Shipped back" },
   in_transit: { ar: "في الطريق للمعرض", en: "On its way back" },
+  collected: { ar: "استلم المندوب المنتج من الزبون", en: "Collected from the buyer" },
+  at_showroom: { ar: "وصل المنتج إلى المعرض", en: "Brought to the showroom" },
   received: { ar: "استلم المعرض المنتج", en: "Received" },
   refund_sent: { ar: "سُجّل رد المبلغ", en: "Refund recorded" },
   refund_confirmed: { ar: "تأكد استلام المبلغ", en: "Refund confirmed" },

@@ -166,6 +166,7 @@ export const ADMIN_ROUTE_RULES: Readonly<Record<string, AdminRequirement>> = {
   "/admin/marketplace/couriers": "marketplace_couriers.manage",
   "/admin/marketplace/receipts": ["marketplace_receipts.review", "marketplace_payouts.manage"],
   "/admin/marketplace/accounts": "marketplace_payouts.manage",
+  "/admin/marketplace/refunds": "marketplace_payouts.manage",
   "/admin/points": "points.read",
   "/admin/analytics": "analytics.read",
   "/admin/audit": "audit.read",
