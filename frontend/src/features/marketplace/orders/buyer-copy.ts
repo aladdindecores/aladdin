@@ -181,6 +181,7 @@ export const buyerCopy: Record<Locale, Copy> = {
     pickupFrom: "الاستلام من",
     deliverTo: "التوصيل إلى",
     status: {
+      awaiting_payment: "نتأكد من الدفع",
       new: "تم استلام الطلب",
       preparing: "قيد التجهيز",
       ready: "جاهز",
@@ -339,6 +340,7 @@ export const buyerCopy: Record<Locale, Copy> = {
     pickupFrom: "Pick up from",
     deliverTo: "Deliver to",
     status: {
+      awaiting_payment: "Checking your payment",
       new: "Order received",
       preparing: "Being prepared",
       ready: "Ready",

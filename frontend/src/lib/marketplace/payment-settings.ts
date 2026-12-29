@@ -17,11 +17,20 @@ export type PaymentNumberKey = keyof typeof PAYMENT_NUMBER_LIMITS;
 
 export const BEARERS = ["carrier", "seller", "aladdin"] as const;
 
+/** Aladdin's InstaPay account. Both empty: not written yet, and checkout offers cash only. */
+export const ACCOUNT_LIMITS = { instapay_address: { min: 3, max: 100 }, instapay_account_name: { min: 2, max: 100 } } as const;
+export type PaymentAccountKey = keyof typeof ACCOUNT_LIMITS;
+export const ACCOUNT_KEYS = Object.keys(ACCOUNT_LIMITS) as PaymentAccountKey[];
+
 const limited = (key: PaymentNumberKey) => {
   const { min, max, decimals } = PAYMENT_NUMBER_LIMITS[key];
   const scale = 10 ** decimals;
   return z.number().min(min).max(max).refine((n) => Math.round(n * scale) / scale === n, "decimals");
 };
+
+// absent in the versions saved before 20261229100001
+const account = (key: PaymentAccountKey) =>
+  z.string().max(ACCOUNT_LIMITS[key].max).refine((v) => v === v.trim() && (v === "" || v.length >= ACCOUNT_LIMITS[key].min), "length").default("");
 
 export const paymentSettingsSchema = z
   .object({
@@ -44,8 +53,11 @@ export const paymentSettingsSchema = z
     refused_cash_limit: limited("refused_cash_limit"),
     defect_bearer: z.enum(BEARERS),
     damage_bearer: z.enum(BEARERS),
+    instapay_address: account("instapay_address"),
+    instapay_account_name: account("instapay_account_name"),
   })
-  .strict();
+  .strict()
+  .refine((s) => (s.instapay_address === "") === (s.instapay_account_name === ""), "account");
 export type PaymentSettings = z.infer<typeof paymentSettingsSchema>;
 export type PaymentSettingKey = keyof PaymentSettings;
 
@@ -70,6 +82,8 @@ export const PAYMENT_SETTINGS_START: PaymentSettings = {
   refused_cash_limit: 2,
   defect_bearer: "seller",
   damage_bearer: "carrier",
+  instapay_address: "",
+  instapay_account_name: "",
 };
 
 /** The buyer's legal return period; a shorter hold is allowed but warned about. */

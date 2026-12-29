@@ -24,6 +24,7 @@ export type ProgressStep = (typeof PROGRESS_STEPS)[number];
 /** Index of the step an order has reached (0..3), or null for an order that left the line (cancelled, returned). */
 export function progressIndex(status: OrderStatusV2, fulfilment: "delivery" | "pickup"): number | null {
   switch (status) {
+    case "awaiting_payment":
     case "new":
     case "pending_confirmation":
       return 0;
@@ -267,6 +268,9 @@ export function addressLine(snapshot: Record<string, unknown> | null | undefined
   });
   return parts.length ? parts.join(locale === "ar" ? "، " : ", ") : (fallback ?? "");
 }
+
+/** The money went to Aladdin, so Aladdin checks the transfer and sends it back; the showroom does neither. */
+export const paidToAladdin = (doc: Pick<OrderDocumentV2, "payee">): boolean => doc.payee === "aladdin";
 
 /** Orders from before the new model carry old statuses; the pages show them but offer no buttons. */
 export function isLegacy(doc: Pick<OrderDocumentV2, "source">): boolean {

@@ -30,6 +30,17 @@ const choose = (group: string, name: RegExp) => fireEvent.click(within(screen.ge
 const REASON = "Reason for the change";
 
 describe("PaymentSettingsForm", () => {
+  it("saves Aladdin's InstaPay account trimmed, and only with both the address and the name", async () => {
+    view();
+    type(REASON, "the account was opened");
+    type("InstaPay address", " aladdin@instapay ");
+    expect(screen.getByText("Write the account holder as InstaPay shows it.")).toBeInTheDocument();
+    expect(saveButton().disabled).toBe(true);
+    type("Account holder", "Aladdin");
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ ...PAYMENT_SETTINGS_START, instapay_address: "aladdin@instapay", instapay_account_name: "Aladdin" }, 4, "the account was opened"));
+  });
+
   it("saves only a real change with a reason", () => {
     view();
     expect(saveButton().disabled).toBe(true);

@@ -109,6 +109,26 @@ describe("checkout delivery fee", () => {
   });
 });
 
+describe("checkout while buyers pay Aladdin", () => {
+  const central = (instapay: boolean, missing: string[] = []) => {
+    const p = prepared({ status: "available", free: false, fee: 50 }, missing, instapay);
+    p.quote!.payment.payee = "aladdin";
+    return p;
+  };
+
+  it("names Aladdin as the one who is paid, not the showroom", async () => {
+    await show(central(true, ["receipt_required"]), "ar");
+    expect(await screen.findByText("تدفع لعلاء الدين، ونحوّل للمعرض بعد أن تستلم طلبك.")).toBeInTheDocument();
+    expect(screen.getByText("تحوّل المبلغ إلى حساب علاء الدين وترفع صورة الإيصال.")).toBeInTheDocument();
+    expect(await screen.findByText(/ويبدأ المعرض التجهيز بعد أن نتأكد من وصول التحويل/)).toBeInTheDocument();
+  });
+
+  it("keeps today's wording while the switch is off", async () => {
+    await show(prepared({ status: "available", free: false, fee: 50 }, [], true), "ar");
+    expect(screen.queryByText(/تدفع لعلاء الدين/)).toBeNull();
+  });
+});
+
 describe("checkout for a business account", () => {
   const business = { orgId: "11111111-1111-4111-8111-111111111111", contactPhone: "+201055555555" };
   const branch = {

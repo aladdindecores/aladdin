@@ -3130,8 +3130,10 @@ export type Database = {
           instapay_account_name: string | null
           instapay_address: string | null
           order_number: string
+          payment_confirmed_at: string | null
           payment_method: string
           payment_status: string
+          payment_terms_version: number | null
           seller_organization_id: string
           status: string
           subtotal_egp: number
@@ -3162,8 +3164,10 @@ export type Database = {
           instapay_account_name?: string | null
           instapay_address?: string | null
           order_number?: string
+          payment_confirmed_at?: string | null
           payment_method: string
           payment_status: string
+          payment_terms_version?: number | null
           seller_organization_id: string
           status?: string
           subtotal_egp: number
@@ -3194,8 +3198,10 @@ export type Database = {
           instapay_account_name?: string | null
           instapay_address?: string | null
           order_number?: string
+          payment_confirmed_at?: string | null
           payment_method?: string
           payment_status?: string
+          payment_terms_version?: number | null
           seller_organization_id?: string
           status?: string
           subtotal_egp?: number
@@ -3209,6 +3215,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_orders_payment_terms_version_fkey"
+            columns: ["payment_terms_version"]
+            isOneToOne: false
+            referencedRelation: "marketplace_payment_settings_versions"
+            referencedColumns: ["version"]
           },
           {
             foreignKeyName: "marketplace_orders_seller_organization_id_fkey"
@@ -10530,6 +10543,10 @@ export type Database = {
         Args: { p_organization_id: string; p_prices: Json }
         Returns: Json
       }
+      admin_marketplace_order_refund: {
+        Args: { p_order_id: string; p_reference?: string; p_sent: boolean }
+        Returns: Json
+      }
       admin_marketplace_payment_settings: { Args: never; Returns: Json }
       admin_marketplace_payment_settings_save: {
         Args: { p_expected_version: number; p_reason: string; p_settings: Json }
@@ -10547,6 +10564,14 @@ export type Database = {
         }[]
       }
       admin_marketplace_platform_status: { Args: never; Returns: Json }
+      admin_marketplace_receipt_review: {
+        Args: { p_order_id: string; p_proof_id: string; p_received: boolean }
+        Returns: Json
+      }
+      admin_marketplace_receipts: {
+        Args: { p_limit?: number; p_offset?: number; p_tab?: string }
+        Returns: Json
+      }
       admin_marketplace_set_open: {
         Args: { p_open: boolean; p_reason: string }
         Returns: boolean

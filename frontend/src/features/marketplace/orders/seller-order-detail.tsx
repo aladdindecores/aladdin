@@ -7,7 +7,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { proofImageUrlAction } from "@/server/actions/marketplace-orders";
 import { sellerOrderActionPageAction, shipmentUpdateAction } from "@/server/actions/marketplace-order-pages";
 import { areaName, governorateName } from "@/features/marketplace/seller/place-label";
-import { addressLine, formatEstimate, hoursLeft, isInstapay, isLegacy, isReadyForPickup, isValidCarrier, isValidTracking, knownActions, latestSubmittedReceipt, type SellerActionPayload, type SellerOrderActionName } from "./order-model";
+import { addressLine, formatEstimate, hoursLeft, isInstapay, isLegacy, isReadyForPickup, isValidCarrier, isValidTracking, knownActions, latestSubmittedReceipt, paidToAladdin, type SellerActionPayload, type SellerOrderActionName } from "./order-model";
 import type { OrderDocumentV2 } from "./order-types";
 import { dateTime, money, OrderLineRow, PaymentBadge, StatusBadge, Timeline, Totals } from "./order-parts";
 import { ReasonPanel, type ReasonValue } from "./reason-panel";
@@ -210,7 +210,9 @@ export function SellerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
         <section className={card} aria-labelledby="so-pay">
           <h2 id="so-pay" className={h2} data-plain><ReceiptIcon size={20} aria-hidden="true" />{t.paymentTitle}</h2>
           <p className="flex flex-wrap items-center gap-xs">{c.method[order.payment_method]} <PaymentBadge status={order.payment_status} locale={locale} /></p>
-          {isInstapay(order.payment_method) ? (
+          {isInstapay(order.payment_method) && paidToAladdin(order) ? (
+            <p className="mt-xs text-label text-fg-secondary">{t.paidToAladdin}</p>
+          ) : isInstapay(order.payment_method) ? (
             order.payment.receipts.length === 0 ? (
               <p className="mt-xs text-label text-fg-secondary">{t.noReceipt}</p>
             ) : (

@@ -17,9 +17,9 @@ import { writeAccountCartLines } from "@/features/marketplace/live/live-cart-sto
 import { FileComplaintSlot } from "./order-slots";
 import { CancelRefund } from "./cancel-refund";
 import { OrderReturnLinks } from "./order-returns";
-import { addressLine, formatEstimate, hoursLeft, isInstapay, isLegacy, isReadyForPickup, knownActions, reorderLines } from "./order-model";
+import { addressLine, formatEstimate, hoursLeft, isInstapay, isLegacy, isReadyForPickup, knownActions, paidToAladdin, reorderLines } from "./order-model";
 import type { OrderDocumentV2, ReasonPreset } from "./order-types";
-import { dateTime, OrderLineRow, PaymentBadge, ProgressBar, StatusBadge, Timeline, Totals } from "./order-parts";
+import { dateTime, money, OrderLineRow, PaymentBadge, ProgressBar, StatusBadge, Timeline, Totals } from "./order-parts";
 import { orderError, ordersCopy } from "./orders-copy";
 
 type Msg = { ok: boolean; text: string } | null;
@@ -50,6 +50,8 @@ export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
   const left = hoursLeft(order.payment.dispute?.resubmit_due_at ?? order.timers.receipt_resubmit_due_at, new Date());
   const invoiceReady = order.invoice !== null || ["ready", "shipped", "delivered", "delivery_failed", "returned"].includes(order.status);
   const canceller = order.cancellation?.by;
+  const aladdin = paidToAladdin(order);
+  const transferred = aladdin && isInstapay(order.payment_method);
 
   const openCancel = async () => {
     setCancelOpen(true);
@@ -102,7 +104,7 @@ export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
       const done = await confirmResubmitAction(ticket.proofId, ticket.objectKey);
       if (!done.ok) return setMsg({ ok: false, text: orderError(locale, done.code) });
       setOrder(done.order);
-      setMsg({ ok: true, text: b.resubmitDone });
+      setMsg({ ok: true, text: aladdin ? b.aladdin.resubmitDone : b.resubmitDone });
     } finally {
       setBusy(null);
       if (file.current) file.current.value = "";
@@ -121,7 +123,7 @@ export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
       cancelOpen ? (
         <section key="cancel" aria-labelledby="bo-cancel" className="grid gap-sm rounded-sm border border-danger/40 p-md">
           <h3 id="bo-cancel" className="text-body font-semibold text-fg">{b.cancelTitle}</h3>
-          <p className="text-label text-fg-secondary">{b.cancelBody}</p>
+          <p className="text-label text-fg-secondary">{transferred && order.payment_status !== "receipt_disputed" ? b.aladdin.cancelBody : b.cancelBody}</p>
           {presets && presets.length > 0 ? (
             <fieldset className="grid gap-xs">
               <legend className="text-label text-fg-secondary">{b.cancelReasonOptional}</legend>
@@ -154,10 +156,11 @@ export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
       ),
     resubmit_receipt: () => (
       <section key="resubmit" aria-labelledby="bo-dispute" className="grid gap-sm rounded-sm border border-warning/50 bg-warning/10 p-md">
-        <h3 id="bo-dispute" className="text-body font-semibold text-fg">{b.disputeTitle}</h3>
+        <h3 id="bo-dispute" className="text-body font-semibold text-fg">{aladdin ? b.aladdin.disputeTitle : b.disputeTitle}</h3>
         <p className="text-label text-fg-secondary">
-          {(locale === "ar" ? order.payment.dispute?.message_ar : order.payment.dispute?.message_en) || b.disputeBody}
+          {(locale === "ar" ? order.payment.dispute?.message_ar : order.payment.dispute?.message_en) || (aladdin ? b.aladdin.disputeBody : b.disputeBody)}
         </p>
+        {aladdin && order.totals.paid_now_egp !== null ? <p className="text-label text-fg">{b.aladdin.disputeSend(money(order.totals.paid_now_egp, locale), order.payment.instapay?.address ?? null)}</p> : null}
         {left !== null ? <p className="text-label font-semibold text-fg">{b.disputeHours(left)}</p> : null}
         <p className="text-caption text-fg-muted">{b.disputeAuto}</p>
         <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => resubmit(e.target.files?.[0])} />
@@ -175,7 +178,10 @@ export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
       </ButtonLink>
     );
   }
-  const buttons = knownActions(order.actions, registry);
+  const actions = knownActions(order.actions, registry);
+  // the order ends by itself without a new receipt, so on a payment to Aladdin the request comes before everything else
+  const first = aladdin ? actions.filter(({ key }) => key === "resubmit_receipt") : [];
+  const buttons = actions.filter((action) => !first.includes(action));
 
   return (
     <div className={styles.page}>
@@ -204,12 +210,15 @@ export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
       ) : null}
       {legacy ? <p className="rounded-sm border bg-surface-2 p-sm text-label text-fg-secondary">{b.legacyNote}</p> : null}
 
+      {first.map(({ key, entry }) => <div key={key} className={card}>{entry()}</div>)}
+
       {order.status === "cancelled" ? (
         <section role="status" className="rounded-md border border-danger/40 bg-danger/10 p-md">
           <p className="font-semibold text-fg">{canceller === "buyer" ? b.cancelledByYou : canceller === "seller" ? b.cancelledBySeller : canceller === "system" ? b.cancelledBySystem : b.cancelledBanner}</p>
           {(locale === "ar" ? order.cancellation?.message_ar : order.cancellation?.message_en) ? (
             <p className="text-label text-fg-secondary">{b.cancelReasonLabel}: {locale === "ar" ? order.cancellation?.message_ar : order.cancellation?.message_en}</p>
           ) : null}
+          {aladdin && order.payment_status === "refund_due" ? <p className="text-label text-fg-secondary">{b.aladdin.refundDue}</p> : null}
         </section>
       ) : order.status === "returned" ? (
         <p role="status" className="rounded-md border bg-surface-2 p-md">{b.returnedBanner}</p>
@@ -217,6 +226,12 @@ export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
         <p role="status" className="rounded-md border border-warning/40 bg-warning/10 p-md">{b.deliveryFailedBanner}</p>
       ) : (
         <section className={card} aria-label={b.progressLabel}>
+          {order.status === "awaiting_payment" && order.payment_status !== "receipt_disputed" ? (
+            <div role="status" className="mb-md rounded-sm border bg-info/10 p-md">
+              <p className="text-body font-semibold text-fg">{b.aladdin.checkingTitle}</p>
+              <p className="text-label text-fg-secondary">{b.aladdin.checkingBody}</p>
+            </div>
+          ) : null}
           <ProgressBar status={order.status} fulfilment={order.fulfilment} locale={locale} />
           {estimate ? (
             <p className="mt-sm text-body">
@@ -259,7 +274,7 @@ export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
                 {ship.carrier_name ? <div className="flex gap-sm"><dt className="text-fg-secondary">{b.carrier}</dt><dd>{ship.carrier_name}</dd></div> : null}
                 {ship.tracking_number ? <div className="flex gap-sm"><dt className="text-fg-secondary">{b.tracking}</dt><dd><bdi dir="ltr" className="font-semibold">{ship.tracking_number}</bdi></dd></div> : null}
               </dl>
-            ) : order.fulfilment === "delivery" && !legacy && ["new", "preparing", "ready"].includes(order.status) ? (
+            ) : order.fulfilment === "delivery" && !legacy && ["awaiting_payment", "new", "preparing", "ready"].includes(order.status) ? (
               <p className="mt-sm text-label text-fg-muted">{b.noTrackingYet}</p>
             ) : null}
           </section>
@@ -279,7 +294,7 @@ export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
                 <ul className="grid gap-xs">
                   {order.payment.receipts.map((r) => (
                     <li key={r.id} className="flex flex-wrap items-center justify-between gap-sm text-body">
-                      <span>{dateTime(r.created_at, locale)} · {b.receiptStatus[r.status]}</span>
+                      <span>{dateTime(r.created_at, locale)} · {aladdin && r.status === "submitted" ? b.aladdin.receiptWaiting : b.receiptStatus[r.status]}</span>
                       <Button size="sm" variant="outline" onClick={() => viewReceipt(r.object_key)}>{b.viewReceipt}</Button>
                     </li>
                   ))}

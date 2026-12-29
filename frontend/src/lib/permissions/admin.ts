@@ -77,6 +77,9 @@ export const ADMIN_PERMISSIONS = [
   "marketplace_delivery.view",
   "marketplace_delivery.review",
   "marketplace_delivery.manage",
+  // Money paid to Aladdin (ADR-0046): confirm InstaPay receipts = Administrator and higher; send money back = Super Admin only (by default).
+  "marketplace_receipts.review",
+  "marketplace_payouts.manage",
 ] as const;
 
 export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
@@ -152,6 +155,7 @@ export const ADMIN_ROUTE_RULES: Readonly<Record<string, AdminRequirement>> = {
   "/admin/marketplace/returns": "marketplace_returns.review",
   "/admin/marketplace/payments": "marketplace_payments.view",
   "/admin/marketplace/delivery": "marketplace_delivery.view",
+  "/admin/marketplace/receipts": ["marketplace_receipts.review", "marketplace_payouts.manage"],
   "/admin/points": "points.read",
   "/admin/analytics": "analytics.read",
   "/admin/audit": "audit.read",

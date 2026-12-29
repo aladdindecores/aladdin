@@ -2,9 +2,25 @@ import { describe, expect, it } from "vitest";
 import { PAYMENT_SETTINGS_START, parseSettingNumber, paymentSettingsSchema, settingsExample } from "./payment-settings";
 
 describe("payment settings document", () => {
-  it("accepts the nineteen start values", () => {
+  it("accepts the start values: nineteen rules and the InstaPay account", () => {
     expect(paymentSettingsSchema.parse(PAYMENT_SETTINGS_START)).toEqual(PAYMENT_SETTINGS_START);
-    expect(Object.keys(PAYMENT_SETTINGS_START)).toHaveLength(19);
+    expect(Object.keys(PAYMENT_SETTINGS_START)).toHaveLength(21);
+  });
+
+  it("reads a version saved before the InstaPay account existed as an account not written yet", () => {
+    const { instapay_address: _a, instapay_account_name: _n, ...old } = PAYMENT_SETTINGS_START;
+    expect(paymentSettingsSchema.parse(old)).toEqual(PAYMENT_SETTINGS_START);
+  });
+
+  it.each([
+    ["aladdin@instapay", "Aladdin", true],
+    ["aladdin@instapay", "", false],
+    ["", "Aladdin", false],
+    ["ab", "Aladdin", false],
+    [" aladdin@instapay", "Aladdin", false],
+    ["a".repeat(101), "Aladdin", false],
+  ])("InstaPay account '%s' / '%s' is valid: %s", (instapay_address, instapay_account_name, ok) => {
+    expect(paymentSettingsSchema.safeParse({ ...PAYMENT_SETTINGS_START, instapay_address, instapay_account_name }).success).toBe(ok);
   });
 
   it.each([

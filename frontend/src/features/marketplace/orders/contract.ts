@@ -9,6 +9,8 @@ export const ORDER_STATUSES = [
   "new",
   "preparing",
   "ready",
+  // paid to Aladdin: waits, unseen by the showroom, until the payment is confirmed (ADR-0046)
+  "awaiting_payment",
   // legacy values: orders placed before PR 12 keep them (expand / contract)
   "pending_confirmation",
   "confirmed",
@@ -133,6 +135,8 @@ export type PaymentSettings = {
   instapay_account_name: string | null;
   instapay_deposit_percent: number | null;
   can_edit: boolean;
+  /** Present while buyers pay Aladdin: nothing of the showroom's own settings is shown to them then. */
+  payee?: "aladdin";
 };
 
 export type PlacedOrder = { id: string; order_number: string; total_egp: number; payment_method: PaymentMethod; deposit_egp: number | null };
@@ -156,10 +160,10 @@ export const SELLER_ACTIONS_V2 = [
 ] as const;
 export type SellerActionV2 = (typeof SELLER_ACTIONS_V2)[number];
 
-export const V2_STATUSES: readonly string[] = ["new", "preparing", "ready", "shipped", "delivered", "delivery_failed", "cancelled", "returned"];
+export const V2_STATUSES: readonly string[] = ["awaiting_payment", "new", "preparing", "ready", "shipped", "delivered", "delivery_failed", "cancelled", "returned"];
 /** A v2 order: placed through checkout v2 (it arrives as "new"); legacy orders keep their old statuses. */
 export function isV2Order(o: Pick<OrderDocument, "status"> & { source?: string }): boolean {
-  return o.source === "v2" || o.status === "new" || o.status === "preparing" || o.status === "ready";
+  return o.source === "v2" || o.status === "awaiting_payment" || o.status === "new" || o.status === "preparing" || o.status === "ready";
 }
 
 /** Mirrors `app.marketplace_order_actions(order, 'seller')`; the database re-checks every press. */
@@ -234,15 +238,15 @@ export function actionNeedsReason(action: SellerAction): boolean {
   return action === "cancel";
 }
 
-/** A buyer may cancel a legacy order before the showroom confirms it, and a v2 order while it is still "new" (preparation not started). */
+/** A buyer may cancel a legacy order before the showroom confirms it, and a v2 order until preparation starts. */
 export function buyerCanCancel(o: Pick<OrderDocument, "status">): boolean {
-  return o.status === "pending_confirmation" || o.status === "new";
+  return o.status === "pending_confirmation" || o.status === "awaiting_payment" || o.status === "new";
 }
 
 /** The buyer is expected to (re)send an InstaPay receipt. */
 export function buyerMaySendProof(o: Pick<OrderDocument, "status" | "payment_method" | "payment_status">): boolean {
   if (o.payment_method === "instapay_full" || o.payment_method === "instapay_deposit") {
-    return o.payment_status === "receipt_disputed" && (o.status === "preparing" || o.status === "ready");
+    return o.payment_status === "receipt_disputed" && ["awaiting_payment", "preparing", "ready"].includes(o.status);
   }
   return (
     o.payment_method === "instapay" &&

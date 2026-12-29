@@ -1,18 +1,21 @@
 "use client";
 
-import { useId, useState, useTransition, type ReactNode } from "react";
+import { Fragment, useId, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Input, LabeledField, Select } from "@/components/ui/controls";
 import { Card, SectionTitle } from "@/components/ui/primitives";
 import { showToast } from "@/components/ui/toast";
 import { useI18n } from "@/lib/i18n/context";
 import {
+  ACCOUNT_KEYS,
+  ACCOUNT_LIMITS,
   BEARERS,
   EXAMPLE_ORDER,
   PAYMENT_NUMBER_LIMITS,
   RETURN_PERIOD_DAYS,
   parseSettingNumber,
   settingsExample,
+  type PaymentAccountKey,
   type PaymentNumberKey,
   type PaymentSettings,
 } from "@/lib/marketplace/payment-settings";
@@ -69,7 +72,11 @@ export function PaymentSettingsForm({ settings, version, canManage, today }: { s
     return key === "deposit_percent" && !choices.deposit_enabled ? settings.deposit_percent : null;
   };
   const numbers = Object.fromEntries(NUMBER_KEYS.map((k) => [k, read(k)])) as Record<PaymentNumberKey, number | null>;
-  const draft = NUMBER_KEYS.every((k) => numbers[k] !== null) ? ({ ...choices, ...numbers } as PaymentSettings) : null;
+  const account = Object.fromEntries(ACCOUNT_KEYS.map((k) => [k, choices[k].trim()])) as Record<PaymentAccountKey, string>;
+  // an address and the name on it go together: the buyer checks the name before sending
+  const accountUsed = ACCOUNT_KEYS.some((k) => account[k] !== "");
+  const accountBad = (k: PaymentAccountKey) => accountUsed && account[k].length < ACCOUNT_LIMITS[k].min;
+  const draft = NUMBER_KEYS.every((k) => numbers[k] !== null) && !ACCOUNT_KEYS.some(accountBad) ? ({ ...choices, ...account, ...numbers } as PaymentSettings) : null;
   const changed = draft !== null && (Object.keys(draft) as (keyof PaymentSettings)[]).some((k) => draft[k] !== settings[k]);
   const example = draft ? settingsExample(draft, today) : null;
 
@@ -118,6 +125,26 @@ export function PaymentSettingsForm({ settings, version, canManage, today }: { s
     );
   };
 
+  const accountField = (key: PaymentAccountKey) => (
+    <div className="flex flex-col gap-1.5">
+      <LabeledField label={t(`${M}.questions.${key}`)} htmlFor={`${id}-${key}`}>
+        <Input
+          id={`${id}-${key}`}
+          dir={key === "instapay_address" ? "ltr" : "auto"}
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={ACCOUNT_LIMITS[key].max}
+          value={choices[key]}
+          disabled={!canManage}
+          aria-invalid={accountBad(key)}
+          aria-describedby={accountBad(key) ? `${id}-${key}-error` : undefined}
+          onChange={(e) => setChoices((now) => ({ ...now, [key]: e.target.value }))}
+        />
+      </LabeledField>
+      {accountBad(key) ? <p id={`${id}-${key}-error`} role="alert" className="text-label text-danger">{t(`${M}.accountMissing.${key}`)}</p> : null}
+    </div>
+  );
+
   const choice = (key: ChoiceKey) => {
     const { options, hints } = CHOICES[key] as { options: readonly (string | boolean)[]; hints: readonly (string | boolean)[] };
     return (
@@ -151,6 +178,9 @@ export function PaymentSettingsForm({ settings, version, canManage, today }: { s
       }}
     >
       <div className="gap-lg lg:columns-2">
+        <SettingsSection className={COLUMN} title={t(`${M}.cards.instapay`)} note={t(`${M}.notes.instapay`)}>
+          {ACCOUNT_KEYS.map((k) => <Fragment key={k}>{accountField(k)}</Fragment>)}
+        </SettingsSection>
         <SettingsSection className={COLUMN} title={t(`${M}.cards.commission`)} note={t(`${M}.notes.commission`)}>{number("commission_percent", "percent")}</SettingsSection>
         <SettingsSection className={COLUMN} title={t(`${M}.cards.payout`)}>
           {number("hold_days", "days")}

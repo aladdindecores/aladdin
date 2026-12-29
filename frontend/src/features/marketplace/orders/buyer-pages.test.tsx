@@ -31,6 +31,41 @@ beforeEach(() => {
 
 const q = parseBuyerOrdersQuery({});
 
+describe("an order paid to Aladdin", () => {
+  const paid = (over = {}) => orderDoc({
+    payee: "aladdin", status: "awaiting_payment", payment_method: "instapay_full", payment_status: "receipt_submitted",
+    totals: { ...orderDoc().totals, paid_now_egp: 510, balance_due_egp: 0 },
+    payment: { method: "instapay_full", status: "receipt_submitted", instapay: { address: "aladdin@instapay", account_name: "Aladdin" }, receipts: [], dispute: null },
+    ...over,
+  });
+
+  it("says the transfer is being checked, and nothing about the showroom checking it", () => {
+    renderWithI18n(<BuyerOrderDetail initial={paid({ actions: ["cancel"] })} />, "ar");
+    expect(screen.getByText("نتأكد من وصول التحويل")).toBeInTheDocument();
+    expect(screen.getByText("يستغرق ذلك عادة أقل من يوم، ثم يبدأ المعرض التجهيز.")).toBeInTheDocument();
+  });
+
+  it("asks for a new receipt with the amount and Aladdin's account after a refusal", () => {
+    renderWithI18n(<BuyerOrderDetail initial={paid({ payment_status: "receipt_disputed", actions: ["resubmit_receipt", "cancel"], timers: { seller_start_due_at: null, receipt_resubmit_due_at: "2099-01-01T00:00:00Z" } })} />, "en");
+    expect(screen.getByRole("heading", { name: "Your transfer did not reach us" })).toBeInTheDocument();
+    expect(screen.getByText(/^Amount: .*510/)).toBeInTheDocument();
+    expect(screen.getAllByText(/aladdin@instapay/).length).toBeGreaterThan(0);
+    expect(screen.queryByText("We are checking that your transfer arrived")).toBeNull();
+    // before the products, not under them
+    const upload = screen.getByRole("button", { name: /new receipt/i });
+    expect(upload.compareDocumentPosition(screen.getByText("Soft wallpaper")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("promises the money back from Aladdin only while it is owed", () => {
+    const cancelled = { status: "cancelled" as const, cancellation: { by: "buyer" as const, reason: "x", message_ar: null, message_en: null } };
+    const { unmount } = renderWithI18n(<BuyerOrderDetail initial={paid({ ...cancelled, payment_status: "refund_due" })} />, "en");
+    expect(screen.getByText(/Aladdin sends it back to you/)).toBeInTheDocument();
+    unmount();
+    renderWithI18n(<BuyerOrderDetail initial={paid({ ...cancelled, payment_status: "not_collected" })} />, "en");
+    expect(screen.queryByText(/Aladdin sends it back to you/)).toBeNull();
+  });
+});
+
 describe("buyer orders list", () => {
   it("shows the Noon layout: search, period filter, groups and one card per order", () => {
     renderWithI18n(<BuyerOrdersList page={{ total: 1, items: [summary()] }} query={q} />, "en");

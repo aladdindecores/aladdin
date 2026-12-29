@@ -3,7 +3,15 @@
 The record of Marketplace money once buyers pay Aladdin ([ADR-0046](../decisions/ADR-0046-central-marketplace-payments.md)).
 Schema: `supabase/migrations/20261225090001_marketplace_payments_foundation.sql`. Tests: `supabase/tests/497_marketplace_ledger_test.sql`.
 
-**Nothing writes to it yet.** Checkout, delivery, payouts and refunds start posting in their own stages.
+**What writes to it today** (`20261229100001`, only for orders paid to Aladdin):
+
+| Key | When | Lines |
+|---|---|---|
+| `collect:<order>` | a full InstaPay payment is confirmed | `platform_cash` + · `buyer_held` − |
+| `deposit:<order>` | a deposit is confirmed | `platform_cash` + · `buyer_held` − |
+| `cancel_refund:<order>` | Aladdin returned the money of a cancelled order | `buyer_held` + · `platform_cash` − |
+
+Money found only after the cancellation is posted as received and returned together. Cash collected on delivery, settlement, payouts and returns start posting in their own stages.
 
 ## Rules
 

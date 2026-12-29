@@ -31,13 +31,24 @@ Everything here applies only while `marketplace_platform_settings.central_paymen
 - A business confirms its e-mail with a single-use link sent to it. This is separate from the person's sign-in and contact e-mail. A changed address starts unconfirmed.
 - An order stores what its delivery was priced from (`marketplace_orders.delivery_basis`). It is internal and no screen returns it.
 
+### Paying Aladdin (stage 3)
+
+- With the switch on, a new order records the payment terms version it was placed with (`marketplace_orders.payment_terms_version`). From then on the order follows its own terms, not the switch. An order without a version stays the showroom's to collect.
+- An InstaPay or deposit order starts in `awaiting_payment`: its stock is held, and neither the order nor its receipt is visible to the showroom. A cash order starts as `new`, as before.
+- Whoever holds `marketplace_receipts.review` checks the receipt. Confirming moves the order to `new`, posts one ledger entry and starts the showroom's time limit. Refusing gives the buyer 48 hours for a new receipt; without one the order is cancelled and its stock returns.
+- `app.marketplace_payment_confirm` is the only way a payment is confirmed. It takes the exact amount and a reference, and repeating it changes nothing. A card webhook will call the same function.
+- Aladdin, not the showroom, returns the money of a cancelled order. The order waits as `refund_due` until someone with `marketplace_payouts.manage` records the transfer number, or, when the money was never confirmed, that none was found.
+- Aladdin's InstaPay address and account name are payment settings. While they are empty, buyers can pay in cash only.
+- The deposit is a percentage of the products, without delivery. A pickup order is paid in full by InstaPay.
+- Checkout still takes one showroom at a time.
+
 ## Rationale
 
 One party holds the money, so one party can return it. Versioned settings let the owner follow a lawyer's or an accountant's advice without a code change. A double-entry ledger proves at any moment who holds what.
 
 ## Scope
 
-Marketplace orders only. RFQ, quotations and platform subscriptions are unchanged. Details: [design](../superpowers/specs/2026-12-24-central-payment-design.md), [stage 1 plan](../superpowers/plans/2026-12-24-central-payment-stage-1.md), [stage 2 plan](../superpowers/plans/2026-12-26-central-payment-stage-2.md).
+Marketplace orders only. RFQ, quotations and platform subscriptions are unchanged. Details: [design](../superpowers/specs/2026-12-24-central-payment-design.md), [stage 1 plan](../superpowers/plans/2026-12-24-central-payment-stage-1.md), [stage 2 plan](../superpowers/plans/2026-12-26-central-payment-stage-2.md), [stage 3 plan](../superpowers/plans/2026-12-29-central-payment-stage-3.md).
 
 ## What is deferred
 
@@ -45,8 +56,8 @@ Card gateway, automatic payouts, a shipping-company integration, and a different
 
 ## Consequences
 
-- The switch must stay off for real buyers until stage 3 ships: with it on, buyers see Aladdin's delivery prices but still pay the showroom.
-- Until stage 3 ships, the code still follows the old rule: the showroom collects.
+- The switch must stay off for real buyers until stages 4 to 6 ship: collected cash, the showroom's payout and returns of these orders are not recorded yet.
+- The delivery date promised at checkout is not moved by the time the receipt review takes.
 - The published Terms say Aladdin does not collect payments between users. They change together with the refund policy in stage 7.
 - Before launch a lawyer must confirm whether collecting for showrooms needs a licence or a contract with a payment company, and whether article 17 or article 40 of Law 181/2018 governs shipping on a change of mind.
 - An accountant must confirm who issues the invoice and how the commission is taxed.
@@ -55,4 +66,5 @@ Card gateway, automatic payouts, a shipping-company integration, and a different
 
 - `supabase/migrations/20261225090001_marketplace_payments_foundation.sql`
 - `supabase/migrations/20261228100001_marketplace_delivery_price_list.sql`, `20261228100002_marketplace_showroom_delivery.sql`, `20261228100003_marketplace_central_delivery_terms.sql`
+- `supabase/migrations/20261229100001_marketplace_central_payment_orders.sql`
 - [`marketplace-ledger.md`](../database/marketplace-ledger.md)
