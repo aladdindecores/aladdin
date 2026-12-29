@@ -8,7 +8,7 @@ Status: built and tested locally. **Not active anywhere yet.** Acceptance runs f
 
 | Workflow | When | Does | Credentials it sees |
 |---|---|---|---|
-| Daily backup | Fires at 22:30 and 23:30 UTC. `plan.sh` keeps the firing that is 01:30 Cairo, in summer and in winter | `db-backup.sh`, then `media-backup.sh`. Read-only on the project; it only writes new objects | Database URL, service-role key (media read), R2 **write** token, age **public** keys |
+| Daily backup | Fires at 22:37, 23:37, 01:37 and 03:37 UTC. The first firing after the console's slot takes the backup, the others retry or stop | `db-backup.sh`, then `media-backup.sh`. Read-only on the project; it only writes new objects | Database URL, service-role key (media read), R2 **write** token, age **public** keys |
 | Backup freshness | 05:00 UTC (07:00 or 08:00 Cairo) | `freshness.sh` for every project the Admin console schedules. It fails and emails when the newest backup is older than the limit, less than half the size of the one before, missing, or when that snapshot's media step did not finish complete | Control job: service-role key only. Check job: R2 **read** token, Resend key |
 | Monthly restore test | 04:00 UTC on the 2nd | `restore-test.sh`: restores the newest backup, or any retained snapshot you name, into a throwaway local Supabase stack on the runner (details below) | R2 **read** token, restore-test **private** key |
 
@@ -29,7 +29,7 @@ Nothing in these workflows can write to a database or delete a backup. Only the 
 
   A manual Acceptance run is always allowed.
 - **Freshness limit** (also from the console, `runtime-schedule-test.py`): daily 26 h, weekly 194 h. A scheduled check skips a project that is off, paused or (Production) not activated, and the run summary says so. A manual check also covers an off or paused project. If the console cannot be read, the project is checked with the 26 h limit and the run fails. The check after a pause ends can alarm if the next backup has not run yet.
-- **Cairo time:** Egypt changes the clock on the last Friday of April and the last Thursday of October. Two cron firings, plus "Cairo hour 01 to 03 counts", put the backup at 01:30 Cairo all year. In summer both firings count, and the second one finds today's backup and does nothing (`SKIP_IF_TAKEN`). `plan-test.sh` prints the real firings around both changes (UTC to Cairo):
+- **Cairo time:** Egypt changes the clock on the last Friday of April and the last Thursday of October. The 22:37 UTC firing serves the 01:30 slot in summer and the 23:37 one in winter; `runtime-schedule.py` decides from the console's Cairo time. Once a run of the slot has verified complete coverage, later firings stop in the `control` job, before a ledger row is claimed. If the run history cannot be read, the run continues and `SKIP_IF_TAKEN` still prevents a second copy. A slot stays due for 24 h: a console time far from the night is served by the next night firing, not at that time. GitHub can delay or drop a firing; if all four fail, nothing retries before the next night, and the freshness check emails. `plan-test.sh` prints the real firings around both changes (UTC to Cairo):
   - 2026-04-23 22:30 UTC is 01:30 Cairo (summer time from that day), and it runs.
   - 2026-10-29 22:30 UTC is 00:30 Cairo, and it is skipped.
   - 2026-10-29 23:30 UTC is 01:30 Cairo (winter time from that night), and it runs.
