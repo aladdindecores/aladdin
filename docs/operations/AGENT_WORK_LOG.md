@@ -1,3 +1,12 @@
+## 2026-12-29 - Business e-mail confirmation: four faults (branch `fix/business-email-confirm`)
+
+- Found in the first real try on the preview. The preview Worker had no `RESEND_API_KEY`; the owner added it, the message arrived and the address was confirmed.
+- After a successful press the page said the link was invalid: the action refreshes the page, which then finds the link used. The answer of the press now stands.
+- The page opens inside the business's own module (`/showroom/settings/business-email`, and the same for the other types). The address in the message is unchanged and only leads there.
+- A message that could not be sent no longer counts against the limit (`20261229090001`, `organization_email_link_cancel`).
+- Confirmation messages carry their writing direction in the body: Gmail drops it from `<html>`.
+- Not done: `/settings/contact-email/confirm` (the person's own e-mail) still uses the plain settings frame.
+
 ## 2026-12-29 - Backups: failed logins, and four night firings instead of hourly (branch `fix/backup-night-schedule`)
 
 - Every scheduled backup since 2026-12-28 23:55 UTC failed: both databases refused the password stored in `aladdin-backups` (`BACKUP_DB_URL`). The owner updated both secrets on 2026-12-29 after a login test. Acceptance backup run 52508356162 passed with complete coverage; Production run 52508383771 was still running when this was written.

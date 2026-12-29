@@ -260,7 +260,7 @@ export function confirmationMessage(to: string, link: string, locale: "ar" | "en
     subject: copy.subject,
     text: `${copy.intro}\n\n${copy.action}\n\n${link}\n\n${copy.ignore}`,
     html: `<!doctype html><html lang="${locale}" dir="${dir}"><body style="margin:0;background:${EMAIL_BRAND.cream};font-family:Arial,sans-serif;color:${EMAIL_BRAND.navy}">`
-      + `<div style="max-width:520px;margin:0 auto;padding:32px 24px"><p style="font-size:16px;line-height:1.6">${escapeHtml(copy.intro)}</p>`
+      + `<div dir="${dir}" style="text-align:${locale === "ar" ? "right" : "left"};max-width:520px;margin:0 auto;padding:32px 24px"><p style="font-size:16px;line-height:1.6">${escapeHtml(copy.intro)}</p>`
       + `<p style="font-size:16px;line-height:1.6">${escapeHtml(copy.action)}</p>`
       + `<p><a href="${escapeHtml(link)}" style="display:inline-block;background:${EMAIL_BRAND.navy};color:${EMAIL_BRAND.cream};padding:12px 20px;border-radius:8px;text-decoration:none;font-size:16px">${escapeHtml(copy.button)}</a></p>`
       + `<p style="font-size:14px;line-height:1.6;color:${EMAIL_BRAND.navy}">${escapeHtml(copy.ignore)}</p></div></body></html>`,

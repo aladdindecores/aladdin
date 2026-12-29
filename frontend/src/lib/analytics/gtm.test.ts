@@ -69,6 +69,7 @@ describe("gtmBootstrap", () => {
     "/admin/users",
     "/settings/contact-email/confirm?token=abc",
     "/settings/business-email/confirm?token=abc",
+    "/showroom/settings/business-email?token=abc",
     "/showroom/verification",
     "/market/orders/123",
     "/market/returns/new",

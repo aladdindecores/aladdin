@@ -39,12 +39,33 @@ describe("sendBusinessEmailLink", () => {
     rpc.mockResolvedValue({ data: null, error: { code: "42501" } });
     expect(await sendBusinessEmailLink(deps, input)).toEqual({ status: "forbidden" });
     rpc.mockResolvedValue({ data: { status: "sent", email: "sales@noor.example" }, error: null });
-    send.mockResolvedValue({ ok: false });
-    expect(await sendBusinessEmailLink(deps, input)).toEqual({ status: "unavailable" });
     rpc.mockClear();
     expect(await sendBusinessEmailLink(deps, { ...input, origin: null })).toEqual({ status: "unavailable" });
     expect(await sendBusinessEmailLink(deps, { ...input, orgId: "x" })).toEqual({ status: "unavailable" });
     expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("a message that could not be sent", () => {
+  it("cancels its link, so the attempt does not count against the limit", async () => {
+    rpc.mockResolvedValueOnce({ data: { status: "sent", email: "sales@noor.example" }, error: null }).mockResolvedValueOnce({ data: true, error: null });
+    send.mockResolvedValue({ ok: false });
+    expect(await sendBusinessEmailLink(deps, input)).toEqual({ status: "unavailable" });
+    expect(rpc).toHaveBeenLastCalledWith("organization_email_link_cancel", { p_user_id: "u1", p_token_hash: byteaHex(await sha256Bytes(raw)) });
+  });
+
+  it("cancels nothing when the message was sent", async () => {
+    rpc.mockResolvedValue({ data: { status: "sent", email: "sales@noor.example" }, error: null });
+    await sendBusinessEmailLink(deps, input);
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it("carries the writing direction inside the message, because mail apps drop it from the page", async () => {
+    rpc.mockResolvedValue({ data: { status: "sent", email: "sales@noor.example" }, error: null });
+    await sendBusinessEmailLink(deps, input);
+    expect(send.mock.calls[0]![0].html).toContain('<div dir="rtl" style="text-align:right;');
+    await sendBusinessEmailLink(deps, { ...input, locale: "en" });
+    expect(send.mock.calls[1]![0].html).toContain('<div dir="ltr" style="text-align:left;');
   });
 });
 

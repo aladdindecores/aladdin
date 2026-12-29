@@ -14,7 +14,8 @@ export function BusinessEmailConfirm({ token, state, email, settingsHref }: { to
   const [result, setResult] = useState<ConfirmLinkResult | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const ended = result === "expired" || result === "invalid" ? result : state === "valid" ? null : state;
+  // the press refreshes the page behind this card, which then finds the link already used: what the press answered stands
+  const ended = result === "confirmed" ? null : result === "expired" || result === "invalid" ? result : state === "valid" ? null : state;
   const press = () => startTransition(async () => setResult(await confirmBusinessEmailAction(token).catch(() => "unavailable" as const)));
 
   if (result === "confirmed" || ended) {

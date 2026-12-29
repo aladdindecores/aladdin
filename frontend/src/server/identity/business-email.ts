@@ -44,10 +44,11 @@ export async function sendBusinessEmailLink(
   if (!z.string().uuid().safeParse(input.orgId).success) return { status: "unavailable" };
 
   const token = deps.randomBytes();
+  const hash = byteaHex(await deps.sha256(token));
   const { data, error } = await deps.service.rpc("organization_email_link_start", {
     p_user_id: input.userId,
     p_org_id: input.orgId,
-    p_token_hash: byteaHex(await deps.sha256(token)),
+    p_token_hash: hash,
   });
   if (error) {
     if (error.code === "42501") return { status: "forbidden" };
@@ -61,7 +62,11 @@ export async function sendBusinessEmailLink(
   const link = new URL("/settings/business-email/confirm", input.origin);
   link.searchParams.set("token", toBase64Url(token));
   const sent = await deps.send(businessEmailMessage(outcome.data.email, link.toString(), input.locale));
-  return sent.ok ? { status: "sent", email: outcome.data.email } : { status: "unavailable" };
+  if (sent.ok) return { status: "sent", email: outcome.data.email };
+  // nothing reached the person, so the attempt must not use up one of the links they may ask for
+  const cancelled = await deps.service.rpc("organization_email_link_cancel", { p_user_id: input.userId, p_token_hash: hash });
+  if (cancelled.error) console.error(`business email: cancel failed (code ${cancelled.error.code ?? "unknown"})`);
+  return { status: "unavailable" };
 }
 
 /** What the confirmation page may show. Opening a link writes nothing. */
