@@ -3,15 +3,18 @@
 The record of Marketplace money once buyers pay Aladdin ([ADR-0046](../decisions/ADR-0046-central-marketplace-payments.md)).
 Schema: `supabase/migrations/20261225090001_marketplace_payments_foundation.sql`. Tests: `supabase/tests/497_marketplace_ledger_test.sql`.
 
-**What writes to it today** (`20261229100001`, only for orders paid to Aladdin):
+**What writes to it today** (`20261229100001`, `20261230090001`, `20261230100001`, only for orders paid to Aladdin):
 
 | Key | When | Lines |
 |---|---|---|
 | `collect:<order>` | a full InstaPay payment is confirmed | `platform_cash` + · `buyer_held` − |
 | `deposit:<order>` | a deposit is confirmed | `platform_cash` + · `buyer_held` − |
 | `cancel_refund:<order>` | Aladdin returned the money of a cancelled order | `buyer_held` + · `platform_cash` − |
+| `cash:<order>` | the order is delivered and cash was due | `courier_cash` + (or `seller_payable` + when the showroom delivers) · `buyer_held` − |
+| `settle:<order>` | the order is delivered | `buyer_held` + · `seller_payable` − · `commission_income` − · `delivery_income` ± |
+| `handover:<cash handover>` | an admin confirms the cash a courier gave back | `platform_cash` + · `courier_cash` − |
 
-Money found only after the cancellation is posted as received and returned together. Cash collected on delivery, settlement, payouts and returns start posting in their own stages.
+Money found only after the cancellation is posted as received and returned together. A courier's statement that they gave the cash back posts nothing; only the admin's confirmation does. Payouts and returns start posting in their own stages.
 
 ## Rules
 

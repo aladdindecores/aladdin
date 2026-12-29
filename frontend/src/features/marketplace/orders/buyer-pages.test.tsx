@@ -213,3 +213,30 @@ describe("print views", () => {
     expect(screen.queryByText(/Collect on delivery/)).not.toBeInTheDocument();
   });
 });
+
+describe("the delivery code of an order paid to Aladdin", () => {
+  const handover = { by: "aladdin" as const, collect_egp: 7060, attempts: 0, next_attempt_on: null, code_blocked: false, courier_name: "Karim", trip: "picked_up" as const, code: "4827" };
+  const show = (over: Partial<Parameters<typeof orderDoc>[0]>) => renderWithI18n(<BuyerOrderDetail initial={orderDoc({ payee: "aladdin", status: "shipped", ...over })} />, "en");
+
+  it("shows the code, what to pay and when to give it", () => {
+    show({ handover });
+    expect(screen.getByTestId("handover-code")).toHaveTextContent("4827");
+    expect(screen.getByText(/pay .*7,060/)).toHaveTextContent("Do not send it to anyone before that.");
+    expect(screen.getByText("Your courier, Karim, will call before arriving.")).toBeInTheDocument();
+  });
+
+  it("shows no code before there is one, and says when it was blocked", () => {
+    const { unmount } = show({ status: "ready", handover: { ...handover, code: undefined, trip: null } });
+    expect(screen.queryByTestId("handover-code")).toBeNull();
+    expect(screen.getByText("We are choosing the courier who will deliver it.")).toBeInTheDocument();
+    unmount();
+    show({ handover: { ...handover, code: undefined, code_blocked: true } });
+    expect(screen.getByText(/We will call you and send a new one/)).toBeInTheDocument();
+  });
+
+  it("adds nothing to an order the showroom collects for", () => {
+    show({ payee: "showroom", handover: null });
+    expect(screen.queryByTestId("handover-code")).toBeNull();
+    expect(screen.getByText("Your order is on its way.")).toBeInTheDocument();
+  });
+});

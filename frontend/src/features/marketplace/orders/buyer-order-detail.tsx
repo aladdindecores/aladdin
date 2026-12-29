@@ -16,6 +16,7 @@ import styles from "@/features/marketplace/marketplace-cart.module.css";
 import { writeAccountCartLines } from "@/features/marketplace/live/live-cart-store";
 import { FileComplaintSlot } from "./order-slots";
 import { CancelRefund } from "./cancel-refund";
+import { HandoverCard } from "./handover-card";
 import { OrderReturnLinks } from "./order-returns";
 import { addressLine, formatEstimate, hoursLeft, isInstapay, isLegacy, isReadyForPickup, knownActions, paidToAladdin, reorderLines } from "./order-model";
 import type { OrderDocumentV2, ReasonPreset } from "./order-types";
@@ -28,7 +29,7 @@ const h2 = "mb-sm flex items-center gap-sm text-title text-fg";
 
 /** One order as its buyer sees it (Noon layout). Buttons come from `document.actions` only; the database re-checks each one. */
 export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
-  const { locale, dir } = useI18n();
+  const { locale, dir, t } = useI18n();
   const router = useRouter();
   const c = ordersCopy[locale];
   const b = c.buyer;
@@ -151,7 +152,7 @@ export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
       ) : (
         <div key="cancel" className="grid gap-1">
           <Button variant="danger" onClick={openCancel}>{b.cancel}</Button>
-          <p className="text-caption text-fg-muted">{b.cancelOnlyBefore}</p>
+          <p className="text-caption text-fg-muted">{aladdin ? t("marketplaceCouriers.order.cancelUntilReady") : b.cancelOnlyBefore}</p>
         </div>
       ),
     resubmit_receipt: () => (
@@ -212,6 +213,8 @@ export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
 
       {first.map(({ key, entry }) => <div key={key} className={card}>{entry()}</div>)}
 
+      <HandoverCard order={order} />
+
       {order.status === "cancelled" ? (
         <section role="status" className="rounded-md border border-danger/40 bg-danger/10 p-md">
           <p className="font-semibold text-fg">{canceller === "buyer" ? b.cancelledByYou : canceller === "seller" ? b.cancelledBySeller : canceller === "system" ? b.cancelledBySystem : b.cancelledBanner}</p>
@@ -222,7 +225,7 @@ export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
         </section>
       ) : order.status === "returned" ? (
         <p role="status" className="rounded-md border bg-surface-2 p-md">{b.returnedBanner}</p>
-      ) : order.status === "delivery_failed" ? (
+      ) : order.status === "delivery_failed" && order.handover ? null : order.status === "delivery_failed" ? (
         <p role="status" className="rounded-md border border-warning/40 bg-warning/10 p-md">{b.deliveryFailedBanner}</p>
       ) : (
         <section className={card} aria-label={b.progressLabel}>
@@ -238,7 +241,7 @@ export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
               {b.expectedDelivery}: <strong>{estimate}</strong>
             </p>
           ) : null}
-          {order.status === "shipped" ? <p className="text-label text-fg-secondary">{b.shippedHelp}</p> : null}
+          {order.status === "shipped" && !order.handover ? <p className="text-label text-fg-secondary">{b.shippedHelp}</p> : null}
         </section>
       )}
 
@@ -268,13 +271,13 @@ export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
                 </span>
               </p>
             )}
-            {ship ? (
+            {ship && !order.handover ? (
               <dl className="mt-sm grid gap-xs text-body">
                 <div className="flex gap-sm"><dt className="text-fg-secondary">{b.shipment}</dt><dd>{dateTime(ship.shipped_at, locale)}</dd></div>
                 {ship.carrier_name ? <div className="flex gap-sm"><dt className="text-fg-secondary">{b.carrier}</dt><dd>{ship.carrier_name}</dd></div> : null}
                 {ship.tracking_number ? <div className="flex gap-sm"><dt className="text-fg-secondary">{b.tracking}</dt><dd><bdi dir="ltr" className="font-semibold">{ship.tracking_number}</bdi></dd></div> : null}
               </dl>
-            ) : order.fulfilment === "delivery" && !legacy && ["awaiting_payment", "new", "preparing", "ready"].includes(order.status) ? (
+            ) : order.fulfilment === "delivery" && !legacy && !aladdin && ["awaiting_payment", "new", "preparing", "ready"].includes(order.status) ? (
               <p className="mt-sm text-label text-fg-muted">{b.noTrackingYet}</p>
             ) : null}
           </section>
