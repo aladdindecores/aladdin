@@ -182,6 +182,8 @@ export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
   // the order ends by itself without a new receipt, so on a payment to Aladdin the request comes before everything else
   const first = aladdin ? actions.filter(({ key }) => key === "resubmit_receipt") : [];
   const buttons = actions.filter((action) => !first.includes(action));
+  const mind = buttons.some(({ key }) => key === "request_return") ? order.money?.change_mind : undefined;
+  const returned = !aladdin ? b.returnedBanner : order.payment_status === "refund_due" ? b.aladdin.returnedRefundDue : order.payment_status === "refunded" ? b.aladdin.returnedRefunded : b.returnedBanner;
 
   return (
     <div className={styles.page}>
@@ -221,7 +223,7 @@ export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
           {aladdin && order.payment_status === "refund_due" ? <p className="text-label text-fg-secondary">{b.aladdin.refundDue}</p> : null}
         </section>
       ) : order.status === "returned" ? (
-        <p role="status" className="rounded-md border bg-surface-2 p-md">{b.returnedBanner}</p>
+        <p role="status" className="rounded-md border bg-surface-2 p-md">{returned}</p>
       ) : order.status === "delivery_failed" ? (
         <p role="status" className="rounded-md border border-warning/40 bg-warning/10 p-md">{b.deliveryFailedBanner}</p>
       ) : (
@@ -319,6 +321,7 @@ export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
         <aside className={styles.side} aria-label={b.orderTitle(order.order_number)}>
           <section className={`${card} grid gap-sm`}>
             {buttons.map(({ key, entry }) => <div key={key}>{entry()}</div>)}
+            {mind ? <p className="text-caption text-fg-secondary">{b.aladdin.changeMind(money(mind.refund_egp, locale), Number(mind.deducted_egp) > 0 ? money(mind.deducted_egp, locale) : null)}</p> : null}
             {!legacy && order.items.length > 0 ? (
               <Button variant="outline" onClick={reorder} disabled={busy !== null}>{busy === "reorder" ? b.reorderBusy : b.reorder}</Button>
             ) : null}

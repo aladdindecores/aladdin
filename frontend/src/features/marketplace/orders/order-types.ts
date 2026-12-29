@@ -132,6 +132,8 @@ export type OrderDocumentV2 = {
   source: "v2" | "legacy";
   /** Who the buyer paid. Absent until migration 20261229100001 is applied: the showroom. */
   payee?: "aladdin" | "showroom";
+  /** Only on an order paid to Aladdin; the buyer reads what a change of mind would cost. */
+  money?: { change_mind?: { refund_egp: number; deducted_egp: number; return_shipping_egp: number } } | null;
   seller: { name: string };
   recipient: { name: string; phone: string | null };
   place: {

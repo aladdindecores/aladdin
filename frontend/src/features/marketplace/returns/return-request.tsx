@@ -2,15 +2,69 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Button, Checkbox, Input, LabeledField, Textarea } from "@/components/ui/controls";
 import { InlineError } from "@/components/ui/primitives";
 import { uploadWithGrant } from "@/lib/storage/browser-upload";
 import { MARKETPLACE_IMAGE_ALLOWED_TYPES } from "@/lib/storage/marketplace-images";
 import { fmtEgp } from "@/features/marketplace/live/live-copy";
-import { confirmEvidenceAction, createReturnAction, evidenceUrlAction, removeEvidenceAction, requestEvidenceUploadAction } from "@/server/actions/marketplace-returns";
-import { MAX_EVIDENCE, claimWindowOpen, draftProblem, lineAcceptsClaim, openReasons, type Eligibility, type ReturnKind } from "./contract";
-import { RETURN_REQUEST_COPY, returnErrorText } from "./copy";
+import { confirmEvidenceAction, createReturnAction, evidenceUrlAction, quoteRefundAction, removeEvidenceAction, requestEvidenceUploadAction } from "@/server/actions/marketplace-returns";
+import { MAX_EVIDENCE, claimWindowOpen, draftProblem, exchangeOffered, lineAcceptsClaim, openReasons, type DraftLine, type Eligibility, type RefundQuote, type ReturnKind } from "./contract";
+import { REFUND_PREVIEW_COPY, RETURN_REQUEST_COPY, returnErrorText } from "./copy";
+
+/** The exact refund, asked from the database a moment after the last change (orders paid to Aladdin). */
+function RefundPreview({ orderId, lines, reasonId, locale }: { orderId: string; lines: DraftLine[]; reasonId: string; locale: "ar" | "en" }) {
+  const c = REFUND_PREVIEW_COPY[locale];
+  const asked = JSON.stringify([orderId, lines, reasonId]);
+  const [answer, setAnswer] = useState<{ asked: string; quote: RefundQuote | null; code?: string } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let current = true;
+    const timer = setTimeout(async () => {
+      const [order, units, reason] = JSON.parse(asked) as [string, DraftLine[], string];
+      const r = await quoteRefundAction(order, units, reason).catch(() => ({ ok: false, code: "unexpected" }) as const);
+      if (current) setAnswer(r.ok ? { asked, quote: r.quote } : { asked, quote: null, code: r.code });
+    }, 300);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [asked, attempt]);
+  // an answer to an earlier choice is never shown as this one's
+  const now = answer?.asked === asked ? answer : null;
+  const egp = (n: number) => fmtEgp(Number(n), locale);
+  const q = now?.quote;
+  const row = (label: string, value: string) => (
+    <div className="flex justify-between gap-sm">
+      <dt className="text-fg-secondary">{label}</dt>
+      <dd className="whitespace-nowrap tabular-nums">{value}</dd>
+    </div>
+  );
+  return (
+    <section className="grid gap-sm rounded-md border bg-surface p-md" aria-label={c.title} aria-busy={!now}>
+      <p className="text-body font-semibold">{c.title}</p>
+      {!now ? (
+        <p className="text-label text-fg-secondary" role="status">{c.loading}</p>
+      ) : q ? (
+        <>
+          {Number(q.deducted_egp) > 0 ? (
+            <dl className="grid gap-xs text-body">
+              {row(c.paid, egp(q.paid_egp))}
+              {Number(q.delivery_egp) > 0 ? row(c.delivery, `− ${egp(q.delivery_egp)}`) : null}
+              {Number(q.return_shipping_egp) > 0 ? row(c.back, `− ${egp(q.return_shipping_egp)}`) : null}
+            </dl>
+          ) : null}
+          <p className="text-body font-semibold" role="status">{Number(q.refund_egp) > 0 ? c.total(egp(q.refund_egp)) : c.nothing}</p>
+        </>
+      ) : (
+        <div className="flex flex-wrap items-center gap-sm">
+          <InlineError>{now.code === "unexpected" ? c.failed : returnErrorText(locale, now.code ?? "unexpected")}</InlineError>
+          <Button variant="outline" size="sm" onClick={() => { setAnswer(null); setAttempt((n) => n + 1); }}>{c.retry}</Button>
+        </div>
+      )}
+    </section>
+  );
+}
 
 /**
  * The buyer's return or exchange request for one delivered order: which units, why, a note and photos. Everything offered
@@ -45,6 +99,10 @@ export function ReturnRequest({ orderId, eligibility, initialKind, locale, now }
     : null;
   const reasons = deadlines ? openReasons(eligibility.reasons, deadlines, new Date(now)) : [];
   const reason = reasons.find((r) => r.id === reasonId) ?? null;
+  // the reasons say it: on an order paid to Aladdin an exchange is only for a faulty, damaged or wrong item
+  const central = reasons.some((r) => r.money_reason);
+  const canExchange = exchangeOffered(reason);
+  const asks: ReturnKind = canExchange ? kind : "return";
   const accepts = (l: Eligibility["lines"][number]) => (reason ? lineAcceptsClaim(l, reason.claim_type) : l.returnable_quantity > 0);
   // a quantity typed under another reason stays out of the request while this reason refuses its line
   const lines = eligibility.lines
@@ -101,7 +159,7 @@ export function ReturnRequest({ orderId, eligibility, initialKind, locale, now }
     if (problem || !reason) return;
     start(async () => {
       setError(null);
-      const r = await createReturnAction({ orderId, kind, lines, reasonPresetId: reason.id, note, evidenceIds, idempotencyKey: key });
+      const r = await createReturnAction({ orderId, kind: asks, lines, reasonPresetId: reason.id, note, evidenceIds, idempotencyKey: key });
       if (!r.ok) {
         setError(returnErrorText(locale, r.code));
         return;
@@ -117,10 +175,11 @@ export function ReturnRequest({ orderId, eligibility, initialKind, locale, now }
         <p className="text-body font-semibold">{c.kind}</p>
         {(["return", "exchange"] as const).map((k) => (
           <label key={k} className="flex items-center gap-sm text-body">
-            <input type="radio" name="return-kind" checked={kind === k} onChange={() => setKind(k)} />
+            <input type="radio" name="return-kind" checked={asks === k} disabled={k === "exchange" && !canExchange} onChange={() => setKind(k)} />
             {k === "return" ? c.kindReturn : c.kindExchange}
           </label>
         ))}
+        {central ? <p className="text-caption text-fg-secondary">{REFUND_PREVIEW_COPY[locale].exchangeOnly}</p> : null}
       </div>
 
       <div className={card} role="radiogroup" aria-label={c.reason}>
@@ -132,7 +191,7 @@ export function ReturnRequest({ orderId, eligibility, initialKind, locale, now }
               {locale === "ar" ? r.label_ar : r.label_en}
               <span className="text-caption text-fg-secondary">
                 {" — "}
-                {r.shipping_payer === "seller" ? c.shippingSeller : c.shippingBuyer}
+                {r.money_reason ? REFUND_PREVIEW_COPY[locale].reason[r.money_reason] : r.shipping_payer === "seller" ? c.shippingSeller : c.shippingBuyer}
                 {r.requires_evidence ? ` · ${c.photoRequired}` : ""}
               </span>
             </span>
@@ -190,6 +249,8 @@ export function ReturnRequest({ orderId, eligibility, initialKind, locale, now }
           </div>
         ))}
       </div>
+
+      {reason?.money_reason && asks === "return" && lines.length > 0 ? <RefundPreview orderId={orderId} lines={lines} reasonId={reason.id} locale={locale} /> : null}
 
       {error ? <InlineError>{error}</InlineError> : null}
       {problem ? <p className="text-label text-fg-secondary" role="status">{c.problem[problem]}</p> : null}

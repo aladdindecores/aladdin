@@ -16,10 +16,11 @@ import {
   markReturnShippedAction,
   receiveReturnAction,
   recordRefundAction,
+  sendCashRefundAction,
 } from "@/server/actions/marketplace-returns";
 import { AdminDecisionMessage, type DecisionMessage } from "./admin-decision-message";
 import { REFUND_METHOD_LABEL, RETURN_ACTION_LABEL, RETURN_COPY, returnErrorText } from "./copy";
-import { isValidReturnTracking, type ReturnAction, type ReturnDocument } from "./contract";
+import { isRefundReference, isValidReturnTracking, type ReturnAction, type ReturnDocument } from "./contract";
 
 type Role = "buyer" | "seller" | "admin";
 type Res = { ok: boolean; code?: string };
@@ -79,6 +80,10 @@ export function ReturnActions({ doc, role, locale }: { doc: ReturnDocument; role
     if (a === "mark_shipped") {
       if (!isValidReturnTracking(tracking)) return refuse("trackingInvalid");
       return run(() => markReturnShippedAction(doc.id, tracking));
+    }
+    if (a === "send_cash_refund") {
+      if (!isRefundReference(reference)) return setError(returnErrorText(locale, "reference_required"));
+      return run(() => sendCashRefundAction(doc.id, reference));
     }
     const handlers: Partial<Record<ReturnAction, () => Promise<Res>>> = {
       confirm_refund: () => confirmRefundAction(doc.id),
@@ -152,6 +157,9 @@ export function ReturnActions({ doc, role, locale }: { doc: ReturnDocument; role
           {field(t("referenceNote"), <Input maxLength={300} value={reference} onChange={(e) => setReference(e.target.value)} />)}
         </div>
       ) : null}
+      {has("send_cash_refund")
+        ? field(t("cashReference"), <Input dir="ltr" autoComplete="off" maxLength={200} value={reference} onChange={(e) => setReference(e.target.value)} />, t("cashReferenceHint"))
+        : null}
       {has("fulfil_exchange") ? field(t("exchangeNote"), <Input maxLength={300} value={reference} onChange={(e) => setReference(e.target.value)} />) : null}
 
       <div className="flex flex-wrap gap-sm">

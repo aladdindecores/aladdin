@@ -3,15 +3,21 @@
 The record of Marketplace money once buyers pay Aladdin ([ADR-0046](../decisions/ADR-0046-central-marketplace-payments.md)).
 Schema: `supabase/migrations/20261225090001_marketplace_payments_foundation.sql`. Tests: `supabase/tests/497_marketplace_ledger_test.sql`.
 
-**What writes to it today** (`20261229100001`, only for orders paid to Aladdin):
+**What writes to it today** (`20261229100001`, and `20261230120001` for returns and refusals; only for orders paid to Aladdin):
 
 | Key | When | Lines |
 |---|---|---|
 | `collect:<order>` | a full InstaPay payment is confirmed | `platform_cash` + · `buyer_held` − |
 | `deposit:<order>` | a deposit is confirmed | `platform_cash` + · `buyer_held` − |
 | `cancel_refund:<order>` | Aladdin returned the money of a cancelled order | `buyer_held` + · `platform_cash` − |
+| `refused:<order>` | a refused order is back at the showroom: the shipping kept from the buyer and who bears the rest | as `app.marketplace_refund_post` splits them |
+| `return:<return>` | the showroom confirmed the returned products | as `app.marketplace_refund_post` splits them |
+| `<key>:reversed`, then `<key>:2`, `:3`… | an admin made an exception before the money was sent | the reversal, then the same event again with the new terms |
+| `refund:<return or order>` | Aladdin transferred the refund to the buyer | `buyer_held` + · `platform_cash` − |
+| `refund:<return or order>:seller` | the showroom transferred its cash part to the buyer itself | `buyer_held` + · `seller_payable` − |
+| `exchange:<return>` | the way back of an exchanged product, on whoever bears that reason | `exchange_shipping` transaction, no refund |
 
-Money found only after the cancellation is posted as received and returned together. Cash collected on delivery, settlement, payouts and returns start posting in their own stages.
+Money found only after the cancellation is posted as received and returned together. Cash collected on delivery, settlement and payouts start posting in their own stages.
 
 ## Rules
 

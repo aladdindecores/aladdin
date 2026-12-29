@@ -158,6 +158,10 @@ const en = {
       resubmitDone: "We received your new receipt and are checking it.",
       receiptWaiting: "Being checked",
       refundDue: "If your transfer reached us, Aladdin sends it back to you.",
+      returnedRefundDue: "The order is back at the showroom. Aladdin sends your money back to your InstaPay account within 7 days.",
+      returnedRefunded: "The order is back at the showroom, and Aladdin sent your money back.",
+      changeMind: (refund: string, deducted: string | null) =>
+        deducted ? `If you changed your mind, you get ${refund} back after ${deducted} for shipping. If the product is faulty or damaged, you get everything back.` : `If you return the whole order, you get ${refund} back.`,
       cancelBody: "The items go back to stock, and Aladdin sends back what you transferred. This cannot be undone.",
     },
     shippedHelp: "Your order is on its way.",
@@ -489,6 +493,10 @@ const ar: Copy = {
       resubmitDone: "استلمنا إيصالك الجديد ونراجعه.",
       receiptWaiting: "قيد المراجعة",
       refundDue: "إذا وصلنا تحويلك، يرده إليك علاء الدين.",
+      returnedRefundDue: "عاد الطلب إلى المعرض. يرد لك علاء الدين المبلغ على حسابك في إنستاباي خلال ٧ أيام.",
+      returnedRefunded: "عاد الطلب إلى المعرض، ورد لك علاء الدين المبلغ.",
+      changeMind: (refund, deducted) =>
+        deducted ? `إذا غيّرت رأيك، تسترد ${refund} بعد خصم ${deducted} للشحن. إذا كان المنتج معيبًا أو تالفًا، تسترد المبلغ بالكامل.` : `إذا أرجعت الطلب كله، تسترد ${refund}.`,
       cancelBody: "ستعود المنتجات إلى المخزون، ويرد إليك علاء الدين ما حوّلته. لا يمكن التراجع عن الإلغاء.",
     },
     shippedHelp: "طلبك في الطريق إليك.",

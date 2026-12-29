@@ -2,22 +2,23 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
-import { Button, Input, LabeledField } from "@/components/ui/controls";
-import { Badge, Card, InlineError, SectionTitle, StatePanel } from "@/components/ui/primitives";
+import { useState, useTransition } from "react";
+import { Button } from "@/components/ui/controls";
+import { Card, InlineError, SectionTitle, StatePanel } from "@/components/ui/primitives";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/ui/cn";
 import { formatCount, formatDateTime, formatMoney } from "@/lib/ui/format";
-import { refundOrderAction, reviewReceiptAction, type ReceiptResult } from "@/server/actions/marketplace-receipts";
-import { RECEIPT_TABS, REFERENCE_LIMITS, referenceIsValid, type ReceiptItem, type ReceiptList, type ReceiptTab } from "./receipts-model";
+import { reviewReceiptAction, type ReceiptResult } from "@/server/actions/marketplace-receipts";
+import { RECEIPT_TABS, REFUNDS_PAGE, type ReceiptItem, type ReceiptList, type ReceiptTab } from "./receipts-model";
 
 const M = "marketplaceReceipts";
 const PAGE = "/admin/marketplace/receipts";
-type Done = "received" | "notReceived" | "refunded" | "notFound";
+type Done = "received" | "notReceived";
+type ReviewTab = Exclude<ReceiptTab, "refunds">;
 type Question = { text: string; done: Done; run: () => Promise<ReceiptResult> };
 
-/** Transfers to Aladdin's InstaPay account: confirm them, wait for a new receipt, or send the money of cancelled orders back. */
-export function ReceiptsReview({ list, tab, images, page = 1, pageSize = 20 }: { list: ReceiptList; tab: ReceiptTab; images: Record<string, string>; page?: number; pageSize?: number }) {
+/** Transfers to Aladdin's InstaPay account: confirm them, or wait for a new receipt. Money to send back is on its own page. */
+export function ReceiptsReview({ list, tab, images, page = 1, pageSize = 20 }: { list: ReceiptList; tab: ReviewTab; images: Record<string, string>; page?: number; pageSize?: number }) {
   const { t, locale } = useI18n();
   const [done, setDone] = useState<string | null>(null);
   const pageHref = (n: number) => `${PAGE}?tab=${tab}&page=${n}`;
@@ -28,7 +29,7 @@ export function ReceiptsReview({ list, tab, images, page = 1, pageSize = 20 }: {
         {RECEIPT_TABS.filter((key) => list.counts[key] !== null).map((key) => (
           <Link
             key={key}
-            href={`${PAGE}?tab=${key}`}
+            href={key === "refunds" ? REFUNDS_PAGE : `${PAGE}?tab=${key}`}
             aria-current={key === tab ? "page" : undefined}
             className={cn("rounded-pill border px-3 py-1 text-label", key === tab ? "bg-primary text-primary-foreground" : "bg-surface text-fg-secondary")}
           >
@@ -61,13 +62,11 @@ export function ReceiptsReview({ list, tab, images, page = 1, pageSize = 20 }: {
   );
 }
 
-function ReceiptCard({ item, tab, image, onDone }: { item: ReceiptItem; tab: ReceiptTab; image?: string; onDone: (done: Done) => void }) {
+function ReceiptCard({ item, tab, image, onDone }: { item: ReceiptItem; tab: ReviewTab; image?: string; onDone: (done: Done) => void }) {
   const { t, locale } = useI18n();
   const router = useRouter();
-  const id = useId();
   const [pending, start] = useTransition();
   const [question, setQuestion] = useState<Question | null>(null);
-  const [reference, setReference] = useState("");
   const [error, setError] = useState<string | null>(null);
   const amount = formatMoney(item.amount_egp, locale);
 
@@ -90,7 +89,7 @@ function ReceiptCard({ item, tab, image, onDone }: { item: ReceiptItem; tab: Rec
     ["buyer", item.buyer_name],
     ["seller", item.seller_name],
     ["sentTo", item.instapay_address],
-    tab === "refunds" ? ["cancelledAt", item.cancelled_at && formatDateTime(item.cancelled_at, locale)] : ["receiptAt", item.receipt && formatDateTime(item.receipt.at, locale)],
+    ["receiptAt", item.receipt && formatDateTime(item.receipt.at, locale)],
     ["dueAt", tab === "waiting" && item.resubmit_due_at ? formatDateTime(item.resubmit_due_at, locale) : null],
   ];
   const proof = item.receipt;
@@ -106,10 +105,7 @@ function ReceiptCard({ item, tab, image, onDone }: { item: ReceiptItem; tab: Rec
         <div className="flex h-32 items-center justify-center rounded-md bg-surface-2 p-sm text-center text-label text-fg-secondary">{t(`${M}.noImage`)}</div>
       )}
       <div className="flex min-w-0 flex-col gap-md">
-        <div className="flex flex-wrap items-center gap-sm">
-          <SectionTitle><bdi>{item.order_number}</bdi></SectionTitle>
-          {tab === "refunds" && item.confirmed ? <Badge tone="info">{t(`${M}.wasConfirmed`)}</Badge> : null}
-        </div>
+        <SectionTitle><bdi>{item.order_number}</bdi></SectionTitle>
         <dl className="grid grid-cols-1 gap-sm text-body tablet:grid-cols-2">
           {facts.map(([key, value]) => value ? (
             <div key={key} className="min-w-0">
@@ -118,7 +114,6 @@ function ReceiptCard({ item, tab, image, onDone }: { item: ReceiptItem; tab: Rec
             </div>
           ) : null)}
         </dl>
-        {tab === "refunds" && !item.confirmed ? <p className="text-label text-fg-secondary">{t(`${M}.neverConfirmed`)}</p> : null}
 
         {question ? (
           <div className="flex flex-col gap-sm rounded-md border bg-surface-2 p-md" role="group" aria-label={question.text}>
@@ -128,22 +123,6 @@ function ReceiptCard({ item, tab, image, onDone }: { item: ReceiptItem; tab: Rec
               <Button size="sm" variant="outline" disabled={pending} onClick={() => setQuestion(null)}>{t(`${M}.no`)}</Button>
             </div>
           </div>
-        ) : tab === "refunds" ? (
-          <form
-            className="flex flex-col gap-sm"
-            onSubmit={(e) => { e.preventDefault(); if (referenceIsValid(reference)) run({ done: "refunded", run: () => refundOrderAction(item.order_id, reference) }); }}
-          >
-            <LabeledField label={t(`${M}.reference`)} htmlFor={`${id}-ref`}>
-              <Input id={`${id}-ref`} dir="ltr" autoComplete="off" maxLength={REFERENCE_LIMITS.max} value={reference} aria-describedby={`${id}-hint`} onChange={(e) => setReference(e.target.value)} />
-            </LabeledField>
-            <p id={`${id}-hint`} className="text-label text-fg-secondary">{t(`${M}.referenceHint`)}</p>
-            <div className="flex flex-wrap gap-sm">
-              <Button type="submit" size="sm" disabled={pending || !referenceIsValid(reference)}>{t(`${M}.refundSent`)}</Button>
-              {item.confirmed ? null : (
-                <Button size="sm" variant="outline" disabled={pending} onClick={() => ask({ text: t(`${M}.confirmNothing`), done: "notFound", run: () => refundOrderAction(item.order_id, null) })}>{t(`${M}.nothingArrived`)}</Button>
-              )}
-            </div>
-          </form>
         ) : proof ? (
           <div className="flex flex-wrap gap-sm">
             <Button size="sm" disabled={pending} onClick={() => ask({ text: t(`${M}.confirmReceived`, { amount }), done: "received", run: () => reviewReceiptAction(item.order_id, proof.id, true) })}>{t(`${M}.received`)}</Button>
