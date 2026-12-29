@@ -12423,6 +12423,10 @@ export type Database = {
         Args: { p_product_id: string }
         Returns: Json
       }
+      marketplace_public_payment_rules: {
+        Args: never
+        Returns: Json
+      }
       marketplace_public_product_by_code: {
         Args: { p_code: string }
         Returns: { slug: string; path: string[] }[]

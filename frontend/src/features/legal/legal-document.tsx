@@ -6,6 +6,7 @@ import { CookieSettingsButton } from "@/features/analytics-consent/cookie-settin
 import { SUPPORT_PHONE, SUPPORT_PHONE_E164 } from "@/features/contact/details";
 import { useI18n } from "@/lib/i18n/context";
 import type { Locale } from "@/lib/i18n/locales";
+import { centralRefund, centralTerms, type CentralPaymentRules } from "./central-payment";
 import { LEGAL_UPDATED_AT, legalDocument, type LegalBlock, type LegalDocumentKey } from "./content";
 import { LEGAL_PATHS, legalCopy } from "./copy";
 import { LegalIndex } from "./legal-index";
@@ -69,19 +70,25 @@ function Block({ block, locale }: { block: LegalBlock; locale: Locale }) {
  * A published legal document (Terms of Service, Privacy Policy, Data Deletion Instructions, Refund Policy) in the visitor's
  * locale, inside the landing's header and footer (app/legal/layout.tsx). Public: no session needed (docs/frontend/legal-pages.md).
  */
-export function LegalDocumentView({ documentKey }: { documentKey: LegalDocumentKey }) {
+export function LegalDocumentView({ documentKey, central = null }: { documentKey: LegalDocumentKey; central?: CentralPaymentRules | null }) {
   const { locale } = useI18n();
-  const doc = legalDocument(documentKey, locale);
+  const doc = useMemo(() => {
+    const base = legalDocument(documentKey, locale);
+    if (!central) return base;
+    return documentKey === "refund" ? centralRefund(base, locale, central) : documentKey === "terms" ? centralTerms(base, locale) : base;
+  }, [documentKey, locale, central]);
+  // ISO dates compare as text. The rules can only make a document newer, never older.
+  const updatedAt = central && (documentKey === "refund" || documentKey === "terms") && central.since > LEGAL_UPDATED_AT[documentKey] ? central.since : LEGAL_UPDATED_AT[documentKey];
   const c = legalCopy(locale);
   const sections = useMemo(() => doc.sections.map((s) => ({ id: s.id, title: splitHeading(s.heading)[1] })), [doc]);
   const others = (Object.keys(LEGAL_PATHS) as LegalDocumentKey[]).filter((key) => key !== documentKey);
-  const updated = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "ar-EG", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${LEGAL_UPDATED_AT[documentKey]}T00:00:00Z`));
+  const updated = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "ar-EG", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${updatedAt}T00:00:00Z`));
   return (
     <main className={styles.root}>
       <div className={styles.heroWrap}>
         <div className={styles.hero}>
           <h1>{doc.title}</h1>
-          <p className={styles.date}>{doc.updatedLabel}: <time dateTime={LEGAL_UPDATED_AT[documentKey]}>{updated}</time></p>
+          <p className={styles.date}>{doc.updatedLabel}: <time dateTime={updatedAt}>{updated}</time></p>
           {doc.intro ? <p className={styles.lead}><LegalText text={doc.intro} /></p> : null}
           {documentKey === "refund" ? <ReturnTape locale={locale} /> : null}
         </div>
