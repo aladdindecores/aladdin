@@ -100,6 +100,12 @@ export const TEMPLATE_NOTIFICATION_EVENTS = [
   "marketplace.order.refund_due",
   "marketplace.order.refund_paid",
   "marketplace.order.refund_not_found",
+  "marketplace.account.payout_sent",
+  "marketplace.account.debt_receipt",
+  "marketplace.account.debt_confirmed",
+  "marketplace.account.debt_refused",
+  "marketplace.account.debt_due",
+  "marketplace.account.debt_late",
 ] as const;
 
 export type KnownNotificationEvent = (typeof KNOWN_NOTIFICATION_EVENTS)[number];
