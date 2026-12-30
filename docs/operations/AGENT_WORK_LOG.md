@@ -1,3 +1,9 @@
+## 2026-12-30 - The buyer's request page links to the quotation that arrived (branch `feat/rfq-quotation-link`)
+
+- Owner request, from the B2B quote test. The buyer's request page now has "Quotations you received" above the lines: total, status, sent date, validity and "Open quotation".
+- It lists every quotation that was sent, newest first, because a rejected or withdrawn one can be followed by another. Drafts are never read (RLS already hides them from the buyer). Nothing shows before the first quotation arrives.
+- Checks: typecheck clean; ESLint 0 errors on the touched folders; full Vitest 6,969 passed, 0 failed (54 skipped). Not viewed in a browser. No migration. Stacked on `feat/supplier-sales-nav` (#563).
+
 ## 2026-12-30 - A showroom's supplying work sits under Sales (branch `feat/supplier-sales-nav`)
 
 - Owner request, from the B2B quote test. The Sales group of the showroom sidebar already had received requests and sent quotations, but it had no entry for received orders, and the pages behind the entries still read as purchasing.

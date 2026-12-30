@@ -13,13 +13,13 @@ import {
   type FormState,
 } from "@/server/actions/commerce-forms";
 import { Card, SectionTitle, Field, InlineError, InlineSuccess } from "@/components/ui/primitives";
-import { Input, Select, LabeledField, SubmitButton, Button } from "@/components/ui/controls";
+import { Input, Select, LabeledField, SubmitButton, Button, ButtonLink } from "@/components/ui/controls";
 import { PackageIcon, FileTextIcon } from "@/components/ui/icons";
-import { RfqStatusBadge } from "@/features/commerce/badges";
+import { QuotationStatusBadge, RfqStatusBadge } from "@/features/commerce/badges";
 import { OpenConversationButton } from "@/features/chat/open-conversation-button";
 import { formatDate, formatDateTime } from "@/lib/ui/format";
-import { formatQuantity } from "@/features/commerce/constants";
-import type { RfqRow, RfqItemRow } from "@/server/queries/commerce";
+import { formatMoney, formatQuantity, isQuotationExpired } from "@/features/commerce/constants";
+import type { RfqRow, RfqItemRow, SentQuotation } from "@/server/queries/commerce";
 import { useNavBase } from "@/components/layout/workspace-nav";
 
 const initial: FormState = { ok: false };
@@ -39,6 +39,8 @@ export function RfqDetail({
   role,
   supplierProducts,
   liveQuotation,
+  receivedQuotations,
+  today,
   locale,
 }: {
   rfq: RfqRow;
@@ -48,6 +50,10 @@ export function RfqDetail({
   role: Role;
   supplierProducts: { id: string; name: string }[];
   liveQuotation: { id: string; status: string } | null;
+  /** What the supplier sent back, newest first; empty for the supplier itself. */
+  receivedQuotations: SentQuotation[];
+  /** Today in Cairo (yyyy-mm-dd), for the expired badge. */
+  today: string;
   locale: Locale;
 }) {
   const b2b = useNavBase();
@@ -93,6 +99,30 @@ export function RfqDetail({
           </div>
         ) : null}
       </Card>
+
+      {/* The answer to this request, before its lines: it is what the buyer opens the page for. */}
+      {receivedQuotations.length > 0 ? (
+        <Card>
+          <SectionTitle icon={<FileTextIcon size={18} />}>{t("commerce.rfq.receivedQuotations")}</SectionTitle>
+          <ul className="mt-md divide-y">
+            {receivedQuotations.map((q) => (
+              <li key={q.id} className="flex flex-wrap items-center justify-between gap-md py-sm first:pt-0 last:pb-0">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="text-title font-semibold tabular-nums text-fg" dir="ltr">{formatMoney(q.total, locale)}</span>
+                    <QuotationStatusBadge status={q.status} expired={isQuotationExpired(q, today)} />
+                  </div>
+                  <p className="mt-0.5 text-label text-fg-muted">
+                    {t("commerce.quotation.submittedAt")}: {formatDateTime(q.submitted_at, locale)}
+                    {q.validity_date ? <> · {t("commerce.quotation.validity")}: {formatDate(q.validity_date, locale)}</> : null}
+                  </p>
+                </div>
+                <ButtonLink href={`${b2b}/quotations/${q.id}`} variant="outline">{t("commerce.quotation.openQuotation")}</ButtonLink>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
 
       {/* Items */}
       <Card>

@@ -7,8 +7,10 @@ import {
   getRfqDisplay,
   listRequestableProducts,
   getLiveQuotationForRfq,
+  listSentQuotationsForRfq,
 } from "@/server/queries/commerce";
 import { BackLink, FlashSuccess } from "@/features/sales/page-parts";
+import { cairoToday } from "@/features/commerce/constants";
 import { RfqDetail } from "@/features/commerce/rfq-detail";
 import { RecordViewMarker } from "@/features/showroom-shell/record-view";
 import { moduleBase } from "@/lib/workspace/module-base";
@@ -52,7 +54,10 @@ export default async function RfqDetailPage({
       ? await listRequestableProducts(supabase, org.organizationId, rfq.supplier_org_id, locale)
       : [];
 
-  const live = isSupplier ? await getLiveQuotationForRfq(supabase, rfqId) : null;
+  const [live, receivedQuotations] = await Promise.all([
+    isSupplier ? getLiveQuotationForRfq(supabase, rfqId) : null,
+    isRequester && rfq.status !== "draft" ? listSentQuotationsForRfq(supabase, rfqId) : [],
+  ]);
 
   // The list this record sits in for this organization.
   const view = isSupplier ? "received" : "sent";
@@ -71,6 +76,8 @@ export default async function RfqDetailPage({
         role={{ isRequester, isSupplier, canRfq, canRespond }}
         supplierProducts={supplierProducts}
         liveQuotation={live ? { id: live.id, status: live.status } : null}
+        receivedQuotations={receivedQuotations}
+        today={cairoToday()}
         locale={locale}
       />
     </div>
