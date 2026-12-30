@@ -7272,6 +7272,13 @@ export const en = {
       withdrawBody: "The requester will no longer be able to accept it, and will be notified. You can then create a new quotation for the same request.",
       withdrawHint: "You can withdraw the quotation until the requester decides, then send a new one.",
       withdrawExpiredHint: "This quotation has expired. Withdraw it to send a new one.",
+      reference: "Reference",
+      print: "Print or save as PDF",
+      printTitle: "Quotation",
+      printHint: "To download it, choose “Save as PDF” in the print window.",
+      printBack: "Back to the quotation",
+      printRequest: "Request",
+      printNotInvoice: "This is a price quotation, not a tax invoice.",
       empty: {
         supplierTitle: "No quotations sent",
         supplierBody: "Open a received request and create a quotation to respond.",

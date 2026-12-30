@@ -12,15 +12,16 @@ import {
 } from "@/server/actions/commerce-forms";
 import { createOrderAction } from "@/server/actions/execution-forms";
 import { Card, SectionTitle, Field, InlineError, InlineSuccess } from "@/components/ui/primitives";
-import { Input, Textarea, LabeledField, SubmitButton, Button } from "@/components/ui/controls";
+import { Input, Textarea, LabeledField, SubmitButton, Button, ButtonLink } from "@/components/ui/controls";
 import { ReceiptIcon, CheckIcon, XIcon } from "@/components/ui/icons";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { QuotationStatusBadge, ReadyForOrderBadge } from "@/features/commerce/badges";
 import { OpenConversationButton } from "@/features/chat/open-conversation-button";
 import { formatDate, formatDateTime } from "@/lib/ui/format";
-import { formatMoney, formatQuantity, isQuotationExpired } from "@/features/commerce/constants";
+import { formatMoney, formatQuantity, isQuotationExpired, quotationReference } from "@/features/commerce/constants";
 import { previewTotals, round2, termsDraft } from "@/features/commerce/quotation-terms";
-import { StoredTotalRows, TermsSummary, TotalRows } from "@/features/commerce/terms-summary";
+import { QuotationLines } from "@/features/commerce/quotation-lines";
+import { TermsSummary, TotalRows } from "@/features/commerce/terms-summary";
 import { TermsFields } from "@/features/commerce/terms-fields";
 import type { QuotationRow, QuotationItemRow } from "@/server/queries/commerce";
 import { useNavBase } from "@/components/layout/workspace-nav";
@@ -87,10 +88,14 @@ export function QuotationDetail({
               draft quotation is private to the supplier pricing it
               (chat-core.md §10.1). */}
           {quotation.status !== "draft" ? (
-            <OpenConversationButton subjectType="quotation" subjectId={quotation.id} />
+            <div className="flex flex-wrap items-start gap-sm">
+              <ButtonLink href={`${b2b}/quotations/${quotation.id}/print`} variant="outline">{t("commerce.quotation.print")}</ButtonLink>
+              <OpenConversationButton subjectType="quotation" subjectId={quotation.id} />
+            </div>
           ) : null}
         </div>
-        <dl className="mt-md grid grid-cols-2 gap-md tablet:grid-cols-4">
+        <dl className="mt-md grid grid-cols-2 gap-md tablet:grid-cols-5">
+          <Field label={t("commerce.quotation.reference")}><bdi dir="ltr">{quotationReference(quotation.id)}</bdi></Field>
           <Field label={t("commerce.rfq.supplier")}>{supplierName}</Field>
           <Field label={t("commerce.rfq.requester")}>{requesterName}</Field>
           <Field label={t("commerce.quotation.validity")}>{formatDate(quotation.validity_date, locale)}</Field>
@@ -125,7 +130,7 @@ export function QuotationDetail({
           <PricingForm quotation={quotation} items={items} today={today} locale={locale} />
         ) : (
           <>
-            <ReadOnlyLines items={items} quotation={quotation} locale={locale} />
+            <QuotationLines items={items} quotation={quotation} locale={locale} />
             <TermsSummary terms={quotation} />
           </>
         )}
@@ -169,52 +174,6 @@ export function QuotationDetail({
           </div>
         </Card>
       ) : null}
-    </div>
-  );
-}
-
-// ---- lines -----------------------------------------------------------------
-function ReadOnlyLines({
-  items,
-  quotation,
-  locale,
-}: {
-  items: QuotationItemRow[];
-  quotation: QuotationRow;
-  locale: Locale;
-}) {
-  const { t } = useI18n();
-  return (
-    <div className="mt-md overflow-x-auto">
-      <table className="w-full min-w-[32rem] border-collapse text-body">
-        <thead>
-          <tr className="border-b text-label text-fg-muted">
-            <th className="px-2 py-2 text-start font-medium">{t("commerce.fields.name")}</th>
-            <th className="px-2 py-2 text-end font-medium">{t("commerce.rfq.quantity")}</th>
-            <th className="px-2 py-2 text-end font-medium">{t("commerce.quotation.unitPrice")}</th>
-            <th className="px-2 py-2 text-end font-medium">{t("commerce.quotation.lineTotal")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((it) => (
-            <tr key={it.id} className="border-b last:border-0">
-              <td className="px-2 py-2.5 font-medium text-fg">{it.product_name}</td>
-              <td className="px-2 py-2.5 text-end tabular-nums">
-                <bdi dir="ltr">
-                  {formatQuantity(it.quantity, locale)} {t(`commerce.units.${it.unit}`)}
-                </bdi>
-              </td>
-              <td className="px-2 py-2.5 text-end tabular-nums"><bdi dir="ltr">{formatMoney(it.unit_price, locale)}</bdi></td>
-              <td className="px-2 py-2.5 text-end font-medium tabular-nums">
-                <bdi dir="ltr">
-                  {formatMoney(it.line_total, locale)}
-                </bdi>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-        <StoredTotalRows terms={quotation} totalLabel={t("commerce.quotation.total")} locale={locale} />
-      </table>
     </div>
   );
 }

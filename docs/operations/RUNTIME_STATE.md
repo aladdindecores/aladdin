@@ -22,7 +22,8 @@
 
 - #554 merged as `bd3c6c05`. `20261230100001` (quotation validity enforced) is on Acceptance (applied by `Database Migrations` run 52710955549), **not** on Production.
 - `20261230170001` (discount, VAT, transport and payment terms on quotations and orders) is on the branch `feat/quotation-commercial-terms` only, on no hosted database. Apply it before the frontend that reads the new columns is promoted.
-- `20261230160001` (a request that was never sent stays private to the buyer after it is cancelled) is on the branch `fix/rfq-quantity-and-draft-cancel` only, on no hosted database. The frontend does not depend on it.
+- The printable quotation (`feat/quotation-print`) has no migration, but it reads the columns of `20261230170001`: it follows the same order.
+- `20261230160001` (a request that was never sent stays private to the buyer after it is cancelled, #557) is applied to Acceptance (2026-12-30, run 52729021370) and NOT to Production. The frontend does not depend on it.
 - `20261230110001` and `20261230110002` (withdraw a quotation, #556) are applied to Acceptance (2026-12-30, run 52717876482) and NOT to Production. Apply them before the frontend that calls `withdraw_quotation` is promoted.
 
 ## Central payment: stage 1 on both databases, stage 2 on Acceptance (2026-12-28)
