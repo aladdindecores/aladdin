@@ -100,6 +100,11 @@ export function getContactEmailAdminClient(): SupabaseClient<Database> {
   return getAdminClient();
 }
 
+/** The service-role client for the card payment RPCs (`marketplace_card_attempt*`, `marketplace_card_payment_apply`). Use it for nothing else. */
+export function getCardPaymentAdminClient(): SupabaseClient<Database> {
+  return getAdminClient(10_000);
+}
+
 /** The service-role client for the business e-mail link RPCs (`organization_email_link_*`, service_role only by design). Use it for nothing else. */
 export function getBusinessEmailAdminClient(): SupabaseClient<Database> {
   return getAdminClient();

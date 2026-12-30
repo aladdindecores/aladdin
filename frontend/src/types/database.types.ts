@@ -3385,18 +3385,21 @@ export type Database = {
       }
       marketplace_platform_settings: {
         Row: {
+          card_payment_enabled: boolean
           central_payment_enabled: boolean
           media_verification_ready: boolean
           singleton: boolean
           updated_at: string
         }
         Insert: {
+          card_payment_enabled?: boolean
           central_payment_enabled?: boolean
           media_verification_ready?: boolean
           singleton?: boolean
           updated_at?: string
         }
         Update: {
+          card_payment_enabled?: boolean
           central_payment_enabled?: boolean
           media_verification_ready?: boolean
           singleton?: boolean
@@ -12225,6 +12228,25 @@ export type Database = {
       marketplace_seller_debt_receipt_confirm: { Args: { p_amount: number; p_proof_id: string }; Returns: Json }
       marketplace_seller_debt_receipt_request_upload: { Args: { p_content_type: string; p_organization_id: string }; Returns: Json }
       marketplace_seller_payout_account_save: { Args: { p_address: string; p_name: string; p_organization_id: string }; Returns: Json }
+      marketplace_card_attempt_close: { Args: { p_attempt_id: string }; Returns: undefined }
+      marketplace_card_attempt_get: { Args: { p_attempt_id: string }; Returns: Json }
+      marketplace_card_attempt_session: {
+        Args: { p_attempt_id: string; p_session_id: string; p_session_url: string }
+        Returns: undefined
+      }
+      marketplace_card_attempt_start: { Args: { p_order_id: string }; Returns: Json }
+      marketplace_card_attempts_due: { Args: { p_limit?: number }; Returns: Json }
+      marketplace_card_payment_apply: {
+        Args: {
+          p_amount_egp: number
+          p_attempt_id: string
+          p_currency: string
+          p_source: string
+          p_status: string
+          p_transaction_id: string
+        }
+        Returns: Json
+      }
       marketplace_checkout_confirm: {
         Args: { p_buyer_note?: string; p_idempotency_key: string; p_quote_hash: string; p_session_id: string }
         Returns: Json

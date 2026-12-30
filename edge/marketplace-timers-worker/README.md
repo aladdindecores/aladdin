@@ -9,6 +9,8 @@ A Cloudflare Worker whose only job is its cron trigger (every 5 minutes). It cal
 | `marketplace_timers_run(p_limit)` | Seller reminder every 6 h and automatic cancellation at 72 h (stock released); buyer receipt-resubmit reminder at 24 h and cancellation at 48 h. All logic, locks and idempotency are in the database (`supabase/migrations/20261125120002_marketplace_timers_runner.sql`). |
 | `marketplace_checkout_sessions_purge(p_limit)` | Expires old checkout sessions (PR 12). |
 
+**Card payments (before the timers, same tick):** when `KASHIER_RECONCILE_SECRET` is set, the Worker asks the web app over its `APP` service binding to look up unfinished Kashier payments, so a paid order is confirmed before its 30 minutes cancel it. Set the same value (32+ characters) on the app and here with `wrangler secret put KASHIER_RECONCILE_SECRET`, then redeploy. Without it the step is skipped.
+
 There is no `pg_cron` in this repo; the existing pattern (media cleanup, the transcode Worker) is "logic in Postgres, a scheduler outside only calls it". A double fire is safe (`SKIP LOCKED`, the order machine re-checks the order).
 
 ## Owner approval and deploy steps
