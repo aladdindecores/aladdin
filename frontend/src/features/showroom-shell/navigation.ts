@@ -39,8 +39,10 @@ export const SHOWROOM_GROUPS = [
     legacy("purchase-orders", `${LEGACY}/orders`, "أوامر الشراء", "Purchase orders", ClipboardIcon, NAV_CAPS.orders ?? []),
   ] },
   { label: { ar: "المبيعات", en: "Sales" }, items: [
-    legacy("customer-rfqs", `${LEGACY}/rfqs?view=received`, "طلبات عروض أسعار مباشرة واردة", "Direct RFQs received", ScrollIcon, ["rfq.respond"]),
-    legacy("customer-quotes", `${LEGACY}/quotations?view=sent`, "عروض أسعار صادرة", "Quotations sent to customers", ScrollIcon, ["rfq.respond"]),
+    legacy("customer-rfqs", `${LEGACY}/rfqs?view=received`, "طلبات عروض أسعار مباشرة واردة", "Direct RFQs received", ScrollIcon, ["rfq.respond", "quote.submit"]),
+    legacy("customer-quotes", `${LEGACY}/quotations?view=sent`, "عروض أسعار صادرة", "Quotations sent to customers", ScrollIcon, ["rfq.respond", "quote.submit"]),
+    // The same order list as Purchase orders, from the supplying side: order.create is a buyer's right, so it does not open this one.
+    legacy("customer-orders", `${LEGACY}/orders?view=received`, "طلبيات العملاء", "Customer orders", ClipboardIcon, ["order.manage", "project.write", "project.read"]),
     legacy("customers", `${LEGACY}/customers`, "العملاء", "Customers", UserIcon, NAV_CAPS.customers ?? []),
     legacy("leads", `${LEGACY}/leads`, "العملاء المحتملون", "Leads", UsersIcon, NAV_CAPS.leads ?? []),
     legacy("follow-ups", `${LEGACY}/follow-ups`, "المتابعات", "Follow-ups", ActivityIcon, NAV_CAPS.followUps ?? []),

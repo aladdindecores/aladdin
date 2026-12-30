@@ -10,6 +10,7 @@ import {
 } from "@/server/queries/commerce";
 import { BackLink, FlashSuccess } from "@/features/sales/page-parts";
 import { RfqDetail } from "@/features/commerce/rfq-detail";
+import { RecordViewMarker } from "@/features/showroom-shell/record-view";
 import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
@@ -53,9 +54,13 @@ export default async function RfqDetailPage({
 
   const live = isSupplier ? await getLiveQuotationForRfq(supabase, rfqId) : null;
 
+  // The list this record sits in for this organization.
+  const view = isSupplier ? "received" : "sent";
+
   return (
     <div className="pb-16 tablet:pb-0">
-      <BackLink href={`${b2b}/rfqs`}>{m.commerce.rfq.title}</BackLink>
+      <RecordViewMarker view={view} />
+      <BackLink href={`${b2b}/rfqs?view=${view}`}>{isSupplier ? m.supply.demand.title : m.commerce.rfq.title}</BackLink>
       {/* `?created=1` stays in the URL after sending, so the draft instructions also need the draft status. */}
       {sp.created && rfq.status === "draft" ? <FlashSuccess messageKey="commerce.flash.rfqCreated" /> : null}
       <RfqDetail

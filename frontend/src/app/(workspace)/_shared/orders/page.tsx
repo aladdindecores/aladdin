@@ -28,9 +28,9 @@ function countBy(rows: OrderListRow[], status: string) {
  *   Buyer seat    orders we PLACED lead — what we have committed to spend.
  *   Seller seat   orders placed WITH US lead — what we have committed to deliver.
  *
- * The seller tab has always existed here; the stance is what decides it opens
- * first. It stays gated on actually having such orders, so a business with none
- * never lands on an empty tab.
+ * The stance decides which side opens first. A buyer that never received an order
+ * is not shown the selling tab, but the address can still ask for it: the
+ * showroom's "Customer orders" entry opens this list on the received side.
  */
 export default async function OrdersPage({
   searchParams,
@@ -49,15 +49,14 @@ export default async function OrdersPage({
     listOrders(supabase, org.organizationId, "supplier"),
   ]);
 
-  // Only offer the selling tab to a business that actually receives orders.
-  const showSellSide = received.length > 0;
+  // Offer the selling tab to a business that sells, already received an order, or asked for it.
   const isSeller = commerceStance(org.orgType) === "seller";
-  const leadsWithReceived = isSeller && showSellSide;
-  const defaultView = leadsWithReceived ? "received" : "placed";
-  const otherView = leadsWithReceived ? "placed" : "received";
+  const showSellSide = isSeller || received.length > 0 || sp.view === "received";
+  const defaultView = isSeller ? "received" : "placed";
+  const otherView = isSeller ? "placed" : "received";
 
-  const requested = sp.view === otherView ? otherView : defaultView;
-  const view = requested === "received" && !showSellSide ? "placed" : requested;
+  const view = sp.view === otherView ? otherView : defaultView;
+  const onReceived = view === "received";
   const rows = view === "placed" ? placed : received;
 
   const totalValue = rows.reduce((sum, o) => sum + Number(o.total ?? 0), 0);
@@ -71,8 +70,8 @@ export default async function OrdersPage({
       <PageHeader
         locale={locale}
         Icon={ClipboardIcon}
-        title={leadsWithReceived ? m.supply.orders.title : m.execution.order.title}
-        subtitle={leadsWithReceived ? m.supply.orders.subtitle : m.execution.order.subtitle}
+        title={onReceived ? m.supply.orders.title : m.execution.order.title}
+        subtitle={onReceived ? m.supply.orders.subtitle : m.execution.order.subtitle}
         count={rows.length}
         toolbar={
           <Link href={`${b2b}/projects`} className="text-label font-medium text-accent hover:underline">
@@ -110,7 +109,7 @@ export default async function OrdersPage({
               }))}
               emptyLabel={m.reports.noData}
               ariaLabel={m.supply.chart.ordersByStatus}
-              centerLabel={leadsWithReceived ? m.supply.orders.title : m.execution.order.title}
+              centerLabel={onReceived ? m.supply.orders.title : m.execution.order.title}
               formatValue={(v) => formatNumber(v, locale)}
               formatShare={(pct) => formatPercent(pct, locale)}
             />
@@ -134,7 +133,7 @@ export default async function OrdersPage({
         <OrderTable
           base={b2b}
           orders={rows}
-          perspective={view === "placed" ? "requester" : "supplier"}
+          perspective={onReceived ? "supplier" : "requester"}
           locale={locale}
           m={m}
         />

@@ -9,6 +9,7 @@ import {
 import { BackLink, FlashSuccess } from "@/features/sales/page-parts";
 import { getMessages } from "@/lib/i18n/translate";
 import { OrderDetail } from "@/features/execution/order-detail";
+import { RecordViewMarker } from "@/features/showroom-shell/record-view";
 import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
@@ -42,9 +43,13 @@ export default async function OrderDetailPage({
   const canOrder = org.capabilities.includes("order.create") || org.capabilities.includes("org.manage");
   const canProject = org.capabilities.includes("project.write") || org.capabilities.includes("org.manage");
 
+  // The list this record sits in for this organization.
+  const view = isSupplier ? "received" : "placed";
+
   return (
     <div className="pb-16 tablet:pb-0">
-      <BackLink href={`${b2b}/orders`}>{m.execution.order.title}</BackLink>
+      <RecordViewMarker view={view} />
+      <BackLink href={`${b2b}/orders?view=${view}`}>{isSupplier ? m.supply.orders.title : m.execution.order.title}</BackLink>
       {sp.created ? <FlashSuccess messageKey="execution.flash.orderCreated" /> : null}
       <OrderDetail
         order={order}

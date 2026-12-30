@@ -8311,7 +8311,7 @@ export const en = {
     },
     order: {
       title: "Orders & purchases",
-      subtitle: "Committed orders — what you've bought, and what you've been asked to deliver.",
+      subtitle: "Orders you've placed, and where each one stands.",
       placedHeading: "We ordered",
       receivedHeading: "Ordered from us",
       column: {

@@ -78,7 +78,7 @@ export function OrderTable({
       columns={columns}
       rows={orders}
       rowKey={(o) => o.id ?? ""}
-      caption={m.execution.order.title}
+      caption={perspective === "supplier" ? m.supply.orders.title : m.execution.order.title}
       empty={
         <StatePanel
           icon={<PackageIcon size={22} />}

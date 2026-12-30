@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronDownIcon, HomeIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/ui/cn";
 import type { SidebarMode } from "@/lib/ui/sidebar-mode";
+import { useSearchWithRecordView } from "./record-view";
 import { ShowroomSidebar } from "./sidebar";
 import type { ShowroomNavGroup, ShowroomNavItem } from "./navigation";
 
@@ -71,7 +72,7 @@ export function SectionedSidebar({
   locate,
 }: Props) {
   const pathname = usePathname();
-  const search = useSearchParams()?.toString() ?? "";
+  const search = useSearchWithRecordView(pathname, useSearchParams()?.toString() ?? "");
   // A pick belongs to the page it was made on; elsewhere the page's own section is the open one.
   const [pick, setPick] = useState<{ at: string; id: string; open: boolean } | null>(null);
 

@@ -10,6 +10,7 @@ import { getOrderForQuotation } from "@/server/queries/execution";
 import { BackLink, FlashSuccess } from "@/features/sales/page-parts";
 import { QuotationDetail } from "@/features/commerce/quotation-detail";
 import { cairoToday } from "@/features/commerce/constants";
+import { RecordViewMarker } from "@/features/showroom-shell/record-view";
 import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
@@ -48,9 +49,13 @@ export default async function QuotationDetailPage({
   const canDecide = org.capabilities.includes("quote.decide") || org.capabilities.includes("org.manage");
   const canCreateOrder = org.capabilities.includes("order.create") || org.capabilities.includes("org.manage");
 
+  // The list this record sits in for this organization.
+  const view = isSupplier ? "sent" : "received";
+
   return (
     <div className="pb-16 tablet:pb-0">
-      <BackLink href={`${b2b}/quotations`}>{m.commerce.quotation.title}</BackLink>
+      <RecordViewMarker view={view} />
+      <BackLink href={`${b2b}/quotations?view=${view}`}>{isSupplier ? m.supply.quotations.title : m.commerce.quotation.title}</BackLink>
       {sp.created && quotation.status === "draft" ? <FlashSuccess messageKey="commerce.flash.quotationCreated" /> : null}
       <QuotationDetail
         quotation={quotation}

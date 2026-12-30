@@ -11,7 +11,7 @@ describe("showroom phase 1 navigation", () => {
   const items = SHOWROOM_GROUPS.flatMap((group) => group.items);
   it("has the agreed group order, directional commerce and no institutions", () => {
     expect(SHOWROOM_GROUPS.map((group) => group.label.ar)).toEqual(["", "المشتريات", "المبيعات", "المنتجات", "الماركت", "الشبكة", "الفريق", "إدارة النشاط"]);
-    expect(items.map((item) => item.id)).toEqual(["home", "purchase-requests", "pricing-requests-sent", "quotes-received", "purchase-orders", "customer-rfqs", "customer-quotes", "customers", "leads", "follow-ups", "catalog", "offers", "saved", "my-products", "my-offers", "marketplace-approval", "marketplace-products", "marketplace-gallery", "marketplace-orders", "marketplace-returns", "marketplace-areas", "marketplace-delivery", "marketplace-payments", "marketplace-account", "network-showrooms", "network-manufacturers", "network-importers", "network-suppliers", "network-contractors", "network-engineers", "craftsmen", "jobs", "sales-team", "projects", "reports", "activity", "points", "verification", "settings"]);
+    expect(items.map((item) => item.id)).toEqual(["home", "purchase-requests", "pricing-requests-sent", "quotes-received", "purchase-orders", "customer-rfqs", "customer-quotes", "customer-orders", "customers", "leads", "follow-ups", "catalog", "offers", "saved", "my-products", "my-offers", "marketplace-approval", "marketplace-products", "marketplace-gallery", "marketplace-orders", "marketplace-returns", "marketplace-areas", "marketplace-delivery", "marketplace-payments", "marketplace-account", "network-showrooms", "network-manufacturers", "network-importers", "network-suppliers", "network-contractors", "network-engineers", "craftsmen", "jobs", "sales-team", "projects", "reports", "activity", "points", "verification", "settings"]);
     // Suite pages live under the suite root; finished modules keep their existing routes inside the same shell.
     for (const item of items) expect(item.href.startsWith(`${SHOWROOM_ROOT}/`) || item.href.startsWith("/b2b/")).toBe(true);
   });
@@ -52,8 +52,25 @@ describe("no placeholder in primary navigation", () => {
     expect(activeShowroomItem("/showroom/rfqs", "view=received", visible)?.id).toBe("customer-rfqs");
     expect(activeShowroomItem("/showroom/quotations", "", visible)?.id).toBe("quotes-received");
     expect(activeShowroomItem("/showroom/quotations", "view=sent", visible)?.id).toBe("customer-quotes");
+    expect(activeShowroomItem("/showroom/orders", "", visible)?.id).toBe("purchase-orders");
+    expect(activeShowroomItem("/showroom/orders", "view=received", visible)?.id).toBe("customer-orders");
+    // A record page states its side, so a received order is highlighted under Sales and a placed one under Purchasing.
+    expect(activeShowroomItem("/showroom/orders/abc", "view=received", visible)?.id).toBe("customer-orders");
+    expect(activeShowroomItem("/showroom/orders/abc", "view=placed", visible)?.id).toBe("purchase-orders");
     expect(activeShowroomItem("/showroom/my-products/new", "", visible)?.id).toBe("my-products");
     expect(activeShowroomItem("/nowhere", "", visible)).toBeNull();
+  });
+});
+
+describe("the supplier's work sits under Sales", () => {
+  const sales = (caps: string[]) => showroomNavigation(caps).find((g) => g.label.en === "Sales")?.items.map((i) => i.id) ?? [];
+  it("lists received requests, sent quotations and received orders together, first", () => {
+    expect(sales(["org.manage"]).slice(0, 3)).toEqual(["customer-rfqs", "customer-quotes", "customer-orders"]);
+  });
+  it("opens each entry to whoever may act on it, and not to someone who only buys", () => {
+    expect(sales(["quote.submit"])).toEqual(["customer-rfqs", "customer-quotes"]);
+    expect(sales(["order.manage"])).toEqual(["customer-orders"]);
+    expect(sales(["rfq.create", "order.create", "quote.decide"])).toEqual([]);
   });
 });
 

@@ -30,11 +30,10 @@ test.describe("orders & projects workspace", () => {
 
   test("orders page renders with heading, empty state, and nav", async ({ page }) => {
     await page.goto("/supplier/orders");
-    // Sprint 14 renamed this module to "Orders & purchases" / "طلبياتي ومشترياتي"
-    // and gave it ONE perspective (buying) with the selling side as a tab, so a
-    // single empty state is now correct where two stacked ones used to render.
+    // A supplier's orders open on the received side ("Orders" / "الطلبيات"), with
+    // its own purchases as the other tab, so one empty state renders.
     await expect(
-      page.getByRole("heading", { name: /orders|طلبياتي/i, level: 1 }),
+      page.getByRole("heading", { name: /orders|الطلبيات|طلبياتي/i, level: 1 }),
     ).toBeVisible();
     await expect(page.getByText(/no orders (placed|received)|لا توجد طلبات/i).first()).toBeVisible();
     await expectNoHorizontalOverflow(page);

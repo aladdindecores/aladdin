@@ -66,7 +66,9 @@ export function RfqDetail({
               <RfqStatusBadge status={rfq.status} />
             </div>
             <p className="text-body text-fg-secondary">
-              {t("commerce.rfq.toSupplier", { supplier: supplierName })}
+              {role.isSupplier
+                ? t("commerce.rfq.fromRequester", { requester: requesterName })
+                : t("commerce.rfq.toSupplier", { supplier: supplierName })}
             </p>
           </div>
           {/* One chat entry per screen, for either party — the conversation is a

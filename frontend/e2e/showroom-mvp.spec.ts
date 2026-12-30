@@ -232,6 +232,7 @@ test.describe("showroom workspace", () => {
       "/showroom/rfqs?view=received",
     );
     await page.goto("/showroom/rfqs?view=received");
+    await expect(page.locator("main h1")).toHaveText("Incoming demand");
     await expect(
       page.getByRole("navigation", { name: "Direct RFQs" }).getByRole("link", {
         name: /Asked of us/,
@@ -242,6 +243,10 @@ test.describe("showroom workspace", () => {
     await expect(page.locator("main h1")).toHaveText("Incoming offers");
     const offerTabs = page.getByRole("navigation", { name: "Incoming offers" });
     await expect(offerTabs.getByRole("link", { name: /Offers we received/ })).toBeVisible();
+
+    // The supplying side of orders has its own entry under Sales.
+    await page.goto("/showroom/orders?view=received");
+    await expect(page.locator("main h1")).toHaveText("Orders");
   });
 
   test("technicians lists tradespeople only; engineers and contractors are Network pages of organizations", async ({
