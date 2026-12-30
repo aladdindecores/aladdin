@@ -236,6 +236,7 @@ export const REFUND_METHOD_LABEL: Record<string, L> = {
   instapay_full: { ar: "إنستاباي", en: "InstaPay" },
   instapay_deposit: { ar: "إنستاباي", en: "InstaPay" },
   instapay: { ar: "إنستاباي", en: "InstaPay" },
+  card: { ar: "بطاقة بنكية", en: "Card" },
 };
 
 type Who = "buyer" | "seller" | "admin";

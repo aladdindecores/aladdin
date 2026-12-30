@@ -11,6 +11,8 @@ import { parseBuyerOrdersQuery } from "./order-model";
 const cancel = vi.fn();
 const presets = vi.fn();
 const sync = vi.fn();
+const startCard = vi.fn();
+vi.mock("@/server/actions/marketplace-card-payment", () => ({ startCardPaymentAction: (...a: unknown[]) => startCard(...a) }));
 vi.mock("@/server/actions/marketplace-complaints", () => ({ fileComplaintAction: vi.fn() }));
 vi.mock("@/server/actions/marketplace-order-pages", () => ({
   buyerCancelOrderPageAction: (...a: unknown[]) => cancel(...a),
@@ -71,6 +73,54 @@ describe("an order paid to Aladdin", () => {
     unmount();
     renderWithI18n(<BuyerOrderDetail initial={paid({ status: "returned", payment_status: "refund_due" })} />, "en");
     expect(screen.getByText(/Aladdin sends your money back to your InstaPay account within 7 days/)).toBeInTheDocument();
+  });
+});
+
+describe("an order paid by card", () => {
+  const card = (over: Parameters<typeof orderDoc>[0] = {}) =>
+    orderDoc({ payee: "aladdin", payment_method: "card", payment_status: "awaiting_card", status: "awaiting_payment", actions: ["cancel"], ...over });
+
+  it("asks to complete the payment, not to wait for a transfer check", () => {
+    renderWithI18n(<BuyerOrderDetail initial={card()} />, "en");
+    expect(screen.getByRole("button", { name: "Complete payment" })).toBeInTheDocument();
+    expect(screen.getByText("Waiting for payment")).toBeInTheDocument();
+    expect(screen.queryByText("We are checking that your transfer arrived")).toBeNull();
+    expect(screen.queryByText(/do not pay again/)).toBeNull();
+  });
+
+  it("warns against paying twice after coming back unconfirmed, in Arabic", () => {
+    renderWithI18n(<BuyerOrderDetail initial={card()} cardReturn />, "ar");
+    expect(screen.getByRole("status")).toHaveTextContent("لا تدفع مرة أخرى");
+    expect(screen.getByRole("button", { name: "إكمال الدفع" })).toBeInTheDocument();
+  });
+
+  it("opens Kashier's page from the button", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    startCard.mockResolvedValue({ ok: true, url: "https://pay.example/session" });
+    renderWithI18n(<BuyerOrderDetail initial={card()} />, "en");
+    fireEvent.click(screen.getByRole("button", { name: "Complete payment" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://pay.example/session"));
+    vi.unstubAllGlobals();
+  });
+
+  it("says why the payment page did not open", async () => {
+    startCard.mockResolvedValue({ ok: false, code: "payment_window_closed" });
+    renderWithI18n(<BuyerOrderDetail initial={card()} />, "en");
+    fireEvent.click(screen.getByRole("button", { name: "Complete payment" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The time to pay for this order has ended");
+  });
+
+  it("confirms a received payment and offers no second one", () => {
+    renderWithI18n(<BuyerOrderDetail initial={card({ status: "new", payment_status: "collected" })} cardReturn />, "en");
+    expect(screen.getByText("Your payment was received.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Complete payment" })).toBeNull();
+  });
+
+  it("offers nothing to pay once the time ran out", () => {
+    renderWithI18n(<BuyerOrderDetail initial={card({ status: "cancelled", payment_status: "not_collected", actions: [] })} cardReturn />, "en");
+    expect(screen.queryByRole("button", { name: "Complete payment" })).toBeNull();
+    expect(screen.queryByText("Your payment was received.")).toBeNull();
   });
 });
 

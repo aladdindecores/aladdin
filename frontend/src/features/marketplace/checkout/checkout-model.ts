@@ -6,7 +6,7 @@
 import type { FreeOffer } from "@/features/marketplace/live/public-contract";
 
 export type CheckoutFulfilment = "delivery" | "pickup";
-export type CheckoutPayment = "cod" | "instapay_full" | "instapay_deposit";
+export type CheckoutPayment = "cod" | "instapay_full" | "instapay_deposit" | "card";
 export type CheckoutSpeed = "standard" | "next_day";
 
 export type CheckoutLineInput = { slug: string; sku: string; qty: number };
@@ -74,7 +74,7 @@ export type CheckoutQuote = {
     pay_now_egp: number;
     balance_due_egp: number;
     instapay?: { address: string; account_name: string } | null;
-    methods_enabled: { cod: boolean; instapay_full: boolean; instapay_deposit: false | { deposit_percent: number } };
+    methods_enabled: { cod: boolean; instapay_full: boolean; instapay_deposit: false | { deposit_percent: number }; card?: boolean };
   };
   receipt_required: boolean;
   non_returnable_lines: string[];
@@ -112,7 +112,7 @@ export function deliveryFeeKnown(q: Pick<CheckoutQuote, "fulfilment" | "delivery
 
 export const paysAladdin = (q: Pick<CheckoutQuote, "payment">): boolean => q.payment.payee === "aladdin";
 
-export const needsReceipt = (payment: CheckoutPayment) => payment !== "cod";
+export const needsReceipt = (payment: CheckoutPayment) => payment === "instapay_full" || payment === "instapay_deposit";
 
 /** Payments the showroom offers, in the order they are listed (cash first). */
 export function offeredPayments(q: Pick<CheckoutQuote, "payment">): CheckoutPayment[] {
@@ -121,6 +121,7 @@ export function offeredPayments(q: Pick<CheckoutQuote, "payment">): CheckoutPaym
   if (m.cod) out.push("cod");
   if (m.instapay_full) out.push("instapay_full");
   if (m.instapay_deposit) out.push("instapay_deposit");
+  if (m.card) out.push("card");
   return out;
 }
 

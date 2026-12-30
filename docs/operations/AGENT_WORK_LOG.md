@@ -49,6 +49,13 @@
 - Checks: typecheck clean; ESLint 0 errors on the touched folders; full Vitest 6,829 passed and 3 failed: the 2 known ones in `production-config.test.ts` on this Windows machine, and `landing-brand-theme.test.tsx`, a one-second wait that failed once and passed once when run alone.
 - **Not proven until CI `supabase-rls` runs it:** the migration and pgTAP 510 (29) have not run on any database. Not viewed in a browser. Stacked on `fix/rfq-quantity-and-draft-cancel` (#557).
 
+## 2026-12-30 - Card payments, buyer screens (branch `feat/kashier-card-screens`, on top of #555)
+
+- Checkout offers the card when the database does, then opens Kashier's page. The order page asks to complete the payment, warns against paying twice after an unconfirmed return, and confirms a received one.
+- Checks: typecheck and ESLint have no errors apart from a local untracked folder; marketplace and payment tests pass; in the full Vitest run 7 tests failed, 2 from a translation mistake fixed afterwards and 5 that passed when rerun alone. No `next build`.
+- **Not proven:** no card payment has been made through the screens, and they were not viewed in a browser (the switch is off).
+- Before the switch goes on: a real webhook on Acceptance (needs a Cloudflare Access bypass), a declined card (Kashier's page may stay dead after 3 declines while the same address is returned), an admin list of payments to review, a way to turn `card_payment_enabled` on, and a check of the return and refund screens of card orders.
+
 ## 2026-12-30 - Zero quantity, past date and cancelled drafts in requests (branch `fix/rfq-quantity-and-draft-cancel`)
 
 - Faults 5 and 6 of the B2B quote test. Follows #556 (merged).

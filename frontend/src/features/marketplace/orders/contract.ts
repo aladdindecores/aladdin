@@ -24,10 +24,11 @@ export const ORDER_STATUSES = [
 ] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
-export type PaymentMethod = "cod" | "instapay" | "instapay_full" | "instapay_deposit";
+export type PaymentMethod = "cod" | "instapay" | "instapay_full" | "instapay_deposit" | "card";
 export type PaymentStatus =
   | "pending"
   | "awaiting_deposit"
+  | "awaiting_card"
   | "deposit_submitted"
   | "deposit_accepted"
   | "deposit_rejected"

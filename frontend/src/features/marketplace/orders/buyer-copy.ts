@@ -197,6 +197,7 @@ export const buyerCopy: Record<Locale, Copy> = {
     },
     paymentStatus: {
       pending: "الدفع عند الاستلام",
+      awaiting_card: "لم يُدفع بعد",
       awaiting_deposit: "بانتظار العربون",
       deposit_submitted: "الإيصال قيد المراجعة",
       deposit_accepted: "تم قبول العربون",
@@ -246,6 +247,7 @@ export const buyerCopy: Record<Locale, Copy> = {
       session_not_found: "انتهت جلسة إتمام الطلب. ابدأ من السلة.",
       session_expired: "انتهت صلاحية جلسة إتمام الطلب. حدّث الصفحة.",
       quote_changed: "تغيّر السعر أو التوافر. راجع الملخص وأكّد من جديد.",
+      too_many_unpaid_orders: "لديك طلبات بالبطاقة لم تُدفع. أكمل دفعها أو ألغها أولًا.",
       receipt_required: "ارفع إيصال التحويل أولًا.",
       receipt_limit: "وصلت إلى حد الإيصالات. احذف إيصالًا ثم أعد المحاولة.",
       own_showroom: "لا يمكنك شراء منتجات معرضك.",
@@ -356,6 +358,7 @@ export const buyerCopy: Record<Locale, Copy> = {
     },
     paymentStatus: {
       pending: "Pay on delivery",
+      awaiting_card: "Not paid yet",
       awaiting_deposit: "Waiting for your deposit",
       deposit_submitted: "Receipt under review",
       deposit_accepted: "Deposit accepted",
@@ -405,6 +408,7 @@ export const buyerCopy: Record<Locale, Copy> = {
       session_not_found: "Your checkout session ended. Start again from the cart.",
       session_expired: "Your checkout session expired. Refresh the page.",
       quote_changed: "The price or availability changed. Review the summary and confirm again.",
+      too_many_unpaid_orders: "You have card orders that are not paid. Pay or cancel them first.",
       receipt_required: "Upload the transfer receipt first.",
       receipt_limit: "Receipt limit reached. Remove one and try again.",
       own_showroom: "You cannot buy products from your own showroom.",

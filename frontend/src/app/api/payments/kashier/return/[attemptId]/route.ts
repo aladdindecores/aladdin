@@ -11,12 +11,14 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest, { params }: { params: Promise<{ attemptId: string }> }): Promise<Response> {
   const { attemptId } = await params;
   const deps = cardDeps();
+  // `card=return` only tells the page to say "not confirmed yet" while the order is unpaid; it confirms nothing
   let path = "/market/orders";
   if (deps && CARD_ATTEMPT_ID.test(attemptId)) {
     try {
       const result = await settleCardAttempt(deps, attemptId, "return");
-      if (result.kind !== "unknown") path = `/market/orders/${result.orderId}`;
+      if (result.kind !== "unknown") path = `/market/orders/${result.orderId}?card=return`;
     } catch {
+      path = "/market/orders?card=return";
       // the webhook or the periodic check settles it
       console.error("kashier return: could not settle");
     }

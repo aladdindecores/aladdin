@@ -159,6 +159,14 @@ export function isInstapay(method: PaymentMethodV2): boolean {
   return method === "instapay_full" || method === "instapay_deposit" || method === "instapay";
 }
 
+/**
+ * A card order still waiting for its money. The one button not listed in `document.actions`: `marketplace_card_attempt_start`
+ * checks everything again before it opens Kashier's page.
+ */
+export function awaitsCardPayment(o: { status: string; payment_method: PaymentMethodV2; payment_status: string }): boolean {
+  return o.payment_method === "card" && o.status === "awaiting_payment" && o.payment_status === "awaiting_card";
+}
+
 /** The receipt the seller looks at next: the newest one still waiting. */
 export function latestSubmittedReceipt(doc: Pick<OrderDocumentV2, "payment">) {
   return [...doc.payment.receipts].reverse().find((r) => r.status === "submitted") ?? null;

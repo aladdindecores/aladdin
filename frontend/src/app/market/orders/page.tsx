@@ -18,14 +18,15 @@ export const metadata: Metadata = { title: "My orders | Aladdin Marketplace", ro
 export default async function MarketplaceOrdersRoute({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (!isMarketplacePreviewEnabled() || !isMarketplaceOrderingEnabled()) redirect("/market");
   await requireUser("/market/orders");
-  const query = parseBuyerOrdersQuery(await searchParams);
+  const params = await searchParams;
+  const query = parseBuyerOrdersQuery(params);
   const page = await loadBuyerOrders(query);
   const locale = resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value);
   const frame = await loadMarketFrame(locale);
   return (
     <I18nProvider locale={locale} dir={directionFor(locale)}>
       <MarketplaceShell {...frame}>
-        <BuyerOrdersList page={page} query={query} failed={page.failed} />
+        <BuyerOrdersList page={page} query={query} failed={page.failed} cardReturn={params.card === "return"} />
       </MarketplaceShell>
     </I18nProvider>
   );

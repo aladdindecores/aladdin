@@ -9223,8 +9223,9 @@ export const en = {
         returned: "Returned",
         cancelled: "Cancelled",
       },
-      method: { cod: "Cash on delivery", instapay: "InstaPay deposit", instapay_full: "InstaPay in full", instapay_deposit: "InstaPay deposit" },
+      method: { cod: "Cash on delivery", instapay: "InstaPay deposit", instapay_full: "InstaPay in full", instapay_deposit: "InstaPay deposit", card: "Card" },
       payment: {
+        awaiting_card: "Not paid yet",
         pending: "To be paid on delivery",
         awaiting_deposit: "Waiting for the deposit",
         deposit_submitted: "Receipt to review",
