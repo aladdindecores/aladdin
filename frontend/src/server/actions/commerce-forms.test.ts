@@ -44,6 +44,28 @@ describe("saveQuotationDraftAction", () => {
     expect(calls().map(([name]) => name)).toEqual(["update_quotation", "set_quotation_item_price"]);
   });
 
+  it("saves the terms between the cover and the prices, and sends at the version after them", async () => {
+    mocks.rpc.mockImplementation(async (name: string) => ({
+      data: name === "update_quotation" ? 5 : name === "set_quotation_terms" ? 6 : name === "submit_quotation" ? 7 : null,
+      error: null,
+    }));
+    const terms = { discountType: "percent", discountValue: "5", transportAmount: "1000", taxMode: "added", taxRate: "14", paymentTerms: "credit", paymentCreditDays: "30" };
+    expect((await run({ price_a: "450", ...terms, intent: "send" })).ok).toBe(true);
+    expect(calls().map(([name]) => name)).toEqual(["update_quotation", "set_quotation_terms", "set_quotation_item_price", "submit_quotation"]);
+    expect(calls()[1]?.[1]).toMatchObject({
+      p_expected_version: 5, p_discount_type: "percent", p_discount_value: 5, p_transport_amount: 1000,
+      p_tax_mode: "added", p_tax_rate: 14, p_tax_on_transport: false, p_payment_terms: "credit", p_payment_credit_days: 30,
+    });
+    expect(calls()[3]?.[1]).toMatchObject({ p_expected_version: 6 });
+  });
+
+  it("writes nothing when a term is wrong", async () => {
+    expect(await run({ price_a: "450", taxMode: "added", taxRate: "" })).toEqual({
+      ok: false, code: "commerce.errors.termsInvalid", fieldErrors: { taxRate: "commerce.validation.taxRateRange" },
+    });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
   it("writes nothing when a line has no price", async () => {
     const res = await run({ price_a: "450", price_b: "", intent: "send" });
     expect(res).toEqual({ ok: false, code: "commerce.errors.quotationNeedsPrices", fieldErrors: { price_b: "commerce.validation.pricePositive" } });

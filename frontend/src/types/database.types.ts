@@ -5348,8 +5348,15 @@ export type Database = {
           confirmed_at: string
           created_at: string
           created_by: string
+          discount_amount: number
+          discount_type: string | null
+          discount_value: number
           id: string
           note: string | null
+          payment_advance_percent: number | null
+          payment_credit_days: number | null
+          payment_note: string | null
+          payment_terms: string | null
           quotation_id: string
           requester_branch_id: string | null
           requester_org_id: string
@@ -5358,8 +5365,13 @@ export type Database = {
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
           supplier_org_id: string
+          tax_amount: number
+          tax_mode: string | null
+          tax_on_transport: boolean
+          tax_rate: number | null
           title: string
           total: number
+          transport_amount: number | null
           updated_at: string
           version: number
         }
@@ -5369,8 +5381,15 @@ export type Database = {
           confirmed_at?: string
           created_at?: string
           created_by: string
+          discount_amount?: number
+          discount_type?: string | null
+          discount_value?: number
           id?: string
           note?: string | null
+          payment_advance_percent?: number | null
+          payment_credit_days?: number | null
+          payment_note?: string | null
+          payment_terms?: string | null
           quotation_id: string
           requester_branch_id?: string | null
           requester_org_id: string
@@ -5379,8 +5398,13 @@ export type Database = {
           status?: Database["public"]["Enums"]["order_status"]
           subtotal?: number
           supplier_org_id: string
+          tax_amount?: number
+          tax_mode?: string | null
+          tax_on_transport?: boolean
+          tax_rate?: number | null
           title: string
           total?: number
+          transport_amount?: number | null
           updated_at?: string
           version?: number
         }
@@ -5390,8 +5414,15 @@ export type Database = {
           confirmed_at?: string
           created_at?: string
           created_by?: string
+          discount_amount?: number
+          discount_type?: string | null
+          discount_value?: number
           id?: string
           note?: string | null
+          payment_advance_percent?: number | null
+          payment_credit_days?: number | null
+          payment_note?: string | null
+          payment_terms?: string | null
           quotation_id?: string
           requester_branch_id?: string | null
           requester_org_id?: string
@@ -5400,8 +5431,13 @@ export type Database = {
           status?: Database["public"]["Enums"]["order_status"]
           subtotal?: number
           supplier_org_id?: string
+          tax_amount?: number
+          tax_mode?: string | null
+          tax_on_transport?: boolean
+          tax_rate?: number | null
           title?: string
           total?: number
+          transport_amount?: number | null
           updated_at?: string
           version?: number
         }
@@ -7943,15 +7979,27 @@ export type Database = {
           created_by: string
           decided_at: string | null
           decided_by: string | null
+          discount_amount: number
+          discount_type: string | null
+          discount_value: number
           id: string
           note: string | null
+          payment_advance_percent: number | null
+          payment_credit_days: number | null
+          payment_note: string | null
+          payment_terms: string | null
           requester_org_id: string
           rfq_id: string
           status: Database["public"]["Enums"]["quotation_status"]
           submitted_at: string | null
           subtotal: number
           supplier_org_id: string
+          tax_amount: number
+          tax_mode: string | null
+          tax_on_transport: boolean
+          tax_rate: number | null
           total: number
+          transport_amount: number | null
           updated_at: string
           validity_date: string | null
           version: number
@@ -7961,15 +8009,27 @@ export type Database = {
           created_by: string
           decided_at?: string | null
           decided_by?: string | null
+          discount_amount?: number
+          discount_type?: string | null
+          discount_value?: number
           id?: string
           note?: string | null
+          payment_advance_percent?: number | null
+          payment_credit_days?: number | null
+          payment_note?: string | null
+          payment_terms?: string | null
           requester_org_id: string
           rfq_id: string
           status?: Database["public"]["Enums"]["quotation_status"]
           submitted_at?: string | null
           subtotal?: number
           supplier_org_id: string
+          tax_amount?: number
+          tax_mode?: string | null
+          tax_on_transport?: boolean
+          tax_rate?: number | null
           total?: number
+          transport_amount?: number | null
           updated_at?: string
           validity_date?: string | null
           version?: number
@@ -7979,15 +8039,27 @@ export type Database = {
           created_by?: string
           decided_at?: string | null
           decided_by?: string | null
+          discount_amount?: number
+          discount_type?: string | null
+          discount_value?: number
           id?: string
           note?: string | null
+          payment_advance_percent?: number | null
+          payment_credit_days?: number | null
+          payment_note?: string | null
+          payment_terms?: string | null
           requester_org_id?: string
           rfq_id?: string
           status?: Database["public"]["Enums"]["quotation_status"]
           submitted_at?: string | null
           subtotal?: number
           supplier_org_id?: string
+          tax_amount?: number
+          tax_mode?: string | null
+          tax_on_transport?: boolean
+          tax_rate?: number | null
           total?: number
+          transport_amount?: number | null
           updated_at?: string
           validity_date?: string | null
           version?: number
@@ -13965,6 +14037,23 @@ export type Database = {
       set_quotation_item_price: {
         Args: { p_item_id: string; p_unit_price: number }
         Returns: undefined
+      }
+      set_quotation_terms: {
+        Args: {
+          p_discount_type?: string
+          p_discount_value?: number
+          p_expected_version: number
+          p_payment_advance_percent?: number
+          p_payment_credit_days?: number
+          p_payment_note?: string
+          p_payment_terms?: string
+          p_quotation_id: string
+          p_tax_mode?: string
+          p_tax_on_transport?: boolean
+          p_tax_rate?: number
+          p_transport_amount?: number
+        }
+        Returns: number
       }
       showroom_branches: {
         Args: { p_org_id: string }

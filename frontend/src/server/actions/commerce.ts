@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
+import type { TermsInput } from "@/features/commerce/quotation-terms";
 
 /**
  * Trusted B2B commerce workflow boundaries (Phase 3, Sprint 9 — Catalog / RFQ /
@@ -236,6 +237,31 @@ export async function updateQuotation(
   });
   if (error) throw error;
   return requireVersion(data, "update_quotation");
+}
+
+/** Replaces every term of the draft: what is left out becomes "not stated". */
+export async function setQuotationTerms(
+  supabase: Client,
+  quotationId: string,
+  expectedVersion: number,
+  terms: TermsInput,
+): Promise<number> {
+  const { data, error } = await supabase.rpc("set_quotation_terms", {
+    p_quotation_id: quotationId,
+    p_expected_version: expectedVersion,
+    p_discount_type: terms.discountType,
+    p_discount_value: terms.discountValue,
+    p_transport_amount: terms.transportAmount,
+    p_tax_mode: terms.taxMode,
+    p_tax_rate: terms.taxRate,
+    p_tax_on_transport: terms.taxOnTransport,
+    p_payment_terms: terms.paymentTerms,
+    p_payment_advance_percent: terms.paymentAdvancePercent,
+    p_payment_credit_days: terms.paymentCreditDays,
+    p_payment_note: terms.paymentNote,
+  });
+  if (error) throw error;
+  return requireVersion(data, "set_quotation_terms");
 }
 
 export async function submitQuotation(

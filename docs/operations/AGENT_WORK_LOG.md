@@ -1,3 +1,13 @@
+## 2026-12-30 - Discount, VAT, transport and payment terms on quotations (branch `feat/quotation-commercial-terms`)
+
+- Owner request. Owner decisions (2026-12-30): the discount is a percentage or an amount on the whole quotation; VAT is one of three choices (added at a rate the supplier types, 14% suggested; prices include it; none); the supplier chooses whether added VAT also covers transport; payment terms are a fixed list plus free details.
+- total = goods - discount + transport + added VAT, computed only in `app.recompute_quotation_totals`. `quotation-terms.ts` repeats the arithmetic for the live preview; pgTAP 510 and its unit test use the same cases.
+- Every field is optional. What the supplier leaves open shows to the buyer as "Not stated"; a transport of 0 shows as free.
+- `20261230170001` adds the columns to `quotations` and, as a frozen copy, to `orders`; adds `set_quotation_terms` (draft only, version checked, audited); `submit_quotation` refuses a discount that is not less than the goods. Contract `20261230170001` is one function more than `20261230150005`.
+- Reports and home figures read `total`, so for new quotations and orders they include VAT and transport.
+- Checks: typecheck clean; ESLint 0 errors on the touched folders; full Vitest 6,829 passed and 3 failed: the 2 known ones in `production-config.test.ts` on this Windows machine, and `landing-brand-theme.test.tsx`, a one-second wait that failed once and passed once when run alone.
+- **Not proven until CI `supabase-rls` runs it:** the migration and pgTAP 510 (29) have not run on any database. Not viewed in a browser. Stacked on `fix/rfq-quantity-and-draft-cancel` (#557).
+
 ## 2026-12-30 - Zero quantity, past date and cancelled drafts in requests (branch `fix/rfq-quantity-and-draft-cancel`)
 
 - Faults 5 and 6 of the B2B quote test. Follows #556 (merged).
