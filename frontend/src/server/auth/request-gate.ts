@@ -57,11 +57,15 @@ function isOwnModulePath(path: string): boolean {
   return OWN_MODULE_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 }
 
+/** The page of a courier's own trips: platform staff, outside the console. */
+const isCourierPath = (path: string) => path === "/courier" || path.startsWith("/courier/");
+
 /** Surfaces that require a session (others render signed-out). */
 export function isAuthRequiredPath(path: string): boolean {
   return (
     // The business modules (ADR-0045) keep the sign-in return and suspended-account / revoked-session handling.
     isOwnModulePath(path) ||
+    isCourierPath(path) ||
     path.startsWith("/admin") ||
     path.startsWith("/home") ||
     path.startsWith("/onboarding")
@@ -89,7 +93,7 @@ export function isProductSurfacePath(path: string): boolean {
  * token locally. Admin traffic is small, so this costs little.
  */
 export function needsNetworkValidatedSession(path: string): boolean {
-  return path === "/admin" || path.startsWith("/admin/");
+  return path === "/admin" || path.startsWith("/admin/") || isCourierPath(path);
 }
 
 /** Sign-in / sign-up entry pages a signed-in caller is sent away from. */

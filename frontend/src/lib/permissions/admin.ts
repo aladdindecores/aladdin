@@ -80,6 +80,9 @@ export const ADMIN_PERMISSIONS = [
   // Money paid to Aladdin (ADR-0046): confirm InstaPay receipts = Administrator and higher; send money back = Super Admin only (by default).
   "marketplace_receipts.review",
   "marketplace_payouts.manage",
+  // Couriers (ADR-0046): manage = Administrator and higher (choose the courier, confirm the cash); deliver = the Courier role (its own trips at /courier).
+  "marketplace_couriers.manage",
+  "marketplace_delivery.deliver",
 ] as const;
 
 export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
@@ -126,6 +129,11 @@ export function can(access: AdminAccess, permission: AdminPermission): boolean {
   return access.isStaff && access.permissions.includes(permission);
 }
 
+/** Someone who only delivers: their place is /courier, not the console. */
+export function isCourierOnly(access: AdminAccess): boolean {
+  return access.isStaff && access.permissions.length > 0 && access.permissions.every((p) => p === "marketplace_delivery.deliver");
+}
+
 export function meets(access: AdminAccess, requirement: AdminRequirement): boolean {
   if (!access.isStaff) return false;
   if (requirement === "staff") return true;
@@ -155,7 +163,10 @@ export const ADMIN_ROUTE_RULES: Readonly<Record<string, AdminRequirement>> = {
   "/admin/marketplace/returns": "marketplace_returns.review",
   "/admin/marketplace/payments": "marketplace_payments.view",
   "/admin/marketplace/delivery": "marketplace_delivery.view",
+  "/admin/marketplace/couriers": "marketplace_couriers.manage",
   "/admin/marketplace/receipts": ["marketplace_receipts.review", "marketplace_payouts.manage"],
+  "/admin/marketplace/accounts": "marketplace_payouts.manage",
+  "/admin/marketplace/refunds": "marketplace_payouts.manage",
   "/admin/points": "points.read",
   "/admin/analytics": "analytics.read",
   "/admin/audit": "audit.read",

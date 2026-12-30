@@ -318,5 +318,13 @@ export type SellerActionPayload = {
   tracking_number?: string;
   note?: string;
   proof_id?: string;
+  /** Orders paid to Aladdin: the buyer's code, and why the order was not handed over. */
+  code?: string;
+  reason?: "no_answer" | "refused";
 };
+
+/** The code of an order: four digits, typed on an Arabic or a Latin keyboard. */
+export const CODE_LENGTH = 4;
+export const cleanCode = (value: string): string =>
+  value.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\D/g, "").slice(0, CODE_LENGTH);
 

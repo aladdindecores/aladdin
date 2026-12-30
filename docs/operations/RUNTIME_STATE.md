@@ -1,3 +1,11 @@
+## Central payment stages 4 to 7 on a branch only (2026-12-29)
+
+- Branch `feat/central-payment-money`. Merged with #555, whose version numbers clashed with #556, so the Acceptance apply stopped before any of them; renumbered. Migrations `20261230150001`, `20261230150002`, `20261230150003`, `20261230150004` and `20261230150005` are on **no** hosted database. Permission contract: `supabase/permissions/20261230150005.json`.
+- New routes: `/courier`, `/admin/marketplace/couriers`, `/admin/marketplace/accounts`, `/admin/marketplace/refunds`, `/showroom/marketplace/account`.
+- New staff role `courier` (rank 1). `is_platform('support')` and `is_admin_staff()` start at rank 2, so a courier has no Admin access.
+- Stage 3 (`20261229100001`) is on Acceptance since #551, not on Production.
+- `central_payment_enabled` stays off until the trial on Acceptance and the lawyer's review. Turning it on publishes the new Terms and refund policy at once.
+
 ## 2026-12-28 - Production at 344: payments foundation applied
 
 - Production (`kkpkgjrweysgvhvkhzun`): `20261225090001` applied by `Database Migrations` run 52275930573 (backup 2026-12-27 23:56 UTC). Read back: 344 migrations, settings only version 1, ledger empty, no client grants, RLS on, 1292 functions equal to contract `20261225090001`.
@@ -21,7 +29,7 @@
 - Stage 1: #531 merged as `9b56146d`. `20261225090001` is on Acceptance and on Production (history 344). Payment settings versions 2 and 3 on Acceptance are test rows; version 3 has the starting values again.
 - Stage 2: #545 merged as `7153553e`. `20261228100000` to `20261228100003` are on Acceptance (applied and verified by `Database Migrations`), **not** on Production. The preview runs the merged frontend.
 - On Production apply the four migrations before the promotion: the showroom delivery pages call the new functions.
-- Stage 3: `20261229100001` is on the branch `feat/central-payment-stage-3` only, on no hosted database.
+- Stage 3: `20261229100001` merged with #551 and applied to Acceptance; not on Production.
 - `central_payment_enabled` is off on Acceptance and must stay off for real buyers until stages 4 to 6.
 
 ## Central payment foundation on a branch only (2026-12-24, superseded by the entry above)

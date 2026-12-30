@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { receiptErrorCode, referenceIsValid, type ReceiptError } from "@/features/admin/marketplace/receipts-model";
+import { REFUNDS_PAGE, receiptErrorCode, referenceIsValid, type ReceiptError } from "@/features/admin/marketplace/receipts-model";
 import { getServerSupabase } from "@/lib/supabase/server";
 
 /**
@@ -16,6 +16,7 @@ const PAGE = "/admin/marketplace/receipts";
 function finish(error: { code?: string; message?: string } | null): ReceiptResult {
   if (error) return { ok: false, code: receiptErrorCode(error) };
   revalidatePath(PAGE);
+  revalidatePath(REFUNDS_PAGE);
   return { ok: true };
 }
 
