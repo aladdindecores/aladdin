@@ -5,6 +5,15 @@
 - **Not proven:** no card payment has been made through the screens, and they were not viewed in a browser (the switch is off).
 - Before the switch goes on: a real webhook on Acceptance (needs a Cloudflare Access bypass), a declined card (Kashier's page may stay dead after 3 declines while the same address is returned), an admin list of payments to review, a way to turn `card_payment_enabled` on, and a check of the return and refund screens of card orders.
 
+## 2026-12-30 - Zero quantity, past date and cancelled drafts in requests (branch `fix/rfq-quantity-and-draft-cancel`)
+
+- Faults 5 and 6 of the B2B quote test. Follows #556 (merged).
+- Creating a request with a zero, missing or unreadable quantity created an empty request, and a past required date was accepted. The action now checks everything before the first write and names each wrong field; the form keeps what was typed. A quantity below 0.01 is refused too, because it is stored as zero.
+- A cancelled draft reached the supplier: `status <> 'draft'` stopped protecting it once it was `cancelled`. `20261230160001` hides a cancelled request that was never sent (`submitted_at` is null), sends no notification for it, and refuses a chat about it, which was open through the same gap. A sent request that is cancelled still shows and still notifies.
+- Checks: typecheck clean; ESLint 0 errors on the touched folders; full Vitest 6,809 passed and 2 failed (`production-config.test.ts`, the same 2 as before this change on this Windows machine); migration gate scripts pass.
+- **Not proven until CI `supabase-rls` runs it:** the migration and pgTAP 509 (14) have not run on any database. Not viewed in a browser.
+- Known limits: the date rule is in the action only, not in `create_rfq`; notifications already sent about cancelled drafts stay and open a "not found" page.
+
 ## 2026-12-30 - The supplier can withdraw a sent quotation (branch `feat/withdraw-quotation`)
 
 - Owner request, after the known limit of the entry below. "Withdraw quotation" shows to the supplier on a sent quotation until the buyer decides, also when it has expired, and asks for confirmation.

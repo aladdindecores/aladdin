@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/ui/workspace-layout";
 import { BackLink } from "@/features/sales/page-parts";
 import { StatePanel } from "@/components/ui/primitives";
 import { RfqForm } from "@/features/commerce/rfq-form";
+import { cairoToday } from "@/features/commerce/constants";
 import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
@@ -61,6 +62,7 @@ export default async function NewRfqPage({
           branchId={org.activeBranchId}
           supplier={{ id: product.organization_id, name: product.supplier_name }}
           product={{ id: product.id, name: product.name }}
+          today={cairoToday()}
         />
       )}
     </div>
