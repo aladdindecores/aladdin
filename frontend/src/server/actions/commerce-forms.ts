@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getServerSupabase } from "@/lib/supabase/server";
 import * as commerce from "@/server/actions/commerce";
 import { cairoToday } from "@/features/commerce/constants";
+import { parseTerms } from "@/features/commerce/quotation-terms";
 import { mapCommerceError, isStaleVersion } from "@/server/actions/error-mapping";
 import { moduleBase } from "@/lib/workspace/module-base";
 
@@ -195,6 +196,11 @@ export async function saveQuotationDraftAction(_p: FormState, fd: FormData): Pro
   if (Object.keys(fieldErrors).length > 0) {
     return { ok: false, code: sending ? "commerce.errors.quotationNeedsPrices" : "commerce.validation.pricePositive", fieldErrors };
   }
+  // Saving replaces all the terms, so a form without that section must not clear them.
+  const parsed = fd.has("taxMode") ? parseTerms(fd) : null;
+  if (parsed && Object.keys(parsed.fieldErrors).length > 0) {
+    return { ok: false, code: "commerce.errors.termsInvalid", fieldErrors: parsed.fieldErrors };
+  }
 
   // The form turns the browser's own checks off, so a typed past date reaches this point. The database refuses it too.
   const validity = optionalPatch(fd, "validityDate");
@@ -207,12 +213,13 @@ export async function saveQuotationDraftAction(_p: FormState, fd: FormData): Pro
   try {
     const note = optionalPatch(fd, "note");
     // The cover goes first: it carries the version check, so a stale screen changes no price.
-    const saved = await commerce.updateQuotation(supabase, quotationId, version, {
+    let saved = await commerce.updateQuotation(supabase, quotationId, version, {
       note: note.value,
       clearNote: note.clear,
       validityDate: validity.value,
       clearValidity: validity.clear,
     });
+    if (parsed) saved = await commerce.setQuotationTerms(supabase, quotationId, saved, parsed.terms);
     for (const { itemId, price } of prices) await commerce.setQuotationItemPrice(supabase, itemId, price);
     if (sending) await commerce.submitQuotation(supabase, quotationId, saved);
     result = { ok: true, code: sending ? "commerce.flash.quotationSubmitted" : "commerce.flash.pricesSaved" };

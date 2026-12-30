@@ -17,6 +17,7 @@ import { OrderStatusBadge } from "@/features/execution/badges";
 import { OpenConversationButton } from "@/features/chat/open-conversation-button";
 import { formatDateTime } from "@/lib/ui/format";
 import { formatMoney, formatQuantity } from "@/features/commerce/constants";
+import { StoredTotalRows, TermsSummary } from "@/features/commerce/terms-summary";
 import type { OrderRow, OrderItemRow, ProjectRow } from "@/server/queries/execution";
 import { useNavBase } from "@/components/layout/workspace-nav";
 
@@ -127,20 +128,10 @@ export function OrderDetail({
                 </tr>
               ))}
             </tbody>
-            <tfoot>
-              <tr className="border-t-2">
-                <td colSpan={3} className="px-2 py-2.5 text-end text-label text-fg-muted">
-                  {t("execution.order.total")}
-                </td>
-                <td className="px-2 py-2.5 text-end text-title font-semibold tabular-nums text-fg">
-                  <bdi dir="ltr">
-                    {formatMoney(order.total, locale)}
-                  </bdi>
-                </td>
-              </tr>
-            </tfoot>
+            <StoredTotalRows terms={order} totalLabel={t("execution.order.total")} locale={locale} />
           </table>
         </div>
+        <TermsSummary terms={order} />
         {order.note ? (
           <div className="mt-md border-t pt-md">
             <p className="text-label text-fg-muted">{t("execution.order.note")}</p>

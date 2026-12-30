@@ -44,6 +44,8 @@ export function mapCommerceError(error: unknown): string {
   if (msg.includes("price every line") || msg.includes("every line must have a price"))
     return "commerce.errors.quotationNeedsPrices";
   if (msg.includes("validity date has passed")) return "commerce.errors.validityPassed";
+  if (msg.includes("discount must be less than")) return "commerce.errors.discountTooHigh";
+  if (msg.includes("quotation terms are not valid")) return "commerce.errors.termsInvalid";
   if (msg.includes("quotation has expired")) return "commerce.errors.quotationExpired";
   if (msg.includes("published product of the supplier")) return "commerce.errors.productNotPublished";
   if (msg.includes("cannot send an rfq to itself")) return "commerce.errors.selfRfq";
