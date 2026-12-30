@@ -7205,6 +7205,7 @@ export const en = {
       receivedHeading: "Asked of us",
       supplier: "Distributor",
       requester: "Requester",
+      receivedQuotations: "Quotations you received",
       toSupplier: "To {supplier}",
       fromRequester: "From {requester}",
       defaultTitle: "Quote request — {product}",

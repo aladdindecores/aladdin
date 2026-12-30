@@ -663,6 +663,21 @@ export async function getLiveQuotationForRfq(
   return data;
 }
 
+export type SentQuotation = Pick<QuotationRow, "id" | "status" | "total" | "validity_date" | "submitted_at">;
+
+/** Every quotation the supplier sent for an RFQ, newest first: a rejected or withdrawn one may be followed by another. Never a draft. */
+export async function listSentQuotationsForRfq(supabase: DB, rfqId: string): Promise<SentQuotation[]> {
+  const { data, error } = await supabase
+    .from("quotations")
+    .select("id, status, total, validity_date, submitted_at")
+    .eq("rfq_id", rfqId)
+    .neq("status", "draft")
+    .not("submitted_at", "is", null)
+    .order("submitted_at", { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+}
+
 // ---- Quotations ------------------------------------------------------------
 export async function listQuotations(
   supabase: DB,

@@ -7025,6 +7025,7 @@ export const ar: Messages = {
       receivedHeading: "طُلبت منّا",
       supplier: "الموزع",
       requester: "الطالب",
+      receivedQuotations: "عروض الأسعار التي وصلتك",
       toSupplier: "إلى {supplier}",
       fromRequester: "من {requester}",
       defaultTitle: "طلب تسعير — {product}",
