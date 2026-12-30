@@ -9843,3 +9843,11 @@ Comparison header: large title, then a row with the search and each plan's butto
 - Built on stage 3: payment method `card`, switch `card_payment_enabled` (off), 30 minute timer, payment attempts and events, `marketplace_card_payment_apply` (service role only), two notification templates, pgTAP 503.
 - Checked: all 21 text patches match the live functions on Acceptance (read only query); notification and i18n tests pass. Not run: the migration and pgTAP (no local database), so `supabase-rls` in CI is the proof.
 - Next: server (session, status lookup, webhook, secrets) and screens, including texts for the new codes and `card_paid_after_cancel`, `cancelled_timeout_card`, `timeout_card_payment`, `mp:too_many_unpaid_orders`, `mp:payment_window_closed`, `mp:payment_under_review`. The job must read `marketplace_card_attempts_due` between minute 25 and 30, so check the timers worker interval.
+
+## 2026-12-30 - Kashier card payments, server part (local branch `feat/kashier-server`)
+
+- `server/payments/card-payments.ts`: start a session, settle (lookup only), webhook, periodic check; routes under `/api/payments/kashier` and `/api/internal/payments/kashier/reconcile`; action `startCardPaymentAction`. No screen calls it yet. No migration.
+- Timers Worker asks the app over a new `APP` service binding before it runs the timers; needs `KASHIER_RECONCILE_SECRET` on both and a redeploy.
+- Sandbox: an unpaid session's lookup answers `CREATED`. Checked: full frontend suite (6780 passed), Worker tests, typecheck (only the local, untracked `flip-demo` page fails), lint. Not run: `next build`, a real webhook, a declined card.
+- The Acceptance app sits behind Cloudflare Access (`/api/health` answers 302 without a login), so Kashier's webhook cannot reach it there until the owner adds a bypass for `/api/payments/kashier/webhook`, or it is tested another way.
+- Next: screens (card at checkout, pay again on the order page, admin list of payments that need review). Before building "pay again", try a declined card: after `maxFailureAttempts` Kashier's page may be dead while `attempt_start` keeps returning its address.

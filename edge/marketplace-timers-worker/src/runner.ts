@@ -15,6 +15,9 @@ export interface TimersEnv {
   APP_ENV?: string;
   TIMERS_BATCH_LIMIT?: string;
   SESSIONS_PURGE_LIMIT?: string;
+  /** Service binding to the web app (card payment check). Both unset = no card payments here. */
+  APP?: { fetch: FetchLike };
+  KASHIER_RECONCILE_SECRET?: string;
 }
 
 export type FetchLike = (
@@ -27,6 +30,7 @@ export type Logger = (line: string) => void;
 export interface RunSummary {
   timers: { ok: boolean; status: number; counts: Record<string, number> | null };
   purge: { ok: boolean; status: number; purged: number | null };
+  cards: { ok: boolean; status: number; counts: Record<string, number> | null } | null;
 }
 
 export class ConfigError extends Error {}
@@ -93,11 +97,43 @@ async function callRpc(fetcher: FetchLike, base: string, key: string, name: stri
   }
 }
 
-/** One cron tick: run the timers, then purge old checkout sessions. Returns numbers only. */
+/**
+ * Asks the app to look up unfinished card payments. It runs BEFORE the timers, so a paid order is confirmed before its
+ * 30 minutes can cancel it. A failure never blocks the timers.
+ */
+async function checkCards(env: Partial<TimersEnv>, log: Logger): Promise<RunSummary["cards"]> {
+  const secret = env.KASHIER_RECONCILE_SECRET?.trim();
+  if (!env.APP || !secret) return null;
+  let status = 0;
+  let counts: Record<string, number> | null = null;
+  try {
+    const response = await env.APP.fetch("https://app.internal/api/internal/payments/kashier/reconcile", {
+      method: "POST",
+      headers: { authorization: `Bearer ${secret}` },
+      body: "",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    status = response.status;
+    const data: unknown = response.ok ? await response.json() : null;
+    counts = isCounts(data) ? data : null;
+  } catch {
+    counts = null;
+  }
+  log(
+    counts
+      ? `marketplace-cards ok checked=${counts.checked ?? 0} applied=${counts.applied ?? 0} closed=${counts.closed ?? 0} errors=${counts.errors ?? 0}`
+      : `marketplace-cards failed status=${status}`,
+  );
+  return { ok: counts !== null, status, counts };
+}
+
+/** One cron tick: check card payments, run the timers, then purge old checkout sessions. Returns numbers only. */
 export async function runTick(env: Partial<TimersEnv>, fetcher: FetchLike, log: Logger = () => {}): Promise<RunSummary> {
   const { base, key } = requireConfig(env);
   const timersLimit = clampLimit(env.TIMERS_BATCH_LIMIT, 200);
   const purgeLimit = clampLimit(env.SESSIONS_PURGE_LIMIT, 200);
+
+  const cards = await checkCards(env, log);
 
   const timers = await callRpc(fetcher, base, key, "marketplace_timers_run", { p_limit: timersLimit });
   const counts = timers.ok && isCounts(timers.data) ? timers.data : null;
@@ -112,6 +148,7 @@ export async function runTick(env: Partial<TimersEnv>, fetcher: FetchLike, log: 
   log(purged !== null ? `marketplace-sessions-purge ok purged=${purged}` : `marketplace-sessions-purge failed status=${purge.status}`);
 
   return {
+    cards,
     timers: { ok: counts !== null, status: timers.status, counts },
     purge: { ok: purged !== null, status: purge.status, purged },
   };

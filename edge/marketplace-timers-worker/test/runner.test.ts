@@ -133,7 +133,9 @@ test("the checked-in wrangler config is private, scheduled, and holds no secret 
   assert.equal(config.preview_urls, false);
   assert.deepEqual(config.routes, []);
   assert.deepEqual(config.triggers.crons, ["*/5 * * * *"]);
-  assert.ok(!("secrets_store_secrets" in config) && !("d1_databases" in config) && !("services" in config));
+  assert.ok(!("secrets_store_secrets" in config) && !("d1_databases" in config));
+  // the only binding: the web app, for the card payment check
+  assert.deepEqual(config.services, [{ binding: "APP", service: "aladdin-frontend-preview" }]);
   assert.ok(!("SUPABASE_URL" in config.vars) && !("SUPABASE_SERVICE_ROLE_KEY" in config.vars));
   assert.ok(!/eyJ|sb_secret|service_role_key"\s*:/i.test(raw));
 });
@@ -150,5 +152,43 @@ test("the production environment is a separate Worker, just as private, and the 
   assert.equal(production.preview_urls, false);
   assert.deepEqual(production.routes, []);
   assert.deepEqual(production.triggers, config.triggers);
-  assert.deepEqual(Object.keys(production).sort(), ["name", "observability", "preview_urls", "routes", "triggers", "vars", "workers_dev"]);
+  assert.deepEqual(Object.keys(production).sort(), ["name", "observability", "preview_urls", "routes", "services", "triggers", "vars", "workers_dev"]);
+  assert.deepEqual(production.services, [{ binding: "APP", service: "aladdin-frontend-production" }]);
 });
+
+test("card payments are checked first, over the app binding, and a failure never blocks the timers", async () => {
+  const order: string[] = [];
+  const app = (ok: boolean): { fetch: FetchLike } => ({
+    fetch: async (url, init) => {
+      order.push(new URL(url).pathname);
+      assert.equal(init.headers.authorization, "Bearer card-secret");
+      if (!ok) throw new Error("down");
+      return { ok: true, status: 200, json: async () => ({ checked: 2, applied: 1, closed: 0, errors: 0 }) };
+    },
+  });
+  for (const ok of [true, false]) {
+    order.length = 0;
+    const { fetcher } = fakeFetch([{ json: { processed: 0 } }, { json: 0 }]);
+    const logs: string[] = [];
+    const summary = await runTick(
+      { ...env, APP: app(ok), KASHIER_RECONCILE_SECRET: "card-secret" },
+      async (url, init) => {
+        order.push(new URL(url).pathname);
+        return fetcher(url, init);
+      },
+      (l) => logs.push(l),
+    );
+    assert.equal(order[0], "/api/internal/payments/kashier/reconcile");
+    assert.equal(order[1], "/rest/v1/rpc/marketplace_timers_run");
+    assert.equal(summary.timers.ok, true);
+    assert.equal(logs[0], ok ? "marketplace-cards ok checked=2 applied=1 closed=0 errors=0" : "marketplace-cards failed status=0");
+  }
+});
+
+test("without the binding or the secret there is no card check", async () => {
+  const { fetcher, calls } = fakeFetch([{ json: { processed: 0 } }, { json: 0 }]);
+  const summary = await runTick({ ...env, KASHIER_RECONCILE_SECRET: "card-secret" }, fetcher);
+  assert.equal(summary.cards, null);
+  assert.equal(calls.length, 2);
+});
+

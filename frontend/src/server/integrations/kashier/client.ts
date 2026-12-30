@@ -78,7 +78,8 @@ export async function createKashierSession(
       display: input.language,
       expireAt: input.expireAt.toISOString(),
       maxFailureAttempts: 3,
-      allowedMethods: "card,wallet",
+      // Wallet waits until it was tried in the sandbox.
+      allowedMethods: "card",
       merchantRedirect: input.returnUrl,
       serverWebhook: input.webhookUrl,
       customer: input.customer,
@@ -89,7 +90,30 @@ export async function createKashierSession(
   return session.data;
 }
 
-/** The body is not documented yet, so it is returned unread; callers must validate what they use. */
+/**
+ * The only fields of the lookup we read. The body also carries a card token and the account owner's details, which
+ * zod drops here: never store or log the raw answer. Seen in the sandbox: CREATED (not paid, no transaction) and PAID.
+ */
+const paymentSchema = z.object({
+  data: z.object({
+    status: z.string().min(1).max(40),
+    merchantOrderId: z.string().min(1).max(200),
+    // null reads as missing: coercing it would turn "no amount" into 0
+    capturedAmount: z.preprocess((value) => value ?? undefined, z.coerce.number().nonnegative().optional()),
+    currency: z.string().max(10).nullish().transform((value) => value ?? undefined),
+    targetTransactionId: z.string().max(200).nullish().transform((value) => value ?? undefined),
+  }),
+});
+
+export type KashierPayment = z.infer<typeof paymentSchema>["data"];
+
+export function parseKashierPayment(json: unknown): KashierPayment {
+  const result = paymentSchema.safeParse(json);
+  if (!result.success) throw new KashierError("read payment", 200);
+  return result.data.data;
+}
+
+/** The raw answer: read it with parseKashierPayment. */
 export function getKashierSessionPayment(config: KashierConfig, sessionId: string, fetcher: typeof fetch = fetch): Promise<unknown> {
   return call(config, fetcher, "get payment", `/v3/payment/sessions/${encodeURIComponent(sessionId)}/payment`, { method: "GET" });
 }
