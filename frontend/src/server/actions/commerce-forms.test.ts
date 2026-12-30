@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), revalidate: vi.fn() }));
 vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Error(`redirect:${to}`); } }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidate }));
 vi.mock("@/lib/supabase/server", () => ({ getServerSupabase: async () => ({ rpc: mocks.rpc }) }));
 vi.mock("@/lib/workspace/module-base", () => ({ moduleBase: async () => "/showroom" }));
 
-import { saveQuotationDraftAction, withdrawQuotationAction } from "./commerce-forms";
+import { addRfqItemAction, createRfqAction, saveQuotationDraftAction, withdrawQuotationAction } from "./commerce-forms";
 
 const Q = "71000001-0000-4000-8000-000000000001";
 const form = (fields: Record<string, string>) => {
@@ -92,5 +93,44 @@ describe("withdrawQuotationAction", () => {
   it("says so when the buyer decided first", async () => {
     mocks.rpc.mockResolvedValue({ data: null, error: { code: "22023", message: "only a submitted quotation can be withdrawn" } });
     expect(await withdraw()).toEqual({ ok: false, code: "commerce.errors.notWithdrawable" });
+  });
+});
+
+describe("createRfqAction", () => {
+  const P = "71000001-0000-4000-8000-0000000000a1";
+  const R = "71000001-0000-4000-8000-0000000000b1";
+  const create = (fields: Record<string, string>) =>
+    createRfqAction({ ok: false }, form({ requesterOrgId: "buyer", supplierOrgId: "supplier", title: "Panels", productId: P, quantity: "10", ...fields }));
+
+  it.each(["0", "-3", "", "abc", "0.004"])("writes nothing for the quantity %j", async (quantity) => {
+    expect(await create({ quantity })).toEqual({ ok: false, fieldErrors: { quantity: "commerce.validation.quantityPositive" } });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("writes nothing for a past date, and names every wrong field at once", async () => {
+    expect(await create({ requiredDate: "2026-12-29", quantity: "0", title: " " })).toEqual({
+      ok: false,
+      fieldErrors: {
+        title: "commerce.validation.titleRequired",
+        quantity: "commerce.validation.quantityPositive",
+        requiredDate: "commerce.validation.requiredDatePast",
+      },
+    });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it.each(["2026-12-30", ""])("creates the request with its first line when the date is %j", async (requiredDate) => {
+    mocks.rpc.mockImplementation(async (name: string) => ({ data: name === "create_rfq" ? R : P, error: null }));
+    await expect(create({ requiredDate })).rejects.toThrow(`redirect:/showroom/rfqs/${R}?created=1`);
+    expect(calls().map(([name]) => name)).toEqual(["create_rfq", "add_rfq_item"]);
+    expect(calls()[1]?.[1]).toMatchObject({ p_rfq_id: R, p_product_id: P, p_quantity: 10 });
+  });
+
+  it("refuses a later line that would be stored as zero", async () => {
+    expect(await addRfqItemAction({ ok: false }, form({ rfqId: R, productId: P, quantity: "0.004" }))).toEqual({
+      ok: false,
+      fieldErrors: { quantity: "commerce.validation.quantityPositive" },
+    });
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 });

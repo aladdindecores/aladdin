@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState, type FormEvent } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { createRfqAction, type FormState } from "@/server/actions/commerce-forms";
 import { Card } from "@/components/ui/primitives";
@@ -19,15 +19,25 @@ export function RfqForm({
   branchId,
   supplier,
   product,
+  today,
 }: {
   requesterOrgId: string;
   branchId: string | null;
   supplier: { id: string; name: string };
   product: { id: string; name: string };
+  /** Cairo day, from the server. */
+  today: string;
 }) {
   const { t } = useI18n();
-  const [state, action] = useActionState(createRfqAction, initial);
+  const [state, action, pending] = useActionState(createRfqAction, initial);
   const fe = state.fieldErrors ?? {};
+
+  // Dispatched by hand because React resets a form after its action, which would drop what was typed when it is refused.
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    startTransition(() => action(fd));
+  };
 
   return (
     <Card className="max-w-2xl">
@@ -45,7 +55,7 @@ export function RfqForm({
         <p className="font-medium text-fg">{supplier.name}</p>
       </div>
 
-      <form action={action} className="grid gap-md tablet:grid-cols-2" noValidate>
+      <form action={action} onSubmit={onSubmit} className="grid gap-md tablet:grid-cols-2" noValidate>
         <input type="hidden" name="requesterOrgId" value={requesterOrgId} />
         <input type="hidden" name="supplierOrgId" value={supplier.id} />
         {branchId ? <input type="hidden" name="branchId" value={branchId} /> : null}
@@ -98,8 +108,16 @@ export function RfqForm({
           label={t("commerce.rfq.requiredDate")}
           htmlFor="requiredDate"
           optional={t("common.optional")}
+          error={fe.requiredDate ? t(fe.requiredDate) : undefined}
         >
-          <Input id="requiredDate" name="requiredDate" type="date" dir="ltr" />
+          <Input
+            id="requiredDate"
+            name="requiredDate"
+            type="date"
+            min={today}
+            dir="ltr"
+            aria-invalid={fe.requiredDate ? true : undefined}
+          />
         </LabeledField>
 
         <div className="tablet:col-span-2">
@@ -109,7 +127,7 @@ export function RfqForm({
         </div>
 
         <div className="tablet:col-span-2">
-          <SubmitButton pendingLabel={t("common.saving")}>{t("commerce.rfq.createDraft")}</SubmitButton>
+          <SubmitButton pendingLabel={t("common.saving")} disabled={pending}>{t("commerce.rfq.createDraft")}</SubmitButton>
         </div>
       </form>
     </Card>

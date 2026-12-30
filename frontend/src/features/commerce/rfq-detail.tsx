@@ -72,8 +72,9 @@ export function RfqDetail({
           {/* One chat entry per screen, for either party — the conversation is a
               property of THIS request, and the database decides who may open it.
               Hidden on drafts: a draft is private to its owning side, so there
-              is nothing legitimate to open yet (chat-core.md §10.1). */}
-          {rfq.status !== "draft" ? (
+              is nothing legitimate to open yet (chat-core.md §10.1). A cancelled
+              draft was never sent, so it stays private too. */}
+          {rfq.status !== "draft" && rfq.submitted_at ? (
             <OpenConversationButton subjectType="rfq" subjectId={rfq.id} />
           ) : null}
         </div>
