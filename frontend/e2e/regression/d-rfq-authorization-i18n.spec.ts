@@ -55,7 +55,7 @@ test.describe("browser", () => {
     await open(page, "/showroom/rfqs");
     await expect(page.locator("main")).toBeVisible();
     await open(page, "/showroom/rfqs/new");
-    await expect(page.locator("main")).toBeVisible();
+    await expect(page.locator("main").getByRole("link", { name: "Browse products" })).toHaveAttribute("href", "/showroom/catalog");
     expect(errors).toEqual([]);
   });
 
