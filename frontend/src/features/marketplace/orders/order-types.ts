@@ -104,7 +104,7 @@ export type OrderEventV2 = {
   action: string;
   to_status: string | null;
   to_payment: string | null;
-  actor_role: "buyer" | "seller" | "system" | "admin";
+  actor_role: "buyer" | "seller" | "system" | "admin" | "courier";
   note: string | null;
   at: string;
 };
@@ -117,6 +117,22 @@ export type OrderCancellation = {
   message_en: string | null;
   /** Seller and admin only; the buyer's document never carries it. */
   internal_note?: string | null;
+};
+
+/** How an order paid to Aladdin reaches the buyer. Present while it is ready, on its way or coming back. */
+export type OrderHandover = {
+  by: "aladdin" | "seller" | "pickup";
+  /** Cash taken from the buyer at the door; 0 when nothing is left to pay. */
+  collect_egp: number;
+  /** Visits where nobody answered. */
+  attempts: number;
+  next_attempt_on: string | null;
+  code_blocked: boolean;
+  courier_name: string | null;
+  /** The courier's open trip; null until one is chosen. */
+  trip: "assigned" | "picked_up" | "bringing_back" | null;
+  /** The buyer's own page only. */
+  code?: string;
 };
 
 export type OrderDocumentV2 = {
@@ -132,6 +148,8 @@ export type OrderDocumentV2 = {
   source: "v2" | "legacy";
   /** Who the buyer paid. Absent until migration 20261229100001 is applied: the showroom. */
   payee?: "aladdin" | "showroom";
+  /** Only on an order paid to Aladdin; the buyer reads what a change of mind would cost. */
+  money?: { change_mind?: { refund_egp: number; deducted_egp: number; return_shipping_egp: number } } | null;
   seller: { name: string };
   recipient: { name: string; phone: string | null };
   place: {
@@ -186,6 +204,7 @@ export type OrderDocumentV2 = {
   invoice: { number: string; issued_at: string } | null;
   return_window: { general_ends_at: string; defect_ends_at: string; returnable: boolean } | null;
   returns: { id: string; request_number: string; status: string; kind: string }[];
+  handover?: OrderHandover | null;
 };
 
 /** A preset reason (marketplace_order_reason_presets). */

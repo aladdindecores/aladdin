@@ -349,6 +349,14 @@ Rules that apply to every row:
 
 **Orders paid to Aladdin** (2026-12-29, `payment_terms_version` set, [ADR-0046](../decisions/ADR-0046-central-marketplace-payments.md)): an InstaPay or deposit order starts in `awaiting_payment` with its stock reserved, unseen by the showroom. An admin's confirmation moves it to `new`; a refusal opens `order_receipt_resubmit`. The buyer may cancel in both statuses. Rows 7 and 8 and the showroom's refund do not apply to these orders. Added events: `payment_confirmed`, `aladdin_refund_sent`, `payment_not_found`.
 
+Delivery of these orders (`20261230102001`):
+
+- `mark_delivered` needs the buyer's 4-digit code (`mp:code_required`), for pickup too. Five wrong codes block it until an admin makes a new one. The cash due is recorded by the delivery itself, so `collect_payment` is refused.
+- When Aladdin delivers, the showroom stops at `mark_ready`. The courier assigned by an admin does the rest, with `actor_role = 'courier'`. When the showroom delivers, it enters the code itself.
+- No answer the first time adds the event `delivery_attempt_failed`, keeps the order `shipped` and promises the next day. No answer the second time, or a refusal, moves it to `delivery_failed`.
+- The buyer may cancel until the order is `ready`.
+- The order document carries `handover`. Its code is present for the buyer only.
+
 ### 3.4 Event vocabulary (closed)
 
 `placed`, `preparing`, `ready`, `shipped`, `delivered`, `payment_collected`, `receipt_accepted`, `receipt_disputed`, `receipt_resubmitted`, `cancelled_by_buyer`, `cancelled_by_seller`, `cancelled_timeout_seller`, `cancelled_timeout_receipt`, `delivery_failed`, `returned_to_stock`, `reminder_seller_start` (internal), `reminder_receipt_resubmit` (internal), `complaint_filed`, `complaint_resolved`, `shipment_updated`, `invoice_issued` (internal), `return_requested`, `return_closed`. Internal events are stored but hidden from the buyer timeline. The same strings are the `action` column values.
@@ -700,3 +708,23 @@ Deviations the PR 12 agent reported while building; they refine, not replace, th
 - **Delivery fee in refunds** (PR 15): refunded only when one return takes back the whole order for a showroom fault (the reason makes the showroom pay the return shipping). Partial returns and changes of mind never include it.
 - **Refund of a cancelled order** (follow-up PR after the stack merges): the showroom records that it paid the `refund_due` amount back and the buyer confirms; only then the payment becomes `refunded`. Money is never moved by the platform.
 - **Legacy orders and the backfill** (owner decision: handle by data, no code change): the backfill renames the states of legacy rows while the legacy RPCs expect the old names, so a legacy order that is still open must be closed before the migration is applied. Read on 2026-11-25: Production has 0 Marketplace orders; Acceptance has 11, all in a final state (5 cancelled, 4 delivered, 2 returned). Re-run `select status, count(*) from public.marketplace_orders group by 1` right before applying; any `pending_confirmation`, `confirmed`, `processing`, `ready_for_pickup`, `shipped` or `delivery_failed` row stops the apply.
+
+## 14. Returns of orders paid to Aladdin (2026-12-29, `20261230120001`)
+
+These rules replace section 4.5 only for an order that carries `payment_terms_version` ([ADR-0046](../decisions/ADR-0046-central-marketplace-payments.md)). An order paid to the showroom keeps section 4.5 unchanged. Tests: `supabase/tests/506_marketplace_central_refunds_test.sql`.
+
+- `marketplace_return_requests.money_reason` is `change_mind`, `defect`, `damage` or `late`; null on an order paid to the showroom. `late` is offered only when the order arrived after its promised date.
+- **Remedy:** a refund for every reason. An exchange only for `defect` and `damage`; its flow is section 4.5's, and no refund is posted. There are no partial offers.
+- **The return document** gains `money`: the reason, the carrier, what was paid, what is taken off, the refund, its due date and the transfers sent. The showroom and the admin also read the cash the showroom holds and who it sends it to. The buyer never reads who bears the shipping.
+- **Steps that differ:** the buyer does not ship and does not confirm a refund. The courier's pick-up moves the return to `in_transit`; only the showroom's receipt (`received`) starts the refund. The showroom no longer records a refund. When the settings say so, it uses `send_cash_refund` for the cash it holds.
+- **The refund** is one row of `marketplace_buyer_refunds`, due in 7 days. It is sent by InstaPay only, with a transfer number, and closes the return. It never waits for the showroom's cash.
+
+| RPC | Caller | What it does |
+|---|---|---|
+| `marketplace_buyer_refund_quote(order, lines, reason)` | buyer | the exact refund before sending; saves nothing |
+| `marketplace_seller_cash_refund_sent(return, reference)` | showroom | records its transfer to the buyer |
+| `admin_marketplace_refunds(tab, limit, offset)` | `marketplace_payouts.manage` | cancelled, refused and returned orders, `due` or `done` |
+| `admin_marketplace_refund_send(refund, reference)` | `marketplace_payouts.manage` | records Aladdin's transfer; a refund of zero closes without a number |
+| `admin_marketplace_refund_exception(refund, full, bearer, reason)` | `marketplace_payouts.manage` | before the transfer only; never lowers the refund |
+
+New error codes: `reference_required`, `refund_already_sent`, `refund_not_lower`.

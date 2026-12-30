@@ -68,6 +68,8 @@ export type CheckoutQuote = {
   payment: {
     /** "aladdin" while buyers pay Aladdin; absent while they pay the showroom */
     payee?: "aladdin";
+    /** what a change of mind after delivery would take off the refund (only while customers pay Aladdin) */
+    change_mind?: { delivery_egp: number; return_shipping_egp: number };
     method: CheckoutPayment;
     pay_now_egp: number;
     balance_due_egp: number;

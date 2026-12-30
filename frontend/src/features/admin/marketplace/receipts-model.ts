@@ -1,6 +1,8 @@
 /** The buyer receipts an admin works through (ADR-0046, stage 3): the shape of `admin_marketplace_receipts`. */
 export const RECEIPT_TABS = ["review", "waiting", "refunds"] as const;
 export type ReceiptTab = (typeof RECEIPT_TABS)[number];
+/** The money to send back has its own page; its tab is a link there. */
+export const REFUNDS_PAGE = "/admin/marketplace/refunds";
 export const isReceiptTab = (v: unknown): v is ReceiptTab => RECEIPT_TABS.includes(v as ReceiptTab);
 
 export type ReceiptItem = {
@@ -12,9 +14,6 @@ export type ReceiptItem = {
   amount_egp: number;
   total_egp: number;
   placed_at: string;
-  cancelled_at: string | null;
-  /** The money was confirmed before the order was cancelled. */
-  confirmed: boolean;
   instapay_address: string | null;
   resubmit_due_at: string | null;
   receipt: { id: string; object_key: string; at: string } | null;

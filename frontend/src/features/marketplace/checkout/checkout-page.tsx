@@ -194,6 +194,8 @@ export function CheckoutPage({ addresses, userName, accountPhone, base, business
   const al = quote && paysAladdin(quote) ? c.aladdin : null;
   const offer = (fulfilment === "delivery" && quote?.delivery.free_offer) || null;
   const feeKnown = quote ? deliveryFeeKnown(quote) : false;
+  const mind = feeKnown ? quote?.payment.change_mind : undefined;
+  const cost = (n: number) => (Number(n) > 0 ? money(n) : null);
   // "—" (as in the cart) for every figure that depends on a fee nobody can name yet.
   const withFee = (n: number | null | undefined) => money(feeKnown ? n : null);
 
@@ -351,6 +353,7 @@ export function CheckoutPage({ addresses, userName, accountPhone, base, business
                 {payment !== "cod" ? <div><dt>{c.payNow}</dt><dd>{withFee(payNow)}</dd></div> : null}
                 {payment !== "cod" ? <div><dt>{c.balanceDue}</dt><dd>{withFee(quote.payment.balance_due_egp)}</dd></div> : null}
               </dl>
+              {al && mind ? <p className={styles.hint} role="note">{al.changeMind(cost(mind.delivery_egp), cost(mind.return_shipping_egp))}</p> : null}
               {quote.non_returnable_lines.length > 0 ? (
                 <p className={styles.warn} role="note"><strong>{c.nonReturnableTitle}</strong> {c.nonReturnableText(quote.lines.filter((l) => l.non_returnable).map((l) => (locale === "ar" ? l.name_ar : l.name_en)).join("، "))}</p>
               ) : null}
