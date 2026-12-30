@@ -28,6 +28,7 @@ import {
   resolveConversationDisplayContext,
 } from "@/server/queries/chat";
 import { toNotificationViews } from "@/features/notifications/view-model";
+import { moduleBase } from "@/lib/workspace/module-base";
 import { toConversationViews } from "@/features/chat/view-model";
 import { createTranslator } from "@/lib/i18n/translate";
 import { HeaderSeparator, headerIconClass } from "@/components/layout/header-parts";
@@ -188,7 +189,7 @@ export async function AppHeader({
      `title_key` — which is what keeps the i18n catalog out of the browser bundle
      for a panel most page views never open. */
   const translator = createTranslator(locale);
-  const notifications = toNotificationViews(notificationRows, translator, locale);
+  const notifications = toNotificationViews(notificationRows, translator, locale, await moduleBase());
 
   /* Conversation rows carry ids; names and titles are resolved through the
      commerce `_list` projections (the same path every commerce list uses) and

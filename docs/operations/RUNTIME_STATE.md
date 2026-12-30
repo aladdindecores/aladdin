@@ -1,6 +1,6 @@
 ## Central payment stages 4 to 7 on a branch only (2026-12-29)
 
-- Branch `feat/central-payment-money`. Migrations `20261230095001`, `20261230100001`, `20261230110001`, `20261230120001` and `20261230130001` are on **no** hosted database. Permission contract: `supabase/permissions/20261230130001.json`.
+- Branch `feat/central-payment-money`. Migrations `20261230101001`, `20261230102001`, `20261230110001`, `20261230120001` and `20261230130001` are on **no** hosted database. Permission contract: `supabase/permissions/20261230130001.json`.
 - New routes: `/courier`, `/admin/marketplace/couriers`, `/admin/marketplace/accounts`, `/admin/marketplace/refunds`, `/showroom/marketplace/account`.
 - New staff role `courier` (rank 1). `is_platform('support')` and `is_admin_staff()` start at rank 2, so a courier has no Admin access.
 - Stage 3 (`20261229100001`) is on Acceptance since #551, not on Production.
@@ -17,6 +17,10 @@
 
 - Owner request. `cloudflare-production.yml` is now `Deploy Production` and also holds the video stages (`media-*`, `transcode-*`). The `Deploy Acceptance` and `Cloudflare video production` workflows are removed; the Acceptance deploy and E2E jobs moved into `ci.yml`.
 - After merge, a push to `main` deploys `aladdin-frontend-preview` once the checks pass. Backend, media and transcode previews stay manual. Nothing was deployed or dispatched in this change.
+
+## B2B quote workflow fixes on a branch only (2026-12-30)
+
+- `20261230100001` (quotation validity enforced) is on the branch `fix/b2b-quote-workflow` only, on no hosted database. Until it is applied, only the app's own send form refuses a past validity date; the database accepts it.
 
 ## Central payment: stage 1 on both databases, stage 2 on Acceptance (2026-12-28)
 

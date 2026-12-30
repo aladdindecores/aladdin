@@ -1,3 +1,14 @@
+## 2026-12-30 - B2B quote workflow: four faults (branch `fix/b2b-quote-workflow`)
+
+- Found in an end-to-end quote test between two test showrooms on Acceptance (2026-12-29).
+- Stale price: "Send" submitted the last saved price, not the one on the screen. Prices, cover and send are now one form; send saves first and submits at the saved version.
+- Expired quotations: `20261230100001` makes `submit_quotation` and the accept path of `decide_quotation` refuse a passed validity date (Cairo day). No date means no limit; an expired quotation can still be rejected. The send action refuses a past date before it writes, and both sides show the expired state.
+- "Add line" on a request listed no products: it read the wrong catalogue. It now lists what the buyer can request from that supplier.
+- Notifications about requests, quotations, orders and projects led to the removed `/b2b/...` addresses. They now open inside the reader's own module, and the header menu closes after a link in it is followed.
+- Checks: typecheck clean; ESLint 0 errors on the touched folders; full Vitest after merging `main` (#552) 6,778 passed and 2 failed (`production-config.test.ts`, the same 2 without this change, on this Windows machine). The four flows were repeated in a browser with both accounts.
+- **Not proven until CI `supabase-rls` runs it:** the migration and pgTAP 23 (53) have not run on any database.
+- Known limit: a sent quotation that expires blocks a new one until the buyer rejects it. There is no supplier-side withdrawal.
+
 ## 2026-12-29 - Central payment, stage 3: the buyer pays Aladdin (branch `feat/central-payment-stage-3`)
 
 - Plan and rules: `docs/superpowers/plans/2026-12-29-central-payment-stage-3.md`, ADR-0046. Everything is behind `central_payment_enabled`, which is off. Stacked on `fix/business-email-confirm`.
@@ -9840,7 +9851,7 @@ Comparison header: large title, then a row with the search and each plan's butto
 
 ## 2026-12-29 — Central payment, stages 4 to 7 (branch `feat/central-payment-money`)
 
-- One branch: delivery (`20261230100001`), showroom accounts (`20261230110001`), returns and refunds (`20261230120001`), and the Terms and refund policy that follow the payment settings (`20261230130001`). All amounts come from `20261230095001`.
+- One branch: delivery (`20261230102001`), showroom accounts (`20261230110001`), returns and refunds (`20261230120001`), and the Terms and refund policy that follow the payment settings (`20261230130001`). All amounts come from `20261230101001`.
 - Decisions: only a courier records that refused goods went back; an admin cannot confirm cash they carried; the delivery code is never shown to an admin; a second "no answer" is refused before the promised day; what a showroom owes comes off its next payout; exchange only for a defect or damage; recording the last transfer closes a return.
 - Known gaps: if a return opens between a payout transfer and its recording, the payout is refused until the return closes; no undo for a wrong payout; no reminder for refused orders; made-to-order products cannot be returned for lateness, while the policy table does not say so; the buyer's InstaPay account is not stored.
 - Validation on a local PGlite build of every migration: tests 502 to 508 pass, 508 being one trial over all stages; the wider suite passes except files that need `\gset`, pgTAP helpers or schemas the local build lacks, and 121 I5, which fails there before this work too. Vitest: 6864 passed, 1 failed (the shell guard, fixed by moving `/courier` to `AppShell`, that file rerun green). tsc and eslint clean.

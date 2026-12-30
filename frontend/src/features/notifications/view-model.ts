@@ -323,12 +323,26 @@ export function toNotificationView(
   };
 }
 
-/** Map a page of persisted rows. The output is always the same length as the input. */
+/**
+ * The database writes business links as `/b2b/...`: it notifies every member of an organization, and each business type
+ * works under its own module (`/showroom`, `/supplier`, ...; ADR-0045), so the reader's module takes that prefix here.
+ * A reader with no business module (`/home`) has no such page, and the row then offers no destination.
+ */
+function hrefInModule(href: string | null, moduleRoot: string): string | null {
+  if (!href || !/^\/b2b(\/|$)/.test(href)) return href;
+  return moduleRoot === "/home" ? null : `${moduleRoot}${href.slice("/b2b".length)}`;
+}
+
+/** Map a page of persisted rows for a reader working under `moduleRoot`. The output is always the same length as the input. */
 export function toNotificationViews(
   rows: readonly NotificationSource[],
   t: TranslateFn,
   locale: Locale,
+  moduleRoot: string,
   now?: Date,
 ): NotificationView[] {
-  return rows.map((row) => toNotificationView(row, t, locale, now));
+  return rows.map((row) => {
+    const view = toNotificationView(row, t, locale, now);
+    return { ...view, href: hrefInModule(view.href, moduleRoot) };
+  });
 }

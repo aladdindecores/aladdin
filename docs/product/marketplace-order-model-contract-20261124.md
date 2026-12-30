@@ -349,7 +349,7 @@ Rules that apply to every row:
 
 **Orders paid to Aladdin** (2026-12-29, `payment_terms_version` set, [ADR-0046](../decisions/ADR-0046-central-marketplace-payments.md)): an InstaPay or deposit order starts in `awaiting_payment` with its stock reserved, unseen by the showroom. An admin's confirmation moves it to `new`; a refusal opens `order_receipt_resubmit`. The buyer may cancel in both statuses. Rows 7 and 8 and the showroom's refund do not apply to these orders. Added events: `payment_confirmed`, `aladdin_refund_sent`, `payment_not_found`.
 
-Delivery of these orders (`20261230100001`):
+Delivery of these orders (`20261230102001`):
 
 - `mark_delivered` needs the buyer's 4-digit code (`mp:code_required`), for pickup too. Five wrong codes block it until an admin makes a new one. The cash due is recorded by the delivery itself, so `collect_payment` is refused.
 - When Aladdin delivers, the showroom stops at `mark_ready`. The courier assigned by an admin does the rest, with `actor_role = 'courier'`. When the showroom delivers, it enters the code itself.

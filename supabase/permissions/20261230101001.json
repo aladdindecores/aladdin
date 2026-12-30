@@ -1,6 +1,6 @@
 {
-  "version": "20261230095001",
-  "source": "Exact function permission contract after 20261230095001_marketplace_central_money.sql: identical to 20261230090001 plus 20 functions (0 for authenticated, the rest for no client role). The added entries were read with scripts/function-permissions.sql from a local PGlite build of every migration; the supabase-rls gate compares the whole contract with a real database.",
+  "version": "20261230101001",
+  "source": "Exact function permission contract after 20261230101001_marketplace_central_money.sql: identical to 20261230090001 plus 20 functions (0 for authenticated, the rest for no client role). The added entries were read with scripts/function-permissions.sql from a local PGlite build of every migration; the supabase-rls gate compares the whole contract with a real database.",
   "publicRPCs": [
     "public.invitation_lookup(text)",
     "public.marketplace_public_browse(text,text,text,text,integer,integer,numeric,numeric,jsonb,boolean,integer,text,text,text,text[])",

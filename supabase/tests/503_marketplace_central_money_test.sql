@@ -1,4 +1,4 @@
--- pgTAP: the money of an order paid to Aladdin (ADR-0046; 20261230095001_marketplace_central_money.sql).
+-- pgTAP: the money of an order paid to Aladdin (ADR-0046; 20261230101001_marketplace_central_money.sql).
 -- The numbers are the ones of the approved design: products 9,800, delivery 200, commission 5% (490), return shipping 200.
 --
 --   A. SHARE     what a delivered order gives its showroom, by who delivers and how it was paid.

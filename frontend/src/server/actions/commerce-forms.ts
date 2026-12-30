@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getServerSupabase } from "@/lib/supabase/server";
 import * as commerce from "@/server/actions/commerce";
+import { cairoToday } from "@/features/commerce/constants";
 import { mapCommerceError, isStaleVersion } from "@/server/actions/error-mapping";
 import { moduleBase } from "@/lib/workspace/module-base";
 
@@ -163,60 +164,59 @@ export async function createQuotationAction(_p: FormState, fd: FormData): Promis
 }
 
 /**
- * Batch-save every line price on a draft quotation in one submit. Each `price_<itemId>`
- * field maps to a `set_quotation_item_price` RPC call (the RPC recomputes totals).
+ * The draft quotation form: saves the cover and every `price_<itemId>`, and with `intent=send` submits it in the same
+ * press. Sending always goes through the save, so the buyer receives exactly the prices on the supplier's screen.
  */
-export async function saveQuotationPricesAction(_p: FormState, fd: FormData): Promise<FormState> {
-  const b2b = await moduleBase();
-  const quotationId = str(fd, "quotationId");
-  if (!quotationId) return { ok: false, code: "states.genericRetry" };
-  const supabase = await getServerSupabase();
-  try {
-    for (const [key, raw] of fd.entries()) {
-      if (!key.startsWith("price_")) continue;
-      const itemId = key.slice("price_".length);
-      const price = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : NaN;
-      if (!Number.isFinite(price) || price < 0)
-        return { ok: false, fieldErrors: { [key]: "commerce.validation.pricePositive" } };
-      await commerce.setQuotationItemPrice(supabase, itemId, price);
-    }
-    // Optional cover fields (note / validity) if present on the same form.
-    if (fd.has("note") || fd.has("validityDate")) {
-      const version = num(fd, "expectedVersion");
-      if (version !== undefined) {
-        const note = optionalPatch(fd, "note");
-        const validity = optionalPatch(fd, "validityDate");
-        await commerce.updateQuotation(supabase, quotationId, version, {
-          note: note.value,
-          clearNote: note.clear,
-          validityDate: validity.value,
-          clearValidity: validity.clear,
-        });
-      }
-    }
-  } catch (e) {
-    if (isStaleVersion(e)) return { ok: false, code: "commerce.errors.conflict" };
-    return { ok: false, code: mapCommerceError(e) };
-  }
-  revalidatePath(`${b2b}/quotations/${quotationId}`);
-  return { ok: true, code: "commerce.flash.pricesSaved" };
-}
-
-export async function submitQuotationAction(_p: FormState, fd: FormData): Promise<FormState> {
+export async function saveQuotationDraftAction(_p: FormState, fd: FormData): Promise<FormState> {
   const b2b = await moduleBase();
   const quotationId = str(fd, "quotationId");
   const version = num(fd, "expectedVersion");
+  const sending = fd.get("intent") === "send";
   if (!quotationId || version === undefined) return { ok: false, code: "states.genericRetry" };
-  const supabase = await getServerSupabase();
-  try {
-    await commerce.submitQuotation(supabase, quotationId, version);
-  } catch (e) {
-    if (isStaleVersion(e)) return { ok: false, code: "commerce.errors.conflict" };
-    return { ok: false, code: mapCommerceError(e) };
+
+  // Every price is checked before anything is written.
+  const prices: { itemId: string; price: number }[] = [];
+  const fieldErrors: Record<string, string> = {};
+  for (const [key, raw] of fd.entries()) {
+    if (!key.startsWith("price_")) continue;
+    const price = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : NaN;
+    if (!Number.isFinite(price) || price < 0 || (sending && price === 0)) fieldErrors[key] = "commerce.validation.pricePositive";
+    else prices.push({ itemId: key.slice("price_".length), price });
   }
-  revalidatePath(`${b2b}/quotations/${quotationId}`);
-  revalidatePath(`${b2b}/quotations`);
-  return { ok: true, code: "commerce.flash.quotationSubmitted" };
+  if (Object.keys(fieldErrors).length > 0) {
+    return { ok: false, code: sending ? "commerce.errors.quotationNeedsPrices" : "commerce.validation.pricePositive", fieldErrors };
+  }
+
+  // The form turns the browser's own checks off, so a typed past date reaches this point. The database refuses it too.
+  const validity = optionalPatch(fd, "validityDate");
+  if (sending && validity.value !== undefined && validity.value < cairoToday()) {
+    return { ok: false, code: "commerce.errors.validityPassed" };
+  }
+
+  const supabase = await getServerSupabase();
+  let result: FormState;
+  try {
+    const note = optionalPatch(fd, "note");
+    // The cover goes first: it carries the version check, so a stale screen changes no price.
+    const saved = await commerce.updateQuotation(supabase, quotationId, version, {
+      note: note.value,
+      clearNote: note.clear,
+      validityDate: validity.value,
+      clearValidity: validity.clear,
+    });
+    for (const { itemId, price } of prices) await commerce.setQuotationItemPrice(supabase, itemId, price);
+    if (sending) await commerce.submitQuotation(supabase, quotationId, saved);
+    result = { ok: true, code: sending ? "commerce.flash.quotationSubmitted" : "commerce.flash.pricesSaved" };
+  } catch (e) {
+    result = { ok: false, code: isStaleVersion(e) ? "commerce.errors.conflict" : mapCommerceError(e) };
+  }
+  // Also after a failure: the draft may have been saved before the send was refused, and the form needs its new version.
+  // A conflict keeps the old page, so that the person reloads and sees what changed.
+  if (result.code !== "commerce.errors.conflict") {
+    revalidatePath(`${b2b}/quotations/${quotationId}`);
+    revalidatePath(`${b2b}/quotations`);
+  }
+  return result;
 }
 
 export async function decideQuotationAction(_p: FormState, fd: FormData): Promise<FormState> {

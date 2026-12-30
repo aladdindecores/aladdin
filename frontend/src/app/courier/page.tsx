@@ -18,6 +18,7 @@ import { can, isCourierOnly } from "@/lib/permissions/admin";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { resolveTheme, resolveThemePreference, THEME_COOKIE } from "@/lib/theme/config";
 import { requireUser } from "@/server/auth/session";
+import { moduleBase } from "@/lib/workspace/module-base";
 import { loadAdminAccess } from "@/server/authorization/admin";
 import { countUnread, listNotifications } from "@/server/queries/notifications";
 
@@ -46,7 +47,7 @@ export default async function CourierPage() {
             <div className="mx-auto flex w-full max-w-xl items-center justify-between gap-sm px-md py-sm">
               {isCourierOnly(access) ? <Brand name={t("common.appName")} size="sm" /> : <Link href="/admin" aria-label={t("admin.title")}><Brand name={t("common.appName")} size="sm" /></Link>}
               <div className="flex shrink-0 items-center gap-1">
-                <NotificationsMenu items={toNotificationViews(rows, t, locale)} unreadCount={unread} />
+                <NotificationsMenu items={toNotificationViews(rows, t, locale, await moduleBase())} unreadCount={unread} />
                 <LanguageSwitch />
                 <ThemeSwitch current={resolveTheme(resolveThemePreference(store.get(THEME_COOKIE)?.value))} compact />
                 <SignOutButton />

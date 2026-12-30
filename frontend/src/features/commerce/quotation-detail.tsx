@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import type { Locale } from "@/lib/i18n/locales";
 import {
-  saveQuotationPricesAction,
-  submitQuotationAction,
+  saveQuotationDraftAction,
   decideQuotationAction,
   type FormState,
 } from "@/server/actions/commerce-forms";
@@ -17,7 +16,7 @@ import { ReceiptIcon, CheckIcon, XIcon } from "@/components/ui/icons";
 import { QuotationStatusBadge, ReadyForOrderBadge } from "@/features/commerce/badges";
 import { OpenConversationButton } from "@/features/chat/open-conversation-button";
 import { formatDate, formatDateTime } from "@/lib/ui/format";
-import { formatMoney, formatQuantity } from "@/features/commerce/constants";
+import { formatMoney, formatQuantity, isQuotationExpired } from "@/features/commerce/constants";
 import type { QuotationRow, QuotationItemRow } from "@/server/queries/commerce";
 import { useNavBase } from "@/components/layout/workspace-nav";
 
@@ -40,6 +39,7 @@ export function QuotationDetail({
   rfqId,
   role,
   orderId,
+  today,
   locale,
 }: {
   quotation: QuotationRow;
@@ -50,11 +50,14 @@ export function QuotationDetail({
   rfqId: string;
   role: Role;
   orderId: string | null;
+  /** Today in Egypt (YYYY-MM-DD), read on the server so both renders agree. */
+  today: string;
   locale: Locale;
 }) {
   const b2b = useNavBase();
   const { t } = useI18n();
   const isDraft = quotation.status === "draft";
+  const expired = isQuotationExpired(quotation, today);
   const supplierEditing = isDraft && role.isSupplier && role.canRespond;
   const requesterDeciding =
     quotation.status === "submitted" && role.isRequester && role.canDecide;
@@ -67,7 +70,7 @@ export function QuotationDetail({
           <div className="min-w-0">
             <div className="mb-1 flex flex-wrap items-center gap-2.5">
               <h1 className="text-headline text-fg">{t("commerce.quotation.forRfq", { rfq: rfqTitle })}</h1>
-              <QuotationStatusBadge status={quotation.status} />
+              <QuotationStatusBadge status={quotation.status} expired={expired} />
               {quotation.status === "accepted" ? <ReadyForOrderBadge /> : null}
             </div>
             <Link href={`${b2b}/rfqs/${rfqId}`} className="text-label text-fg-secondary hover:text-fg">
@@ -113,11 +116,12 @@ export function QuotationDetail({
       <Card>
         <SectionTitle icon={<ReceiptIcon size={18} />}>{t("commerce.quotation.lines")}</SectionTitle>
         {supplierEditing ? (
-          <PricingForm quotation={quotation} items={items} locale={locale} />
+          <PricingForm quotation={quotation} items={items} today={today} locale={locale} />
         ) : (
           <ReadOnlyLines items={items} total={quotation.total} locale={locale} />
         )}
-        {quotation.note ? (
+        {/* While editing, the note is already in the form above. */}
+        {quotation.note && !supplierEditing ? (
           <div className="mt-md border-t pt-md">
             <p className="text-label text-fg-muted">{t("commerce.quotation.note")}</p>
             <p className="mt-0.5 whitespace-pre-wrap text-body text-fg">{quotation.note}</p>
@@ -125,24 +129,13 @@ export function QuotationDetail({
         ) : null}
       </Card>
 
-      {/* Supplier submit */}
-      {supplierEditing ? (
-        <Card>
-          <SectionTitle>{t("commerce.quotation.supplierActions")}</SectionTitle>
-          <p className="mt-1 text-label text-fg-muted">{t("commerce.quotation.submitHint")}</p>
-          <div className="mt-md">
-            <SubmitQuotationForm quotationId={quotation.id} version={quotation.version} />
-          </div>
-        </Card>
-      ) : null}
-
       {/* Requester decision */}
       {requesterDeciding ? (
         <Card>
           <SectionTitle>{t("commerce.quotation.decideActions")}</SectionTitle>
-          <p className="mt-1 text-label text-fg-muted">{t("commerce.quotation.decideHint")}</p>
+          <p className="mt-1 text-label text-fg-muted">{t(expired ? "commerce.quotation.expiredHint" : "commerce.quotation.decideHint")}</p>
           <div className="mt-md flex flex-wrap items-center gap-md">
-            <DecideForm quotationId={quotation.id} version={quotation.version} accept />
+            {expired ? null : <DecideForm quotationId={quotation.id} version={quotation.version} accept />}
             <DecideForm quotationId={quotation.id} version={quotation.version} accept={false} />
           </div>
         </Card>
@@ -208,20 +201,39 @@ function ReadOnlyLines({
   );
 }
 
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
 function PricingForm({
   quotation,
   items,
+  today,
   locale,
 }: {
   quotation: QuotationRow;
   items: QuotationItemRow[];
+  today: string;
   locale: Locale;
 }) {
   const { t } = useI18n();
-  const [state, action] = useActionState(saveQuotationPricesAction, initial);
+  const [state, action, pending] = useActionState(saveQuotationDraftAction, initial);
+  const [prices, setPrices] = useState<Record<string, string>>(() =>
+    Object.fromEntries(items.map((it) => [it.id, Number(it.unit_price) > 0 ? String(it.unit_price) : ""])),
+  );
   const fe = state.fieldErrors ?? {};
+  // The database's own arithmetic: the unit price is rounded to piastres, then the line.
+  const lineTotal = (it: QuotationItemRow) => round2(round2(Number(prices[it.id]) || 0) * Number(it.quantity));
+  const total = items.reduce((sum, it) => sum + lineTotal(it), 0);
+
+  // Dispatched by hand because React resets a form after its action, which would drop what was typed when a send is refused.
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const pressed = (e.nativeEvent as SubmitEvent).submitter;
+    if (pressed instanceof HTMLButtonElement && pressed.name) fd.set(pressed.name, pressed.value);
+    startTransition(() => action(fd));
+  };
   return (
-    <form action={action} className="mt-md flex flex-col gap-md" noValidate>
+    <form action={action} onSubmit={onSubmit} className="mt-md flex flex-col gap-md" noValidate>
       <input type="hidden" name="quotationId" value={quotation.id} />
       <input type="hidden" name="expectedVersion" value={quotation.version} />
       <div className="overflow-x-auto">
@@ -249,7 +261,11 @@ function PricingForm({
                     type="number"
                     min="0"
                     step="0.01"
-                    defaultValue={Number(it.unit_price) > 0 ? String(it.unit_price) : ""}
+                    value={prices[it.id] ?? ""}
+                    onChange={(e) => {
+                      const { value } = e.target;
+                      setPrices((p) => ({ ...p, [it.id]: value }));
+                    }}
                     placeholder="0.00"
                     dir="ltr"
                     className="min-h-9 w-28 text-end"
@@ -259,7 +275,7 @@ function PricingForm({
                 </td>
                 <td className="px-2 py-2.5 text-end tabular-nums text-fg-secondary">
                   <bdi dir="ltr">
-                    {formatMoney(it.line_total, locale)}
+                    {formatMoney(lineTotal(it), locale)}
                   </bdi>
                 </td>
               </tr>
@@ -272,7 +288,7 @@ function PricingForm({
               </td>
               <td className="px-2 py-2.5 text-end text-title font-semibold tabular-nums text-fg">
                 <bdi dir="ltr">
-                  {formatMoney(quotation.total, locale)}
+                  {formatMoney(total, locale)}
                 </bdi>
               </td>
             </tr>
@@ -286,6 +302,7 @@ function PricingForm({
             id="validityDate"
             name="validityDate"
             type="date"
+            min={today}
             dir="ltr"
             defaultValue={quotation.validity_date ?? ""}
           />
@@ -297,8 +314,15 @@ function PricingForm({
         </div>
       </div>
 
-      <div className="flex items-center gap-md">
-        <SubmitButton pendingLabel={t("common.saving")}>{t("commerce.quotation.savePrices")}</SubmitButton>
+      <p className="text-label text-fg-muted">{t("commerce.quotation.submitHint")}</p>
+      <div className="flex flex-wrap items-center gap-md">
+        {/* Save comes first: it is the button the Enter key presses. */}
+        <Button type="submit" variant="outline" disabled={pending} aria-busy={pending}>
+          {t("commerce.quotation.savePrices")}
+        </Button>
+        <Button type="submit" name="intent" value="send" variant="accent" disabled={pending} aria-busy={pending}>
+          {t(pending ? "common.saving" : "commerce.quotation.submit")}
+        </Button>
         {state.code ? (
           state.ok ? <InlineSuccess>{t(state.code)}</InlineSuccess> : <InlineError>{t(state.code)}</InlineError>
         ) : null}
@@ -308,21 +332,6 @@ function PricingForm({
 }
 
 // ---- action forms ----------------------------------------------------------
-function SubmitQuotationForm({ quotationId, version }: { quotationId: string; version: number }) {
-  const { t } = useI18n();
-  const [state, action] = useActionState(submitQuotationAction, initial);
-  return (
-    <form action={action} className="flex flex-col gap-1">
-      <input type="hidden" name="quotationId" value={quotationId} />
-      <input type="hidden" name="expectedVersion" value={version} />
-      <SubmitButton variant="accent" pendingLabel={t("common.saving")}>
-        {t("commerce.quotation.submit")}
-      </SubmitButton>
-      {state.code && !state.ok ? <InlineError>{t(state.code)}</InlineError> : null}
-    </form>
-  );
-}
-
 function CreateOrderForm({ quotationId }: { quotationId: string }) {
   const { t } = useI18n();
   const [state, action] = useActionState(createOrderAction, initial);

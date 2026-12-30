@@ -5,7 +5,7 @@ import { FileTextIcon, ReceiptIcon } from "@/components/ui/icons";
 import { RfqStatusBadge, QuotationStatusBadge } from "@/features/commerce/badges";
 import { DataTable, RecordCell, type Column } from "@/components/ui/data-table";
 import { formatDate, formatCount } from "@/lib/ui/format";
-import { formatMoney } from "@/features/commerce/constants";
+import { cairoToday, formatMoney, isQuotationExpired } from "@/features/commerce/constants";
 import type { RfqListRow, QuotationListRow } from "@/server/queries/commerce";
 
 /**
@@ -115,6 +115,7 @@ export function QuotationTable({
    */
   compact?: boolean;
 }) {
+  const today = cairoToday();
   const columns: Column<QuotationListRow>[] = [
     {
       key: "rfq",
@@ -151,7 +152,7 @@ export function QuotationTable({
     {
       key: "status",
       header: m.commerce.quotation.column.status,
-      cell: (q) => <QuotationStatusBadge status={q.status ?? "draft"} />,
+      cell: (q) => <QuotationStatusBadge status={q.status ?? "draft"} expired={isQuotationExpired(q, today)} />,
     },
     {
       key: "validUntil",

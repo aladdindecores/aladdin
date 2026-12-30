@@ -1,4 +1,4 @@
--- pgTAP: delivering an order paid to Aladdin (ADR-0046 stage 4; 20261230100001_marketplace_central_delivery_flow.sql).
+-- pgTAP: delivering an order paid to Aladdin (ADR-0046 stage 4; 20261230102001_marketplace_central_delivery_flow.sql).
 -- The numbers are the ones of the approved design: products 9,800, delivery 200, total 10,000, deposit 2,940.
 --
 --   A. ROLE      a courier sees their trips and nothing else.

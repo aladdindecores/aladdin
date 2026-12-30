@@ -221,11 +221,24 @@ describe("a malformed row degrades visibly instead of vanishing or throwing", ()
       [row({ id: "a" }), row({ id: "b", event_type: "nope.unknown" }), row({ id: "c" })],
       enT,
       "en",
+      "/showroom",
       NOW,
     );
     // Every persisted row is accounted for, so the unread badge — which counts
     // rows in the database — can never exceed what the panel shows.
     expect(views.map((v) => v.id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("opens a business link in the reader's own module", () => {
+    const hrefs = (root: string) =>
+      toNotificationViews(
+        [row({ deep_link: "/b2b/rfqs/r-1" }), row({ deep_link: "/b2b/organization" }), row({ deep_link: "/home/work/w-1" })],
+        enT, "en", root, NOW,
+      ).map((v) => v.href);
+    expect(hrefs("/showroom")).toEqual(["/showroom/rfqs/r-1", "/showroom/organization", "/home/work/w-1"]);
+    expect(hrefs("/supplier")).toEqual(["/supplier/rfqs/r-1", "/supplier/organization", "/home/work/w-1"]);
+    // No business module: the row stays, with no link to a page that does not exist.
+    expect(hrefs("/home")).toEqual([null, null, "/home/work/w-1"]);
   });
 });
 

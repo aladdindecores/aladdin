@@ -3,7 +3,7 @@
 The record of Marketplace money once buyers pay Aladdin ([ADR-0046](../decisions/ADR-0046-central-marketplace-payments.md)).
 Schema: `supabase/migrations/20261225090001_marketplace_payments_foundation.sql`. Tests: `supabase/tests/497_marketplace_ledger_test.sql`.
 
-**What writes to it today** (`20261229100001`, `20261230095001`, `20261230100001`, `20261230110001` and `20261230120001`, only for orders paid to Aladdin):
+**What writes to it today** (`20261229100001`, `20261230101001`, `20261230102001`, `20261230110001` and `20261230120001`, only for orders paid to Aladdin):
 
 | Key | When | Lines |
 |---|---|---|

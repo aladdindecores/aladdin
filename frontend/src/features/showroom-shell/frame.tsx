@@ -13,6 +13,7 @@ import { THEME_COOKIE, resolveTheme, resolveThemePreference } from "@/lib/theme/
 import { loadAccountIdentity } from "@/server/queries/identity";
 import { listNotifications, countUnread } from "@/server/queries/notifications";
 import { toNotificationViews } from "@/features/notifications/view-model";
+import { moduleBase } from "@/lib/workspace/module-base";
 import { ChatMenu, NotificationsMenu } from "@/components/layout/header-panels";
 import { countUnreadConversations, listConversations, resolveConversationDisplayContext } from "@/server/queries/chat";
 import { toConversationViews } from "@/features/chat/view-model";
@@ -81,7 +82,7 @@ export async function ShowroomFrame({ children }: { children: ReactNode }) {
         activeOrgName={org.organizationName}
         currentUserId={identity?.userId ?? null}
       />}
-      notifications={<NotificationsMenu items={toNotificationViews(rows, createTranslator(locale), locale)} unreadCount={unread} orgId={org.organizationId} />}>
+      notifications={<NotificationsMenu items={toNotificationViews(rows, createTranslator(locale), locale, await moduleBase())} unreadCount={unread} orgId={org.organizationId} />}>
       {children}
     </ShowroomShell>
   </I18nProvider>;
