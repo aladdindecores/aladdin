@@ -1258,6 +1258,7 @@ export const en = {
       quotation_submitted: "submitted a quotation",
       quotation_accepted: "accepted a quotation",
       quotation_rejected: "rejected a quotation",
+      quotation_withdrawn: "withdrew a quotation",
       order_created: "placed an order",
       order_started: "started an order",
       order_completed: "completed an order",
@@ -2641,6 +2642,10 @@ export const en = {
       rejected: {
         title: "Your quotation was not accepted",
         body: "{requester_name} decided not to proceed with your quotation.",
+      },
+      withdrawn: {
+        title: "A quotation was withdrawn",
+        body: "{supplier_name} withdrew the quotation sent to you. It can no longer be accepted.",
       },
     },
     order: {
@@ -6615,6 +6620,7 @@ export const en = {
         updated: "Quotation updated.",
         accepted: "Quotation accepted for {total}.",
         rejected: "Quotation rejected.",
+        withdrawn: "Quotation withdrawn.",
       },
       order: {
         created: "Order created for {total}.",
@@ -7118,6 +7124,7 @@ export const en = {
       submitted: "Submitted",
       accepted: "Accepted",
       rejected: "Rejected",
+      withdrawn: "Withdrawn",
     },
     fields: {
       name: "Name",
@@ -7257,9 +7264,14 @@ export const en = {
       submitHint: "Price every line, then submit. Once submitted, the requester can accept or reject it.",
       decideHint: "Review the quotation, then accept or reject it.",
       expired: "Expired",
-      expiredHint: "This quotation has expired and can no longer be accepted. Reject it so the supplier can send a new one.",
+      expiredHint: "This quotation has expired and can no longer be accepted. Reject it, or wait for a new one from the supplier.",
       accept: "Accept",
       reject: "Reject",
+      withdraw: "Withdraw quotation",
+      withdrawTitle: "Withdraw this quotation?",
+      withdrawBody: "The requester will no longer be able to accept it, and will be notified. You can then create a new quotation for the same request.",
+      withdrawHint: "You can withdraw the quotation until the requester decides, then send a new one.",
+      withdrawExpiredHint: "This quotation has expired. Withdraw it to send a new one.",
       empty: {
         supplierTitle: "No quotations sent",
         supplierBody: "Open a received request and create a quotation to respond.",
@@ -7292,6 +7304,7 @@ export const en = {
       quotationCreated: "Draft quotation created. Price the lines and submit it.",
       pricesSaved: "Prices saved.",
       quotationSubmitted: "Quotation submitted to the requester.",
+      quotationWithdrawn: "Quotation withdrawn. You can create a new one from the request page.",
       accepted: "Quotation accepted — ready for order.",
       rejected: "Quotation rejected.",
     },
@@ -7303,6 +7316,7 @@ export const en = {
       quotationNeedsPrices: "Price every line before submitting.",
       validityPassed: "The validity date has passed. Choose today or a later date, then submit.",
       quotationExpired: "This quotation has expired and can no longer be accepted.",
+      notWithdrawable: "This quotation can no longer be withdrawn. Refresh the page to see its status.",
       productNotPublished: "That product isn't a published product of this distributor.",
       selfRfq: "You can't send a request to your own organization.",
       notDraft: "Only a draft can be edited.",

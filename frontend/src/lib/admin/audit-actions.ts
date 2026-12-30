@@ -68,6 +68,7 @@ export const AUDIT_ACTIONS = [
   "quotation.submitted",
   "quotation.accepted",
   "quotation.rejected",
+  "quotation.withdrawn",
   "order.created",
   "order.started",
   "order.completed",

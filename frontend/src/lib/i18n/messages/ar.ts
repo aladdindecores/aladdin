@@ -1223,6 +1223,7 @@ export const ar: Messages = {
       quotation_submitted: "أرسل عرض سعر",
       quotation_accepted: "قبل عرض سعر",
       quotation_rejected: "رفض عرض سعر",
+      quotation_withdrawn: "سحب عرض سعر",
       order_created: "أنشأ طلبًا",
       order_started: "بدأ تنفيذ طلب",
       order_completed: "أكمل طلبًا",
@@ -2597,6 +2598,10 @@ export const ar: Messages = {
       rejected: {
         title: "لم يُقبل عرض السعر",
         body: "قرر {requester_name} عدم المضي في عرض السعر.",
+      },
+      withdrawn: {
+        title: "تم سحب عرض السعر",
+        body: "سحب {supplier_name} عرض السعر المُرسَل إليك، فلم يعد يمكن قبوله.",
       },
     },
     order: {
@@ -6437,6 +6442,7 @@ export const ar: Messages = {
         updated: "تم تحديث عرض السعر.",
         accepted: "تم قبول عرض سعر بقيمة {total}.",
         rejected: "تم رفض عرض السعر.",
+        withdrawn: "تم سحب عرض السعر.",
       },
       order: {
         created: "تم إنشاء طلبية بقيمة {total}.",
@@ -6938,6 +6944,7 @@ export const ar: Messages = {
       submitted: "مُرسَل",
       accepted: "مقبول",
       rejected: "مرفوض",
+      withdrawn: "مسحوب",
     },
     fields: {
       name: "الاسم",
@@ -7077,9 +7084,14 @@ export const ar: Messages = {
       submitHint: "سعّر كل بند ثم أرسِل. بعد الإرسال يمكن للطالب قبوله أو رفضه.",
       decideHint: "راجع عرض السعر ثم اقبله أو ارفضه.",
       expired: "انتهت صلاحيته",
-      expiredHint: "انتهت صلاحية هذا العرض، فلا يمكن قبوله. ارفضه ليتمكن الموزع من إرسال عرض جديد.",
+      expiredHint: "انتهت صلاحية هذا العرض، فلا يمكن قبوله. ارفضه، أو انتظر عرضًا جديدًا من الموزع.",
       accept: "قبول",
       reject: "رفض",
+      withdraw: "سحب العرض",
+      withdrawTitle: "سحب عرض السعر؟",
+      withdrawBody: "لن يتمكن الطالب من قبول هذا العرض، وسيصله إشعار بسحبه. يمكنك بعدها إنشاء عرض جديد لنفس الطلب.",
+      withdrawHint: "يمكنك سحب العرض ما دام الطالب لم يتخذ قراره، ثم إرسال عرض جديد.",
+      withdrawExpiredHint: "انتهت صلاحية هذا العرض. اسحبه لتتمكن من إرسال عرض جديد.",
       empty: {
         supplierTitle: "لا توجد عروض مُرسَلة",
         supplierBody: "افتح طلبًا واردًا وأنشئ عرض سعر للرد.",
@@ -7112,6 +7124,7 @@ export const ar: Messages = {
       quotationCreated: "تم إنشاء مسودة عرض السعر. سعّر البنود وأرسله.",
       pricesSaved: "تم حفظ الأسعار.",
       quotationSubmitted: "تم إرسال عرض السعر إلى الطالب.",
+      quotationWithdrawn: "تم سحب العرض. يمكنك إنشاء عرض جديد من صفحة الطلب.",
       accepted: "تم قبول عرض السعر — جاهز للطلب.",
       rejected: "تم رفض عرض السعر.",
     },
@@ -7123,6 +7136,7 @@ export const ar: Messages = {
       quotationNeedsPrices: "سعّر كل بند قبل الإرسال.",
       validityPassed: "تاريخ الصلاحية مضى. اختر تاريخًا من اليوم فصاعدًا، ثم أرسل العرض.",
       quotationExpired: "انتهت صلاحية هذا العرض، فلا يمكن قبوله.",
+      notWithdrawable: "لم يعد يمكن سحب هذا العرض. حدّث الصفحة لمعرفة حالته.",
       productNotPublished: "هذا المنتج ليس منتجًا منشورًا لهذا الموزع.",
       selfRfq: "لا يمكنك إرسال طلب إلى مؤسستك نفسها.",
       notDraft: "يمكن تعديل المسودة فقط.",

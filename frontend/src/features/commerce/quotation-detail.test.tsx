@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithI18n } from "@/test/render";
 import type { QuotationItemRow, QuotationRow } from "@/server/queries/commerce";
 
-const actions = vi.hoisted(() => ({ save: vi.fn() }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/showroom/quotations/q" }));
-vi.mock("@/server/actions/commerce-forms", () => ({ saveQuotationDraftAction: actions.save, decideQuotationAction: vi.fn() }));
+const actions = vi.hoisted(() => ({ save: vi.fn(), withdraw: vi.fn() }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/showroom/quotations/q", useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/server/actions/commerce-forms", () => ({ saveQuotationDraftAction: actions.save, decideQuotationAction: vi.fn(), withdrawQuotationAction: actions.withdraw }));
 vi.mock("@/server/actions/execution-forms", () => ({ createOrderAction: vi.fn() }));
 vi.mock("@/features/chat/open-conversation-button", () => ({ OpenConversationButton: () => null }));
 
@@ -50,6 +50,28 @@ describe("pricing a draft quotation", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save prices" }));
     await waitFor(() => expect(actions.save).toHaveBeenCalledTimes(1));
     expect((actions.save.mock.calls[0]?.[1] as FormData).get("intent")).toBeNull();
+  });
+});
+
+describe("withdrawing a quotation", () => {
+  it("asks first, then withdraws the version on the screen", async () => {
+    actions.withdraw.mockReset().mockResolvedValue({ ok: false, code: "commerce.errors.notWithdrawable" });
+    mount({ status: "submitted" }, "supplier");
+    fireEvent.click(screen.getByRole("button", { name: "Withdraw quotation" }));
+    expect(actions.withdraw).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Withdraw quotation" }));
+    await waitFor(() => expect(actions.withdraw).toHaveBeenCalledTimes(1));
+    const fd = actions.withdraw.mock.calls[0]?.[1] as FormData;
+    expect([fd.get("quotationId"), fd.get("expectedVersion")]).toEqual(["q", "4"]);
+    expect(await screen.findByText(/can no longer be withdrawn/i)).toBeTruthy();
+  });
+
+  it("is offered to the supplier only, and only while the buyer has not decided", () => {
+    for (const [status, seat] of [["submitted", "requester"], ["draft", "supplier"], ["accepted", "supplier"], ["withdrawn", "supplier"]] as const) {
+      const { unmount } = mount({ status }, seat);
+      expect(screen.queryByRole("button", { name: "Withdraw quotation" }), `${status} ${seat}`).toBeNull();
+      unmount();
+    }
   });
 });
 

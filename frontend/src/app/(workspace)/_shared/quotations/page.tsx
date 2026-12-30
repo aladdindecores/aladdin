@@ -205,5 +205,5 @@ export default async function QuotationsPage({
   );
 }
 
-/** The four states a quotation can be in — the donut may not invent a fifth. */
-const QUOTATION_STATUSES = ["draft", "submitted", "accepted", "rejected"] as const;
+/** Every state a quotation can be in — the donut may not invent another. */
+const QUOTATION_STATUSES = ["draft", "submitted", "accepted", "rejected", "withdrawn"] as const;

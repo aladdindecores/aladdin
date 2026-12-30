@@ -6,7 +6,7 @@ vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidate }));
 vi.mock("@/lib/supabase/server", () => ({ getServerSupabase: async () => ({ rpc: mocks.rpc }) }));
 vi.mock("@/lib/workspace/module-base", () => ({ moduleBase: async () => "/showroom" }));
 
-import { saveQuotationDraftAction } from "./commerce-forms";
+import { saveQuotationDraftAction, withdrawQuotationAction } from "./commerce-forms";
 
 const Q = "71000001-0000-4000-8000-000000000001";
 const form = (fields: Record<string, string>) => {
@@ -76,5 +76,21 @@ describe("saveQuotationDraftAction", () => {
     );
     expect(await run({ price_a: "450", validityDate: "2026-12-30", intent: "send" })).toEqual({ ok: false, code: "commerce.errors.validityPassed" });
     expect(mocks.revalidate).toHaveBeenCalledWith(`/showroom/quotations/${Q}`);
+  });
+});
+
+describe("withdrawQuotationAction", () => {
+  const withdraw = () => withdrawQuotationAction({ ok: false }, form({}));
+
+  it("withdraws at the version on the screen and refreshes the quotation", async () => {
+    mocks.rpc.mockResolvedValue({ data: 5, error: null });
+    expect(await withdraw()).toEqual({ ok: true, code: "commerce.flash.quotationWithdrawn" });
+    expect(calls()).toEqual([["withdraw_quotation", { p_quotation_id: Q, p_expected_version: 4 }]]);
+    expect(mocks.revalidate).toHaveBeenCalledWith(`/showroom/quotations/${Q}`);
+  });
+
+  it("says so when the buyer decided first", async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: "22023", message: "only a submitted quotation can be withdrawn" } });
+    expect(await withdraw()).toEqual({ ok: false, code: "commerce.errors.notWithdrawable" });
   });
 });

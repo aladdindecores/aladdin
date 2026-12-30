@@ -48,6 +48,7 @@ export function mapCommerceError(error: unknown): string {
   if (msg.includes("published product of the supplier")) return "commerce.errors.productNotPublished";
   if (msg.includes("cannot send an rfq to itself")) return "commerce.errors.selfRfq";
   if (msg.includes("only a draft")) return "commerce.errors.notDraft";
+  if (msg.includes("can be withdrawn")) return "commerce.errors.notWithdrawable";
   if (msg.includes("only a submitted")) return "commerce.errors.notSubmitted";
   if (msg.includes("branch not in caller scope")) return "states.branchDenied";
   if (code === "42501" || msg.includes("required") || msg.includes("not a member"))

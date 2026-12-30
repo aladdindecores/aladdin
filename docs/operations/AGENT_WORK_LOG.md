@@ -5,6 +5,14 @@
 - **Not proven:** no card payment has been made through the screens, and they were not viewed in a browser (the switch is off).
 - Before the switch goes on: a real webhook on Acceptance (needs a Cloudflare Access bypass), a declined card (Kashier's page may stay dead after 3 declines while the same address is returned), an admin list of payments to review, a way to turn `card_payment_enabled` on, and a check of the return and refund screens of card orders.
 
+## 2026-12-30 - The supplier can withdraw a sent quotation (branch `feat/withdraw-quotation`)
+
+- Owner request, after the known limit of the entry below. "Withdraw quotation" shows to the supplier on a sent quotation until the buyer decides, also when it has expired, and asks for confirmation.
+- Database: `20261230110001` adds the status `withdrawn` (not a rejection: the buyer decided nothing); `20261230110002` adds `withdraw_quotation` (same permission as sending, version checked), frees the request for a new quotation and sets it back to `submitted`, records the audit and activity event, and notifies the buyer. Contract `20261230110002` is one function more than `20261230090001`.
+- Reports, the quotations chart, activity, admin audit and notifications know the new status, in both languages.
+- Checks: typecheck clean; ESLint 0 errors on the touched folders; full Vitest 6,799 passed and 2 failed (`production-config.test.ts`, the same 2 as on `main` on this Windows machine); migration gate scripts pass.
+- **Not proven until CI `supabase-rls` runs it:** both migrations and pgTAP 504 (26) have not run on any database. The withdrawal itself was not pressed in a browser: the function is on no hosted database yet.
+
 ## 2026-12-30 - B2B quote workflow: four faults (branch `fix/b2b-quote-workflow`)
 
 - Found in an end-to-end quote test between two test showrooms on Acceptance (2026-12-29).

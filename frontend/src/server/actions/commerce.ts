@@ -251,6 +251,19 @@ export async function submitQuotation(
   return requireVersion(data, "submit_quotation");
 }
 
+export async function withdrawQuotation(
+  supabase: Client,
+  quotationId: string,
+  expectedVersion: number,
+): Promise<number> {
+  const { data, error } = await supabase.rpc("withdraw_quotation", {
+    p_quotation_id: quotationId,
+    p_expected_version: expectedVersion,
+  });
+  if (error) throw error;
+  return requireVersion(data, "withdraw_quotation");
+}
+
 export async function decideQuotation(
   supabase: Client,
   quotationId: string,
