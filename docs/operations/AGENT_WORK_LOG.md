@@ -1,3 +1,9 @@
+## 2026-12-30 - "New request" without a product links to the catalog (branch `feat/new-rfq-catalog-link`)
+
+- Owner request, from the B2B quote test. `/<module>/rfqs/new` without a product said "start from the catalog" and offered only a small back link. It now has a "Browse products" button to the catalog of the same account.
+- A member who may not request prices sees that message there too, instead of being sent to a catalog where the request would be refused.
+- Checks: typecheck clean; ESLint 0 errors on the touched folders; full Vitest 6,972 passed, 0 failed (54 skipped). The Playwright spec `d-rfq-authorization-i18n` was changed and has not run. Not viewed in a browser. No migration. Stacked on `feat/rfq-quotation-link` (#564).
+
 ## 2026-12-30 - The buyer's request page links to the quotation that arrived (branch `feat/rfq-quotation-link`)
 
 - Owner request, from the B2B quote test. The buyer's request page now has "Quotations you received" above the lines: total, status, sent date, validity and "Open quotation".

@@ -4,6 +4,8 @@ import { getMessages } from "@/lib/i18n/translate";
 import { getCatalogProduct } from "@/server/queries/commerce";
 import { PageHeader } from "@/components/ui/workspace-layout";
 import { BackLink } from "@/features/sales/page-parts";
+import { ButtonLink } from "@/components/ui/controls";
+import { PackageIcon } from "@/components/ui/icons";
 import { StatePanel } from "@/components/ui/primitives";
 import { RfqForm } from "@/features/commerce/rfq-form";
 import { cairoToday } from "@/features/commerce/constants";
@@ -22,6 +24,7 @@ export default async function NewRfqPage({
   const { supabase, org, locale } = ctx;
   const m = getMessages(locale);
   const sp = await searchParams;
+  const canRfq = org.capabilities.includes("rfq.create") || org.capabilities.includes("org.manage");
 
   // An RFQ is always seeded from a catalog product (it fixes the single supplier).
   if (!sp.product) {
@@ -29,7 +32,16 @@ export default async function NewRfqPage({
       <div className="pb-16 tablet:pb-0">
         <BackLink href={`${b2b}/catalog`}>{m.commerce.catalog.title}</BackLink>
         <PageHeader locale={locale} title={m.commerce.rfq.newTitle} />
-        <StatePanel title={m.commerce.rfq.startFromCatalogTitle} body={m.commerce.rfq.startFromCatalogBody} />
+        {canRfq ? (
+          <StatePanel
+            icon={<PackageIcon size={22} />}
+            title={m.commerce.rfq.startFromCatalogTitle}
+            body={m.commerce.rfq.startFromCatalogBody}
+            action={<ButtonLink href={`${b2b}/catalog`}>{m.nav.catalog}</ButtonLink>}
+          />
+        ) : (
+          <StatePanel tone="warning" title={m.commerce.rfq.deniedTitle} body={m.commerce.rfq.deniedBody} />
+        )}
       </div>
     );
   }
@@ -45,7 +57,6 @@ export default async function NewRfqPage({
     notFound();
   }
 
-  const canRfq = org.capabilities.includes("rfq.create") || org.capabilities.includes("org.manage");
   const isOwnOrg = product.organization_id === org.organizationId;
 
   return (
