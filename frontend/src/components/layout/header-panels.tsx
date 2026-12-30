@@ -200,7 +200,14 @@ function HeaderMenu({
   }, [openSignal]);
 
   return (
-    <div ref={root} className="relative">
+    <div
+      ref={root}
+      className="relative"
+      // The header stays mounted across navigation, so a followed link has to close the panel or it covers the new page.
+      onClick={(e) => {
+        if ((e.target as Element).closest("a[href]")) setOpen(false);
+      }}
+    >
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}

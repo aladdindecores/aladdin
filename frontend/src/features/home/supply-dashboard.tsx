@@ -223,7 +223,7 @@ export async function SupplyDashboard({
         : Promise.resolve([]),
     ]);
 
-  const notifications = toNotificationViews(notificationRows, createTranslator(locale), locale);
+  const notifications = toNotificationViews(notificationRows, createTranslator(locale), locale, await moduleBase());
 
   /* An accepted price with no order behind it is the most valuable stalled thing
      a seller owns: the buyer has already said yes. Asked as an exact lookup on

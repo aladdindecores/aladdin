@@ -5,7 +5,7 @@ import {
   getRfq,
   listRfqItems, localizeRfqItemNames,
   getRfqDisplay,
-  listCatalog,
+  listRequestableProducts,
   getLiveQuotationForRfq,
 } from "@/server/queries/commerce";
 import { BackLink, FlashSuccess } from "@/features/sales/page-parts";
@@ -48,9 +48,7 @@ export default async function RfqDetailPage({
   // to a draft RFQ (all items must be the same supplier's published products).
   const supplierProducts =
     isRequester && rfq.status === "draft"
-      ? (await listCatalog(supabase, org.organizationId, { supplierOrgId: rfq.supplier_org_id }))
-          .filter((p): p is typeof p & { id: string; name: string } => Boolean(p.id && p.name))
-          .map((p) => ({ id: p.id, name: p.name }))
+      ? await listRequestableProducts(supabase, org.organizationId, rfq.supplier_org_id, locale)
       : [];
 
   const live = isSupplier ? await getLiveQuotationForRfq(supabase, rfqId) : null;

@@ -54,7 +54,7 @@ function source(over: Partial<NotificationSource> = {}): NotificationSource {
 }
 
 const views = (rows: NotificationSource[], locale: "en" | "ar" = "en") =>
-  toNotificationViews(rows, createTranslator(locale), locale, new Date("2026-08-22T12:00:00Z"));
+  toNotificationViews(rows, createTranslator(locale), locale, "/showroom", new Date("2026-08-22T12:00:00Z"));
 
 const openPanel = () => fireEvent.click(screen.getByTestId("header-notifications"));
 
@@ -103,12 +103,19 @@ describe("the header panel keeps its shell and gains a body", () => {
     expect(screen.queryByTestId("header-notifications-panel")).toBeNull();
   });
 
-  it("navigates via the STORED relative deep link", () => {
+  it("closes when a notice is followed, so it does not cover the page it opened", () => {
+    renderWithI18n(<NotificationsMenu items={views([source()])} unreadCount={1} />);
+    openPanel();
+    fireEvent.click(screen.getByTestId("notification-row"));
+    expect(screen.queryByTestId("notification-list")).toBeNull();
+  });
+
+  it("navigates to the stored record, inside the reader's module", () => {
     renderWithI18n(<NotificationsMenu items={views([source()])} unreadCount={1} />, "en");
     openPanel();
     expect(screen.getByTestId("notification-row")).toHaveAttribute(
       "href",
-      "/b2b/quotations/q-1",
+      "/showroom/quotations/q-1",
     );
   });
 });
@@ -203,7 +210,7 @@ describe("read state goes through the approved RPCs and nothing else", () => {
     openPanel();
     const row = screen.getByTestId("notification-row");
     // Still navigable — reading is not what makes a notice worth opening.
-    expect(row).toHaveAttribute("href", "/b2b/quotations/q-1");
+    expect(row).toHaveAttribute("href", "/showroom/quotations/q-1");
     fireEvent.click(row);
     expect(markNotificationReadAction).not.toHaveBeenCalled();
   });
@@ -278,7 +285,7 @@ describe("the supply dashboard block is the same list at a different density", (
     renderWithI18n(<NotificationList items={items} orgId={ORG} dense showMarkAll={false} />, "en");
     const rows = screen.getAllByTestId("notification-row");
     expect(rows).toHaveLength(2);
-    expect(rows[0]!).toHaveAttribute("href", "/b2b/quotations/q-1");
+    expect(rows[0]!).toHaveAttribute("href", "/showroom/quotations/q-1");
     expect(rows[0]!).toHaveAttribute("data-unread", "true");
   });
 

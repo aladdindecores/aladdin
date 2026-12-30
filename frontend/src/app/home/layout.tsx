@@ -35,6 +35,7 @@ import { listJobOpportunities } from "@/server/queries/job-opportunities";
 import { toOpportunityVMs } from "@/features/home/installer-dashboard-data";
 import { listNotifications, countUnread } from "@/server/queries/notifications";
 import { toNotificationViews } from "@/features/notifications/view-model";
+import { moduleBase } from "@/lib/workspace/module-base";
 import { NotificationsMenu } from "@/components/layout/header-panels";
 import { installerLocationLabel } from "@/lib/installer/opportunity-location";
 import { loadAccountBasics } from "@/server/queries/account-basics";
@@ -146,7 +147,7 @@ export default async function HomeLayout({ children }: { children: ReactNode }) 
           avatarUrl={identity?.avatarUrl ?? null}
           location={location}
           searchJobs={searchJobs}
-          notifications={<>{dashboardLink}<NotificationsMenu items={toNotificationViews(rows, createTranslator(locale), locale)} unreadCount={unread} /></>}
+          notifications={<>{dashboardLink}<NotificationsMenu items={toNotificationViews(rows, createTranslator(locale), locale, await moduleBase())} unreadCount={unread} /></>}
         >
           {children}
         </InstallerDashboardShell>

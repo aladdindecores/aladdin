@@ -9,6 +9,7 @@ import {
 import { getOrderForQuotation } from "@/server/queries/execution";
 import { BackLink, FlashSuccess } from "@/features/sales/page-parts";
 import { QuotationDetail } from "@/features/commerce/quotation-detail";
+import { cairoToday } from "@/features/commerce/constants";
 import { moduleBase } from "@/lib/workspace/module-base";
 
 export const dynamic = "force-dynamic";
@@ -50,7 +51,7 @@ export default async function QuotationDetailPage({
   return (
     <div className="pb-16 tablet:pb-0">
       <BackLink href={`${b2b}/quotations`}>{m.commerce.quotation.title}</BackLink>
-      {sp.created ? <FlashSuccess messageKey="commerce.flash.quotationCreated" /> : null}
+      {sp.created && quotation.status === "draft" ? <FlashSuccess messageKey="commerce.flash.quotationCreated" /> : null}
       <QuotationDetail
         quotation={quotation}
         items={items}
@@ -60,6 +61,7 @@ export default async function QuotationDetailPage({
         rfqId={quotation.rfq_id}
         role={{ isSupplier, canRespond, isRequester, canDecide, canCreateOrder }}
         orderId={order?.id ?? null}
+        today={cairoToday()}
         locale={locale}
       />
     </div>

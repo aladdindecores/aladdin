@@ -90,6 +90,32 @@ export async function listCatalogPage(
   return { rows: data ?? [], total: count ?? 0 };
 }
 
+const CATALOG_PAGE_MAX = 100; // the cap inside `b2b_catalog_page`
+
+/** Every product of one supplier the viewer may request: the catalog the viewer browses, and what `add_rfq_item` accepts. */
+export async function listRequestableProducts(
+  supabase: DB,
+  viewerOrgId: string,
+  supplierOrgId: string,
+  locale: "ar" | "en",
+): Promise<{ id: string; name: string }[]> {
+  type Page = { total: number; items: { id: string; name_ar: string; name_en: string }[] };
+  const items: Page["items"] = [];
+  for (;;) {
+    const { data, error } = await supabase.rpc("b2b_catalog_page", {
+      p_org_id: viewerOrgId,
+      p_supplier: supplierOrgId,
+      p_limit: CATALOG_PAGE_MAX,
+      p_offset: items.length,
+    });
+    if (error) throw error;
+    const page = data as Page;
+    items.push(...page.items);
+    if (page.items.length === 0 || items.length >= page.total) break;
+  }
+  return items.map((p) => ({ id: p.id, name: (locale === "ar" ? p.name_ar : p.name_en) || p.name_ar || p.name_en }));
+}
+
 /** Which of these products the organization has saved — only the visible batch is asked about. */
 export async function savedAmong(supabase: DB, orgId: string, productIds: readonly string[]): Promise<Set<string>> {
   if (productIds.length === 0) return new Set();
