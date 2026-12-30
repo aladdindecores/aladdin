@@ -9,6 +9,7 @@ export const ACTIVITY_EVENT_TYPES = [
   "quotation.updated",
   "quotation.accepted",
   "quotation.rejected",
+  "quotation.withdrawn",
   "order.created",
   "order.started",
   "order.completed",

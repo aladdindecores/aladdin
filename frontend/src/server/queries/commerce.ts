@@ -648,7 +648,7 @@ export async function localizeRfqItemNames(
   });
 }
 
-/** The live (non-rejected) quotation for an RFQ, if any. */
+/** The live quotation for an RFQ, if any: a rejected or withdrawn one makes room for the next. */
 export async function getLiveQuotationForRfq(
   supabase: DB,
   rfqId: string,
@@ -657,7 +657,7 @@ export async function getLiveQuotationForRfq(
     .from("quotations")
     .select("*")
     .eq("rfq_id", rfqId)
-    .neq("status", "rejected")
+    .not("status", "in", "(rejected,withdrawn)")
     .maybeSingle();
   if (error) throw error;
   return data;

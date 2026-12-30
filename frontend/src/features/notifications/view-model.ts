@@ -52,6 +52,7 @@ export const KNOWN_NOTIFICATION_EVENTS = [
   "quotation.submitted",
   "quotation.accepted",
   "quotation.rejected",
+  "quotation.withdrawn",
   "order.created",
   "order.started",
   "order.completed",

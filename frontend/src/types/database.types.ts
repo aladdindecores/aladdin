@@ -14231,6 +14231,10 @@ export type Database = {
       }
       view_as_context: { Args: never; Returns: Json }
       video_upload_resolve: { Args: { p_id: string }; Returns: Json }
+      withdraw_quotation: {
+        Args: { p_expected_version: number; p_quotation_id: string }
+        Returns: number
+      }
     }
     Enums: {
       activity_audience_kind: "organization_type" | "persona_type"
@@ -14372,7 +14376,7 @@ export type Database = {
       publisher_status: "active" | "suspended" | "revoked"
       purchase_request_status: "draft" | "published" | "closed" | "cancelled"
       purchase_response_status: "submitted" | "withdrawn"
-      quotation_status: "draft" | "submitted" | "accepted" | "rejected"
+      quotation_status: "draft" | "submitted" | "accepted" | "rejected" | "withdrawn"
       referral_status: "draft" | "submitted" | "approved" | "rejected"
       rfq_status: "draft" | "submitted" | "quoted" | "closed" | "cancelled"
       sales_activity_type:
@@ -14701,7 +14705,7 @@ export const Constants = {
       publisher_status: ["active", "suspended", "revoked"],
       purchase_request_status: ["draft", "published", "closed", "cancelled"],
       purchase_response_status: ["submitted", "withdrawn"],
-      quotation_status: ["draft", "submitted", "accepted", "rejected"],
+      quotation_status: ["draft", "submitted", "accepted", "rejected", "withdrawn"],
       referral_status: ["draft", "submitted", "approved", "rejected"],
       rfq_status: ["draft", "submitted", "quoted", "closed", "cancelled"],
       sales_activity_type: [

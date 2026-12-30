@@ -7,12 +7,14 @@ import type { Locale } from "@/lib/i18n/locales";
 import {
   saveQuotationDraftAction,
   decideQuotationAction,
+  withdrawQuotationAction,
   type FormState,
 } from "@/server/actions/commerce-forms";
 import { createOrderAction } from "@/server/actions/execution-forms";
 import { Card, SectionTitle, Field, InlineError, InlineSuccess } from "@/components/ui/primitives";
 import { Input, Textarea, LabeledField, SubmitButton, Button } from "@/components/ui/controls";
 import { ReceiptIcon, CheckIcon, XIcon } from "@/components/ui/icons";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { QuotationStatusBadge, ReadyForOrderBadge } from "@/features/commerce/badges";
 import { OpenConversationButton } from "@/features/chat/open-conversation-button";
 import { formatDate, formatDateTime } from "@/lib/ui/format";
@@ -61,6 +63,7 @@ export function QuotationDetail({
   const supplierEditing = isDraft && role.isSupplier && role.canRespond;
   const requesterDeciding =
     quotation.status === "submitted" && role.isRequester && role.canDecide;
+  const canWithdraw = quotation.status === "submitted" && role.isSupplier && role.canRespond;
 
   return (
     <div className="flex flex-col gap-lg">
@@ -128,6 +131,26 @@ export function QuotationDetail({
           </div>
         ) : null}
       </Card>
+
+      {/* The supplier may take a sent quotation back until the buyer decides. */}
+      {canWithdraw ? (
+        <Card>
+          <SectionTitle>{t("commerce.quotation.supplierActions")}</SectionTitle>
+          <p className="mb-md mt-1 text-label text-fg-muted">
+            {t(expired ? "commerce.quotation.withdrawExpiredHint" : "commerce.quotation.withdrawHint")}
+          </p>
+          <ConfirmDialog
+            trigger={t("commerce.quotation.withdraw")}
+            title={t("commerce.quotation.withdrawTitle")}
+            body={t("commerce.quotation.withdrawBody")}
+            confirmLabel={t("commerce.quotation.withdraw")}
+            formAction={withdrawQuotationAction}
+          >
+            <input type="hidden" name="quotationId" value={quotation.id} />
+            <input type="hidden" name="expectedVersion" value={quotation.version} />
+          </ConfirmDialog>
+        </Card>
+      ) : null}
 
       {/* Requester decision */}
       {requesterDeciding ? (
