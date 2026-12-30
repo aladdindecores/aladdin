@@ -8,7 +8,7 @@ import { prefs } from "./util";
  * BATCH K (B3-A) - Orders and Projects through the real UI, authoritative backend.
  *
  * Implemented lifecycle (nothing invented): quotation accepted -> order `confirmed` -> `in_progress` (start) or
- * `cancelled` (cancel, confirmed only) -> project `planned` -> `active` -> `completed` (which completes the order).
+ * `cancelled` (cancel, confirmed only) -> project `planned` -> `active` -> `completed` (which delivers the order) -> order `completed` when the buyer confirms receipt.
  * Buyer = Showroom (hana), seller/executor = Distributor (rania). No payment, settlement or automatic cancellation exists.
  */
 const q = (s: string) => psql(s).trim();
@@ -89,14 +89,21 @@ test.describe("orders and projects", () => {
     await expect(page.getByRole("button", { name: "Mark project completed" })).toBeVisible();
     await page.getByRole("button", { name: "Mark project completed" }).click();
     await expect.poll(() => projectStatus(projectId), { timeout: 20_000 }).toBe("completed");
-    expect(orderStatus(orderId)).toBe("completed"); // completing the project completes its order
+    expect(orderStatus(orderId)).toBe("delivered"); // completing the project delivers its order; the buyer completes it
     for (const a of ["project.created", "project.activated", "project.completed"]) expect(audit(projectId, a), a).toBe(1);
-    await expect(page.getByText("Execution is finished. Nothing further is required here.")).toBeVisible();
+    await expect(page.getByText("Execution is finished. The order completes when the client confirms receipt.")).toBeVisible();
 
     // BUYER sees the finished project read-only: no lifecycle buttons.
     await switchUser(page, request, IDENTITIES.showroom);
     await open(page, `/showroom/projects/${projectId}`);
     await expect(page.getByRole("button", { name: /Activate project|Mark project completed/ })).toHaveCount(0);
+
+    // BUYER confirms receipt, which completes the order.
+    await open(page, `/showroom/orders/${orderId}`);
+    await page.getByRole("button", { name: "Confirm receipt" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Confirm receipt" }).click();
+    await expect.poll(() => orderStatus(orderId), { timeout: 20_000 }).toBe("completed");
+    expect(audit(orderId, "order.completed")).toBe(1);
 
     // HISTORY preserved: the quotation snapshot lines and the order lines are still there, the accepted quotation unchanged.
     expect(Number(q(`select count(*) from public.order_items where order_id = '${orderId}'`))).toBeGreaterThan(0);
@@ -136,6 +143,9 @@ test.describe("orders and projects", () => {
     await ok(rania.rpc("complete_project", { p_project_id: projectId, p_expected_version: pv() }), "complete");
     expect((await rania.rpc("activate_project", { p_project_id: projectId, p_expected_version: pv() })).error?.message).toMatch(/only a planned project/i);
     expect((await rania.rpc("complete_project", { p_project_id: projectId, p_expected_version: pv() })).error?.message).toMatch(/only an active project/i);
+    expect(orderStatus(orderId)).toBe("delivered");
+    expect((await rania.rpc("confirm_order_receipt", { p_order_id: orderId, p_expected_version: v() })).error?.code, "the seller cannot confirm receipt").toBe("42501");
+    await ok(hana.rpc("confirm_order_receipt", { p_order_id: orderId, p_expected_version: v() }), "confirm receipt");
     expect(orderStatus(orderId)).toBe("completed");
     expect(projectStatus(projectId)).toBe("completed");
     expect(Number(q(`select count(*) from public.projects where order_id = '${orderId}'`))).toBe(1);

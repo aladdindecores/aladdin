@@ -285,6 +285,7 @@ const ORDER_TONE: Record<string, string> = {
   completed: "bg-success/15 text-success",
   confirmed: "bg-series-3/20 text-fg",
   in_progress: "bg-series-1/20 text-fg",
+  delivered: "bg-warning/15 text-fg",
   cancelled: "bg-danger/15 text-danger",
 };
 
@@ -293,8 +294,8 @@ export function LatestOrders({ rows, locale, t, href }: { rows: LatestOrder[]; l
   if (rows.length === 0) return <Empty testId="showroom-orders-empty">{t("showroomHome.v3.orders.empty")}</Empty>;
   const ar = locale === "ar";
   const label: Record<string, string> = ar
-    ? { draft: "مسودة", confirmed: "قيد التجهيز", in_progress: "قيد التنفيذ", completed: "مكتمل", cancelled: "ملغي" }
-    : { draft: "Draft", confirmed: "Confirmed", in_progress: "In progress", completed: "Completed", cancelled: "Cancelled" };
+    ? { draft: "مسودة", confirmed: "قيد التجهيز", in_progress: "قيد التنفيذ", delivered: "في انتظار تأكيد الاستلام", completed: "مكتمل", cancelled: "ملغي" }
+    : { draft: "Draft", confirmed: "Confirmed", in_progress: "In progress", delivered: "Awaiting receipt", completed: "Completed", cancelled: "Cancelled" };
   return (
     <ul className="flex flex-col divide-y" data-testid="showroom-orders">
       {rows.map((o) => (

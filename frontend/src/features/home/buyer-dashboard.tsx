@@ -133,7 +133,7 @@ export async function BuyerDashboard({ ctx }: { ctx: PageContext }) {
 
   const newOfferCount = purchase.offers.submitted ?? 0;
   const openRequestCount = (purchase.requests.submitted ?? 0) + (purchase.requests.quoted ?? 0);
-  const activeOrderCount = (purchase.orders.confirmed ?? 0) + (purchase.orders.in_progress ?? 0);
+  const activeOrderCount = (purchase.orders.confirmed ?? 0) + (purchase.orders.in_progress ?? 0) + (purchase.orders.delivered ?? 0);
   const savedCount = sum(saved);
   const runningProjects = (projects.executing.active ?? 0) + (projects.incoming.active ?? 0);
 

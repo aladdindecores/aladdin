@@ -39,6 +39,7 @@ export default async function OrderDetailPage({
   const isSupplier = org.organizationId === order.supplier_org_id;
   const isRequester = org.organizationId === order.requester_org_id;
   const canManage = org.capabilities.includes("order.manage") || org.capabilities.includes("org.manage");
+  const canOrder = org.capabilities.includes("order.create") || org.capabilities.includes("org.manage");
   const canProject = org.capabilities.includes("project.write") || org.capabilities.includes("org.manage");
 
   return (
@@ -51,7 +52,7 @@ export default async function OrderDetailPage({
         project={project}
         supplierName={display.supplier_name ?? "—"}
         requesterName={display.requester_name ?? "—"}
-        role={{ isSupplier, isRequester, canManage, canProject }}
+        role={{ isSupplier, isRequester, canManage, canOrder, canProject }}
         locale={locale}
       />
     </div>

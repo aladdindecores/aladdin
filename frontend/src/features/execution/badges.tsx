@@ -3,9 +3,10 @@
 import { useI18n } from "@/lib/i18n/context";
 import { Badge } from "@/components/ui/primitives";
 
-const ORDER_TONE: Record<string, "neutral" | "info" | "accent" | "success" | "danger"> = {
+const ORDER_TONE: Record<string, "neutral" | "info" | "accent" | "success" | "danger" | "warning"> = {
   confirmed: "info",
   in_progress: "accent",
+  delivered: "warning",
   completed: "success",
   cancelled: "danger",
 };

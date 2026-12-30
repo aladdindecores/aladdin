@@ -1,3 +1,13 @@
+## 2026-12-30 - The buyer confirms receipt of an order (branch `feat/order-receipt-confirmation`)
+
+- Owner request. Owner decisions (2026-12-30): the supplier marks the order delivered, then the buyer confirms; a completed project delivers its order instead of completing it; without an answer the order keeps waiting (nothing is confirmed in the buyer's name); the buyer can report a problem with a reason, which returns the order to the supplier.
+- Before this, only a project completed by the supplier completed an order, so a plain sale could never finish.
+- Database: `20261230180001` adds the order status `delivered`; `20261230180002` adds `mark_order_delivered` (supplier, `order.manage`), `confirm_order_receipt` and `report_order_issue` (buyer, `order.create`), all version checked, audited and notified. An order with an open project is delivered by completing the project. `app.showroom_order_guard` no longer applies to the buyer's answer. Contract `20261230180002` is four functions more than `20261230170001`.
+- `delivered` counts as an open order for the buyer, and shows in the lists, reports, home pages, activity, audit and notifications, in both languages. Orders already completed do not change.
+- Checks: typecheck clean; ESLint 0 errors on the touched folders; full Vitest 6,948 passed, 0 failed (54 skipped); migration gate scripts pass; doc links 0 broken.
+- **Not proven until CI `supabase-rls` runs it:** both migrations and pgTAP 511 (41) have not run on any database; pgTAP 24, 32, 67 and 108 were changed for the new status. The Playwright spec `k-orders-projects` was changed too and has not run. Not viewed in a browser. Stacked on `feat/quotation-print` (#561).
+- Known limit: no reminder is sent while an order waits for the buyer.
+
 ## 2026-12-30 - Print a quotation or save it as PDF (branch `feat/quotation-print`)
 
 - Owner request. "Print or save as PDF" on a sent quotation opens `/<module>/quotations/<id>/print` for the supplier and the buyer; RLS decides who reads it. A draft has no sheet (404).
