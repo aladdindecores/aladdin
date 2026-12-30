@@ -144,4 +144,4 @@ export default async function OrdersPage({
 }
 
 /** The states an order can be in — the donut may not invent one. */
-const ORDER_STATUSES = ["confirmed", "in_progress", "completed", "cancelled"] as const;
+const ORDER_STATUSES = ["confirmed", "in_progress", "delivered", "completed", "cancelled"] as const;

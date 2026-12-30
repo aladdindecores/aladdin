@@ -76,6 +76,9 @@ export function mapExecutionError(error: unknown): string {
   if (msg.includes("in-progress order can start a project")) return "execution.errors.orderNotStarted";
   if (msg.includes("only a confirmed order can be started")) return "execution.errors.orderNotConfirmed";
   if (msg.includes("only a confirmed order can be cancelled")) return "execution.errors.orderNotCancellable";
+  if (msg.includes("only an in-progress order can be delivered")) return "execution.errors.orderNotDeliverable";
+  if (msg.includes("complete the project to deliver")) return "execution.errors.projectOpen";
+  if (msg.includes("only a delivered order") || msg.includes("only be reported on a delivered order")) return "execution.errors.orderNotDelivered";
   if (msg.includes("only a planned project can be activated")) return "execution.errors.projectNotPlanned";
   if (msg.includes("only an active project can be completed")) return "execution.errors.projectNotActive";
   if (code === "42501" || msg.includes("required") || msg.includes("not a member"))

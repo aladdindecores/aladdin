@@ -119,6 +119,8 @@ describe("every approved event type has real bilingual copy", () => {
       "quotation.withdrawn": { supplier_name: "B" },
       "order.created": { requester_name: "A", total: 100 },
       "order.started": { supplier_name: "B" },
+      "order.delivered": { supplier_name: "B" },
+      "order.issue_reported": { requester_name: "A" },
       "order.completed": { executing_name: "B" },
       "order.cancelled": { actor_name: "A" },
       "project.created": { executing_name: "B" },

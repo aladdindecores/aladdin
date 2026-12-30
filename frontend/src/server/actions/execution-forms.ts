@@ -14,6 +14,8 @@ import { moduleBase } from "@/lib/workspace/module-base";
  * and we map its outcome to a translation KEY. Errors are never swallowed.
  */
 
+type DB = Awaited<ReturnType<typeof getServerSupabase>>;
+
 export type FormState = {
   ok: boolean;
   code?: string;
@@ -58,6 +60,37 @@ export async function startOrderAction(_p: FormState, fd: FormData): Promise<For
   revalidatePath(`${b2b}/orders/${orderId}`);
   revalidatePath(`${b2b}/orders`);
   return { ok: true, code: "execution.flash.orderStarted" };
+}
+
+/** The steps after the start of an order share everything but the call: an id, the version on the screen, the same refresh. */
+async function orderStep(fd: FormData, code: string, step: (supabase: DB, orderId: string, version: number) => Promise<unknown>): Promise<FormState> {
+  const orderId = str(fd, "orderId");
+  const version = Number(str(fd, "expectedVersion"));
+  if (!orderId || !Number.isInteger(version)) return { ok: false, code: "states.genericRetry" };
+  const b2b = await moduleBase();
+  try {
+    await step(await getServerSupabase(), orderId, version);
+  } catch (e) {
+    return { ok: false, code: mapExecutionError(e) };
+  }
+  revalidatePath(`${b2b}/orders/${orderId}`);
+  revalidatePath(`${b2b}/orders`);
+  return { ok: true, code };
+}
+
+export async function markOrderDeliveredAction(_p: FormState, fd: FormData): Promise<FormState> {
+  return orderStep(fd, "execution.flash.orderDelivered", execution.markOrderDelivered);
+}
+
+export async function confirmOrderReceiptAction(_p: FormState, fd: FormData): Promise<FormState> {
+  return orderStep(fd, "execution.flash.orderReceived", execution.confirmOrderReceipt);
+}
+
+export async function reportOrderIssueAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const note = str(fd, "note") ?? "";
+  // The database counts characters, not UTF-16 units; it has the last word.
+  if ([...note].length < 3 || [...note].length > 1000) return { ok: false, fieldErrors: { note: "execution.validation.issueNote" } };
+  return orderStep(fd, "execution.flash.issueReported", (supabase, orderId, version) => execution.reportOrderIssue(supabase, orderId, version, note));
 }
 
 export async function cancelOrderAction(_p: FormState, fd: FormData): Promise<FormState> {

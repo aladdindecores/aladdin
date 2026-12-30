@@ -567,7 +567,7 @@ export async function SupplyDashboard({
         {
           key: "running",
           label: m.supply.flow.running,
-          value: (supply.orders.in_progress ?? 0) + (supply.orders.completed ?? 0),
+          value: (supply.orders.in_progress ?? 0) + (supply.orders.delivered ?? 0) + (supply.orders.completed ?? 0),
           /* Blue, matching `orderTone` above. The flow panel and the attention
              queue count the same orders and must not colour them differently. */
           tone: "info",
@@ -759,13 +759,14 @@ export async function SupplyDashboard({
     href: f.href,
   }));
 
-  /* Active orders by state — the same three counts the flow above is built
+  /* Active orders by state — the same counts the flow above is built
      from, split rather than summed, so the pipeline board answers "how many"
      and "in what condition" in one place. */
   const orderSlices = supply
     ? [
         { label: m.execution.orderStatus.confirmed, value: supply.orders.confirmed ?? 0 },
         { label: m.execution.orderStatus.in_progress, value: supply.orders.in_progress ?? 0 },
+        { label: m.execution.orderStatus.delivered, value: supply.orders.delivered ?? 0 },
         { label: m.execution.orderStatus.completed, value: supply.orders.completed ?? 0 },
       ]
     : [];

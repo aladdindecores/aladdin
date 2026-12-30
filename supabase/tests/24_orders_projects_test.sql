@@ -216,7 +216,7 @@ select is((select count(*)::int from public.projects where id=(select prid from 
   1, 'the requester (counter-party) can see the project');
 
 -- ===========================================================================
--- Project completion → PROJECT COMPLETED (and the order completes with it)
+-- Project completion → PROJECT COMPLETED (and its order is delivered; the buyer completes it, see 511)
 -- ===========================================================================
 set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
 select throws_ok(
@@ -236,7 +236,7 @@ select lives_ok(
 select is((select status::text from public.projects where id=(select prid from _prj)),
   'completed', 'PROJECT COMPLETED');
 select is((select status::text from public.orders where id=(select oid from _o1)),
-  'completed', 'completing the project completes its parent order');
+  'delivered', 'completing the project delivers its order: the buyer has not confirmed receipt yet');
 select throws_ok(
   $$ select public.complete_project((select prid from _prj),
        (select version from public.projects where id=(select prid from _prj))) $$,
@@ -249,7 +249,7 @@ reset role;
 select is(
   (select count(distinct action)::int from public.audit_log
    where action in ('order.created','order.started','project.created',
-                    'project.activated','project.completed','order.completed')),
+                    'project.activated','project.completed','order.delivered')),
   6, 'the execution lifecycle emitted its audit events');
 
 -- ===========================================================================

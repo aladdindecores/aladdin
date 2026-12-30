@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/icons";
 
 const QUOTE_STATUSES = ["draft", "submitted", "accepted", "rejected", "withdrawn"] as const;
-const ORDER_STATUSES = ["confirmed", "in_progress", "completed", "cancelled"] as const;
+const ORDER_STATUSES = ["confirmed", "in_progress", "delivered", "completed", "cancelled"] as const;
 const RFQ_STATUSES = ["submitted", "quoted", "closed", "cancelled"] as const;
 
 function sum(rec: Record<string, number>) {

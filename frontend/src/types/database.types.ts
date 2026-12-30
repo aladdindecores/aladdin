@@ -5351,10 +5351,13 @@ export type Database = {
           confirmed_at: string
           created_at: string
           created_by: string
+          delivered_at: string | null
           discount_amount: number
           discount_type: string | null
           discount_value: number
           id: string
+          issue_note: string | null
+          issue_reported_at: string | null
           note: string | null
           payment_advance_percent: number | null
           payment_credit_days: number | null
@@ -5384,10 +5387,13 @@ export type Database = {
           confirmed_at?: string
           created_at?: string
           created_by: string
+          delivered_at?: string | null
           discount_amount?: number
           discount_type?: string | null
           discount_value?: number
           id?: string
+          issue_note?: string | null
+          issue_reported_at?: string | null
           note?: string | null
           payment_advance_percent?: number | null
           payment_credit_days?: number | null
@@ -5417,10 +5423,13 @@ export type Database = {
           confirmed_at?: string
           created_at?: string
           created_by?: string
+          delivered_at?: string | null
           discount_amount?: number
           discount_type?: string | null
           discount_value?: number
           id?: string
+          issue_note?: string | null
+          issue_reported_at?: string | null
           note?: string | null
           payment_advance_percent?: number | null
           payment_credit_days?: number | null
@@ -10605,6 +10614,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      confirm_order_receipt: {
+        Args: { p_expected_version: number; p_order_id: string }
+        Returns: number
+      }
+      mark_order_delivered: {
+        Args: { p_expected_version: number; p_order_id: string }
+        Returns: number
+      }
       marketplace_seller_delivery_mode_save: {
         Args: { p_mode: string; p_organization_id: string }
         Returns: Json
@@ -11108,6 +11125,10 @@ export type Database = {
         }[]
       }
       plans_published: { Args: never; Returns: Json }
+      report_order_issue: {
+        Args: { p_expected_version: number; p_note: string; p_order_id: string }
+        Returns: number
+      }
       site_published_page: { Args: { p_key: string }; Returns: Json }
       my_active_sessions: {
         Args: Record<PropertyKey, never>
@@ -14468,7 +14489,7 @@ export type Database = {
       network_referral_status: "pending" | "joined" | "cancelled"
       offer_status: "draft" | "published" | "paused" | "archived"
       onboarding_track: "consumer" | "professional" | "business"
-      order_status: "confirmed" | "in_progress" | "completed" | "cancelled"
+      order_status: "confirmed" | "in_progress" | "delivered" | "completed" | "cancelled"
       org_status:
         | "draft"
         | "pending_verification"
@@ -14791,7 +14812,7 @@ export const Constants = {
       network_referral_status: ["pending", "joined", "cancelled"],
       offer_status: ["draft", "published", "paused", "archived"],
       onboarding_track: ["consumer", "professional", "business"],
-      order_status: ["confirmed", "in_progress", "completed", "cancelled"],
+      order_status: ["confirmed", "in_progress", "delivered", "completed", "cancelled"],
       org_status: [
         "draft",
         "pending_verification",
