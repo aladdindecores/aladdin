@@ -8101,7 +8101,7 @@ export const ar: Messages = {
       },
       itemCountShort: "{count} أصناف",
       title: "طلبياتي ومشترياتي",
-      subtitle: "الطلبيات المؤكدة — ما اشتريته، وما طُلب منك توريده.",
+      subtitle: "الطلبيات التي أرسلتها، وموقف كل طلبية.",
       placedHeading: "طلبناها",
       receivedHeading: "طُلبت منّا",
       withSupplier: "مع {supplier}",

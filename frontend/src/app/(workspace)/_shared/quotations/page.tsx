@@ -80,9 +80,9 @@ export default async function QuotationsPage({
     <div className="flex flex-col gap-lg pb-16 tablet:pb-0">
       <PageHeader
         locale={locale}
-        Icon={leadsWithSent ? FileTextIcon : InboxIcon}
-        title={leadsWithSent ? m.supply.quotations.title : m.commerce.quotation.title}
-        subtitle={leadsWithSent ? m.supply.quotations.subtitle : m.commerce.quotation.subtitle}
+        Icon={onSent ? FileTextIcon : InboxIcon}
+        title={onSent ? m.supply.quotations.title : m.commerce.quotation.title}
+        subtitle={onSent ? m.supply.quotations.subtitle : m.commerce.quotation.subtitle}
         count={rows.length}
         toolbar={
           <Link

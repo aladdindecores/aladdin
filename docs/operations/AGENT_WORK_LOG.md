@@ -1,3 +1,13 @@
+## 2026-12-30 - A showroom's supplying work sits under Sales (branch `feat/supplier-sales-nav`)
+
+- Owner request, from the B2B quote test. The Sales group of the showroom sidebar already had received requests and sent quotations, but it had no entry for received orders, and the pages behind the entries still read as purchasing.
+- New Sales entry "Customer orders" (`/showroom/orders?view=received`; `order.manage`, `project.write` or `project.read`). It opens on the received side even before the first order. Received requests and sent quotations now also show to a member who holds only `quote.submit`, as the pages already allowed.
+- The three lists take their title, subtitle, icon and links from the side that is open, not from the account type. A supplier's orders always open on the received side.
+- A request, quotation or order has one address for both parties, so its page now tells the sidebar which side it is on (`showroom-shell/record-view.tsx`): a received order highlights Sales. "Back" returns to the same side. A received request says "From <buyer>" instead of "To <own name>".
+- The Supplier, Manufacturer and Importer sidebars did not change: their work already leads under Supply. A contractor publishes no products, so it gets no new entry.
+- Checks: typecheck clean; ESLint 0 errors on the touched folders; full Vitest 0 failed. The Playwright specs `showroom-mvp` and `orders-projects` were changed and have not run. Not viewed in a browser. No migration. Stacked on `feat/order-receipt-confirmation` (#562).
+- Known limit: the sidebar highlights Purchasing on a received record until the page's script has loaded.
+
 ## 2026-12-30 - The buyer confirms receipt of an order (branch `feat/order-receipt-confirmation`)
 
 - Owner request. Owner decisions (2026-12-30): the supplier marks the order delivered, then the buyer confirms; a completed project delivers its order instead of completing it; without an answer the order keeps waiting (nothing is confirmed in the buyer's name); the buyer can report a problem with a reason, which returns the order to the supplier.

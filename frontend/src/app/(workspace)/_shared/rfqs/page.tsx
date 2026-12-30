@@ -44,8 +44,9 @@ function countBy(rows: RfqListRow[], status: string) {
  *     still here, one tab away, because a distributor buys raw materials too.
  *
  * Nothing is duplicated to achieve that: same route, same query, same table
- * component, same capability gate. The stance chooses a default tab and a set of
- * words.
+ * component, same capability gate. The stance chooses the default tab; the words
+ * follow the tab that is open, so a showroom answering a customer reads the
+ * seller's copy.
  *
  * WHAT THIS IS NOT
  * The Distributor reference set calls this surface "New Opportunities" and shows a
@@ -99,17 +100,17 @@ export default async function PurchaseRequestsPage({
     <div className="flex flex-col gap-lg pb-16 tablet:pb-0">
       <PageHeader
         locale={locale}
-        Icon={leadsWithDemand ? DemandIcon : ShoppingBagIcon}
-        title={leadsWithDemand ? m.supply.demand.title : m.commerce.rfq.title}
+        Icon={onDemand ? DemandIcon : ShoppingBagIcon}
+        title={onDemand ? m.supply.demand.title : m.commerce.rfq.title}
         subtitle={
-          leadsWithDemand
+          onDemand
             ? m.supply.voice[supplyVoice(org.orgType)].demandSubtitle
             : m.commerce.rfq.subtitle
         }
         count={rows.length}
         toolbar={
-          <Link href={`${b2b}/quotations`} className="text-label font-medium text-accent hover:underline">
-            {leadsWithDemand ? m.supply.quotations.title : m.commerce.quotation.title} →
+          <Link href={`${b2b}/quotations?view=${onDemand ? "sent" : "received"}`} className="text-label font-medium text-accent hover:underline">
+            {onDemand ? m.supply.quotations.title : m.commerce.quotation.title} →
           </Link>
         }
       />
@@ -182,7 +183,7 @@ export default async function PurchaseRequestsPage({
                 <p className="text-label text-fg-secondary">{m.supply.action.quotationsBody}</p>
                 <div className="mt-sm flex flex-col gap-1 border-t pt-sm">
                   <Link
-                    href={`${b2b}/quotations`}
+                    href={`${b2b}/quotations?view=sent`}
                     className="text-label font-medium text-accent hover:underline"
                   >
                     {m.supply.quotations.title} →

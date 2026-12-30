@@ -76,7 +76,7 @@ export function RfqTable({
       columns={columns}
       rows={rfqs}
       rowKey={(r) => r.id ?? ""}
-      caption={m.commerce.rfq.title}
+      caption={perspective === "supplier" ? m.supply.demand.title : m.commerce.rfq.title}
       empty={
         <StatePanel
           icon={<FileTextIcon size={22} />}
@@ -174,7 +174,7 @@ export function QuotationTable({
       columns={columns}
       rows={quotations}
       rowKey={(q) => q.id ?? ""}
-      caption={m.commerce.quotation.title}
+      caption={perspective === "supplier" ? m.supply.quotations.title : m.commerce.quotation.title}
       empty={
         <StatePanel
           icon={<ReceiptIcon size={22} />}
