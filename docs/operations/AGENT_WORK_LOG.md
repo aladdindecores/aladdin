@@ -5,6 +5,15 @@
 - **Not proven:** no card payment has been made through the screens, and they were not viewed in a browser (the switch is off).
 - Before the switch goes on: a real webhook on Acceptance (needs a Cloudflare Access bypass), a declined card (Kashier's page may stay dead after 3 declines while the same address is returned), an admin list of payments to review, a way to turn `card_payment_enabled` on, and a check of the return and refund screens of card orders.
 
+## 2026-12-30 - Print a quotation or save it as PDF (branch `feat/quotation-print`)
+
+- Owner request. "Print or save as PDF" on a sent quotation opens `/<module>/quotations/<id>/print` for the supplier and the buyer; RLS decides who reads it. A draft has no sheet (404).
+- The browser makes the PDF, as for order invoices: no new dependency, Arabic keeps its shaping and its text stays selectable. The page title gives the file its name (`Q-` + first 8 characters of the id, then the supplier). The same reference now shows on the quotation page.
+- The sheet says it is a quotation, not a tax invoice. Long offers repeat the column names on every sheet and show the totals once.
+- Fixed in `globals.css`: Arabic pages outside the workspace shell printed the first sheet only, because the print rule was weaker than the screen rule it had to undo.
+- Checks: typecheck clean; ESLint 0 errors on the touched folders; full Vitest 6,933 passed and 3 failed: the 2 known ones in `production-config.test.ts` on this Windows machine, and the Arabic word check (the word PDF), fixed and passed in a second run of the touched tests. A4 PDFs of 3 and 40 lines were made in Edge from a temporary page with example data (Arabic and English, light and dark, inside and outside the shell classes) and at 390 px.
+- Not checked: the signed-in page with a real quotation. No migration. Stacked on `feat/quotation-commercial-terms` (#560).
+
 ## 2026-12-30 - Discount, VAT, transport and payment terms on quotations (branch `feat/quotation-commercial-terms`)
 
 - Owner request. Owner decisions (2026-12-30): the discount is a percentage or an amount on the whole quotation; VAT is one of three choices (added at a rate the supplier types, 14% suggested; prices include it; none); the supplier chooses whether added VAT also covers transport; payment terms are a fixed list plus free details.

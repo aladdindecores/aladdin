@@ -36,7 +36,8 @@ export function TotalRows({
   if (tax > 0) steps.push([t("commerce.terms.taxRow", { rate: taxRate ?? 0 }), tax]);
   if (steps.length > 0) steps.unshift([t("commerce.terms.subtotal"), subtotal]);
   return (
-    <tfoot>
+    // On paper a table footer repeats on every sheet; the total belongs to the last one only.
+    <tfoot className="print:table-row-group">
       {steps.map(([label, amount], i) => (
         <tr key={label} className={i === 0 ? "border-t-2" : undefined}>
           <td colSpan={3} className="px-2 py-1.5 text-end text-label text-fg-muted">{label}</td>
@@ -87,7 +88,7 @@ export function TermsSummary({ terms }: { terms: CommercialTerms }) {
         : t(`commerce.terms.payments.${terms.payment_terms}`);
   return (
     <div className="mt-md border-t pt-md">
-      <dl className="grid gap-md tablet:grid-cols-3">
+      <dl className="grid gap-md tablet:grid-cols-3 print:grid-cols-3">
         <Field label={t("commerce.terms.tax")}>{tax}</Field>
         <Field label={t("commerce.terms.transport")}>{transport}</Field>
         <Field label={t("commerce.terms.payment")}>{payment}</Field>

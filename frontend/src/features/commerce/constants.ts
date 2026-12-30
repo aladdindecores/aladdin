@@ -168,6 +168,9 @@ export const PRODUCT_LIMITS = {
 /** Today's calendar day in Egypt (YYYY-MM-DD): the day `submit_quotation` and `decide_quotation` compare a validity date with. */
 export const cairoToday = (now = new Date()): string => new Intl.DateTimeFormat("en-CA", { timeZone: DISPLAY_TIME_ZONE }).format(now);
 
+/** A short name for a quotation, for people to quote on paper and on the phone. Derived from its id; it opens nothing. */
+export const quotationReference = (id: string): string => `Q-${id.slice(0, 8).toUpperCase()}`;
+
 /** A sent quotation whose last valid day has passed. It can still be rejected or withdrawn, but not accepted. */
 export const isQuotationExpired = (q: { status: string | null; validity_date: string | null }, today: string): boolean =>
   q.status === "submitted" && q.validity_date !== null && q.validity_date < today;
