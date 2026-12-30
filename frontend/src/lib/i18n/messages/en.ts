@@ -6935,6 +6935,7 @@ export const en = {
       titleRequired: "Enter a title.",
       productRequired: "Choose a product.",
       quantityPositive: "Enter a quantity greater than zero.",
+      requiredDatePast: "Choose a date that is not in the past.",
       pricePositive: "Enter a price of zero or more.",
     },
     flash: {

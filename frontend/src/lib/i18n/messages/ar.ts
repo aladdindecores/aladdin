@@ -6755,6 +6755,7 @@ export const ar: Messages = {
       titleRequired: "أدخل عنوانًا.",
       productRequired: "اختر منتجًا.",
       quantityPositive: "أدخل كمية أكبر من صفر.",
+      requiredDatePast: "اختر تاريخًا غير سابق.",
       pricePositive: "أدخل سعرًا يساوي صفرًا أو أكثر.",
     },
     flash: {

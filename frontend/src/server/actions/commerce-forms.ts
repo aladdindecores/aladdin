@@ -42,6 +42,9 @@ function optionalPatch(fd: FormData, key: string): { value?: string; clear?: boo
 // ===========================================================================
 // RFQ
 // ===========================================================================
+/** Quantities are stored with two decimals; anything smaller would be stored as zero. */
+const MIN_QUANTITY = 0.01;
+
 export async function createRfqAction(_p: FormState, fd: FormData): Promise<FormState> {
   const b2b = await moduleBase();
   const requesterOrgId = str(fd, "requesterOrgId");
@@ -50,7 +53,13 @@ export async function createRfqAction(_p: FormState, fd: FormData): Promise<Form
   const firstProductId = str(fd, "productId");
   const firstQty = num(fd, "quantity");
   if (!requesterOrgId || !supplierOrgId) return { ok: false, code: "states.genericRetry" };
-  if (!title) return { ok: false, fieldErrors: { title: "commerce.validation.titleRequired" } };
+  // Everything is checked before the first write: a refused line must not leave an empty request behind.
+  const requiredDate = str(fd, "requiredDate");
+  const fieldErrors: Record<string, string> = {};
+  if (!title) fieldErrors.title = "commerce.validation.titleRequired";
+  if (firstProductId && !(firstQty && firstQty >= MIN_QUANTITY)) fieldErrors.quantity = "commerce.validation.quantityPositive";
+  if (requiredDate && requiredDate < cairoToday()) fieldErrors.requiredDate = "commerce.validation.requiredDatePast";
+  if (!title || Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors };
 
   const supabase = await getServerSupabase();
   let rfqId: string;
@@ -60,11 +69,11 @@ export async function createRfqAction(_p: FormState, fd: FormData): Promise<Form
       supplierOrgId,
       title,
       note: str(fd, "note"),
-      requiredDate: str(fd, "requiredDate"),
+      requiredDate,
       branchId: str(fd, "branchId"),
     });
     // Seed the first line when the RFQ was started from a catalog product.
-    if (firstProductId && firstQty && firstQty > 0) {
+    if (firstProductId && firstQty) {
       await commerce.addRfqItem(supabase, { rfqId, productId: firstProductId, quantity: firstQty });
     }
   } catch (e) {
@@ -81,7 +90,7 @@ export async function addRfqItemAction(_p: FormState, fd: FormData): Promise<For
   const quantity = num(fd, "quantity");
   if (!rfqId) return { ok: false, code: "states.genericRetry" };
   if (!productId) return { ok: false, fieldErrors: { productId: "commerce.validation.productRequired" } };
-  if (!quantity || quantity <= 0)
+  if (!quantity || quantity < MIN_QUANTITY)
     return { ok: false, fieldErrors: { quantity: "commerce.validation.quantityPositive" } };
 
   const supabase = await getServerSupabase();
