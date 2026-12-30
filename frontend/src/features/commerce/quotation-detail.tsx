@@ -19,6 +19,9 @@ import { QuotationStatusBadge, ReadyForOrderBadge } from "@/features/commerce/ba
 import { OpenConversationButton } from "@/features/chat/open-conversation-button";
 import { formatDate, formatDateTime } from "@/lib/ui/format";
 import { formatMoney, formatQuantity, isQuotationExpired } from "@/features/commerce/constants";
+import { previewTotals, round2, termsDraft } from "@/features/commerce/quotation-terms";
+import { StoredTotalRows, TermsSummary, TotalRows } from "@/features/commerce/terms-summary";
+import { TermsFields } from "@/features/commerce/terms-fields";
 import type { QuotationRow, QuotationItemRow } from "@/server/queries/commerce";
 import { useNavBase } from "@/components/layout/workspace-nav";
 
@@ -121,7 +124,10 @@ export function QuotationDetail({
         {supplierEditing ? (
           <PricingForm quotation={quotation} items={items} today={today} locale={locale} />
         ) : (
-          <ReadOnlyLines items={items} total={quotation.total} locale={locale} />
+          <>
+            <ReadOnlyLines items={items} quotation={quotation} locale={locale} />
+            <TermsSummary terms={quotation} />
+          </>
         )}
         {/* While editing, the note is already in the form above. */}
         {quotation.note && !supplierEditing ? (
@@ -170,11 +176,11 @@ export function QuotationDetail({
 // ---- lines -----------------------------------------------------------------
 function ReadOnlyLines({
   items,
-  total,
+  quotation,
   locale,
 }: {
   items: QuotationItemRow[];
-  total: number;
+  quotation: QuotationRow;
   locale: Locale;
 }) {
   const { t } = useI18n();
@@ -207,24 +213,11 @@ function ReadOnlyLines({
             </tr>
           ))}
         </tbody>
-        <tfoot>
-          <tr className="border-t-2">
-            <td colSpan={3} className="px-2 py-2.5 text-end text-label text-fg-muted">
-              {t("commerce.quotation.total")}
-            </td>
-            <td className="px-2 py-2.5 text-end text-title font-semibold tabular-nums text-fg">
-              <bdi dir="ltr">
-                {formatMoney(total, locale)}
-              </bdi>
-            </td>
-          </tr>
-        </tfoot>
+        <StoredTotalRows terms={quotation} totalLabel={t("commerce.quotation.total")} locale={locale} />
       </table>
     </div>
   );
 }
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 function PricingForm({
   quotation,
@@ -245,7 +238,9 @@ function PricingForm({
   const fe = state.fieldErrors ?? {};
   // The database's own arithmetic: the unit price is rounded to piastres, then the line.
   const lineTotal = (it: QuotationItemRow) => round2(round2(Number(prices[it.id]) || 0) * Number(it.quantity));
-  const total = items.reduce((sum, it) => sum + lineTotal(it), 0);
+  const subtotal = round2(items.reduce((sum, it) => sum + lineTotal(it), 0));
+  const [terms, setTerms] = useState(() => termsDraft(quotation));
+  const totals = previewTotals(subtotal, terms);
 
   // Dispatched by hand because React resets a form after its action, which would drop what was typed when a send is refused.
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
@@ -304,20 +299,18 @@ function PricingForm({
               </tr>
             ))}
           </tbody>
-          <tfoot>
-            <tr className="border-t-2">
-              <td colSpan={3} className="px-2 py-2.5 text-end text-label text-fg-muted">
-                {t("commerce.quotation.currentTotal")}
-              </td>
-              <td className="px-2 py-2.5 text-end text-title font-semibold tabular-nums text-fg">
-                <bdi dir="ltr">
-                  {formatMoney(total, locale)}
-                </bdi>
-              </td>
-            </tr>
-          </tfoot>
+          <TotalRows
+            {...totals}
+            subtotal={subtotal}
+            discountPercent={terms.discountType === "percent" ? Number(terms.discountValue) || 0 : null}
+            taxRate={Number(terms.taxRate) || 0}
+            totalLabel={t("commerce.quotation.currentTotal")}
+            locale={locale}
+          />
         </table>
       </div>
+
+      <TermsFields terms={quotation} draft={terms} onChange={(patch) => setTerms((d) => ({ ...d, ...patch }))} errors={fe} />
 
       <div className="grid gap-md tablet:grid-cols-2">
         <LabeledField label={t("commerce.quotation.validity")} htmlFor="validityDate" optional={t("common.optional")}>
