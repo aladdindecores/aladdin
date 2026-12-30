@@ -1,5 +1,6 @@
 import type { Database } from "@/types/database.types";
 import { DESCRIPTION_MAX_CHARS } from "@/lib/text/description-limit";
+import { DISPLAY_TIME_ZONE } from "@/lib/ui/format";
 
 /**
  * Shared commerce constants and formatters. Enum value lists mirror the DB enums
@@ -163,6 +164,13 @@ export const PRODUCT_LIMITS = {
   weightMax: 1_000_000,
   imagesMax: 3,
 } as const;
+
+/** Today's calendar day in Egypt (YYYY-MM-DD): the day `submit_quotation` and `decide_quotation` compare a validity date with. */
+export const cairoToday = (now = new Date()): string => new Intl.DateTimeFormat("en-CA", { timeZone: DISPLAY_TIME_ZONE }).format(now);
+
+/** A sent quotation whose last valid day has passed. It can still be rejected, but not accepted. */
+export const isQuotationExpired = (q: { status: string | null; validity_date: string | null }, today: string): boolean =>
+  q.status === "submitted" && q.validity_date !== null && q.validity_date < today;
 
 /**
  * Money and quantity are NOT redefined here.

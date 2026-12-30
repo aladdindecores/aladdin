@@ -9,7 +9,7 @@
 create extension if not exists pgtap;
 
 begin;
-select plan(48);
+select plan(53);
 
 -- Org B owner needs the commerce caps that org.manage implies via the helper
 -- functions; grant the explicit rfq/quote caps too so we also exercise the
@@ -200,7 +200,19 @@ set local request.jwt.claims = '{"sub":"33333333-3333-4333-8333-333333333333","r
 select is((select count(*)::int from public.quotations where id=(select q from _qids)),
   0, 'the requester cannot see a draft quotation');
 
--- Submit (as supplier).
+-- ===== Validity: a calendar day in Egypt, valid through its last day =========
+reset role;
+update public.quotations set validity_date = (now() at time zone 'Africa/Cairo')::date - 1 where id = (select q from _qids);
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select throws_ok(
+  $$ select public.submit_quotation((select q from _qids), (select q_v from _qids)) $$,
+  '22023', 'the quotation validity date has passed', 'a quotation whose validity date has passed cannot be sent');
+reset role;
+update public.quotations set validity_date = (now() at time zone 'Africa/Cairo')::date where id = (select q from _qids);
+set local role authenticated;
+
+-- Submit (as supplier), on the last valid day.
 set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
 select lives_ok(
   $$ select public.submit_quotation((select q from _qids), (select q_v from _qids)) $$,
@@ -228,6 +240,27 @@ select throws_ok(
   'VC001', 'quotation was modified concurrently', 'a stale decide_quotation is a VC001 conflict');
 select is((select status::text from public.quotations where id=(select q from _qids)),
   'submitted', 'the stale decision did not change the quotation');
+
+-- Expired after it was sent: it cannot be accepted, and it can still be rejected.
+reset role;
+update public.quotations set validity_date = (now() at time zone 'Africa/Cairo')::date - 1 where id = (select q from _qids);
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"33333333-3333-4333-8333-333333333333","role":"authenticated"}';
+select throws_ok(
+  $$ select public.decide_quotation((select q from _qids), true, (select version from public.quotations where id=(select q from _qids))) $$,
+  '22023', 'the quotation has expired', 'an expired quotation cannot be accepted');
+select is((select status::text from public.quotations where id=(select q from _qids)),
+  'submitted', 'the refused acceptance left the quotation submitted');
+select lives_ok(
+  $$ select public.decide_quotation((select q from _qids), false, (select version from public.quotations where id=(select q from _qids))) $$,
+  'an expired quotation can still be rejected');
+select is((select status::text from public.quotations where id=(select q from _qids)),
+  'rejected', 'the expired quotation is rejected, so the supplier can send a new one');
+-- Put it back, valid through today, for the acceptance below.
+reset role;
+update public.quotations set status = 'submitted', decided_at = null, decided_by = null,
+  validity_date = (now() at time zone 'Africa/Cairo')::date where id = (select q from _qids);
+set local role authenticated;
 
 -- ===== Decision: requester accepts → READY FOR ORDER =======================
 set local request.jwt.claims = '{"sub":"33333333-3333-4333-8333-333333333333","role":"authenticated"}';

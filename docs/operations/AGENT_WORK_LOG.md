@@ -1,3 +1,14 @@
+## 2026-12-30 - B2B quote workflow: four faults (branch `fix/b2b-quote-workflow`)
+
+- Found in an end-to-end quote test between two test showrooms on Acceptance (2026-12-29).
+- Stale price: "Send" submitted the last saved price, not the one on the screen. Prices, cover and send are now one form; send saves first and submits at the saved version.
+- Expired quotations: `20261229110001` makes `submit_quotation` and the accept path of `decide_quotation` refuse a passed validity date (Cairo day). No date means no limit; an expired quotation can still be rejected. The send action refuses a past date before it writes, and both sides show the expired state.
+- "Add line" on a request listed no products: it read the wrong catalogue. It now lists what the buyer can request from that supplier.
+- Notifications about requests, quotations, orders and projects led to the removed `/b2b/...` addresses. They now open inside the reader's own module, and the header menu closes after a link in it is followed.
+- Checks: typecheck clean; ESLint 0 errors on the touched folders; full Vitest 6,777 passed and 2 failed (`production-config.test.ts`, the same 2 without this change), run before the last action check was added, after which only the commerce and notification tests were run again (80 passed). The four flows were repeated in a browser with both accounts.
+- **Not proven until CI `supabase-rls` runs it:** the migration and pgTAP 23 (53) have not run on any database.
+- Known limit: a sent quotation that expires blocks a new one until the buyer rejects it. There is no supplier-side withdrawal.
+
 ## 2026-12-29 - Central payment, stage 3: the buyer pays Aladdin (branch `feat/central-payment-stage-3`)
 
 - Plan and rules: `docs/superpowers/plans/2026-12-29-central-payment-stage-3.md`, ADR-0046. Everything is behind `central_payment_enabled`, which is off. Stacked on `fix/business-email-confirm`.

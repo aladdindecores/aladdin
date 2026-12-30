@@ -33,8 +33,9 @@ const QUOTE_TONE: Record<string, "neutral" | "info" | "success" | "danger"> = {
   rejected: "danger",
 };
 
-export function QuotationStatusBadge({ status }: { status: string }) {
+export function QuotationStatusBadge({ status, expired = false }: { status: string; expired?: boolean }) {
   const { t } = useI18n();
+  if (expired) return <Badge tone="warning">{t("commerce.quotation.expired")}</Badge>;
   return (
     <Badge tone={QUOTE_TONE[status] ?? "neutral"}>{t(`commerce.quotationStatus.${status}`)}</Badge>
   );

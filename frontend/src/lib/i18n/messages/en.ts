@@ -6899,6 +6899,8 @@ export const en = {
       submit: "Submit to requester",
       submitHint: "Price every line, then submit. Once submitted, the requester can accept or reject it.",
       decideHint: "Review the quotation, then accept or reject it.",
+      expired: "Expired",
+      expiredHint: "This quotation has expired and can no longer be accepted. Reject it so the supplier can send a new one.",
       accept: "Accept",
       reject: "Reject",
       empty: {
@@ -6942,6 +6944,8 @@ export const en = {
       descriptionTooLong: "The description can be at most 250 characters. Please shorten it.",
       rfqNeedsItem: "Add at least one item before submitting.",
       quotationNeedsPrices: "Price every line before submitting.",
+      validityPassed: "The validity date has passed. Choose today or a later date, then submit.",
+      quotationExpired: "This quotation has expired and can no longer be accepted.",
       productNotPublished: "That product isn't a published product of this distributor.",
       selfRfq: "You can't send a request to your own organization.",
       notDraft: "Only a draft can be edited.",
