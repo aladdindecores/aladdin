@@ -206,7 +206,7 @@ select is(pg_temp.prep(current_setting('t.lines'), 'pickup', null, 'standard', '
 select is(pg_temp.prep(current_setting('t.lines'), 'pickup', null, 'standard', 'cod') ->> 'ready', 'true', 'B19. pickup needs only the account''s verified phone');
 select throws_like(format($$ select pg_temp.prep(%L, 'pickup', null, 'next_day', 'cod') $$, current_setting('t.lines')), 'mp:invalid_payload%', 'B20. next day is not a pickup option');
 select throws_like(format($$ select pg_temp.prep(%L, 'courier', null, 'standard', 'cod') $$, current_setting('t.lines')), 'mp:invalid_fulfilment%', 'B21. unknown fulfilment refused');
-select throws_like(format($$ select pg_temp.prep(%L, 'delivery', %L, 'standard', 'card') $$, current_setting('t.lines'), current_setting('t.addr')), 'mp:invalid_payment%', 'B22. unknown payment method refused');
+select throws_like(format($$ select pg_temp.prep(%L, 'delivery', %L, 'standard', 'cheque') $$, current_setting('t.lines'), current_setting('t.addr')), 'mp:invalid_payment%', 'B22. unknown payment method refused');
 select throws_like($$ select pg_temp.prep('[{"slug":"nope","sku":"X","qty":1}]', 'pickup', null, 'standard', 'cod') $$, 'mp:cart_changed%', 'B23. a line that is not for sale is refused (cart changed)');
 select throws_like($$ select pg_temp.prep('[]', 'pickup', null, 'standard', 'cod') $$, 'mp:invalid_lines%', 'B24. an empty cart is refused');
 select throws_like(format($$ select pg_temp.prep(%L, 'pickup', null, 'standard', 'cod') $$,

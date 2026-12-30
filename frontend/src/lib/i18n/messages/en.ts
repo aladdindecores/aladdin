@@ -4192,6 +4192,8 @@ export const en = {
           return_refund_paid: "Aladdin sent back the money of a return or a refused order (to the buyer)",
           return_cash_due: "Cash of a return the showroom must send (to the showroom)",
           return_collected: "Our courier collected a return (to the showroom)",
+          cancelled_timeout_card: "Order cancelled automatically: card payment not completed",
+          card_review: "Card payment that does not fit its order (to the authorised admins)",
           reminder_seller_start: "Order waiting to be prepared (reminder to the showroom)",
           cancelled_timeout_seller: "Order cancelled automatically: not prepared in time",
           reminder_receipt_resubmit: "Reminder to upload the transfer receipt again",

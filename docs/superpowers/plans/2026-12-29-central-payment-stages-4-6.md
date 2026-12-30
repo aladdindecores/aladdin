@@ -4,7 +4,7 @@
 
 **Goal:** An order paid to Aladdin can be delivered, paid out to its showroom, returned and refunded, end to end.
 
-**Architecture:** `20261230090001_marketplace_central_money.sql` holds every amount and every ledger event. Each stage is one migration that moves an order and calls those functions; no stage computes money itself. The three stages are built at the same time, so each one owns its files and functions.
+**Architecture:** `20261230095001_marketplace_central_money.sql` holds every amount and every ledger event. Each stage is one migration that moves an order and calls those functions; no stage computes money itself. The three stages are built at the same time, so each one owns its files and functions.
 
 **Spec:** `docs/superpowers/specs/2026-12-24-central-payment-design.md`, ADR-0046, and the approved mockup (owner's machine).
 

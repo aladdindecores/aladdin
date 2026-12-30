@@ -4125,6 +4125,8 @@ export const ar: Messages = {
           return_refund_paid: "رد علاء الدين مبلغ مرتجع أو طلب مرفوض (للزبون)",
           return_cash_due: "كاش مرتجع مع المعرض يجب تحويله (للمعرض)",
           return_collected: "استلم المندوب المرتجع من الزبون (للمعرض)",
+          cancelled_timeout_card: "أُلغي الطلب تلقائيًا: لم يكتمل الدفع بالكارت",
+          card_review: "دفعة كارت لا تطابق الطلب (للمسؤولين المخوَّلين)",
           reminder_seller_start: "طلب ينتظر بدء التجهيز (تذكير للمعرض)",
           cancelled_timeout_seller: "إلغاء الطلب تلقائيًا: لم يبدأ التجهيز في الوقت المحدد",
           reminder_receipt_resubmit: "تذكير برفع إيصال التحويل من جديد",
