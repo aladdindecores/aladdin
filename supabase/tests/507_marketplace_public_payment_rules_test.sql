@@ -1,4 +1,4 @@
--- pgTAP: what the legal pages may read about payments (20261230130001_marketplace_public_payment_rules.sql).
+-- pgTAP: what the legal pages may read about payments (20261230150005_marketplace_public_payment_rules.sql).
 create extension if not exists pgtap;
 
 begin;

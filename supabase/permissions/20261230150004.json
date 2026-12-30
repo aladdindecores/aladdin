@@ -1,6 +1,6 @@
 {
-  "version": "20261230120001",
-  "source": "Exact function permission contract after 20261230120001_marketplace_central_refunds.sql: identical to 20261230110001 plus 18 functions (5 for authenticated, the rest for no client role). The added entries were read with scripts/function-permissions.sql from a local PGlite build of every migration; the supabase-rls gate compares the whole contract with a real database.",
+  "version": "20261230150004",
+  "source": "Exact function permission contract after 20261230150004_marketplace_central_refunds.sql: identical to 20261230150003 plus 18 functions (5 for authenticated, the rest for no client role). The added entries were read with scripts/function-permissions.sql from a local PGlite build of every migration; the supabase-rls gate compares the whole contract with a real database.",
   "publicRPCs": [
     "public.invitation_lookup(text)",
     "public.marketplace_public_browse(text,text,text,text,integer,integer,numeric,numeric,jsonb,boolean,integer,text,text,text,text[])",
@@ -50714,6 +50714,43 @@
         "supabase_storage_admin": false
       },
       "signature": "public.whatsapp_otp_notification_record(text,text,text,bigint,jsonb)",
+      "schemaUsage": {
+        "anon": true,
+        "service_role": true,
+        "authenticated": true,
+        "authenticator": true,
+        "dashboard_user": true,
+        "supabase_auth_admin": true,
+        "supabase_storage_admin": true
+      }
+    },
+    {
+      "kind": "f",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "grants": [
+        {
+          "role": "authenticated",
+          "grantable": false
+        },
+        {
+          "role": "postgres",
+          "grantable": false
+        }
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "service_role": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "public.withdraw_quotation(uuid,integer)",
       "schemaUsage": {
         "anon": true,
         "service_role": true,

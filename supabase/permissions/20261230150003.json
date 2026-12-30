@@ -1,6 +1,6 @@
 {
-  "version": "20261230102001",
-  "source": "Exact function permission contract after 20261230102001_marketplace_central_delivery_flow.sql: identical to 20261230101001 plus 18 functions (8 for authenticated, the rest for no client role). The added entries were read with scripts/function-permissions.sql from a local PGlite build of every migration; the supabase-rls gate compares the whole contract with a real database.",
+  "version": "20261230150003",
+  "source": "Exact function permission contract after 20261230150003_marketplace_central_accounts.sql: identical to 20261230150002 plus 18 functions (7 for authenticated, the rest for no client role). The added entries were read with scripts/function-permissions.sql from a local PGlite build of every migration; the supabase-rls gate compares the whole contract with a real database.",
   "publicRPCs": [
     "public.invitation_lookup(text)",
     "public.marketplace_public_browse(text,text,text,text,integer,integer,numeric,numeric,jsonb,boolean,integer,text,text,text,text[])",
@@ -7606,6 +7606,303 @@
       }
     },
     {
+      "config": [
+        "search_path=\"\""
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "authenticated": false,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "grants": [
+        {
+          "grantable": false,
+          "role": "postgres"
+        }
+      ],
+      "kind": "f",
+      "owner": "postgres",
+      "schemaUsage": {
+        "anon": true,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "app.marketplace_account_daily()"
+    },
+    {
+      "config": [
+        "search_path=\"\""
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "authenticated": false,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "grants": [
+        {
+          "grantable": false,
+          "role": "postgres"
+        }
+      ],
+      "kind": "f",
+      "owner": "postgres",
+      "schemaUsage": {
+        "anon": true,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "app.marketplace_account_items(uuid)"
+    },
+    {
+      "config": [
+        "search_path=\"\""
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "authenticated": false,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "grants": [
+        {
+          "grantable": false,
+          "role": "postgres"
+        }
+      ],
+      "kind": "f",
+      "owner": "postgres",
+      "schemaUsage": {
+        "anon": true,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "app.marketplace_account_json(uuid)"
+    },
+    {
+      "config": [
+        "search_path=\"\""
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "authenticated": false,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "grants": [
+        {
+          "grantable": false,
+          "role": "postgres"
+        }
+      ],
+      "kind": "f",
+      "owner": "postgres",
+      "schemaUsage": {
+        "anon": true,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "app.marketplace_account_lock(uuid)"
+    },
+    {
+      "config": [
+        "search_path=\"\""
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "authenticated": false,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "grants": [
+        {
+          "grantable": false,
+          "role": "postgres"
+        }
+      ],
+      "kind": "f",
+      "owner": "postgres",
+      "schemaUsage": {
+        "anon": true,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "app.marketplace_account_notify(uuid,text,uuid,jsonb,jsonb,jsonb)"
+    },
+    {
+      "config": [
+        "search_path=\"\""
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "authenticated": false,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "grants": [
+        {
+          "grantable": false,
+          "role": "postgres"
+        }
+      ],
+      "kind": "f",
+      "owner": "postgres",
+      "schemaUsage": {
+        "anon": true,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "app.marketplace_account_receipt_can_read(text)"
+    },
+    {
+      "config": [
+        "search_path=\"\""
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "authenticated": false,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "grants": [
+        {
+          "grantable": false,
+          "role": "postgres"
+        }
+      ],
+      "kind": "f",
+      "owner": "postgres",
+      "schemaUsage": {
+        "anon": true,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "app.marketplace_account_sums(uuid)"
+    },
+    {
+      "config": [
+        "search_path=\"\""
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "authenticated": false,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "grants": [
+        {
+          "grantable": false,
+          "role": "postgres"
+        }
+      ],
+      "kind": "f",
+      "owner": "postgres",
+      "schemaUsage": {
+        "anon": true,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "app.marketplace_account_take(uuid,uuid,text,numeric)"
+    },
+    {
+      "config": [
+        "search_path=\"\""
+      ],
+      "definer": false,
+      "effective": {
+        "anon": false,
+        "authenticated": false,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "grants": [
+        {
+          "grantable": false,
+          "role": "postgres"
+        }
+      ],
+      "kind": "f",
+      "owner": "postgres",
+      "schemaUsage": {
+        "anon": true,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "app.marketplace_account_today()"
+    },
+    {
       "kind": "f",
       "owner": "postgres",
       "config": [
@@ -7637,6 +7934,39 @@
         "supabase_auth_admin": false,
         "supabase_storage_admin": false
       }
+    },
+    {
+      "config": [
+        "search_path=\"\""
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "authenticated": false,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "grants": [
+        {
+          "grantable": false,
+          "role": "postgres"
+        }
+      ],
+      "kind": "f",
+      "owner": "postgres",
+      "schemaUsage": {
+        "anon": true,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "app.marketplace_assert_account_owner(uuid)"
     },
     {
       "kind": "f",
@@ -14534,6 +14864,39 @@
         "supabase_auth_admin": false,
         "supabase_storage_admin": false
       }
+    },
+    {
+      "config": [
+        "search_path=\"\""
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "authenticated": false,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "grants": [
+        {
+          "grantable": false,
+          "role": "postgres"
+        }
+      ],
+      "kind": "f",
+      "owner": "postgres",
+      "schemaUsage": {
+        "anon": true,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "app.marketplace_settlement_json(uuid)"
     },
     {
       "config": [
@@ -23020,6 +23383,43 @@
         "supabase_auth_admin": true,
         "supabase_storage_admin": true
       },
+      "signature": "public.admin_marketplace_accounts(text,integer,integer)"
+    },
+    {
+      "config": [
+        "search_path=\"\""
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "grants": [
+        {
+          "grantable": false,
+          "role": "authenticated"
+        },
+        {
+          "grantable": false,
+          "role": "postgres"
+        }
+      ],
+      "kind": "f",
+      "owner": "postgres",
+      "schemaUsage": {
+        "anon": true,
+        "authenticated": true,
+        "authenticator": true,
+        "dashboard_user": true,
+        "service_role": true,
+        "supabase_auth_admin": true,
+        "supabase_storage_admin": true
+      },
       "signature": "public.admin_marketplace_cash_review(uuid,boolean)"
     },
     {
@@ -23095,6 +23495,43 @@
         "supabase_storage_admin": true
       },
       "signature": "public.admin_marketplace_couriers()"
+    },
+    {
+      "config": [
+        "search_path=\"\""
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "grants": [
+        {
+          "grantable": false,
+          "role": "authenticated"
+        },
+        {
+          "grantable": false,
+          "role": "postgres"
+        }
+      ],
+      "kind": "f",
+      "owner": "postgres",
+      "schemaUsage": {
+        "anon": true,
+        "authenticated": true,
+        "authenticator": true,
+        "dashboard_user": true,
+        "service_role": true,
+        "supabase_auth_admin": true,
+        "supabase_storage_admin": true
+      },
+      "signature": "public.admin_marketplace_debt_review(uuid,boolean,text)"
     },
     {
       "config": [
@@ -23650,6 +24087,43 @@
         "supabase_auth_admin": true,
         "supabase_storage_admin": true
       }
+    },
+    {
+      "config": [
+        "search_path=\"\""
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "grants": [
+        {
+          "grantable": false,
+          "role": "authenticated"
+        },
+        {
+          "grantable": false,
+          "role": "postgres"
+        }
+      ],
+      "kind": "f",
+      "owner": "postgres",
+      "schemaUsage": {
+        "anon": true,
+        "authenticated": true,
+        "authenticator": true,
+        "dashboard_user": true,
+        "service_role": true,
+        "supabase_auth_admin": true,
+        "supabase_storage_admin": true
+      },
+      "signature": "public.admin_marketplace_payout(uuid,numeric,text,text)"
     },
     {
       "kind": "f",
@@ -36895,6 +37369,43 @@
       }
     },
     {
+      "config": [
+        "search_path=\"\""
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "grants": [
+        {
+          "grantable": false,
+          "role": "authenticated"
+        },
+        {
+          "grantable": false,
+          "role": "postgres"
+        }
+      ],
+      "kind": "f",
+      "owner": "postgres",
+      "schemaUsage": {
+        "anon": true,
+        "authenticated": true,
+        "authenticator": true,
+        "dashboard_user": true,
+        "service_role": true,
+        "supabase_auth_admin": true,
+        "supabase_storage_admin": true
+      },
+      "signature": "public.marketplace_seller_account(uuid,integer,integer)"
+    },
+    {
       "kind": "f",
       "owner": "postgres",
       "config": [
@@ -37041,6 +37552,80 @@
         "supabase_auth_admin": true,
         "supabase_storage_admin": true
       }
+    },
+    {
+      "config": [
+        "search_path=\"\""
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "grants": [
+        {
+          "grantable": false,
+          "role": "authenticated"
+        },
+        {
+          "grantable": false,
+          "role": "postgres"
+        }
+      ],
+      "kind": "f",
+      "owner": "postgres",
+      "schemaUsage": {
+        "anon": true,
+        "authenticated": true,
+        "authenticator": true,
+        "dashboard_user": true,
+        "service_role": true,
+        "supabase_auth_admin": true,
+        "supabase_storage_admin": true
+      },
+      "signature": "public.marketplace_seller_debt_receipt_confirm(uuid,numeric)"
+    },
+    {
+      "config": [
+        "search_path=\"\""
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "grants": [
+        {
+          "grantable": false,
+          "role": "authenticated"
+        },
+        {
+          "grantable": false,
+          "role": "postgres"
+        }
+      ],
+      "kind": "f",
+      "owner": "postgres",
+      "schemaUsage": {
+        "anon": true,
+        "authenticated": true,
+        "authenticator": true,
+        "dashboard_user": true,
+        "service_role": true,
+        "supabase_auth_admin": true,
+        "supabase_storage_admin": true
+      },
+      "signature": "public.marketplace_seller_debt_receipt_request_upload(uuid,text)"
     },
     {
       "kind": "f",
@@ -38262,6 +38847,43 @@
         "supabase_auth_admin": true,
         "supabase_storage_admin": true
       }
+    },
+    {
+      "config": [
+        "search_path=\"\""
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "service_role": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "grants": [
+        {
+          "grantable": false,
+          "role": "authenticated"
+        },
+        {
+          "grantable": false,
+          "role": "postgres"
+        }
+      ],
+      "kind": "f",
+      "owner": "postgres",
+      "schemaUsage": {
+        "anon": true,
+        "authenticated": true,
+        "authenticator": true,
+        "dashboard_user": true,
+        "service_role": true,
+        "supabase_auth_admin": true,
+        "supabase_storage_admin": true
+      },
+      "signature": "public.marketplace_seller_payout_account_save(uuid,text,text)"
     },
     {
       "kind": "f",
@@ -49478,6 +50100,43 @@
         "supabase_storage_admin": false
       },
       "signature": "public.whatsapp_otp_notification_record(text,text,text,bigint,jsonb)",
+      "schemaUsage": {
+        "anon": true,
+        "service_role": true,
+        "authenticated": true,
+        "authenticator": true,
+        "dashboard_user": true,
+        "supabase_auth_admin": true,
+        "supabase_storage_admin": true
+      }
+    },
+    {
+      "kind": "f",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "grants": [
+        {
+          "role": "authenticated",
+          "grantable": false
+        },
+        {
+          "role": "postgres",
+          "grantable": false
+        }
+      ],
+      "definer": true,
+      "effective": {
+        "anon": false,
+        "service_role": false,
+        "authenticated": true,
+        "authenticator": false,
+        "dashboard_user": false,
+        "supabase_auth_admin": false,
+        "supabase_storage_admin": false
+      },
+      "signature": "public.withdraw_quotation(uuid,integer)",
       "schemaUsage": {
         "anon": true,
         "service_role": true,

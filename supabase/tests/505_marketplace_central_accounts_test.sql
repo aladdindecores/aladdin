@@ -1,4 +1,4 @@
--- pgTAP: the account between Aladdin and a showroom (ADR-0046; 20261230110001_marketplace_central_accounts.sql).
+-- pgTAP: the account between Aladdin and a showroom (ADR-0046; 20261230150003_marketplace_central_accounts.sql).
 -- Orders of 9,800 + 200 delivery, commission 5%: 9,310 for the showroom with our courier, -490 when it delivers and collects the cash.
 --
 --   A. PAYDAY    nothing is paid early; one payout for several orders; an open return holds its order.
