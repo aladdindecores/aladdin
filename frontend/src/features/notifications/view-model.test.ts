@@ -360,9 +360,9 @@ describe("template-written rows render their own stored text", () => {
     expect(view.unread).toBe(true);
   });
 
-  it("lists the six Phase 1 template events, the four showroom delivery ones and the six of a payment to Aladdin", () => {
-    expect([...TEMPLATE_NOTIFICATION_EVENTS]).toHaveLength(16);
+  it("lists the six Phase 1 template events, the four showroom delivery ones, the six of a payment to Aladdin and the two of a card payment", () => {
+    expect([...TEMPLATE_NOTIFICATION_EVENTS]).toHaveLength(18);
     expect(TEMPLATE_NOTIFICATION_EVENTS.filter((e) => e.startsWith("marketplace.delivery."))).toHaveLength(4);
-    expect(TEMPLATE_NOTIFICATION_EVENTS.filter((e) => e.startsWith("marketplace.order."))).toHaveLength(6);
+    expect(TEMPLATE_NOTIFICATION_EVENTS.filter((e) => e.startsWith("marketplace.order."))).toHaveLength(8);
   });
 });
