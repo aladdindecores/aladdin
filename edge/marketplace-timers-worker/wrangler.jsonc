@@ -8,6 +8,7 @@
   "routes": [],
   "observability": { "enabled": true },
   "triggers": { "crons": ["*/5 * * * *"] },
+  "services": [{ "binding": "APP", "service": "aladdin-frontend-preview" }],
   "vars": {
     "APP_ENV": "acceptance",
     "TIMERS_BATCH_LIMIT": "200",
@@ -21,6 +22,7 @@
       "routes": [],
       "observability": { "enabled": true },
       "triggers": { "crons": ["*/5 * * * *"] },
+      "services": [{ "binding": "APP", "service": "aladdin-frontend-production" }],
       "vars": {
         "APP_ENV": "production",
         "TIMERS_BATCH_LIMIT": "200",

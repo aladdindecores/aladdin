@@ -49,6 +49,12 @@ export function parseKashierEnv(source: Record<string, string | undefined>): Kas
   return { mode: KASHIER_MODE, merchantId: KASHIER_MERCHANT_ID, paymentApiKey: KASHIER_PAYMENT_API_KEY, secretKey: KASHIER_SECRET_KEY };
 }
 
+/** Shared with the timers Worker, which asks the app to check unfinished card payments. Unset = that endpoint does not exist. */
+export function readKashierReconcileSecret(): string | null {
+  const secret = process.env.KASHIER_RECONCILE_SECRET?.trim() ?? "";
+  return secret.length >= 32 ? secret : null;
+}
+
 export function readKashierEnv(): KashierConfig | null {
   return parseKashierEnv({
     KASHIER_MODE: process.env.KASHIER_MODE,
