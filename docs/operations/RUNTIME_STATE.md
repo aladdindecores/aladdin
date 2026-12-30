@@ -12,7 +12,7 @@
 
 ## B2B quote workflow fixes on a branch only (2026-12-30)
 
-- `20261229110001` (quotation validity enforced) is on the branch `fix/b2b-quote-workflow` only, on no hosted database. Until it is applied, only the app's own send form refuses a past validity date; the database accepts it.
+- `20261230100001` (quotation validity enforced) is on the branch `fix/b2b-quote-workflow` only, on no hosted database. Until it is applied, only the app's own send form refuses a past validity date; the database accepts it.
 
 ## Central payment: stage 1 on both databases, stage 2 on Acceptance (2026-12-28)
 
