@@ -276,7 +276,9 @@ select is((select count(*)::int from live_actions l where not exists (select 1 f
             -- 20261228100000 (a business confirms its e-mail by link) adds exactly these two.
             and l.a not in ('organization.email_confirm_started', 'organization.email_confirmed')
             -- 20261230110002 (the supplier withdraws a quotation) adds exactly this one.
-            and l.a <> 'quotation.withdrawn'), 0,
+            and l.a <> 'quotation.withdrawn'
+            -- 20261230180002 (the buyer confirms receipt) adds exactly these two.
+            and l.a not in ('order.delivered', 'order.issue_reported')), 0,
   'nothing else was added: only feature actions on top of main (a later migration that adds more must extend this fixture)');
 select is((select count(*)::int from live_actions l where l.a in ('phone_verification.started', 'phone_verification.completed')), 2,
   'Phase B1 added exactly its two phone verification audit actions');

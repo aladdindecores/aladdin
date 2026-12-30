@@ -7,6 +7,11 @@ accepted quotation → ORDER (immutable snapshot) → start order
 → PROJECT (execution) → activate → complete → PROJECT COMPLETED
 ```
 
+> **Changed 2026-12-30:** completing a project no longer completes its order. `order_status` is now
+> `confirmed → in_progress → delivered → completed`: the supplier marks the order delivered (or completes its project), and the
+> buyer confirms receipt, or reports a problem, which returns it to `in_progress`
+> (`20261230180002_order_receipt_confirmation.sql`). The text below describes Sprint 10 as it was built.
+
 No invoice / payment / accounting is created (explicitly out of scope).
 
 ## Scope

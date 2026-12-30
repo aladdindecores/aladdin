@@ -40,7 +40,7 @@ export const dynamic = "force-dynamic";
 
 const RFQ_STATUSES = ["draft", "submitted", "quoted", "closed", "cancelled"] as const;
 const QUOTE_STATUSES = ["draft", "submitted", "accepted", "rejected", "withdrawn"] as const;
-const ORDER_STATUSES = ["confirmed", "in_progress", "completed", "cancelled"] as const;
+const ORDER_STATUSES = ["confirmed", "in_progress", "delivered", "completed", "cancelled"] as const;
 const PROJECT_STATUSES = ["planned", "active", "completed"] as const;
 const LEAD_STAGES = ["new", "contacted", "qualified", "proposal_pending", "decision_pending"] as const;
 

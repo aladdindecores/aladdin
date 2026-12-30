@@ -6,12 +6,16 @@ import { useI18n } from "@/lib/i18n/context";
 import type { Locale } from "@/lib/i18n/locales";
 import {
   startOrderAction,
+  markOrderDeliveredAction,
+  confirmOrderReceiptAction,
+  reportOrderIssueAction,
   cancelOrderAction,
   createProjectAction,
   type FormState,
 } from "@/server/actions/execution-forms";
 import { Card, SectionTitle, Field, InlineError } from "@/components/ui/primitives";
 import { Input, Textarea, LabeledField, SubmitButton, Button } from "@/components/ui/controls";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PackageIcon, ActivityIcon, CheckIcon, ClockIcon } from "@/components/ui/icons";
 import { OrderStatusBadge } from "@/features/execution/badges";
 import { OpenConversationButton } from "@/features/chat/open-conversation-button";
@@ -23,7 +27,7 @@ import { useNavBase } from "@/components/layout/workspace-nav";
 
 const initial: FormState = { ok: false };
 
-type Role = { isSupplier: boolean; isRequester: boolean; canManage: boolean; canProject: boolean };
+type Role = { isSupplier: boolean; isRequester: boolean; canManage: boolean; canOrder: boolean; canProject: boolean };
 
 export function OrderDetail({
   order,
@@ -46,6 +50,10 @@ export function OrderDetail({
   const { t } = useI18n();
   const canStart = role.isSupplier && role.canManage && order.status === "confirmed";
   const canCancel = role.canManage && order.status === "confirmed";
+  // An open project delivers its order when it is completed.
+  const canDeliver =
+    role.isSupplier && role.canManage && order.status === "in_progress" && (!project || project.status === "completed");
+  const canAnswer = role.isRequester && role.canOrder && order.status === "delivered";
   const canCreateProject =
     role.isSupplier && role.canProject && order.status === "in_progress" && !project;
 
@@ -91,6 +99,67 @@ export function OrderDetail({
           </Field>
         </dl>
       </Card>
+
+      {canAnswer ? (
+        <Card>
+          <SectionTitle icon={<CheckIcon size={18} />}>{t("execution.order.receiptTitle")}</SectionTitle>
+          <p className="mb-md mt-1 text-label text-fg-muted">{t("execution.order.receiptHint")}</p>
+          <div className="flex flex-wrap gap-sm">
+            <ConfirmDialog
+              trigger={t("execution.order.receive")}
+              triggerVariant="accent"
+              title={t("execution.order.receive")}
+              body={t("execution.order.receiveBody")}
+              confirmLabel={t("execution.order.receive")}
+              confirmVariant="accent"
+              formAction={confirmOrderReceiptAction}
+            >
+              <OrderVersion order={order} />
+            </ConfirmDialog>
+            <ConfirmDialog
+              trigger={t("execution.order.issue")}
+              triggerVariant="outline"
+              title={t("execution.order.issue")}
+              body={t("execution.order.issueBody")}
+              confirmLabel={t("execution.order.issue")}
+              formAction={reportOrderIssueAction}
+            >
+              {(state) => (
+                <>
+                  <OrderVersion order={order} />
+                  <LabeledField
+                    label={t("execution.order.issueNote")}
+                    htmlFor="note"
+                    error={state.fieldErrors?.note ? t(state.fieldErrors.note) : undefined}
+                  >
+                    <Textarea id="note" name="note" maxLength={1000} placeholder={t("execution.order.issuePlaceholder")} />
+                  </LabeledField>
+                </>
+              )}
+            </ConfirmDialog>
+          </div>
+        </Card>
+      ) : order.status === "delivered" ? (
+        <Card>
+          <p className="text-body text-fg-secondary">{t("execution.order.receiptWaiting")}</p>
+        </Card>
+      ) : null}
+
+      {order.issue_note ? (
+        <Card>
+          <SectionTitle>{t("execution.order.issueLast")}</SectionTitle>
+          <p className="mt-0.5 text-label text-fg-muted">{formatDateTime(order.issue_reported_at, locale)}</p>
+          <p className="mt-sm whitespace-pre-wrap break-words text-body text-fg">{order.issue_note}</p>
+        </Card>
+      ) : null}
+
+      {canDeliver ? (
+        <Card>
+          <SectionTitle>{t("execution.order.deliverTitle")}</SectionTitle>
+          <p className="mb-md mt-1 text-label text-fg-muted">{t("execution.order.deliverHint")}</p>
+          <OrderStepForm order={order} action={markOrderDeliveredAction} label={t("execution.order.deliver")} />
+        </Card>
+      ) : null}
 
       {/* Commercial snapshot (immutable) */}
       <Card>
@@ -151,6 +220,15 @@ export function OrderDetail({
             at={order.started_at}
             locale={locale}
           />
+          {/* Orders completed before receipt confirmation existed have no delivery time. */}
+          {order.status === "cancelled" || (order.status === "completed" && !order.delivered_at) ? null : (
+            <TimelineStep
+              done={!!order.delivered_at}
+              label={t("execution.order.tlDelivered")}
+              at={order.delivered_at}
+              locale={locale}
+            />
+          )}
           {order.status === "cancelled" ? (
             <TimelineStep
               done
@@ -187,7 +265,7 @@ export function OrderDetail({
         <Card>
           <SectionTitle>{t("execution.order.actions")}</SectionTitle>
           <div className="mt-md flex flex-wrap items-center gap-md">
-            {canStart ? <StartOrderForm orderId={order.id} version={order.version} /> : null}
+            {canStart ? <OrderStepForm order={order} action={startOrderAction} label={t("execution.order.start")} /> : null}
             {canCancel ? <CancelOrderForm orderId={order.id} /> : null}
           </div>
         </Card>
@@ -231,15 +309,23 @@ function TimelineStep({
   );
 }
 
-function StartOrderForm({ orderId, version }: { orderId: string; version: number }) {
-  const { t } = useI18n();
-  const [state, action] = useActionState(startOrderAction, initial);
+function OrderVersion({ order }: { order: OrderRow }) {
   return (
-    <form action={action} className="flex flex-col gap-1">
-      <input type="hidden" name="orderId" value={orderId} />
-      <input type="hidden" name="expectedVersion" value={version} />
+    <>
+      <input type="hidden" name="orderId" value={order.id} />
+      <input type="hidden" name="expectedVersion" value={order.version} />
+    </>
+  );
+}
+
+function OrderStepForm({ order, action, label }: { order: OrderRow; action: typeof startOrderAction; label: string }) {
+  const { t } = useI18n();
+  const [state, dispatch] = useActionState(action, initial);
+  return (
+    <form action={dispatch} className="flex flex-col gap-1">
+      <OrderVersion order={order} />
       <SubmitButton variant="accent" pendingLabel={t("common.saving")}>
-        {t("execution.order.start")}
+        {label}
       </SubmitButton>
       {state.code && !state.ok ? <InlineError>{t(state.code)}</InlineError> : null}
     </form>

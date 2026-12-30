@@ -55,6 +55,27 @@ export async function startOrder(
   return requireVersion(data, "start_order");
 }
 
+/** The supplier says the order arrived; the buyer is asked to confirm. */
+export async function markOrderDelivered(supabase: Client, orderId: string, expectedVersion: number): Promise<number> {
+  const { data, error } = await supabase.rpc("mark_order_delivered", { p_order_id: orderId, p_expected_version: expectedVersion });
+  if (error) throw error;
+  return requireVersion(data, "mark_order_delivered");
+}
+
+/** The buyer confirms receipt, which completes the order. */
+export async function confirmOrderReceipt(supabase: Client, orderId: string, expectedVersion: number): Promise<number> {
+  const { data, error } = await supabase.rpc("confirm_order_receipt", { p_order_id: orderId, p_expected_version: expectedVersion });
+  if (error) throw error;
+  return requireVersion(data, "confirm_order_receipt");
+}
+
+/** The buyer reports a problem with a delivery; the order goes back to the supplier. */
+export async function reportOrderIssue(supabase: Client, orderId: string, expectedVersion: number, note: string): Promise<number> {
+  const { data, error } = await supabase.rpc("report_order_issue", { p_order_id: orderId, p_expected_version: expectedVersion, p_note: note });
+  if (error) throw error;
+  return requireVersion(data, "report_order_issue");
+}
+
 export async function cancelOrder(supabase: Client, orderId: string): Promise<void> {
   const { error } = await supabase.rpc("cancel_order", { p_order_id: orderId });
   if (error) throw error;

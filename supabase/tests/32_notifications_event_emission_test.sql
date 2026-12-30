@@ -253,7 +253,7 @@ select is(
      and recipient_user_id = '11111111-1111-4111-8111-111111111111'),
   0, 'the executing org is not notified of its own activation');
 
--- --- project.completed AND order.completed, both from complete_project -------
+-- --- project.completed AND order.delivered, both from complete_project -------
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
 select public.complete_project((select prid from _pr1),
@@ -268,21 +268,21 @@ select is(
   1, 'project.completed notifies the buyer side');
 select is(
   (select count(*)::int from public.notifications
-   where event_type = 'order.completed' and subject_id = (select oid from _o1)
+   where event_type = 'order.delivered' and subject_id = (select oid from _o1)
      and recipient_user_id = '33333333-3333-4333-8333-333333333333'),
-  1, 'order.completed is emitted through the ACTUAL complete_project transition');
+  1, 'order.delivered is emitted through the ACTUAL complete_project transition');
 select is(
   (select deep_link from public.notifications
-   where event_type = 'order.completed' and subject_id = (select oid from _o1)),
+   where event_type = 'order.delivered' and subject_id = (select oid from _o1)),
   '/b2b/orders/' || (select oid from _o1)::text,
-  'order.completed points at the ORDER, not at the project that completed it');
+  'order.delivered points at the ORDER, not at the project that delivered it');
 select is(
   (select status::text from public.orders where id=(select oid from _o1)),
-  'completed', 'the parent order really did complete (the transition is unchanged)');
+  'delivered', 'the parent order waits for the buyer to confirm receipt');
 select is(
   (select count(*)::int from public.audit_log
-   where action = 'order.completed' and subject_id = (select oid from _o1)),
-  1, 'the existing order.completed audit row is still written');
+   where action = 'order.delivered' and subject_id = (select oid from _o1)),
+  1, 'the order.delivered audit row is written');
 
 -- ===========================================================================
 -- CHAIN 2 — quotation.rejected

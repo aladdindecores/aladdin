@@ -71,6 +71,8 @@ export const AUDIT_ACTIONS = [
   "quotation.withdrawn",
   "order.created",
   "order.started",
+  "order.delivered",
+  "order.issue_reported",
   "order.completed",
   "order.cancelled",
   "project.created",

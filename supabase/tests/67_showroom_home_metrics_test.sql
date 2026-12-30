@@ -44,8 +44,8 @@ select is((select (j->>'quotes_received')::int from m),
   (select count(*)::int from public.quotation_list where requester_org_id = :'orgC'::uuid and status <> 'draft'),
   'quotes_received = quotations on the org''s own RFQs (requester side)');
 select is((select (j->>'purchase_orders_active')::int from m),
-  (select count(*)::int from public.order_list where requester_org_id = :'orgC'::uuid and status in ('confirmed','in_progress')),
-  'purchase_orders_active = requester-side confirmed/in-progress orders');
+  (select count(*)::int from public.order_list where requester_org_id = :'orgC'::uuid and status in ('confirmed','in_progress','delivered')),
+  'purchase_orders_active = requester-side orders not completed or cancelled');
 select is((select (j->>'total_purchases')::numeric from m),
   (select coalesce(sum(total),0) from public.order_list where requester_org_id = :'orgC'::uuid and status <> 'cancelled'),
   'total_purchases = requester-side non-cancelled order value');

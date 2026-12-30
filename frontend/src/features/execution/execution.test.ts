@@ -67,6 +67,10 @@ describe("mapExecutionError", () => {
       { message: "only an in-progress order can start a project" },
       { message: "only a confirmed order can be started" },
       { message: "only a confirmed order can be cancelled" },
+      { message: "only an in-progress order can be delivered" },
+      { message: "complete the project to deliver this order" },
+      { message: "only a delivered order can be confirmed" },
+      { message: "a problem can only be reported on a delivered order" },
       { message: "only a planned project can be activated" },
       { message: "only an active project can be completed" },
       { code: "42501" },
@@ -81,7 +85,7 @@ describe("mapExecutionError", () => {
 });
 
 describe("execution enums have full bilingual label coverage", () => {
-  const ORDER_STATUSES = ["confirmed", "in_progress", "completed", "cancelled"];
+  const ORDER_STATUSES = ["confirmed", "in_progress", "delivered", "completed", "cancelled"];
   const PROJECT_STATUSES = ["planned", "active", "completed"];
 
   it("every order + project status has an en + ar label", () => {

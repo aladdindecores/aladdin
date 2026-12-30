@@ -1,9 +1,12 @@
-## 2026-12-30 - Card payments, buyer screens (branch `feat/kashier-card-screens`, on top of #555)
+## 2026-12-30 - The buyer confirms receipt of an order (branch `feat/order-receipt-confirmation`)
 
-- Checkout offers the card when the database does, then opens Kashier's page. The order page asks to complete the payment, warns against paying twice after an unconfirmed return, and confirms a received one.
-- Checks: typecheck and ESLint have no errors apart from a local untracked folder; marketplace and payment tests pass; in the full Vitest run 7 tests failed, 2 from a translation mistake fixed afterwards and 5 that passed when rerun alone. No `next build`.
-- **Not proven:** no card payment has been made through the screens, and they were not viewed in a browser (the switch is off).
-- Before the switch goes on: a real webhook on Acceptance (needs a Cloudflare Access bypass), a declined card (Kashier's page may stay dead after 3 declines while the same address is returned), an admin list of payments to review, a way to turn `card_payment_enabled` on, and a check of the return and refund screens of card orders.
+- Owner request. Owner decisions (2026-12-30): the supplier marks the order delivered, then the buyer confirms; a completed project delivers its order instead of completing it; without an answer the order keeps waiting (nothing is confirmed in the buyer's name); the buyer can report a problem with a reason, which returns the order to the supplier.
+- Before this, only a project completed by the supplier completed an order, so a plain sale could never finish.
+- Database: `20261230180001` adds the order status `delivered`; `20261230180002` adds `mark_order_delivered` (supplier, `order.manage`), `confirm_order_receipt` and `report_order_issue` (buyer, `order.create`), all version checked, audited and notified. An order with an open project is delivered by completing the project. `app.showroom_order_guard` no longer applies to the buyer's answer. Contract `20261230180002` is four functions more than `20261230170001`.
+- `delivered` counts as an open order for the buyer, and shows in the lists, reports, home pages, activity, audit and notifications, in both languages. Orders already completed do not change.
+- Checks: typecheck clean; ESLint 0 errors on the touched folders; full Vitest 6,948 passed, 0 failed (54 skipped); migration gate scripts pass; doc links 0 broken.
+- **Not proven until CI `supabase-rls` runs it:** both migrations and pgTAP 511 (41) have not run on any database; pgTAP 24, 32, 67 and 108 were changed for the new status. The Playwright spec `k-orders-projects` was changed too and has not run. Not viewed in a browser. Stacked on `feat/quotation-print` (#561).
+- Known limit: no reminder is sent while an order waits for the buyer.
 
 ## 2026-12-30 - Print a quotation or save it as PDF (branch `feat/quotation-print`)
 
@@ -23,6 +26,13 @@
 - Reports and home figures read `total`, so for new quotations and orders they include VAT and transport.
 - Checks: typecheck clean; ESLint 0 errors on the touched folders; full Vitest 6,829 passed and 3 failed: the 2 known ones in `production-config.test.ts` on this Windows machine, and `landing-brand-theme.test.tsx`, a one-second wait that failed once and passed once when run alone.
 - **Not proven until CI `supabase-rls` runs it:** the migration and pgTAP 510 (29) have not run on any database. Not viewed in a browser. Stacked on `fix/rfq-quantity-and-draft-cancel` (#557).
+
+## 2026-12-30 - Card payments, buyer screens (branch `feat/kashier-card-screens`, on top of #555)
+
+- Checkout offers the card when the database does, then opens Kashier's page. The order page asks to complete the payment, warns against paying twice after an unconfirmed return, and confirms a received one.
+- Checks: typecheck and ESLint have no errors apart from a local untracked folder; marketplace and payment tests pass; in the full Vitest run 7 tests failed, 2 from a translation mistake fixed afterwards and 5 that passed when rerun alone. No `next build`.
+- **Not proven:** no card payment has been made through the screens, and they were not viewed in a browser (the switch is off).
+- Before the switch goes on: a real webhook on Acceptance (needs a Cloudflare Access bypass), a declined card (Kashier's page may stay dead after 3 declines while the same address is returned), an admin list of payments to review, a way to turn `card_payment_enabled` on, and a check of the return and refund screens of card orders.
 
 ## 2026-12-30 - Zero quantity, past date and cancelled drafts in requests (branch `fix/rfq-quantity-and-draft-cancel`)
 
