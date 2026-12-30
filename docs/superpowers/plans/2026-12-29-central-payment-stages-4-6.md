@@ -4,7 +4,7 @@
 
 **Goal:** An order paid to Aladdin can be delivered, paid out to its showroom, returned and refunded, end to end.
 
-**Architecture:** `20261230101001_marketplace_central_money.sql` holds every amount and every ledger event. Each stage is one migration that moves an order and calls those functions; no stage computes money itself. The three stages are built at the same time, so each one owns its files and functions.
+**Architecture:** `20261230150001_marketplace_central_money.sql` holds every amount and every ledger event. Each stage is one migration that moves an order and calls those functions; no stage computes money itself. The three stages are built at the same time, so each one owns its files and functions.
 
 **Spec:** `docs/superpowers/specs/2026-12-24-central-payment-design.md`, ADR-0046, and the approved mockup (owner's machine).
 
@@ -34,7 +34,7 @@ Ledger keys: `cash:<order>`, `settle:<order>`, `refused:<order>`, `return:<retur
 
 ## Stage 4: delivery
 
-- Migration `20261230102001_marketplace_central_delivery_flow.sql`, test `504_…`, helper names `pg_temp.patch_central_delivery*`. Owns `app.marketplace_order_apply`, `app.marketplace_order_actions`, `public.marketplace_seller_order_action`, `app.marketplace_order_notify`.
+- Migration `20261230150002_marketplace_central_delivery_flow.sql`, test `504_…`, helper names `pg_temp.patch_central_delivery*`. Owns `app.marketplace_order_apply`, `app.marketplace_order_actions`, `public.marketplace_seller_order_action`, `app.marketplace_order_notify`.
 - Permission `marketplace_couriers.manage` (couriers, assigning, confirming cash: Super Admin and Administrator), `marketplace_delivery.deliver` (new system role `courier`, invited through the existing staff invitation).
 - A 4-digit code per order, made when the order leaves (delivery) or is ready (pickup). Five wrong codes block it; an admin with `marketplace_couriers.manage` makes a new one. Without the right code nobody records a delivery.
 - Our courier: `ready` → assigned → picked up (`shipped`) → code → `delivered`. Attempt 1 fails: a new date. Refused, or attempt 2 fails: `delivery_failed`, brought back, showroom's stock, `returned`, then the refused hook.
@@ -45,7 +45,7 @@ Ledger keys: `cash:<order>`, `settle:<order>`, `refused:<order>`, `return:<retur
 
 ## Stage 5: accounts
 
-- Migration `20261230110001_marketplace_central_accounts.sql`, test `505_…`, helper names `pg_temp.patch_central_accounts*`.
+- Migration `20261230150003_marketplace_central_accounts.sql`, test `505_…`, helper names `pg_temp.patch_central_accounts*`.
 - What an order still owes or is owed = `app.marketplace_order_seller_net(order)` − what settlements already took from it. Due on its payday, and not while `app.marketplace_order_open_case(order)`.
 - `marketplace_settlements` (direction `payout` or `debt`, amount, transfer reference, who, when, state) and `marketplace_settlement_orders` (signed amount per order). One payout groups every due order of a showroom; with `auto_deduct`, what the showroom owes is taken off it. Zero closes without a transfer.
 - A debt: the showroom uploads its transfer receipt (same upload path as payment receipts), an admin confirms or refuses.
@@ -55,7 +55,7 @@ Ledger keys: `cash:<order>`, `settle:<order>`, `refused:<order>`, `return:<retur
 
 ## Stage 6: returns and refunds
 
-- Migration `20261230120001_marketplace_central_refunds.sql`, test `506_…`, helper names `pg_temp.patch_central_refunds*`. Owns every `marketplace_*return*` function and `public.admin_marketplace_order_refund`.
+- Migration `20261230150004_marketplace_central_refunds.sql`, test `506_…`, helper names `pg_temp.patch_central_refunds*`. Owns every `marketplace_*return*` function and `public.admin_marketplace_order_refund`.
 - A return of such an order carries `money_reason` (`change_mind`, `defect`, `damage`, `late`), decided from the chosen reason. A new reason "delivered late" is offered only when the order was late.
 - When the showroom confirms the goods came back: `app.marketplace_refund_post`. The admin then sends the money (`refund:` key, transfer number required) within 7 days. Nobody sends cash.
 - The exception, before the money is sent: refund in full and/or another bearer, with a reason. It reverses the posted entry and posts it again (`:2`, `:3`), and never lowers the refund.

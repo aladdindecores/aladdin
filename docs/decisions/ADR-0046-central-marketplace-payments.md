@@ -74,5 +74,5 @@ Card gateway, automatic payouts, a shipping-company integration, and a different
 - `supabase/migrations/20261225090001_marketplace_payments_foundation.sql`
 - `supabase/migrations/20261228100001_marketplace_delivery_price_list.sql`, `20261228100002_marketplace_showroom_delivery.sql`, `20261228100003_marketplace_central_delivery_terms.sql`
 - `supabase/migrations/20261229100001_marketplace_central_payment_orders.sql`
-- `supabase/migrations/20261230101001_marketplace_central_money.sql`, `20261230102001_marketplace_central_delivery_flow.sql`, `20261230110001_marketplace_central_accounts.sql`, `20261230120001_marketplace_central_refunds.sql`, `20261230130001_marketplace_public_payment_rules.sql`
+- `supabase/migrations/20261230150001_marketplace_central_money.sql`, `20261230150002_marketplace_central_delivery_flow.sql`, `20261230150003_marketplace_central_accounts.sql`, `20261230150004_marketplace_central_refunds.sql`, `20261230150005_marketplace_public_payment_rules.sql`
 - [`marketplace-ledger.md`](../database/marketplace-ledger.md)

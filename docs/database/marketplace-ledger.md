@@ -3,7 +3,7 @@
 The record of Marketplace money once buyers pay Aladdin ([ADR-0046](../decisions/ADR-0046-central-marketplace-payments.md)).
 Schema: `supabase/migrations/20261225090001_marketplace_payments_foundation.sql`. Tests: `supabase/tests/497_marketplace_ledger_test.sql`.
 
-**What writes to it today** (`20261229100001`, `20261230101001`, `20261230102001`, `20261230110001` and `20261230120001`, only for orders paid to Aladdin):
+**What writes to it today** (`20261229100001`, `20261230150001`, `20261230150002`, `20261230150003` and `20261230150004`, only for orders paid to Aladdin):
 
 | Key | When | Lines |
 |---|---|---|
@@ -13,8 +13,8 @@ Schema: `supabase/migrations/20261225090001_marketplace_payments_foundation.sql`
 | `cash:<order>` | the order is delivered and cash was due | `courier_cash` + (or `seller_payable` + when the showroom delivers) · `buyer_held` − |
 | `settle:<order>` | the order is delivered | `buyer_held` + · `seller_payable` − · `commission_income` − · `delivery_income` ± |
 | `handover:<cash handover>` | an admin confirms the cash a courier gave back | `platform_cash` + · `courier_cash` − |
-| `payout:<settlement>` | an admin transferred a showroom's due amount (`20261230110001`) | `seller_payable` + · `platform_cash` − |
-| `debt:<settlement>` | an admin saw the money a showroom owed (`20261230110001`) | `platform_cash` + · `seller_payable` − |
+| `payout:<settlement>` | an admin transferred a showroom's due amount (`20261230150003`) | `seller_payable` + · `platform_cash` − |
+| `debt:<settlement>` | an admin saw the money a showroom owed (`20261230150003`) | `platform_cash` + · `seller_payable` − |
 | `refused:<order>` | a refused order is back at the showroom: the shipping kept from the buyer and who bears the rest | as `app.marketplace_refund_post` splits them |
 | `return:<return>` | the showroom confirmed the returned products | as `app.marketplace_refund_post` splits them |
 | `<key>:reversed`, then `<key>:2`, `:3`… | an admin made an exception before the money was sent | the reversal, then the same event again with the new terms |
