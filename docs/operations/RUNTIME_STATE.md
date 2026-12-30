@@ -10,9 +10,10 @@
 - Owner request. `cloudflare-production.yml` is now `Deploy Production` and also holds the video stages (`media-*`, `transcode-*`). The `Deploy Acceptance` and `Cloudflare video production` workflows are removed; the Acceptance deploy and E2E jobs moved into `ci.yml`.
 - After merge, a push to `main` deploys `aladdin-frontend-preview` once the checks pass. Backend, media and transcode previews stay manual. Nothing was deployed or dispatched in this change.
 
-## B2B quote workflow fixes on a branch only (2026-12-30)
+## B2B quotations (2026-12-30)
 
-- `20261230100001` (quotation validity enforced) is on the branch `fix/b2b-quote-workflow` only, on no hosted database. Until it is applied, only the app's own send form refuses a past validity date; the database accepts it.
+- #554 merged as `bd3c6c05`. `20261230100001` (quotation validity enforced) is on Acceptance (applied by `Database Migrations` run 52710955549), **not** on Production.
+- `20261230110001` and `20261230110002` (withdraw a quotation) are on the branch `feat/withdraw-quotation` only, on no hosted database. Apply them before the frontend that calls `withdraw_quotation` is promoted.
 
 ## Central payment: stage 1 on both databases, stage 2 on Acceptance (2026-12-28)
 

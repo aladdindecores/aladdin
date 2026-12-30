@@ -31,6 +31,7 @@ const QUOTE_TONE: Record<string, "neutral" | "info" | "success" | "danger"> = {
   submitted: "info",
   accepted: "success",
   rejected: "danger",
+  withdrawn: "neutral",
 };
 
 export function QuotationStatusBadge({ status, expired = false }: { status: string; expired?: boolean }) {

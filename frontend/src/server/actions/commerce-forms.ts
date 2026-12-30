@@ -219,6 +219,23 @@ export async function saveQuotationDraftAction(_p: FormState, fd: FormData): Pro
   return result;
 }
 
+/** The supplier takes back a sent quotation, as long as the buyer has not decided. */
+export async function withdrawQuotationAction(_p: FormState, fd: FormData): Promise<FormState> {
+  const b2b = await moduleBase();
+  const quotationId = str(fd, "quotationId");
+  const version = num(fd, "expectedVersion");
+  if (!quotationId || version === undefined) return { ok: false, code: "states.genericRetry" };
+  const supabase = await getServerSupabase();
+  try {
+    await commerce.withdrawQuotation(supabase, quotationId, version);
+  } catch (e) {
+    return { ok: false, code: mapCommerceError(e) };
+  }
+  revalidatePath(`${b2b}/quotations/${quotationId}`);
+  revalidatePath(`${b2b}/quotations`);
+  return { ok: true, code: "commerce.flash.quotationWithdrawn" };
+}
+
 export async function decideQuotationAction(_p: FormState, fd: FormData): Promise<FormState> {
   const b2b = await moduleBase();
   const quotationId = str(fd, "quotationId");
