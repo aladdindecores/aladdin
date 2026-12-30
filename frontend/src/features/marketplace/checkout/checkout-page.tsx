@@ -9,6 +9,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { uploadWithGrant } from "@/lib/storage/browser-upload";
 import { MARKETPLACE_IMAGE_ALLOWED_TYPES, MARKETPLACE_IMAGE_MAX_BYTES } from "@/lib/storage/marketplace-images";
 import { confirmCheckoutAction, confirmReceiptAction, prepareCheckoutAction, removeReceiptAction, requestReceiptUploadAction } from "@/server/actions/marketplace-checkout";
+import { startCardPaymentAction } from "@/server/actions/marketplace-card-payment";
 import { useLiveCart } from "@/features/marketplace/live/live-cart-store";
 import { fmtEgp } from "@/features/marketplace/live/live-copy";
 import type { SavedAddress } from "@/features/marketplace/addresses/address-model";
@@ -60,6 +61,8 @@ export function CheckoutPage({ addresses, userName, accountPhone, base, business
   const [busy, setBusy] = useState<"upload" | "confirm" | null>(null);
   const [attempt, setAttempt] = useState(0);
   const sessionRef = useRef<string | null>(null);
+  const placedCard = useRef<string | null>(null);
+  const [opening, setOpening] = useState(false);
   const file = useRef<HTMLInputElement>(null);
 
   const linesJson = JSON.stringify(cart.lines.map((l) => ({ slug: l.slug, sku: l.sku, qty: l.qty })));
@@ -152,14 +155,34 @@ export function CheckoutPage({ addresses, userName, accountPhone, base, business
         if (r.code === "quote_changed" || r.code === "cart_changed" || r.code === "insufficient_stock") await prepare();
         return;
       }
+      const placed = r.confirmed.orders[0];
+      if (placed?.payment_method === "card") {
+        // the order exists now: whatever happens next, the buyer continues from its own page, never from this one
+        placedCard.current = placed.id;
+        setOpening(true);
+        cart.clear();
+        const started = await startCardPaymentAction(placed.id).catch(() => null);
+        if (started?.ok) window.location.assign(started.url);
+        else router.replace(`/market/orders/${placed.id}`);
+        return;
+      }
       cart.clear();
-      router.push(`/market/checkout/confirmed/${r.confirmed.orders[0]?.id ?? ""}`);
+      router.push(`/market/checkout/confirmed/${placed?.id ?? ""}`);
     } catch {
       setProblem(checkoutError(locale, "unexpected"));
     } finally {
       setBusy(null);
     }
   };
+
+  // Back from Kashier's page the browser may restore this one as it was left: go to the order instead.
+  useEffect(() => {
+    const restored = (e: PageTransitionEvent) => {
+      if (e.persisted && placedCard.current) router.replace(`/market/orders/${placedCard.current}`);
+    };
+    window.addEventListener("pageshow", restored);
+    return () => window.removeEventListener("pageshow", restored);
+  }, [router]);
 
   const chevron = dir === "rtl" ? "‹" : "›";
   const crumbs = (
@@ -173,6 +196,14 @@ export function CheckoutPage({ addresses, userName, accountPhone, base, business
       </ol>
     </nav>
   );
+
+  if (opening) {
+    return (
+      <div className={styles.page}>
+        <p className={styles.hint} role="status">{c.cardOpening}</p>
+      </div>
+    );
+  }
 
   if (cart.ready && cart.lines.length === 0) {
     return (
@@ -304,11 +335,19 @@ export function CheckoutPage({ addresses, userName, accountPhone, base, business
                     <ReceiptIcon size={30} aria-hidden="true" />
                   </label>
                 ) : null}
-                <label className={styles.method} aria-disabled="true">
-                  <input type="radio" name="co-pay" disabled />
-                  <span className={styles.methodText}><strong>{c.gateway}</strong><small><span className={styles.soon}>{c.soon}</span></small></span>
-                  <ShieldIcon size={30} aria-hidden="true" />
-                </label>
+                {offered.includes("card") ? (
+                  <label className={`${styles.method} ${payment === "card" ? styles.methodOn : ""}`}>
+                    <input type="radio" name="co-pay" checked={payment === "card"} onChange={() => setPayment("card")} />
+                    <span className={styles.methodText}><strong>{c.gateway}</strong><small>{c.cardDesc}</small></span>
+                    <ShieldIcon size={30} aria-hidden="true" />
+                  </label>
+                ) : (
+                  <label className={styles.method} aria-disabled="true">
+                    <input type="radio" name="co-pay" disabled />
+                    <span className={styles.methodText}><strong>{c.gateway}</strong><small><span className={styles.soon}>{c.soon}</span></small></span>
+                    <ShieldIcon size={30} aria-hidden="true" />
+                  </label>
+                )}
               </div>
 
               {needsReceipt(payment) && quote.payment.instapay ? (
@@ -367,7 +406,7 @@ export function CheckoutPage({ addresses, userName, accountPhone, base, business
                   {prepared.missing.length === 0 ? <li>{c.notReady}</li> : prepared.missing.map((m) => <li key={m}>{m === "recipient_missing" ? <Link href={`${base}/addresses?from=checkout`} className="underline">{c.missing[m]}</Link> : m === "payment_not_available" && al ? al.notAvailable : isMissingCode(m) ? c.missing[m] : c.notReady}</li>)}
                 </ul>
               ) : null}
-              <p className={styles.hint}>{al && needsReceipt(payment) ? al.holdNote : c.holdNote}</p>
+              <p className={styles.hint}>{payment === "card" ? c.cardHoldNote : al && needsReceipt(payment) ? al.holdNote : c.holdNote}</p>
               {problem ? <p role="alert" className={styles.warn}>{problem}</p> : null}
               <Link href="/market/cart" className={styles.secondary}>{c.backToCart}</Link>
             </div>

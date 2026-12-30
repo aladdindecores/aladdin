@@ -39,9 +39,11 @@ export function OrderThumb({ imageId, label, size = 64 }: { imageId: string | nu
 const statusTone = (s: OrderStatusV2): "neutral" | "success" | "warning" | "danger" | "info" =>
   s === "delivered" ? "success" : s === "cancelled" || s === "delivery_failed" || s === "returned" ? "danger" : s === "shipped" ? "info" : "warning";
 
-export function StatusBadge({ status, locale, pickupReady = false }: { status: OrderStatusV2; locale: Locale; pickupReady?: boolean }) {
+export function StatusBadge({ status, locale, pickupReady = false, paymentStatus }: { status: OrderStatusV2; locale: Locale; pickupReady?: boolean; paymentStatus?: PaymentStatusV2 }) {
   const c = ordersCopy[locale];
-  return <Badge tone={statusTone(status)}>{pickupReady ? c.readyForPickup : c.status[status]}</Badge>;
+  // an unpaid card order is not "being checked": nothing has been sent yet
+  const unpaidCard = status === "awaiting_payment" && paymentStatus === "awaiting_card";
+  return <Badge tone={statusTone(status)}>{pickupReady ? c.readyForPickup : unpaidCard ? c.awaitingCard : c.status[status]}</Badge>;
 }
 
 export function PaymentBadge({ status, locale }: { status: PaymentStatusV2; locale: Locale }) {

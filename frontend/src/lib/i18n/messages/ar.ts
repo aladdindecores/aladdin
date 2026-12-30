@@ -8893,8 +8893,9 @@ export const ar: Messages = {
         returned: "مرتجع",
         cancelled: "ملغي",
       },
-      method: { cod: "الدفع عند الاستلام", instapay: "عربون إنستاباي", instapay_full: "إنستاباي بالكامل", instapay_deposit: "عربون إنستاباي" },
+      method: { cod: "الدفع عند الاستلام", instapay: "عربون إنستاباي", instapay_full: "إنستاباي بالكامل", instapay_deposit: "عربون إنستاباي", card: "بطاقة بنكية" },
       payment: {
+        awaiting_card: "لم يُدفع بعد",
         pending: "يُدفع عند الاستلام",
         awaiting_deposit: "بانتظار العربون",
         deposit_submitted: "إيصال بانتظار المراجعة",

@@ -23,7 +23,7 @@ export type OrderStatusV2 =
   | "processing"
   | "ready_for_pickup";
 
-export type PaymentMethodV2 = "cod" | "instapay_full" | "instapay_deposit" | "instapay";
+export type PaymentMethodV2 = "cod" | "instapay_full" | "instapay_deposit" | "instapay" | "card";
 
 export type PaymentStatusV2 =
   | "pending"
@@ -34,6 +34,7 @@ export type PaymentStatusV2 =
   | "receipt_disputed"
   | "refund_due"
   | "refunded"
+  | "awaiting_card"
   // legacy rows only
   | "awaiting_deposit"
   | "deposit_submitted"

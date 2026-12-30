@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ReceiptIcon, StorefrontIcon, TruckIcon } from "@/components/ui/icons";
 import { Button, ButtonLink, Textarea } from "@/components/ui/controls";
 import { useI18n } from "@/lib/i18n/context";
@@ -11,6 +11,7 @@ import { MARKETPLACE_IMAGE_ALLOWED_TYPES, MARKETPLACE_IMAGE_MAX_BYTES } from "@/
 import { proofImageUrlAction } from "@/server/actions/marketplace-orders";
 import { buyerCancelOrderPageAction, confirmResubmitAction, reasonPresetsAction, requestResubmitUploadAction } from "@/server/actions/marketplace-order-pages";
 import { syncMarketplaceCartAction } from "@/server/actions/marketplace-cart-account";
+import { startCardPaymentAction } from "@/server/actions/marketplace-card-payment";
 import { areaName, governorateName } from "@/features/marketplace/seller/place-label";
 import styles from "@/features/marketplace/marketplace-cart.module.css";
 import { writeAccountCartLines } from "@/features/marketplace/live/live-cart-store";
@@ -18,7 +19,7 @@ import { FileComplaintSlot } from "./order-slots";
 import { CancelRefund } from "./cancel-refund";
 import { HandoverCard } from "./handover-card";
 import { OrderReturnLinks } from "./order-returns";
-import { addressLine, formatEstimate, hoursLeft, isInstapay, isLegacy, isReadyForPickup, knownActions, paidToAladdin, reorderLines } from "./order-model";
+import { addressLine, awaitsCardPayment, formatEstimate, hoursLeft, isInstapay, isLegacy, isReadyForPickup, knownActions, paidToAladdin, reorderLines } from "./order-model";
 import type { OrderDocumentV2, ReasonPreset } from "./order-types";
 import { dateTime, money, OrderLineRow, PaymentBadge, ProgressBar, StatusBadge, Timeline, Totals } from "./order-parts";
 import { orderError, ordersCopy } from "./orders-copy";
@@ -28,14 +29,14 @@ const card = "rounded-md border bg-surface p-md shadow-card";
 const h2 = "mb-sm flex items-center gap-sm text-title text-fg";
 
 /** One order as its buyer sees it (Noon layout). Buttons come from `document.actions` only; the database re-checks each one. */
-export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
+export function BuyerOrderDetail({ initial, cardReturn = false }: { initial: OrderDocumentV2; cardReturn?: boolean }) {
   const { locale, dir, t } = useI18n();
   const router = useRouter();
   const c = ordersCopy[locale];
   const b = c.buyer;
   const [order, setOrder] = useState(initial);
   const [msg, setMsg] = useState<Msg>(null);
-  const [busy, setBusy] = useState<"reorder" | "cancel" | "upload" | null>(null);
+  const [busy, setBusy] = useState<"reorder" | "cancel" | "upload" | "pay" | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [presets, setPresets] = useState<ReasonPreset[] | null>(null);
   const [presetId, setPresetId] = useState("");
@@ -53,6 +54,27 @@ export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
   const canceller = order.cancellation?.by;
   const aladdin = paidToAladdin(order);
   const transferred = aladdin && isInstapay(order.payment_method);
+  const isCard = order.payment_method === "card";
+  const paidByCard = isCard && order.payment_status === "collected";
+  const unpaidCard = awaitsCardPayment(order);
+
+  // Back from Kashier's page the browser may restore this one with the button still busy.
+  useEffect(() => {
+    const restored = (e: PageTransitionEvent) => {
+      if (e.persisted) window.location.reload();
+    };
+    window.addEventListener("pageshow", restored);
+    return () => window.removeEventListener("pageshow", restored);
+  }, []);
+
+  const pay = async () => {
+    setBusy("pay");
+    setMsg(null);
+    const r = await startCardPaymentAction(order.id).catch(() => null);
+    if (r?.ok) return window.location.assign(r.url);
+    setBusy(null);
+    setMsg({ ok: false, text: orderError(locale, r?.code ?? "unexpected") });
+  };
 
   const openCancel = async () => {
     setCancelOpen(true);
@@ -124,7 +146,7 @@ export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
       cancelOpen ? (
         <section key="cancel" aria-labelledby="bo-cancel" className="grid gap-sm rounded-sm border border-danger/40 p-md">
           <h3 id="bo-cancel" className="text-body font-semibold text-fg">{b.cancelTitle}</h3>
-          <p className="text-label text-fg-secondary">{transferred && order.payment_status !== "receipt_disputed" ? b.aladdin.cancelBody : b.cancelBody}</p>
+          <p className="text-label text-fg-secondary">{paidByCard ? b.card.cancelBody : transferred && order.payment_status !== "receipt_disputed" ? b.aladdin.cancelBody : b.cancelBody}</p>
           {presets && presets.length > 0 ? (
             <fieldset className="grid gap-xs">
               <legend className="text-label text-fg-secondary">{b.cancelReasonOptional}</legend>
@@ -184,7 +206,7 @@ export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
   const first = aladdin ? actions.filter(({ key }) => key === "resubmit_receipt") : [];
   const buttons = actions.filter((action) => !first.includes(action));
   const mind = buttons.some(({ key }) => key === "request_return") ? order.money?.change_mind : undefined;
-  const returned = !aladdin ? b.returnedBanner : order.payment_status === "refund_due" ? b.aladdin.returnedRefundDue : order.payment_status === "refunded" ? b.aladdin.returnedRefunded : b.returnedBanner;
+  const returned = !aladdin ? b.returnedBanner : order.payment_status === "refund_due" ? (isCard ? b.card.returnedRefundDue : b.aladdin.returnedRefundDue) : order.payment_status === "refunded" ? b.aladdin.returnedRefunded : b.returnedBanner;
 
   return (
     <div className={styles.page}>
@@ -202,7 +224,7 @@ export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
         <div>
           <h1 data-plain>{b.orderTitle(order.order_number)}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-xs">
-            <StatusBadge status={order.status} locale={locale} pickupReady={pickupReady} />
+            <StatusBadge status={order.status} locale={locale} pickupReady={pickupReady} paymentStatus={order.payment_status} />
             <PaymentBadge status={order.payment_status} locale={locale} />
           </p>
         </div>
@@ -215,6 +237,20 @@ export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
 
       {first.map(({ key, entry }) => <div key={key} className={card}>{entry()}</div>)}
 
+      {unpaidCard ? (
+        <section aria-labelledby="bo-card" className="grid gap-sm rounded-md border border-warning/50 bg-warning/10 p-md">
+          <h2 id="bo-card" className="text-title text-fg" data-plain>{b.card.title}</h2>
+          {cardReturn ? <p role="status" className="text-label font-semibold text-fg">{b.card.notConfirmed}</p> : null}
+          <p className="text-label text-fg-secondary">{b.card.body}</p>
+          <div className="flex flex-wrap gap-sm">
+            <Button onClick={pay} disabled={busy !== null}>{busy === "pay" ? b.card.opening : b.card.pay}</Button>
+            {cardReturn ? <Button variant="outline" onClick={() => window.location.reload()}>{b.card.checkAgain}</Button> : null}
+          </div>
+        </section>
+      ) : cardReturn && paidByCard ? (
+        <p role="status" className="rounded-md border border-success/40 bg-success/10 p-md">{b.card.paid}</p>
+      ) : null}
+
       <HandoverCard order={order} />
 
       {order.status === "cancelled" ? (
@@ -223,7 +259,7 @@ export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
           {(locale === "ar" ? order.cancellation?.message_ar : order.cancellation?.message_en) ? (
             <p className="text-label text-fg-secondary">{b.cancelReasonLabel}: {locale === "ar" ? order.cancellation?.message_ar : order.cancellation?.message_en}</p>
           ) : null}
-          {aladdin && order.payment_status === "refund_due" ? <p className="text-label text-fg-secondary">{b.aladdin.refundDue}</p> : null}
+          {aladdin && order.payment_status === "refund_due" ? <p className="text-label text-fg-secondary">{isCard ? b.card.refundDue : b.aladdin.refundDue}</p> : null}
         </section>
       ) : order.status === "returned" ? (
         <p role="status" className="rounded-md border bg-surface-2 p-md">{returned}</p>
@@ -231,7 +267,7 @@ export function BuyerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
         <p role="status" className="rounded-md border border-warning/40 bg-warning/10 p-md">{b.deliveryFailedBanner}</p>
       ) : (
         <section className={card} aria-label={b.progressLabel}>
-          {order.status === "awaiting_payment" && order.payment_status !== "receipt_disputed" ? (
+          {order.status === "awaiting_payment" && order.payment_status !== "receipt_disputed" && !isCard ? (
             <div role="status" className="mb-md rounded-sm border bg-info/10 p-md">
               <p className="text-body font-semibold text-fg">{b.aladdin.checkingTitle}</p>
               <p className="text-label text-fg-secondary">{b.aladdin.checkingBody}</p>

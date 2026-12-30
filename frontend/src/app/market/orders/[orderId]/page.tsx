@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Order | Aladdin Marketplace", robots
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** One of the buyer's own orders (the RPC answers not_found for anyone else's). Not-found while ordering is off. */
-export default async function MarketplaceOrderRoute({ params }: { params: Promise<{ orderId: string }> }) {
+export default async function MarketplaceOrderRoute({ params, searchParams }: { params: Promise<{ orderId: string }>; searchParams: Promise<{ card?: string }> }) {
   if (!isMarketplacePreviewEnabled() || !isMarketplaceOrderingEnabled()) notFound();
   const { orderId } = await params;
   if (!UUID.test(orderId)) notFound();
@@ -36,7 +36,7 @@ export default async function MarketplaceOrderRoute({ params }: { params: Promis
             <ReviewPrompt orderId={order.id} items={pending} />
           </div>
         ) : null}
-        <BuyerOrderDetail initial={order} />
+        <BuyerOrderDetail initial={order} cardReturn={(await searchParams).card === "return"} />
       </MarketplaceShell>
     </I18nProvider>
   );

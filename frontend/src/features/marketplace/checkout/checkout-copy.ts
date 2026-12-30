@@ -28,6 +28,10 @@ type Copy = {
   /** while buyers pay Aladdin */
   aladdin: { payNote: string; codDesc: string; full: string; fullPickup: string; fullDesc: string; deposit: (pct: number) => string; depositDesc: string; holdNote: string; notAvailable: string; thanksText: string; changeMind: (delivery: string | null, back: string | null) => string };
   gateway: string;
+  cardDesc: string;
+  cardHoldNote: string;
+  cardOpening: string;
+  cardUnpaidThanks: string;
   soon: string;
   receiptTitle: string;
   receiptHelp: (address: string, name: string, amount: string) => string;
@@ -116,6 +120,10 @@ export const checkoutCopy: Record<Locale, Copy> = {
       },
     },
     gateway: "الدفع بالبطاقة",
+    cardDesc: "تدفع المبلغ كاملًا في صفحة دفع آمنة من Kashier.",
+    cardHoldNote: "نحجز المنتجات لوقت محدود. لو لم يكتمل الدفع يُلغى الطلب تلقائيًا.",
+    cardOpening: "جارٍ فتح صفحة الدفع…",
+    cardUnpaidThanks: "سجّلنا طلبك، ولم يكتمل الدفع بعد. أكمل الدفع من صفحة الطلب.",
     soon: "قريبًا",
     receiptTitle: "إيصال التحويل",
     receiptHelp: (address, name, amount) => `حوّل ${amount} إلى ${address} باسم ${name}، ثم ارفع صورة الإيصال. لا يمكن تأكيد الطلب قبل رفعه.`,
@@ -167,7 +175,7 @@ export const checkoutCopy: Record<Locale, Copy> = {
     progress: "مراحل الطلب",
     steps: ["تم استلام الطلب", "قيد التجهيز", "في الطريق أو جاهز للاستلام", "تم التسليم"],
     summaryTitle: "ملخص الطلب",
-    paymentMethod: { cod: "الدفع عند الاستلام", instapay_full: "إنستاباي بالكامل", instapay_deposit: "إنستاباي عربون" },
+    paymentMethod: { cod: "الدفع عند الاستلام", instapay_full: "إنستاباي بالكامل", card: "بطاقة بنكية", instapay_deposit: "إنستاباي عربون" },
     viewOrder: "تتبّع الطلب",
     myOrders: "طلباتي",
     pickupAt: "الاستلام من",
@@ -212,6 +220,10 @@ export const checkoutCopy: Record<Locale, Copy> = {
       },
     },
     gateway: "Card payment",
+    cardDesc: "Pay the full amount on Kashier's secure page.",
+    cardHoldNote: "We hold the items for a limited time. If the payment is not completed, the order is cancelled automatically.",
+    cardOpening: "Opening the payment page…",
+    cardUnpaidThanks: "Your order is saved, but it is not paid yet. Complete the payment from the order page.",
     soon: "Coming soon",
     receiptTitle: "Transfer receipt",
     receiptHelp: (address, name, amount) => `Transfer ${amount} to ${address} (account name ${name}), then upload a photo of the receipt. The order cannot be confirmed before it is uploaded.`,
@@ -263,7 +275,7 @@ export const checkoutCopy: Record<Locale, Copy> = {
     progress: "Order progress",
     steps: ["Order received", "Being prepared", "On the way or ready for pickup", "Delivered"],
     summaryTitle: "Order summary",
-    paymentMethod: { cod: "Cash on delivery", instapay_full: "InstaPay in full", instapay_deposit: "InstaPay deposit" },
+    paymentMethod: { cod: "Cash on delivery", instapay_full: "InstaPay in full", instapay_deposit: "InstaPay deposit", card: "Card" },
     viewOrder: "Track the order",
     myOrders: "My orders",
     pickupAt: "Pickup at",

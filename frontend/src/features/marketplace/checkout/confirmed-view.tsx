@@ -37,7 +37,7 @@ export function ConfirmedView({ order }: { order: OrderDocumentV2 }) {
     <div className={styles.page}>
       <section className={styles.empty} role="status">
         <h1 data-plain>{c.thanksTitle(firstName(order.recipient.name))}</h1>
-        <p>{order.status === "awaiting_payment" ? c.aladdin.thanksText : c.thanksText}</p>
+        <p>{order.status !== "awaiting_payment" ? c.thanksText : order.payment_method === "card" ? c.cardUnpaidThanks : c.aladdin.thanksText}</p>
         <p><strong>{c.orderNumber}: </strong><span dir="ltr">{order.order_number}</span></p>
       </section>
 

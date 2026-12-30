@@ -5,10 +5,16 @@ import { CheckoutPage } from "./checkout-page";
 import type { CheckoutPrepared } from "./checkout-model";
 
 const prepare = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }) }));
+const confirm = vi.fn();
+const startCard = vi.fn();
+const push = vi.fn();
+const replace = vi.fn();
+const router = { refresh: vi.fn(), push, replace };
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("@/server/actions/marketplace-card-payment", () => ({ startCardPaymentAction: (...a: unknown[]) => startCard(...a) }));
 vi.mock("@/server/actions/marketplace-checkout", () => ({
   prepareCheckoutAction: (...a: unknown[]) => prepare(...a),
-  confirmCheckoutAction: vi.fn(),
+  confirmCheckoutAction: (...a: unknown[]) => confirm(...a),
   confirmReceiptAction: vi.fn(),
   removeReceiptAction: vi.fn(),
   requestReceiptUploadAction: vi.fn(),
@@ -63,7 +69,52 @@ const show = async (p: CheckoutPrepared, locale: "en" | "ar" = "en") => {
   await screen.findByRole("heading", { name: locale === "ar" ? "ملخص الطلب" : "Order summary" });
 };
 
-beforeEach(() => { prepare.mockReset(); startBusiness.mockReset(); });
+beforeEach(() => { prepare.mockReset(); startBusiness.mockReset(); confirm.mockReset(); startCard.mockReset(); push.mockReset(); replace.mockReset(); });
+
+describe("checkout by card", () => {
+  const offered = () => {
+    const p = prepared({ status: "available", free: false, fee: 50 }, []);
+    p.quote!.payment.payee = "aladdin";
+    p.quote!.payment.methods_enabled.card = true;
+    return p;
+  };
+  const confirmed = { ok: true, confirmed: { checkout_id: "c", replayed: false, orders: [{ id: "o-1", order_number: "MO-1", status: "awaiting_payment", total_egp: 500, paid_now_egp: 500, payment_method: "card" }] } };
+  const order = async (started: unknown) => {
+    confirm.mockResolvedValue(confirmed);
+    startCard.mockResolvedValue(started);
+    await show(offered());
+    fireEvent.click(screen.getByRole("radio", { name: /Card payment/ }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /Confirm order/ })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: /Confirm order/ }));
+  };
+
+  it("stays a disabled promise while the database does not offer it", async () => {
+    await show(prepared({ status: "available", free: false, fee: 50 }, []));
+    expect(screen.getByRole("radio", { name: /Card payment/ })).toBeDisabled();
+  });
+
+  it("asks for no receipt", async () => {
+    await show(offered());
+    fireEvent.click(screen.getByRole("radio", { name: /Card payment/ }));
+    expect(screen.queryByRole("button", { name: "Upload receipt" })).toBeNull();
+    expect(screen.queryByText("Transfer receipt")).toBeNull();
+  });
+
+  it("opens Kashier's page for the order it just placed", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    await order({ ok: true, url: "https://pay.example/session" });
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://pay.example/session"));
+    expect(startCard).toHaveBeenCalledWith("o-1");
+    vi.unstubAllGlobals();
+  });
+
+  it("goes to the order when the payment page cannot be opened", async () => {
+    await order({ ok: false, code: "card_unavailable" });
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/market/orders/o-1"));
+    expect(push).not.toHaveBeenCalled();
+  });
+});
 
 describe("checkout delivery fee", () => {
   it("is not shown as free, and the total not as final, before an address is chosen", async () => {

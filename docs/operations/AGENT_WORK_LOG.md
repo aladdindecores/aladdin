@@ -1,3 +1,10 @@
+## 2026-12-30 - Card payments, buyer screens (branch `feat/kashier-card-screens`, on top of #555)
+
+- Checkout offers the card when the database does, then opens Kashier's page. The order page asks to complete the payment, warns against paying twice after an unconfirmed return, and confirms a received one.
+- Checks: typecheck and ESLint have no errors apart from a local untracked folder; marketplace and payment tests pass; in the full Vitest run 7 tests failed, 2 from a translation mistake fixed afterwards and 5 that passed when rerun alone. No `next build`.
+- **Not proven:** no card payment has been made through the screens, and they were not viewed in a browser (the switch is off).
+- Before the switch goes on: a real webhook on Acceptance (needs a Cloudflare Access bypass), a declined card (Kashier's page may stay dead after 3 declines while the same address is returned), an admin list of payments to review, a way to turn `card_payment_enabled` on, and a check of the return and refund screens of card orders.
+
 ## 2026-12-30 - B2B quote workflow: four faults (branch `fix/b2b-quote-workflow`)
 
 - Found in an end-to-end quote test between two test showrooms on Acceptance (2026-12-29).

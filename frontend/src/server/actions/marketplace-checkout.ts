@@ -26,7 +26,7 @@ export async function prepareCheckoutAction(input: CheckoutPrepareInput): Promis
   const lines = Array.isArray(input?.lines) ? input.lines : [];
   if (lines.length === 0 || lines.length > 50) return { ok: false, code: "invalid_lines" };
   if (input.fulfilment !== "delivery" && input.fulfilment !== "pickup") return { ok: false, code: "invalid_fulfilment" };
-  if (!["cod", "instapay_full", "instapay_deposit"].includes(input.payment)) return { ok: false, code: "invalid_payment" };
+  if (!["cod", "instapay_full", "instapay_deposit", "card"].includes(input.payment)) return { ok: false, code: "invalid_payment" };
   if (input.addressId && !UUID.test(input.addressId)) return { ok: false, code: "address_required" };
   if (input.sessionId && !UUID.test(input.sessionId)) return { ok: false, code: "session_not_found" };
   const supabase = await getServerSupabase();

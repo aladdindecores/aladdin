@@ -16,7 +16,7 @@ import { ordersCopy } from "./orders-copy";
  * with product photos, the expected delivery date and a link to the order. Filters travel in the address, so the
  * page is a plain GET form and the list is rendered on the server.
  */
-export function BuyerOrdersList({ page, query, failed = false }: { page: BuyerOrdersPage; query: BuyerOrdersQuery; failed?: boolean }) {
+export function BuyerOrdersList({ page, query, failed = false, cardReturn = false }: { page: BuyerOrdersPage; query: BuyerOrdersQuery; failed?: boolean; cardReturn?: boolean }) {
   const { locale } = useI18n();
   const c = ordersCopy[locale];
   const b = c.buyer;
@@ -32,6 +32,8 @@ export function BuyerOrdersList({ page, query, failed = false }: { page: BuyerOr
           <p>{b.subtitle}</p>
         </div>
       </header>
+
+      {cardReturn ? <p role="status" className="rounded-md border border-warning/50 bg-warning/10 p-md">{b.card.listNotice}</p> : null}
 
       <div><ButtonLink href="/market/returns" variant="outline" size="sm">{b.returnsTitle}</ButtonLink></div>
 
@@ -126,7 +128,7 @@ function OrderCard({ order }: { order: OrderSummaryV2 }) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-xs">
-          <StatusBadge status={order.status} locale={locale} pickupReady={isReadyForPickup(order.status, order.fulfilment)} />
+          <StatusBadge status={order.status} locale={locale} pickupReady={isReadyForPickup(order.status, order.fulfilment)} paymentStatus={order.payment_status} />
           <PaymentBadge status={order.payment_status} locale={locale} />
         </div>
       </header>
