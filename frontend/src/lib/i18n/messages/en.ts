@@ -3842,6 +3842,8 @@ export const en = {
           refund_due: "Money to send back to a buyer (to the authorised admins)",
           refund_paid: "Aladdin sent back the money of a cancelled order (to the buyer)",
           refund_not_found: "No transfer found for a cancelled order (to the buyer)",
+          cancelled_timeout_card: "Order cancelled automatically: card payment not completed",
+          card_review: "Card payment that does not fit its order (to the authorised admins)",
           reminder_seller_start: "Order waiting to be prepared (reminder to the showroom)",
           cancelled_timeout_seller: "Order cancelled automatically: not prepared in time",
           reminder_receipt_resubmit: "Reminder to upload the transfer receipt again",

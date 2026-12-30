@@ -3775,6 +3775,8 @@ export const ar: Messages = {
           refund_due: "مبلغ يرجع لزبون (للمسؤولين المخوَّلين)",
           refund_paid: "رد علاء الدين مبلغ طلب ملغي (للزبون)",
           refund_not_found: "لم نجد تحويل طلب ملغي (للزبون)",
+          cancelled_timeout_card: "أُلغي الطلب تلقائيًا: لم يكتمل الدفع بالكارت",
+          card_review: "دفعة كارت لا تطابق الطلب (للمسؤولين المخوَّلين)",
           reminder_seller_start: "طلب ينتظر بدء التجهيز (تذكير للمعرض)",
           cancelled_timeout_seller: "إلغاء الطلب تلقائيًا: لم يبدأ التجهيز في الوقت المحدد",
           reminder_receipt_resubmit: "تذكير برفع إيصال التحويل من جديد",

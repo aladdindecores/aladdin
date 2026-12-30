@@ -9848,3 +9848,9 @@ Comparison header: large title, then a row with the search and each plan's butto
   always deploys first in the same run.
 - A failure before the promote step leaves the previous frontend serving. No 0% testing step remains. Migrations are not applied.
 - The version message stays `upload-only <sha>` because `scripts/hosted-db/verify-frontend-upload.mjs` checks it.
+
+## 2026-12-30 - Kashier card payments, database part (local branch `feat/kashier-card-payments`)
+
+- Built on stage 3: payment method `card`, switch `card_payment_enabled` (off), 30 minute timer, payment attempts and events, `marketplace_card_payment_apply` (service role only), two notification templates, pgTAP 503.
+- Checked: all 21 text patches match the live functions on Acceptance (read only query); notification and i18n tests pass. Not run: the migration and pgTAP (no local database), so `supabase-rls` in CI is the proof.
+- Next: server (session, status lookup, webhook, secrets) and screens, including texts for the new codes and `card_paid_after_cancel`, `cancelled_timeout_card`, `timeout_card_payment`, `mp:too_many_unpaid_orders`, `mp:payment_window_closed`, `mp:payment_under_review`. The job must read `marketplace_card_attempts_due` between minute 25 and 30, so check the timers worker interval.
