@@ -1,4 +1,4 @@
--- pgTAP: a request that was never sent stays private to the buyer after it is cancelled (20261230120001).
+-- pgTAP: a request that was never sent stays private to the buyer after it is cancelled (20261230160001).
 -- Shared seed: Org A 'aaaaaaaa…' = supplier, owner 11111111. Org B 'bbbbbbbb…' = requester, owner 33333333.
 create extension if not exists pgtap;
 
