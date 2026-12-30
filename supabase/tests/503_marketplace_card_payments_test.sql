@@ -173,6 +173,7 @@ select is((select count(*)::int || ' ' || trim_scale(sum(e.amount_egp) filter (w
 
 -- E. TIMEOUT
 select pg_temp.place('t');
+select set_config('request.jwt.claims', '{"role":"service_role"}', true); -- the runner is nobody: an actor is never notified of their own act
 select public.marketplace_timers_run(200, now() + interval '29 minutes');
 select is(pg_temp.st('t'), 'awaiting_payment awaiting_card pending', '29 minutes: waiting');
 select public.marketplace_timers_run(200, now() + interval '31 minutes');
