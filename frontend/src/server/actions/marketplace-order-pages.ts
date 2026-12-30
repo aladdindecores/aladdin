@@ -9,7 +9,7 @@ import { authorizeMediaUpload, verifyPendingMedia } from "@/server/storage/media
 import { imageMaxBytes } from "@/server/media/limits";
 import { isMarketplaceOrderingEnabled } from "@/lib/env";
 import type { OrderDocumentV2, ReasonAction, ReasonPreset } from "@/features/marketplace/orders/order-types";
-import { isValidCarrier, isValidTracking, SELLER_ORDER_ACTIONS, type SellerActionPayload, type SellerOrderActionName } from "@/features/marketplace/orders/order-model";
+import { cleanCode, CODE_LENGTH, isValidCarrier, isValidTracking, SELLER_ORDER_ACTIONS, type SellerActionPayload, type SellerOrderActionName } from "@/features/marketplace/orders/order-model";
 
 /**
  * Writers of the buyer and seller order pages (PR 13). They are thin wrappers over the state-changing RPCs
@@ -54,7 +54,13 @@ function cleanPayload(action: SellerOrderActionName, p: SellerActionPayload): Re
     }
     case "accept_receipt":
       return p.proof_id && UUID.test(p.proof_id) ? { proof_id: p.proof_id } : {};
+    case "mark_delivered": {
+      if (p.code === undefined) return {};
+      const code = cleanCode(p.code);
+      return code.length === CODE_LENGTH ? { code } : null;
+    }
     case "mark_delivery_failed":
+      if (p.reason) return p.reason === "no_answer" || p.reason === "refused" ? { reason: p.reason } : null;
       return p.note ? { note: text(p.note, 300) } : {};
     default:
       return {};
@@ -69,15 +75,18 @@ export async function sellerOrderActionPageAction(
   if (!UUID.test(orderId)) return { ok: false, code: "not_found" };
   if (!(SELLER_ORDER_ACTIONS as readonly string[]).includes(action)) return { ok: false, code: "invalid_action" };
   const clean = cleanPayload(action, payload ?? {});
-  if (!clean) return { ok: false, code: action === "mark_shipped" ? "tracking_invalid" : "reason_required" };
+  if (!clean) return { ok: false, code: action === "mark_shipped" ? "tracking_invalid" : action === "mark_delivered" ? "code_wrong" : "reason_required" };
   const { data, error } = await rpcOf(await getServerSupabase()).rpc("marketplace_seller_order_action", {
     p_order_id: orderId,
     p_action: action,
     p_payload: clean,
   });
   if (error || !data) return { ok: false, ...fail(error) };
+  // a wrong code comes back as an answer, so that the database keeps its count of the tries
+  const { handover_result: handed, ...order } = data as OrderDocumentV2 & { handover_result?: { ok: boolean; code?: string } };
+  if (handed && !handed.ok) return { ok: false, code: handed.code === "code_blocked" ? "code_blocked" : "code_wrong" };
   revalidatePath(SELLER_ORDERS);
-  return { ok: true, order: data as OrderDocumentV2 };
+  return { ok: true, order: order as OrderDocumentV2 };
 }
 
 export async function shipmentUpdateAction(orderId: string, carrier: string, tracking: string): Promise<OrderPageResult<{ order: OrderDocumentV2 }>> {

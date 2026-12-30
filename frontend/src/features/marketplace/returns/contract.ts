@@ -97,8 +97,39 @@ export type ReturnAction =
   | "propose_partial"
   | "receive"
   | "record_refund"
+  | "send_cash_refund"
   | "fulfil_exchange"
   | "remind_seller";
+
+/** Why the money goes back, on an order paid to Aladdin: it decides what is deducted and whether an exchange is offered. */
+export type MoneyReason = "change_mind" | "defect" | "damage" | "late";
+
+/** What the buyer gets back and what is taken off it, as the database computed it. */
+export type RefundQuote = {
+  reason: MoneyReason;
+  paid_egp: number;
+  deducted_egp: number;
+  delivery_egp: number;
+  return_shipping_egp: number;
+  refund_egp: number;
+};
+
+/** The money of a return on an order paid to Aladdin. An exchange carries only the reason and the carrier. */
+export type ReturnMoney = Partial<Omit<RefundQuote, "reason">> & {
+  reason: MoneyReason;
+  /** Who brings the items back: our courier, the showroom, or the buyer after a pickup. */
+  carrier: "aladdin" | "seller" | "pickup";
+  due_at?: string | null;
+  closed_at?: string | null;
+  sent?: { amount_egp: number; reference: string | null; at: string }[];
+  /** For the showroom and the admin only: the cash the showroom holds, and who it sends it to. */
+  seller_cash_egp?: number;
+  seller_sends?: boolean;
+  seller_cash_due_at?: string | null;
+  seller_sent_at?: string | null;
+  instapay?: { address: string | null; account_name: string | null } | null;
+  seller_shipping_egp?: number;
+};
 
 export type ReturnDocument = {
   id: string;
@@ -119,6 +150,8 @@ export type ReturnDocument = {
   buyer_note: string | null;
   partial_refund_egp: number | null;
   max_refund_egp: number;
+  /** Only on an order paid to Aladdin; null or absent when the showroom was paid. */
+  money?: ReturnMoney | null;
   return_shipping_payer: "seller" | "buyer";
   return_tracking: string | null;
   in_admin_queue: boolean;
@@ -173,6 +206,8 @@ export type ReturnReason = {
   requires_evidence: boolean;
   transit_damage: boolean;
   shipping_payer: "seller" | "buyer";
+  /** Only on an order paid to Aladdin. */
+  money_reason?: MoneyReason;
 };
 
 export type Eligibility = {
@@ -259,6 +294,13 @@ export function openReasons(reasons: ReturnReason[], d: { general: Date; defect:
   return reasons.filter((r) => claimWindowOpen(r.claim_type, r.transit_damage, d, now));
 }
 
+/** On an order paid to Aladdin only a faulty, wrong or damaged item is exchanged; the rest is a refund. */
+export const exchangeOffered = (reason: Pick<ReturnReason, "money_reason"> | null): boolean =>
+  !reason?.money_reason || reason.money_reason === "defect" || reason.money_reason === "damage";
+
+/** The transfer number of a refund: the same rule the database applies. */
+export const isRefundReference = (v: string) => v.trim().length >= 3 && v.trim().length <= 200;
+
 export type DraftLine = { item_id: string; quantity: number };
 
 /** Why a draft cannot be sent yet (null = ready). Mirrors the checks marketplace_buyer_return_create makes. */
@@ -315,6 +357,7 @@ export const RETURN_ERROR_CODES = new Set([
   "legacy_order",
   "preset_invalid",
   "reason_required",
+  "reference_required",
   "return_window_closed",
   "return_not_eligible",
   "evidence_required",

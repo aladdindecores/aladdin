@@ -65,6 +65,7 @@ export const SHOWROOM_GROUPS = [
     legacy("marketplace-areas", "/showroom/marketplace/areas", "المناطق", "Delivery areas", MapPinIcon, [MARKETPLACE_SELL_ENTITLEMENT]),
     legacy("marketplace-delivery", "/showroom/marketplace/delivery", "توصيل المناطق", "Delivery prices", TruckIcon, [MARKETPLACE_SELL_ENTITLEMENT]),
     legacy("marketplace-payments", "/showroom/marketplace/payments", "طرق الدفع", "Payment methods", MoneyIcon, [MARKETPLACE_SELL_ENTITLEMENT]),
+    legacy("marketplace-account", "/showroom/marketplace/account", "حسابي مع علاء الدين", "My account with Aladdin", ScrollIcon, [MARKETPLACE_SELL_ENTITLEMENT]),
   ] },
   { label: { ar: "الشبكة", en: "Network" }, items: [
     legacy("network-showrooms", `${LEGACY}/network/showrooms`, "المعارض", "Showrooms", StorefrontIcon),

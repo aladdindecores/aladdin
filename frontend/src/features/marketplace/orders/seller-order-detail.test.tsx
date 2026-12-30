@@ -151,3 +151,36 @@ describe("seller order page", () => {
     expect(screen.queryByText(/واتساب|WhatsApp|تواصل/)).toBeNull();
   });
 });
+
+describe("an order paid to Aladdin", () => {
+  const handover = { by: "seller" as const, collect_egp: 7060, attempts: 0, next_attempt_on: null, code_blocked: false, courier_name: null, trip: null };
+
+  it("is handed over by the showroom only with the buyer's code, and shows a wrong one", async () => {
+    action.mockResolvedValue({ ok: false, code: "code_wrong" });
+    renderWithI18n(<SellerOrderDetail initial={seller({ payee: "aladdin", status: "shipped", handover, actions: ["mark_delivered", "mark_delivery_failed"] })} />, "en");
+    expect(screen.getByText(/Collect .*7,060/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Correct shipment details" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Delivered" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("The buyer's code"), { target: { value: "4827" } });
+    fireEvent.click(screen.getByRole("button", { name: "Delivered" }));
+    await waitFor(() => expect(action).toHaveBeenCalledWith(seller().id, "mark_delivered", { code: "4827" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The code is not correct");
+    fireEvent.click(screen.getByRole("button", { name: "Not delivered" }));
+    fireEvent.click(screen.getByRole("button", { name: "The buyer refused it" }));
+    await waitFor(() => expect(action).toHaveBeenLastCalledWith(seller().id, "mark_delivery_failed", { reason: "refused" }));
+  });
+
+  it("leaves the showroom without a carrier form when it goes out itself", () => {
+    action.mockResolvedValue({ ok: false, code: "unexpected" });
+    renderWithI18n(<SellerOrderDetail initial={seller({ payee: "aladdin", status: "ready", handover, actions: ["mark_shipped", "cancel"] })} />, "en");
+    fireEvent.click(screen.getByRole("button", { name: "Out for delivery" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, confirm" }));
+    expect(action).toHaveBeenCalledWith(seller().id, "mark_shipped", {});
+  });
+
+  it("says who comes for the order, and that nobody asks the buyer for money", () => {
+    renderWithI18n(<SellerOrderDetail initial={seller({ payee: "aladdin", status: "ready", handover: { ...handover, by: "aladdin", trip: "assigned", courier_name: "Karim" }, actions: ["cancel"] })} />, "en");
+    expect(screen.getByText("The courier, Karim, is on the way to you.")).toBeInTheDocument();
+    expect(screen.getByText(/Do not ask the buyer for money/)).toBeInTheDocument();
+  });
+});

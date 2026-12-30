@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { LegalDocumentView } from "@/features/legal/legal-document";
+import { loadPublicPaymentRules } from "@/server/queries/marketplace-payment-rules";
 
 export const metadata: Metadata = { title: "Refund Policy · Aladdin" };
 export const dynamic = "force-dynamic";
 
-export default function RefundPage() {
-  return <LegalDocumentView documentKey="refund" />;
+export default async function RefundPage() {
+  return <LegalDocumentView documentKey="refund" central={await loadPublicPaymentRules()} />;
 }

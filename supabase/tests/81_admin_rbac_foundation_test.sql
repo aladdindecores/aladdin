@@ -82,10 +82,10 @@ create function pg_temp.active_role_count(p_user uuid) returns int language sql 
 -- ===========================================================================
 -- A. Catalog + system-role matrix
 -- ===========================================================================
-select is((select count(*)::int from public.admin_roles where is_system), 4,
-  'four system roles are seeded');
+select is((select count(*)::int from public.admin_roles where is_system), 5,
+  'five system roles are seeded (courier: 20261230150002)');
 select is((select array_agg(key order by rank desc) from public.admin_roles where is_system),
-  array['super_admin','administrator','moderator','support'], 'system roles in rank order');
+  array['super_admin','administrator','moderator','support','courier'], 'system roles in rank order');
 select is(
   (select array_agg(rp.permission_key order by rp.permission_key)
    from public.admin_role_permissions rp where rp.role_id = pg_temp.role_id('support')),

@@ -26,7 +26,7 @@ type Copy = {
   instapayDeposit: (pct: number) => string;
   instapayDepositDesc: string;
   /** while buyers pay Aladdin */
-  aladdin: { payNote: string; codDesc: string; full: string; fullPickup: string; fullDesc: string; deposit: (pct: number) => string; depositDesc: string; holdNote: string; notAvailable: string; thanksText: string };
+  aladdin: { payNote: string; codDesc: string; full: string; fullPickup: string; fullDesc: string; deposit: (pct: number) => string; depositDesc: string; holdNote: string; notAvailable: string; thanksText: string; changeMind: (delivery: string | null, back: string | null) => string };
   gateway: string;
   soon: string;
   receiptTitle: string;
@@ -110,6 +110,10 @@ export const checkoutCopy: Record<Locale, Copy> = {
       holdNote: "نحجز لك الكميات فور تأكيد الطلب، ويبدأ المعرض التجهيز بعد أن نتأكد من وصول التحويل.",
       notAvailable: "طريقة الدفع غير متاحة لهذا الطلب.",
       thanksText: "استلمنا طلبك وإيصالك. نتأكد من وصول التحويل، ثم نبلّغ المعرض ليبدأ التجهيز.",
+      changeMind: (delivery, back) => {
+        const parts = [delivery ? `التوصيل ${delivery}` : "", back ? `شحن الإرجاع ${back}` : ""].filter(Boolean);
+        return parts.length ? `إذا غيّرت رأيك بعد الاستلام، يُخصم ${parts.join(" و")} من المبلغ الذي نرده لك. إذا كان المنتج معيبًا أو تالفًا، نرد لك المبلغ بالكامل.` : "إذا غيّرت رأيك بعد الاستلام، نرد لك المبلغ بالكامل.";
+      },
     },
     gateway: "الدفع بالبطاقة",
     soon: "قريبًا",
@@ -202,6 +206,10 @@ export const checkoutCopy: Record<Locale, Copy> = {
       holdNote: "We hold the quantities as soon as you confirm. The showroom starts preparing once we confirm your transfer arrived.",
       notAvailable: "This payment method is not available for this order.",
       thanksText: "We received your order and receipt. Once we confirm your transfer arrived, we tell the showroom to start preparing.",
+      changeMind: (delivery, back) => {
+        const parts = [delivery ? `${delivery} delivery` : "", back ? `${back} return shipping` : ""].filter(Boolean);
+        return parts.length ? `If you change your mind after delivery, ${parts.join(" and ")} is taken off your refund. If the product is faulty or damaged, you get everything back.` : "If you change your mind after delivery, you get everything back.";
+      },
     },
     gateway: "Card payment",
     soon: "Coming soon",

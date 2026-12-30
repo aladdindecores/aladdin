@@ -3,15 +3,28 @@
 The record of Marketplace money once buyers pay Aladdin ([ADR-0046](../decisions/ADR-0046-central-marketplace-payments.md)).
 Schema: `supabase/migrations/20261225090001_marketplace_payments_foundation.sql`. Tests: `supabase/tests/497_marketplace_ledger_test.sql`.
 
-**What writes to it today** (`20261229100001`, only for orders paid to Aladdin):
+**What writes to it today** (`20261229100001`, `20261230150001`, `20261230150002`, `20261230150003` and `20261230150004`, only for orders paid to Aladdin):
 
 | Key | When | Lines |
 |---|---|---|
 | `collect:<order>` | a full InstaPay payment is confirmed | `platform_cash` + · `buyer_held` − |
 | `deposit:<order>` | a deposit is confirmed | `platform_cash` + · `buyer_held` − |
 | `cancel_refund:<order>` | Aladdin returned the money of a cancelled order | `buyer_held` + · `platform_cash` − |
+| `cash:<order>` | the order is delivered and cash was due | `courier_cash` + (or `seller_payable` + when the showroom delivers) · `buyer_held` − |
+| `settle:<order>` | the order is delivered | `buyer_held` + · `seller_payable` − · `commission_income` − · `delivery_income` ± |
+| `handover:<cash handover>` | an admin confirms the cash a courier gave back | `platform_cash` + · `courier_cash` − |
+| `payout:<settlement>` | an admin transferred a showroom's due amount (`20261230150003`) | `seller_payable` + · `platform_cash` − |
+| `debt:<settlement>` | an admin saw the money a showroom owed (`20261230150003`) | `platform_cash` + · `seller_payable` − |
+| `refused:<order>` | a refused order is back at the showroom: the shipping kept from the buyer and who bears the rest | as `app.marketplace_refund_post` splits them |
+| `return:<return>` | the showroom confirmed the returned products | as `app.marketplace_refund_post` splits them |
+| `<key>:reversed`, then `<key>:2`, `:3`… | an admin made an exception before the money was sent | the reversal, then the same event again with the new terms |
+| `refund:<return or order>` | Aladdin transferred the refund to the buyer | `buyer_held` + · `platform_cash` − |
+| `refund:<return or order>:seller` | the showroom transferred its cash part to the buyer itself | `buyer_held` + · `seller_payable` − |
+| `exchange:<return>` | the way back of an exchanged product, on whoever bears that reason | `exchange_shipping` transaction, no refund |
 
-Money found only after the cancellation is posted as received and returned together. Cash collected on delivery, settlement, payouts and returns start posting in their own stages.
+Money found only after the cancellation is posted as received and returned together. A courier's statement that they gave the cash back posts nothing; only the admin's confirmation does.
+
+**Showroom accounts.** `payout` and `debt` carry no order. Which orders a transfer covered is in `marketplace_settlement_orders` (+ went to the showroom, − came off it), and what an order still owes is `app.marketplace_order_seller_net(order)` minus those rows of settlements that were not refused. So the ledger balance of a showroom equals what is left on its orders, minus its receipts under review. Equal sums close with a payout of 0 and no ledger entry. Tests: `supabase/tests/505_marketplace_central_accounts_test.sql`.
 
 ## Rules
 

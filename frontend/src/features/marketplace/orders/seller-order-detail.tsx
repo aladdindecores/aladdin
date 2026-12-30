@@ -14,6 +14,7 @@ import { ReasonPanel, type ReasonValue } from "./reason-panel";
 import { orderError, ordersCopy } from "./orders-copy";
 import { FileComplaintSlot } from "./order-slots";
 import { CancelRefund } from "./cancel-refund";
+import { SellerHandoverNote, sellerHandoverEntries } from "./seller-handover";
 import { OrderReturnLinks } from "./order-returns";
 
 type Msg = { ok: boolean; text: string } | null;
@@ -149,12 +150,17 @@ export function SellerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
     );
   registry.file_complaint = () => <FileComplaintSlot orderId={order.id} />;
   registry.record_cancel_refund = () => <CancelRefund order={order} mode="record" onDone={setOrder} />;
+  // an order paid to Aladdin is handed over against the buyer's code
+  if (order.handover) Object.assign(registry, sellerHandoverEntries({ handover: order.handover, busy, run, open, setOpen: (panel) => { setMsg(null); setOpen(panel); } }));
   const buttons = knownActions(order.actions, registry);
+
+  // next to the code field, where the showroom is typing
+  const notice = msg ? <p role={msg.ok ? "status" : "alert"} className={`rounded-sm border p-sm text-label ${msg.ok ? "border-success/40 bg-success/10" : "border-danger/40 bg-danger/10"}`}>{msg.text}</p> : null;
 
   return (
     <div className="grid gap-lg desktop:grid-cols-[1fr_22rem]">
       <div className="flex flex-col gap-lg">
-        {msg ? <p role={msg.ok ? "status" : "alert"} className={`rounded-sm border p-sm text-label ${msg.ok ? "border-success/40 bg-success/10" : "border-danger/40 bg-danger/10"}`}>{msg.text}</p> : null}
+        {order.handover ? null : notice}
         {legacy ? <p className="rounded-sm border bg-surface-2 p-sm text-label text-fg-secondary">{t.legacyNote}</p> : null}
         {order.status === "new" && startLeft !== null ? <p role="status" className="rounded-sm border border-warning/40 bg-warning/10 p-sm text-label">{t.startWaiting(startLeft)}</p> : null}
         {isInstapay(order.payment_method) && order.payment_status === "receipt_submitted" && ["preparing", "ready"].includes(order.status) ? (
@@ -192,13 +198,13 @@ export function SellerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
             </p>
           )}
           {estimate && !["delivered", "cancelled"].includes(order.status) ? <p className="text-label text-fg-secondary">{t.estimate}: {estimate}</p> : null}
-          {order.delivery.shipment ? (
+          {order.delivery.shipment && !order.handover ? (
             <dl className="mt-sm grid gap-xs text-body">
               <div className="flex gap-sm"><dt className="text-fg-secondary">{c.buyer.carrier}</dt><dd>{order.delivery.shipment.carrier_name ?? c.notAvailable}</dd></div>
               <div className="flex gap-sm"><dt className="text-fg-secondary">{c.buyer.tracking}</dt><dd><bdi dir="ltr">{order.delivery.shipment.tracking_number ?? c.notAvailable}</bdi></dd></div>
             </dl>
           ) : null}
-          {order.status === "shipped" && !legacy ? (
+          {order.status === "shipped" && !legacy && !order.handover ? (
             open === "shipment_edit" ? (
               <div className="mt-sm">{shipForm(saveShipment, t.shipmentSave, t.shipmentEdit)}</div>
             ) : (
@@ -245,9 +251,11 @@ export function SellerOrderDetail({ initial }: { initial: OrderDocumentV2 }) {
         </section>
       </div>
 
-      <aside className="flex flex-col gap-md" aria-label={t.orderTitle(order.order_number)}>
+      <aside className={`flex flex-col gap-md ${order.handover ? "order-first desktop:order-none" : ""}`} aria-label={t.orderTitle(order.order_number)}>
         <section className={`${card} grid gap-sm`}>
           <p className="flex flex-wrap items-center gap-xs"><StatusBadge status={order.status} locale={locale} pickupReady={isReadyForPickup(order.status, order.fulfilment)} /></p>
+          <SellerHandoverNote order={order} />
+          {order.handover ? notice : null}
           {buttons.map(({ key, entry }) => (
             <div key={key}>{entry()}</div>
           ))}
