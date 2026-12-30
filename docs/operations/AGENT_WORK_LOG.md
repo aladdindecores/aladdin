@@ -9866,7 +9866,7 @@ Comparison header: large title, then a row with the search and each plan's butto
 
 ## 2026-12-29 — Central payment, stages 4 to 7 (branch `feat/central-payment-money`)
 
-- One branch: delivery (`20261230102001`), showroom accounts (`20261230110001`), returns and refunds (`20261230120001`), and the Terms and refund policy that follow the payment settings (`20261230130001`). All amounts come from `20261230101001`.
+- One branch: delivery (`20261230150002`), showroom accounts (`20261230150003`), returns and refunds (`20261230150004`), and the Terms and refund policy that follow the payment settings (`20261230150005`). All amounts come from `20261230150001`.
 - Decisions: only a courier records that refused goods went back; an admin cannot confirm cash they carried; the delivery code is never shown to an admin; a second "no answer" is refused before the promised day; what a showroom owes comes off its next payout; exchange only for a defect or damage; recording the last transfer closes a return.
 - Known gaps: if a return opens between a payout transfer and its recording, the payout is refused until the return closes; no undo for a wrong payout; no reminder for refused orders; made-to-order products cannot be returned for lateness, while the policy table does not say so; the buyer's InstaPay account is not stored.
 - Validation on a local PGlite build of every migration: tests 502 to 508 pass, 508 being one trial over all stages; the wider suite passes except files that need `\gset`, pgTAP helpers or schemas the local build lacks, and 121 I5, which fails there before this work too. Vitest: 6864 passed, 1 failed (the shell guard, fixed by moving `/courier` to `AppShell`, that file rerun green). tsc and eslint clean.
