@@ -222,10 +222,11 @@
     overflow: auto;
     scroll-behavior: smooth;
   }
-  /* A printed page must flow over several sheets, not stop at the screen. */
+  /* A printed page must flow over several sheets, not stop at the screen. The selectors repeat the ones above: a shorter one
+     loses to them and the print stops after the first sheet. */
   @media print {
-    html[dir="rtl"],
-    html[dir="rtl"] body {
+    html[dir="rtl"]:not(:has(.workspace-frame)),
+    html[dir="rtl"]:not(:has(.workspace-frame)) body {
       height: auto;
       overflow: visible;
     }
